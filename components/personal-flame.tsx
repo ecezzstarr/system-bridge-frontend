@@ -8,13 +8,15 @@ import {useAuth} from '@/lib/auth-provider'
 import type {FlameMovement} from '@/lib/flame-environment'
 import { getClientToken } from '@/lib/client-auth'
 import type { FlameCapabilities } from '@/lib/flame-capabilities'
+import {emitWeaveMotion} from '@/lib/weave-interaction-motion'
+import type {FlameInteractionState} from '@/components/world/flame-presence-form'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
 
 function headers():Record<string,string>{
   const token=getClientToken()
   return {'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}
 }
-export function PersonalFlame({embedded=false,environmentTitle}:{embedded?:boolean;environmentTitle?:string}={}){
+export function PersonalFlame({embedded=false,environmentTitle,onInteractionState}:{embedded?:boolean;environmentTitle?:string;onInteractionState?:(state:FlameInteractionState)=>void}={}){
   const router=useRouter()
   const {user}=useAuth()
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
@@ -38,6 +40,9 @@ export function PersonalFlame({embedded=false,environmentTitle}:{embedded?:boole
   const end=useRef<HTMLDivElement>(null)
   const field=useRef<HTMLTextAreaElement>(null)
   useEffect(()=>{
+    onInteractionState?.(busy?(connected?'working':'connecting'):preview?'awaiting-approval':error||movement?.state==='blocked'?'attention':connected?'listening':'unverified')
+  },[onInteractionState,busy,connected,preview,error,movement])
+  useEffect(()=>{
     const controller=new AbortController()
     fetch('/api/personal-flame',{headers:headers(),cache:'no-store',signal:controller.signal})
       .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setConnected(true)})
@@ -52,7 +57,12 @@ export function PersonalFlame({embedded=false,environmentTitle}:{embedded?:boole
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:crypto.randomUUID()})})
       const b=await r.json();if(!r.ok){if(r.status===402)setSection('usage');throw Error(b.error)}
       setConnected(true);if(b.capabilities)setCapabilities(b.capabilities);setMessages(b.messages||[]);setInput('');setMovement(b.movement||null)
-      if(b.movement?.state==='verified')window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
+      if(b.movement?.state==='verified'){
+        window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
+        // A verified inspection means the records were read, not that a deployment,
+        // delivery, payment or other mutation succeeded. Only execution gets the action pulse.
+        if(b.movement.kind==='execution')emitWeaveMotion({kind:'confirmation',confirmed:true,intensity:.9,source:'personal-flame'})
+      }
       if(b.movement?.kind==='navigation'&&b.movement.navigate)navigate(b.movement.navigate)
     }catch(e){setError(e instanceof Error?e.message:'Interaction unavailable.')}
     finally{setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;notifyFlameUsage()}
