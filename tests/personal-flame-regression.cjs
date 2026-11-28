@@ -95,3 +95,24 @@ console.log('Integrated in-flow Flame presence source contract passed')
  assert(environmentSurface.includes('motion-safe:transition-shadow'))
  assert(!environmentSurface.includes('<audio')&&!environmentSurface.includes('AudioContext'))
  console.log('Departmental presence and motion presentation contract passed')
+
+
+const formPath='components/world/flame-presence-form.tsx'
+const form=fs.readFileSync(formPath,'utf8')
+for(const role of ['admin','bridger','agent','client']) assert(form.includes("role==='"+role+"'"),role+' has its own visual expression')
+for(const state of ['unopened','connecting','listening','working','awaiting-approval','attention','unverified']) assert(form.includes(state))
+assert(form.includes('aria-hidden="true"')&&form.includes('motion-safe:animate-pulse'))
+assert(!form.includes('Math.random')&&!form.includes('setInterval')&&!form.includes('requestAnimationFrame'))
+assert(environmentSurface.includes('onInteractionState={setInteractionState}'))
+assert(flameWorkspace.includes("preview?'awaiting-approval'"))
+assert(flameWorkspace.includes("if(b.movement.kind==='execution')emitWeaveMotion"))
+const distribution=fs.readFileSync('app/(app)/agent/distribution/page.tsx','utf8')
+const successGuards=[...distribution.matchAll(/if\(!response\.ok\|\|!result\.success\)throw new Error\(result\.error\|\|'[^']+'\)\s*\n\s*emitWeaveMotion\(\{kind:'[^']+',label:'[^']+',confirmed:true,source:'agent-distribution'/g)]
+assert.equal(successGuards.length,6,'All six distribution motion signals follow successful server responses')
+assert(distribution.includes('Stock order recorded; payment not verified'))
+assert(distribution.includes('Payment proof submitted for review'))
+for(const file of [formPath,'app/(app)/agent/distribution/page.tsx']){
+ const result=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,reportDiagnostics:true,compilerOptions:{jsx:ts.JsxEmit.Preserve,target:ts.ScriptTarget.ES2022}})
+ assert.equal((result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file+' TSX syntax')
+}
+console.log('Departmental Flame forms, interaction lifecycle and confirmed distribution motion contract passed')
