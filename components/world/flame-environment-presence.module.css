@@ -1,0 +1,38 @@
+/* Presence belongs to the existing architectural surfaces. No new world,
+   fixed overlay, texture replacement, or pointer-intercepting visual layer. */
+.body {min-width:0;--presence-rgb:157 129 76;--presence-strength:.12}
+.body[data-presence-role="bridger"] {--presence-rgb:64 130 120}
+.body[data-presence-role="agent"] {--presence-rgb:127 136 86}
+.body[data-presence-role="client"] {--presence-rgb:139 116 168}
+.body[data-presence-arrival="true"] {--presence-strength:.22}
+.body[data-presence-movement="route"] {--presence-strength:.25}
+.body[data-presence-movement="emergence"],
+.body[data-presence-movement="ignition"] {--presence-strength:.33}
+.body[data-presence-movement="confirmation"],
+.body[data-presence-movement="value"],
+.body[data-presence-movement="river"] {--presence-strength:.26}
+.body[data-presence-interaction="awaiting-approval"] {--presence-strength:.2}
+.station {border-inline-start:3px solid rgb(var(--presence-rgb)/.65);box-shadow:0 3px 16px rgb(var(--presence-rgb)/.10)}
+.station:focus-within {outline:1px solid rgb(var(--presence-rgb)/.65);outline-offset:2px}
+.work {min-width:0}
+.work [data-weave-presence-threshold] {
+  border-inline-start:3px solid rgb(var(--presence-rgb)/.6);
+  box-shadow:inset 0 -2px 0 rgb(var(--presence-rgb)/var(--presence-strength));
+}
+.work [data-weave-presence-desk] {
+  box-shadow:0 12px 30px #33271422,0 0 0 1px rgb(var(--presence-rgb)/var(--presence-strength));
+}
+.work [data-weave-presence-front] {
+  border-block-end:3px solid rgb(var(--presence-rgb)/.6);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .station,.work [data-weave-presence-threshold],.work [data-weave-presence-desk] {
+    transition:box-shadow .45s ease,border-color .45s ease;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .station,.work [data-weave-presence-threshold],.work [data-weave-presence-desk] {transition:none}
+}
+@media (forced-colors:active) {
+  .station,.work [data-weave-presence-threshold],.work [data-weave-presence-front] {border-color:CanvasText}
+}

@@ -6,6 +6,7 @@ import {useRouter} from 'next/navigation'
 import {Activity,ArrowLeft,CloudUpload,History,RefreshCw,RotateCcw,ShieldCheck,Server} from 'lucide-react'
 import {toast} from 'sonner'
 import {useAuth} from '@/lib/auth-provider'
+import {emitWeaveMotion} from '@/lib/weave-interaction-motion'
 import WorkGithubOracleFlow,{type WorkMainCandidate} from '@/components/admin/work-github-oracle-flow'
 
 type Job={
@@ -76,7 +77,8 @@ export default function SovereignReleaseWorkshop(){
         }),
       })
       const body=await res.json()
-      if(!res.ok)throw Error(body.error||'Release request not accepted')
+      if(!res.ok||body.success!==true||!body.job)throw Error(body.error||'Release request not accepted')
+      emitWeaveMotion({kind:'river',label:'Release request queued; deployment not confirmed',source:'release-workshop',confirmed:true,intensity:.7})
       setConfirmation('')
       toast.success('Request queued. No release has been deployed yet.')
       await refresh(true)
@@ -93,7 +95,8 @@ export default function SovereignReleaseWorkshop(){
         }),
       })
       const body=await response.json()
-      if(!response.ok)throw Error(body.error||'Unable to cancel this request')
+      if(!response.ok||body.success!==true||!body.job)throw Error(body.error||'Unable to cancel this request')
+      emitWeaveMotion({kind:'river',label:'Queued release cancellation recorded',source:'release-workshop',confirmed:true,intensity:.6})
       toast.success('Unclaimed release request cancelled')
       await refresh(true)
     }catch(err:any){toast.error(err.message||'Cancellation rejected')}
