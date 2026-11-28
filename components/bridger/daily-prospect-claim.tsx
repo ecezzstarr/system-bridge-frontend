@@ -50,10 +50,10 @@ export function DailyProspectClaim({onOpenProspects}:{onOpenProspects:()=>void})
         body: JSON.stringify({}),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'No free prospect is available')
+      if (!response.ok || data.success !== true || !data.claim) throw new Error(data.error || 'No free prospect is available')
       setClaimed(true)
       setClaim(data.claim || null)
-      emitWeaveMotion({kind:'route',label:'Daily Prospect entered Bridger outreach',intensity:1.15,confirmed:true,source:'daily-prospect'})
+      if (data.already_claimed === false) emitWeaveMotion({kind:'route',label:'Daily Prospect entered Bridger outreach',intensity:1.15,confirmed:true,source:'daily-prospect'})
     } catch (err: any) {
       const label=err?.message||'Unable to claim daily prospect'
       emitWeaveMotion({kind:'interruption',label,intensity:.6,confirmed:true,source:'daily-prospect'})
