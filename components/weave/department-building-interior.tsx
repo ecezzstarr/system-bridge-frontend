@@ -31,16 +31,16 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
   const purpose = step?.action ?? copy?.purpose
 
   return <section className={styles.interior} aria-label={name + ' building'}>
-    <nav className={styles.threshold} aria-label="Building location">
+    <nav data-weave-presence-threshold className={styles.threshold} aria-label="Building location">
       <Link href={'/' + role + '/dashboard'}>{departmentNames[role]}</Link>
       <span aria-hidden="true">›</span><a href="#workshop-desk">Work desk</a>
     </nav>
     <div className={styles.workroom}>
-      <figure className={styles.workshopFront}>
+      <figure data-weave-presence-front className={styles.workshopFront}>
         <BuildingRelief className={styles.workshopView} src={workshopArt(path)} alt="" width={312} height={312} />
         <figcaption><strong>{name}</strong>{purpose && <p>{purpose}</p>}</figcaption>
       </figure>
-      <div className={styles.desk} id="workshop-desk" tabIndex={-1}>
+      <div data-weave-presence-desk className={styles.desk} id="workshop-desk" tabIndex={-1}>
         {children}
       </div>
     </div>
