@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@/lib/auth-provider'
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout'
+import { emitWeaveMotion } from '@/lib/weave-interaction-motion'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AGILITY_PACKAGES_PER_BOX, AGILITY_VARIANTS, type AgilityVariant } from '@/lib/agility-catalog'
@@ -113,6 +114,7 @@ export default function AgentDistributionPage(){
       const response=await fetchWithTimeout(product.id.startsWith('ember')?'/api/ember/stock':product.id.startsWith('electrolyte')?'/api/electrolyte/stock':'/api/agility/stock',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({variantId:product.id,boxCount,distributionMode:'wholesaler',deliveryAddress:receivingAddress,deliveryPhone:receivingPhone,note:'Agent neighborhood distribution stock'})})
       const result=await response.json().catch(()=>({}))
       if(!response.ok||!result.success)throw new Error(result.error||'Unable to order WEAVE stock')
+      emitWeaveMotion({kind:'route',label:'Stock order recorded; payment not verified',confirmed:true,source:'agent-distribution',intensity:.8})
       feedback(`${product.name}: ${formatWeaveFoodCartonQuantity(boxCount)} ordered. Pay ${money(result.payment.amountNgn)} to OPay ${result.payment.accountNumber}. Order reference: ${result.payment.reference}. Submit your payment proof below for Administrations verification.`)
       await load()
     }catch(error){feedback(error instanceof Error?error.message:'Unable to order WEAVE stock')}
@@ -128,6 +130,7 @@ export default function AgentDistributionPage(){
       const response=await fetch(order.variant_id.startsWith('ember')?'/api/ember/payment/opay/receipt':order.variant_id.startsWith('electrolyte')?'/api/electrolyte/payment/opay/receipt':'/api/agility/payment/opay/receipt',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({orderId:order.id,receipt})})
       const result=await response.json().catch(()=>({}))
       if(!response.ok||!result.success)throw new Error(result.error||'Unable to submit proof')
+      emitWeaveMotion({kind:'river',label:'Payment proof submitted for review',confirmed:true,source:'agent-distribution',intensity:.8})
       setProof(current=>({...current,[order.id]:''}));setMessage('Payment proof sent to Administrations. Preparation begins after verification.');await load()
     }catch(error){setMessage(error instanceof Error?error.message:'Unable to submit proof')}
     finally{setWorking(null)}
@@ -141,6 +144,7 @@ export default function AgentDistributionPage(){
       const response=await fetch(receiveRoute,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({orderId:order.id})})
       const result=await response.json().catch(()=>({}))
       if(!response.ok||!result.success)throw new Error(result.error||'Unable to confirm receipt')
+      emitWeaveMotion({kind:'confirmation',label:'Receipt of cartons recorded',confirmed:true,source:'agent-distribution',intensity:.8})
       setMessage('Cartons received. They are now available for outlets and Carrier.');await load()
     }catch(error){setMessage(error instanceof Error?error.message:'Unable to confirm receipt')}
     finally{setWorking(null)}
@@ -153,6 +157,7 @@ export default function AgentDistributionPage(){
       const response=await fetch('/api/agent/distribution',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({action:'create_outlet',name:outletName,contactName:outletContact,phone:outletPhone,address:outletAddress})})
       const result=await response.json().catch(()=>({}))
       if(!response.ok||!result.success)throw new Error(result.error||'Unable to add outlet')
+      emitWeaveMotion({kind:'route',label:'Outlet record added',confirmed:true,source:'agent-distribution',intensity:.8})
       setOutletName('');setOutletContact('');setOutletPhone('');setOutletAddress('');setMessage(`${result.outlet.name} added to your route.`);await load()
     }catch(error){setMessage(error instanceof Error?error.message:'Unable to add outlet')}
     finally{setWorking(null)}
@@ -169,6 +174,7 @@ export default function AgentDistributionPage(){
       const response=await fetch('/api/agent/distribution',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({action:'place_stock',outletId:form.outletId,orderId:stock.id,cartonCount:Number(form.cartonCount),supplyMode:form.supplyMode,agreedAmountNgn:Number(form.cartonCount)*Number(stock.packages_per_box)*Number(stock.retail_unit_price_ngn)})})
       const result=await response.json().catch(()=>({}))
       if(!response.ok||!result.success)throw new Error(result.error||'Unable to supply outlet')
+      emitWeaveMotion({kind:'route',label:'Outlet stock placement recorded',confirmed:true,source:'agent-distribution',intensity:.8})
       setMessage(form.supplyMode==='pay_after_sale'?`${productName(stock.variant_id)} placed with the outlet on pay-after-sale.`:`${productName(stock.variant_id)} supplied and paid immediately.`);await load()
     }catch(error){setMessage(error instanceof Error?error.message:'Unable to supply outlet')}
     finally{setWorking(null)}
@@ -181,6 +187,7 @@ export default function AgentDistributionPage(){
       const response=await fetch('/api/agent/distribution',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(body)})
       const result=await response.json().catch(()=>({}))
       if(!response.ok||!result.success)throw new Error(result.error||'Unable to update distribution movement')
+      emitWeaveMotion({kind:'river',label:'Distribution record updated',confirmed:true,source:'agent-distribution',intensity:.8})
       setMessage(successMessage);await load();return true
     }catch(error){setMessage(error instanceof Error?error.message:'Unable to update distribution movement');return false}
     finally{setWorking(null)}
