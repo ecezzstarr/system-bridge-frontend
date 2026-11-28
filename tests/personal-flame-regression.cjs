@@ -74,3 +74,24 @@ for (const file of ['components/world/weave-environment-surface.tsx','components
  assert.equal((result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file+' TSX syntax')
 }
 console.log('Integrated in-flow Flame presence source contract passed')
+
+
+ // Department expression is presentation, not additional access or a new player.
+ for (const [role,department,essence] of [
+   ['admin','A Time','Awareness and continuity'],
+   ['bridger','Hope','Possibility and connection'],
+   ['agent','Stability','Provision and reliability'],
+   ['client','Dream Lovely','Imagination and formation']
+ ]) {
+   assert(environmentSurface.includes(role+": { name: '"+department+"'"))
+   assert(environmentSurface.includes(essence))
+ }
+ assert(environmentSurface.includes('isPresenceRole(user?.role)'))
+ assert(environmentSurface.includes('data-department-presence={role}'))
+ assert(environmentSurface.includes("detail?.confirmed !== true"))
+ assert(environmentSurface.includes("detail.kind === 'interruption'"))
+ assert(environmentSurface.includes("document.visibilityState !== 'visible'"))
+ assert(environmentSurface.includes("window.removeEventListener('weave:system-motion', onMovement)"))
+ assert(environmentSurface.includes('motion-safe:transition-shadow'))
+ assert(!environmentSurface.includes('<audio')&&!environmentSurface.includes('AudioContext'))
+ console.log('Departmental presence and motion presentation contract passed')
