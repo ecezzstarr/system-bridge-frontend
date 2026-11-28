@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Flame, ChevronDown, ArrowUpRight } from 'lucide-react'
-import type { WeaveMotionDetail } from '@/lib/weave-interaction-motion'
+import { ChevronDown, ArrowUpRight } from 'lucide-react'
+import { FlamePresenceForm, flameInteractionText, type FlameInteractionState } from './flame-presence-form'
+import type { WeaveMotionDetail, WeaveMotionKind } from '@/lib/weave-interaction-motion'
 import { useAuth } from '@/lib/auth-provider'
 import { isFlameEventVisualRoute } from '@/lib/weave-visual-theme'
 import { usePathname } from 'next/navigation'
@@ -34,7 +35,8 @@ function isPresenceRole(role: unknown): role is PresenceRole {
 function FlameEnvironmentStation({ title, district, purpose, role }: { title: string; district: string; purpose: string; role: PresenceRole }) {
   const [opened, setOpened] = useState(false)
   const [activated, setActivated] = useState(false)
-  const [movement, setMovement] = useState(false)
+  const [movement, setMovement] = useState<WeaveMotionKind|null>(null)
+  const [interactionState, setInteractionState] = useState<FlameInteractionState>('unopened')
   const presence = departmentPresence[role]
   // The existing interaction-in-motion bus supplies transient visual feedback.
   // It is not a source of financial, deployment or operational proof.
@@ -43,9 +45,10 @@ function FlameEnvironmentStation({ title, district, purpose, role }: { title: st
     const onMovement = (event: Event) => {
       const detail = (event as CustomEvent<WeaveMotionDetail>).detail
       if (detail?.confirmed !== true || detail.kind === 'interruption' || document.visibilityState !== 'visible') return
-      setMovement(true)
+      if (!['presence','arrival','ignition','river','route','emergence','value','confirmation'].includes(detail.kind)) return
+      setMovement(detail.kind)
       clearTimeout(timer)
-      timer = setTimeout(() => setMovement(false), 900)
+      timer = setTimeout(() => setMovement(null), 1800)
     }
     window.addEventListener('weave:system-motion', onMovement)
     return () => {
@@ -54,11 +57,12 @@ function FlameEnvironmentStation({ title, district, purpose, role }: { title: st
     }
   }, [])
   return (
-    <section data-weave-flame-presence="integrated" aria-label="Flame environment presence" data-department-presence={role} className="relative mx-2 mb-3 mt-[calc(3.75rem+env(safe-area-inset-top))] min-w-0 rounded-lg border border-border bg-background text-foreground sm:mx-4">
-      <div className="flex min-w-0 flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+    <section data-weave-flame-presence="integrated" aria-label="Flame environment presence" data-department-presence={role} className="relative mx-2 mb-3 mt-[calc(3.75rem+env(safe-area-inset-top))] min-w-0 overflow-hidden rounded-lg border border-border bg-background text-foreground sm:mx-4">
+      <div aria-hidden="true" className={"pointer-events-none absolute inset-x-0 top-0 h-px border-t "+presence.tone}/>
+      <div className="relative flex min-w-0 flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
         <button type="button" aria-expanded={opened} aria-controls="weave-flame-environment-interaction" onClick={() => { setActivated(true); setOpened(value => !value) }} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
-          <span aria-hidden="true" data-presence-movement={movement?'moving':'resting'} className={'relative grid h-10 w-10 shrink-0 place-items-center rounded-full border motion-safe:transition-shadow '+presence.tone+(movement?' shadow-[0_0_16px_currentColor]':'')}><Flame className="h-5 w-5" /><span className="absolute inset-1 rounded-full border border-current opacity-15"/></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{presence.name} <span className="font-normal text-muted-foreground">· Flame</span></span><span className="block text-xs leading-snug text-muted-foreground">{presence.essence}</span></span>
+          <span aria-hidden="true" data-presence-movement={movement?'moving':'resting'} className={'relative shrink-0 rounded-full motion-safe:transition-shadow '+presence.tone+(movement?' shadow-[0_0_16px_currentColor]':'')}><FlamePresenceForm role={role} movement={movement} state={interactionState}/></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{presence.name} <span className="font-normal text-muted-foreground">· Flame</span></span><span className="block text-xs leading-snug text-muted-foreground">{presence.essence}</span><span className="mt-1 block text-xs font-medium" role="status">{flameInteractionText[interactionState]}</span></span>
           <span className="hidden text-xs text-muted-foreground sm:inline">{opened ? 'Close interaction' : 'Speak with Flame'}</span>
           <ChevronDown aria-hidden="true" className={'h-4 w-4 shrink-0 motion-safe:transition-transform '+(opened?'rotate-180':'')} />
         </button>
@@ -66,7 +70,7 @@ function FlameEnvironmentStation({ title, district, purpose, role }: { title: st
       </div>
       <div id="weave-flame-environment-interaction" hidden={!opened} className="px-2 pb-2 sm:px-3">
         <div className="px-2 pb-3 text-xs leading-relaxed text-muted-foreground"><p className="font-medium text-foreground">{district} · {title}</p><p>{presence.direction} {purpose}</p></div>
-        {activated && <InlineFlame embedded environmentTitle={title} />}
+        {activated && <InlineFlame embedded environmentTitle={title} onInteractionState={setInteractionState} />}
       </div>
     </section>
   )
