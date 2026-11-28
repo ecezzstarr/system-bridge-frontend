@@ -43,7 +43,7 @@ export function FlameTrainingWorkshop(){
   <a className="inline-block text-sm underline" href="/admin/sovereign-server">Connect the Weave-owned laptop</a>
   {nodes&&<div className="space-y-2 rounded-xl border border-border p-3">
    <h4 className="font-semibold">Private training laptop</h4>
-   <p className="text-xs text-muted-foreground">Appoint a laptop you paired from this Administration account, then start its installed training worker. Oracle remains the live company host.</p>
+   <p className="text-xs text-muted-foreground">Appoint a laptop you paired from this account, then start its installed training worker. Oracle remains the live company host.</p>
    <label className="block text-sm">Paired training laptop<select aria-label="Paired training laptop" className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={nodeChoice} disabled={busy||training||nodes.hostManaged} onChange={e=>setNodeChoice(e.target.value)}><option value="">Choose a paired laptop</option>{nodes.devices.map(d=><option key={d.id} value={d.id}>{d.label} · {d.id.slice(0,8)}</option>)}</select></label>
    {nodes.hostManaged?<p className="text-xs">The current node is appointed through private host settings.</p>:<div className="flex flex-wrap gap-2">
     <button type="button" className={button} disabled={busy||training||!nodeChoice||nodeChoice===nodes.selectedDeviceId} onClick={()=>{const selected=nodes.devices.find(d=>d.id===nodeChoice);if(selected&&window.confirm('Appoint '+selected.label+' for private training only?'))void run(async()=>{await action({action:'appoint_node',deviceId:selected.id,confirmation:'USE PRIVATE TRAINING NODE'});setReport(null);setAnswer(null)})}}>Use private training laptop</button>
