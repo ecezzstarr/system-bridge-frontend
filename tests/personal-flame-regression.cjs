@@ -116,3 +116,32 @@ for(const file of [formPath,'app/(app)/agent/distribution/page.tsx']){
  assert.equal((result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file+' TSX syntax')
 }
 console.log('Departmental Flame forms, interaction lifecycle and confirmed distribution motion contract passed')
+
+
+const presenceCss=fs.readFileSync('components/world/flame-environment-presence.module.css','utf8')
+const interior=fs.readFileSync('components/weave/department-building-interior.tsx','utf8')
+assert(environmentSurface.includes('data-weave-presence-workspace>{children}'))
+assert(environmentSurface.includes('previousPath.current === pathname'))
+assert(environmentSurface.includes('setArrival(true)'))
+assert(environmentSurface.includes('setMovement(null)'))
+assert(environmentSurface.includes('isVisible(pathname)'))
+assert(environmentSurface.includes("document.removeEventListener('visibilitychange', onVisibility)"))
+for(const marker of ['threshold','front','desk']){
+ assert(interior.includes('data-weave-presence-'+marker))
+ assert(presenceCss.includes('[data-weave-presence-'+marker+']'))
+}
+assert(presenceCss.includes('prefers-reduced-motion:reduce'))
+assert(presenceCss.includes('forced-colors:active'))
+assert(!presenceCss.includes('position:fixed')&&!presenceCss.includes('animation:'))
+const releaseUi=fs.readFileSync('app/(app)/admin/release-workshop/page.tsx','utf8')
+assert(releaseUi.includes("body.success!==true||!body.job"))
+assert(releaseUi.includes('Release request queued; deployment not confirmed'))
+assert(releaseUi.includes('Queued release cancellation recorded'))
+const prospectUi=fs.readFileSync('components/bridger/daily-prospect-claim.tsx','utf8')
+assert(prospectUi.includes('data.success !== true || !data.claim'))
+assert(prospectUi.includes("if (data.already_claimed === false) emitWeaveMotion"))
+for(const file of ['components/weave/department-building-interior.tsx','app/(app)/admin/release-workshop/page.tsx','components/bridger/daily-prospect-claim.tsx']){
+ const result=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,reportDiagnostics:true,compilerOptions:{jsx:ts.JsxEmit.Preserve,target:ts.ScriptTarget.ES2022}})
+ assert.equal((result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file+' TSX syntax')
+}
+console.log('Environmental embodiment, arrival and evidence boundaries passed')
