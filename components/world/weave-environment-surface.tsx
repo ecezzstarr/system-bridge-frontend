@@ -1,9 +1,10 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Flame, ChevronDown, ArrowUpRight } from 'lucide-react'
+import type { WeaveMotionDetail } from '@/lib/weave-interaction-motion'
 import { useAuth } from '@/lib/auth-provider'
 import { isFlameEventVisualRoute } from '@/lib/weave-visual-theme'
 import { usePathname } from 'next/navigation'
@@ -15,23 +16,56 @@ const InlineFlame = dynamic(() => import('@/components/personal-flame').then(m =
   loading: () => <p role="status" className="p-4 text-sm text-muted-foreground">Opening Flame interaction…</p>,
 })
 
+// Department character is visual language, never a new role or authorization.
+// A Cat remains the Sovereign's personal Burning River expression, not a
+// character assigned to all Administrations or to the intelligence itself.
+const departmentPresence = {
+  admin: { name: 'A Time', essence: 'Awareness and continuity', direction: 'Observe, resolve and preserve continuity.', tone: 'border-[#9d814c]/45 text-[#80602e] dark:text-[#e9cd94]' },
+  bridger: { name: 'Hope', essence: 'Possibility and connection', direction: 'Discover, connect and follow through.', tone: 'border-[#408278]/45 text-[#286d63] dark:text-[#93d5c8]' },
+  agent: { name: 'Stability', essence: 'Provision and reliability', direction: 'Serve, distribute and sustain.', tone: 'border-[#7f8856]/45 text-[#596331] dark:text-[#c6d49c]' },
+  client: { name: 'Dream Lovely', essence: 'Imagination and formation', direction: 'Imagine, commission and bring systems into operation.', tone: 'border-[#8b74a8]/45 text-[#6d508e] dark:text-[#d4bbed]' },
+} as const
+type PresenceRole = keyof typeof departmentPresence
+function isPresenceRole(role: unknown): role is PresenceRole {
+  return role === 'admin' || role === 'bridger' || role === 'agent' || role === 'client'
+}
+
 /** A deliberate, in-flow environment instrument, not an advertisement or overlay. */
-function FlameEnvironmentStation({ title, district, purpose }: { title: string; district: string; purpose: string }) {
+function FlameEnvironmentStation({ title, district, purpose, role }: { title: string; district: string; purpose: string; role: PresenceRole }) {
   const [opened, setOpened] = useState(false)
   const [activated, setActivated] = useState(false)
+  const [movement, setMovement] = useState(false)
+  const presence = departmentPresence[role]
+  // The existing interaction-in-motion bus supplies transient visual feedback.
+  // It is not a source of financial, deployment or operational proof.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onMovement = (event: Event) => {
+      const detail = (event as CustomEvent<WeaveMotionDetail>).detail
+      if (detail?.confirmed !== true || detail.kind === 'interruption' || document.visibilityState !== 'visible') return
+      setMovement(true)
+      clearTimeout(timer)
+      timer = setTimeout(() => setMovement(false), 900)
+    }
+    window.addEventListener('weave:system-motion', onMovement)
+    return () => {
+      window.removeEventListener('weave:system-motion', onMovement)
+      clearTimeout(timer)
+    }
+  }, [])
   return (
-    <section data-weave-flame-presence="integrated" aria-label="Flame environment presence" className="relative mx-2 mb-3 mt-[calc(3.75rem+env(safe-area-inset-top))] min-w-0 rounded-xl border border-amber-600/20 bg-background text-foreground sm:mx-4">
+    <section data-weave-flame-presence="integrated" aria-label="Flame environment presence" data-department-presence={role} className="relative mx-2 mb-3 mt-[calc(3.75rem+env(safe-area-inset-top))] min-w-0 rounded-lg border border-border bg-background text-foreground sm:mx-4">
       <div className="flex min-w-0 flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
         <button type="button" aria-expanded={opened} aria-controls="weave-flame-environment-interaction" onClick={() => { setActivated(true); setOpened(value => !value) }} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300"><Flame className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Flame · Presence</span><span className="block truncate text-xs text-muted-foreground">{district} · {title}</span></span>
-          <span className="hidden text-xs text-muted-foreground sm:inline">{opened ? 'Close interaction' : 'Speak or direct movement'}</span>
+          <span aria-hidden="true" data-presence-movement={movement?'moving':'resting'} className={'relative grid h-10 w-10 shrink-0 place-items-center rounded-full border motion-safe:transition-shadow '+presence.tone+(movement?' shadow-[0_0_16px_currentColor]':'')}><Flame className="h-5 w-5" /><span className="absolute inset-1 rounded-full border border-current opacity-15"/></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{presence.name} <span className="font-normal text-muted-foreground">· Flame</span></span><span className="block text-xs leading-snug text-muted-foreground">{presence.essence}</span></span>
+          <span className="hidden text-xs text-muted-foreground sm:inline">{opened ? 'Close interaction' : 'Speak with Flame'}</span>
           <ChevronDown aria-hidden="true" className={'h-4 w-4 shrink-0 motion-safe:transition-transform '+(opened?'rotate-180':'')} />
         </button>
         <Link href="/flame" className="flex min-h-11 shrink-0 items-center gap-1 border-l border-border pl-3 text-xs font-medium" aria-label="Enter the full Flame building">Building <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
       </div>
       <div id="weave-flame-environment-interaction" hidden={!opened} className="px-2 pb-2 sm:px-3">
-        <p className="px-2 pb-3 text-xs leading-relaxed text-muted-foreground">{purpose}</p>
+        <div className="px-2 pb-3 text-xs leading-relaxed text-muted-foreground"><p className="font-medium text-foreground">{district} · {title}</p><p>{presence.direction} {purpose}</p></div>
         {activated && <InlineFlame embedded environmentTitle={title} />}
       </div>
     </section>
@@ -51,7 +85,7 @@ export function WeaveEnvironmentSurface({
   const environment = useMemo(() => resolveWeaveEnvironment(pathname), [pathname])
   const worldLayer = weaveWorldBoundaryForPath(pathname)
   const publicClientGate = ['/client', '/client/login', '/client/register', '/client/pro-verification', '/client/pro-activation'].includes(pathname)
-  const showFlame = Boolean(isAuthenticated && user?.id && ['admin','bridger','agent','client'].includes(user.role || '') && pathname !== '/flame' && !publicClientGate && !isFlameEventVisualRoute(pathname) && pathname !== '/system-switch/world' && !pathname.startsWith('/system-switch/world/'))
+  const showFlame = Boolean(isAuthenticated && user?.id && isPresenceRole(user.role) && pathname !== '/flame' && !publicClientGate && !isFlameEventVisualRoute(pathname) && pathname !== '/system-switch/world' && !pathname.startsWith('/system-switch/world/'))
 
   return (
     <section
@@ -67,7 +101,7 @@ export function WeaveEnvironmentSurface({
         data-environment-interior="station"
         data-ai-station-presence="contextual"
       >
-        {showFlame && <FlameEnvironmentStation key={`${user?.id}:${user?.role}`} title={environment.title} district={environment.district} purpose={environment.purpose} />}
+        {showFlame && isPresenceRole(user?.role) && <FlameEnvironmentStation key={`${user?.id}:${user?.role}`} title={environment.title} district={environment.district} purpose={environment.purpose} role={user.role} />}
         {children}
       </div>
     </section>
