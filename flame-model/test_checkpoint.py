@@ -5,10 +5,40 @@ import tempfile
 import unittest
 from pathlib import Path
 import torch
-from flame_lm import train, load
+from flame_lm import train, load, FlameLM, loss, VOCAB
 
 
 class CheckpointTests(unittest.TestCase):
+    def test_fresh_tied_head_starts_with_unsaturated_byte_probabilities(self):
+        torch.set_num_threads(2)
+        for seed in (1,42,123):
+            torch.manual_seed(seed)
+            model=FlameLM(block=32,width=64,heads=4,layers=2)
+            x=torch.randint(0,256,(2,32))
+            y=torch.randint(0,256,(2,32))
+            with torch.no_grad():
+                logits=model(x)
+                value=float(loss(model,x,y))
+            self.assertTrue(torch.isfinite(logits).all())
+            self.assertGreater(value,4.5)
+            self.assertLess(value,7.0)
+            self.assertIs(model.token.weight,model.out.weight)
+
+    def test_loading_preserves_legacy_artifact_weights_and_logits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            torch.manual_seed(42)
+            model=FlameLM(block=32,width=32,heads=4,layers=1).eval()
+            # Simulate pre-fix, unit-variance tied weights in an old artifact.
+            with torch.no_grad(): model.token.weight.normal_(0,1)
+            x=torch.randint(0,256,(1,16))
+            with torch.no_grad(): expected=model(x)
+            path=Path(folder)/'legacy.pt'
+            torch.save({'format':'flame-lm-v0','config':model.config,'state':model.state_dict()},path)
+            restored=load(path)
+            with torch.no_grad(): actual=restored(x)
+            self.assertTrue(torch.equal(expected,actual))
+            self.assertIs(restored.token.weight,restored.out.weight)
+
     def test_continues_weights_with_parent_identity_without_overwriting(self):
         with tempfile.TemporaryDirectory() as folder:
             parent = Path(folder) / "parent.pt"
