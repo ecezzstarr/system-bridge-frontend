@@ -153,12 +153,12 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
     data-weave-flame-motion={motionKind}
     data-weave-flame-moving={moving?'true':'false'}
   >
-    <InteractionMotionField
+    {flameLive&&<InteractionMotionField
       forceEvent={flameLive}
       quiet={!flameLive}
       className="weave-live-flame-canvas z-[1]"
       opacity={flameLive ? 0.98 : 0.40}
-    />
+    />}
     <div className="weave-live-flame-current weave-live-flame-current-a"/>
     <div className="weave-live-flame-current weave-live-flame-current-b"/>
     <div className="weave-live-flame-core"/>
