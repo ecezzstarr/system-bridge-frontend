@@ -73,11 +73,13 @@ function buildFlames(count:number):FlameTongue[]{
 export function InteractionMotionField({
   configOverride,
   forceEvent=false,
+  quiet=false,
   className='',
   opacity=1,
 }:{
   configOverride?:FlameArtifactVisualConfig
   forceEvent?:boolean
+  quiet?:boolean
   className?:string
   opacity?:number
 }){
@@ -98,7 +100,7 @@ export function InteractionMotionField({
     let lastMotion=0
     const onMotion=(event:Event)=>{
       const detail=(event as CustomEvent<WeaveMotionDetail>).detail
-      if(!detail?.kind||document.hidden)return
+      if(!detail?.kind||document.hidden||reduceMotion||(quiet&&(detail.confirmed!==true||!['confirmation','emergence','value','ignition'].includes(detail.kind))))return
       const now=performance.now()
       if(now-lastMotion<100)return
       lastMotion=now
@@ -125,8 +127,8 @@ export function InteractionMotionField({
       window.removeEventListener('weave:system-motion',onMotion as EventListener)
       if(impulseTimer.current)window.clearTimeout(impulseTimer.current)
     }
-  },[])
-  const mode=forceEvent?'flame-event':world.mode
+  },[quiet,reduceMotion])
+  const mode=forceEvent?'flame-event':quiet?'quiet-river':world.mode
 
   const flameIntensity=world.flameEnabled
     ? Math.max(0,world.flameIntensity*(forceEvent?1.45:mode==='flame-event'?1.25:mode==='ceremony'?1.08:mode==='quiet-river' ? .35:mode==='night-operations' ? .65:.72)+impulse.flame)

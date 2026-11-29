@@ -2,12 +2,15 @@
 import { visiblePoll } from '@/lib/visible-poll'
 
 import { useEffect, useMemo, useState } from 'react'
+import {usePathname} from 'next/navigation'
+import {isFlamePresentationRoute} from '@/lib/presence-workshop-policy'
 import { FLAME_EVENT, type WeaveEvent, resolveEventStatus } from '@/lib/weave-event'
 import { WeaveLiveFlameField } from '@/components/world/weave-live-flame-field'
 import { isOneNigerianLoopActive, hasCompanyLoopThreeStarted } from '@/lib/company-loop-two'
 
 export function WeaveWorldEnvironment({ soft }: { soft?: boolean }) {
   void soft
+  const pathname=usePathname()||'/'
   const [event, setEvent] = useState<WeaveEvent>(FLAME_EVENT)
   const [now, setNow] = useState(() => new Date())
 
@@ -59,5 +62,5 @@ export function WeaveWorldEnvironment({ soft }: { soft?: boolean }) {
     }
   }, [active,loopTwoActive,loopThreeStarted])
 
-  return <WeaveLiveFlameField flameLive={active} />
+  return <WeaveLiveFlameField flameLive={active&&isFlamePresentationRoute(pathname)} />
 }

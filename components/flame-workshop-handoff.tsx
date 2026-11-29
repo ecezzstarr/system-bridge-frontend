@@ -10,9 +10,15 @@ import {claimHandoff,dismissHandoff,emptyHandoff,finishHandoff,flameHandoffOwner
 
 export function FlameHandoffScope(){
   const {user,isInitialized,isAuthenticated}=useAuth()
+  const item=useSyncExternalStore(subscribeHandoff,getHandoff,emptyHandoff)
   useEffect(()=>{
     if(isInitialized)scopeHandoff(isAuthenticated&&user?.id?flameHandoffOwner(user.id,user.role||''):null)
   },[isInitialized,isAuthenticated,user?.id,user?.role])
+  useEffect(()=>{
+    if(!item||item.state!=='ready')return
+    const timer=window.setTimeout(()=>dismissHandoff(item.owner,item.id),Math.max(0,item.expiresAt-Date.now()))
+    return()=>window.clearTimeout(timer)
+  },[item])
   return null
 }
 
@@ -23,11 +29,6 @@ export function FlameWorkshopHandoff(){
   const pathname=usePathname()
   const item=useSyncExternalStore(subscribeHandoff,getHandoff,emptyHandoff)
   const owner=isAuthenticated&&user?.id?flameHandoffOwner(user.id,user.role||''):''
-  useEffect(()=>{
-    if(!item||item.owner!==owner||item.state!=='ready')return
-    const timer=window.setTimeout(()=>dismissHandoff(owner,item.id),Math.max(0,item.expiresAt-Date.now()))
-    return()=>window.clearTimeout(timer)
-  },[item,owner])
   if(!item||!owner||item.owner!==owner||item.href!==pathname)return null
   async function run(){
     const pending=claimHandoff(owner,pathname||'',item!.id)

@@ -146,7 +146,7 @@ export function LiveAdSurface() {
 
         {activeAd.media_url && activeAd.media_type === 'image' && (
           <div className="max-h-[22vh] overflow-hidden bg-black/60">
-            <img src={activeAd.media_url} alt="" className="h-full max-h-[22vh] w-full object-contain" />
+            <img src={activeAd.media_url} loading="lazy" alt="" className="h-full max-h-[22vh] w-full object-contain" />
           </div>
         )}
 
@@ -156,6 +156,7 @@ export function LiveAdSurface() {
               src={activeAd.media_url}
               className="max-h-[22vh] w-full"
               controls
+              preload="none"
               muted
               playsInline
             />
@@ -186,7 +187,7 @@ export function LiveAdSurface() {
             <button
               type="button"
               onClick={dismiss}
-              className="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10"
+              className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
             >
               Continue in Weave
             </button>
