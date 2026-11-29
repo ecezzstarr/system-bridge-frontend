@@ -1,6 +1,6 @@
 'use client'
 import dynamic from 'next/dynamic'
-import {useEffect,useRef,useSyncExternalStore} from 'react'
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {usePathname,useRouter} from 'next/navigation'
 import {Flame} from 'lucide-react'
 import {useAuth} from '@/lib/auth-provider'
@@ -17,10 +17,11 @@ export function FlameWorkshopConsole(){
 function ConsoleAccount({owner}:{owner:string}){
  const opened=useSyncExternalStore(subscribeFlameConsole,()=>getFlameConsoleOpen(owner),emptyFlameConsole)
  const router=useRouter()
+ const [mounted,setMounted]=useState(opened)
  const panel=useRef<HTMLElement>(null)
- useEffect(()=>{if(opened)panel.current?.scrollIntoView({block:'start',behavior:'instant'})},[opened])
- if(!opened)return null
- return <section ref={panel} className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-6" aria-label="Operate with Flame" data-flame-workshop-console="open" data-flame-interaction="true">
+ useEffect(()=>{if(opened){setMounted(true);panel.current?.scrollIntoView({block:'start',behavior:'auto'})}},[opened])
+ if(!mounted&&!opened)return null
+ return <section ref={panel} hidden={!opened} className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-6" aria-label="Operate with Flame" data-flame-workshop-console={opened?"open":"closed"} data-flame-interaction="true">
   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
    <div className="flex items-center gap-2"><Flame className="h-5 w-5 text-amber-600"/><span className="text-sm font-semibold">Operate with Flame</span></div>
    <div className="flex gap-2"><button type="button" onClick={()=>setFlameConsoleOpen(owner,false)} className="min-h-11 rounded-lg border border-border px-3 text-sm">Minimize</button><button type="button" onClick={()=>router.push('/flame')} className="min-h-11 px-2 text-sm underline underline-offset-4">Flame building</button></div>
