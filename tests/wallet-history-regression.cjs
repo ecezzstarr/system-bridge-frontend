@@ -21,3 +21,7 @@ assert(ui.includes('Balance before')&&ui.includes('Balance after')&&ui.includes(
 assert(ui.includes('No linked credit found')&&ui.includes('Original payment request'))
 assert(read('app/(app)/wallet/deposit-withdraw/page.tsx').includes('WalletActivityHistory key={user.id}'))
 console.log('Wallet history evidence, pagination and participant isolation contract passed')
+
+assert.equal(e.walletHistoryStatus('deposit',{status:'approved',method:'paystack',credit_count:1,manual_credit:true,verified_at:'2026-11-29'}),'Administrations credited · Paystack proof reconciled')
+assert.equal(e.walletHistoryStatus('deposit',{status:'approved',method:'paystack',credit_count:1,verified_at:'2026-11-29'}),'Paystack verified · wallet credited')
+assert.equal(e.walletHistoryStatus('deposit',{status:'approved',method:'paystack',credit_count:1}),'Wallet credited · provider proof pending')

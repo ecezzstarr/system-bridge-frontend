@@ -28,7 +28,9 @@ export function walletHistoryStatus(kind:WalletHistoryKind,row:WalletHistoryEntr
   if(row.refund_event)return 'Refund event · review required'
   if(Number(row.credit_count)>0){
     if(status!=='approved'||Number(row.credit_count)>1)return 'Credit recorded · review required'
-    if(row.manual_credit&&!row.verified_at)return 'Administrations credited · provider proof pending'
+    if(row.manual_credit)return row.verified_at?'Administrations credited · Paystack proof reconciled':'Administrations credited · provider proof pending'
+    if(row.method==='paystack'&&row.verified_at)return 'Paystack verified · wallet credited'
+    if(row.method==='paystack')return 'Wallet credited · provider proof pending'
     return 'Wallet credited'
   }
   if(status==='approved')return 'Approved · linked credit not found'

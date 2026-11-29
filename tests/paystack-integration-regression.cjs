@@ -170,7 +170,9 @@ for (const token of ['Manual credit after Paystack confirmation', 'Approve and c
   'manual_credited', 'role="alert"']) {
   if (!adminTerminal.includes(token)) throw new Error('Administrations manual credit workflow missing: '+token)
 }
-if (!depositRoute.includes('manual_credited') || !walletUi.includes('Administrations-confirmed · TRX credited')) {
+const walletHistoryRoute=read('app/api/wallet/history/route.ts')
+const walletHistoryPolicy=read('lib/wallet-history.ts')
+if (!depositRoute.includes('manual_credited') || !walletUi.includes('WalletActivityHistory') || !walletHistoryRoute.includes('paystack.manual_admin_credit') || !walletHistoryPolicy.includes('Administrations credited · provider proof pending') || !walletHistoryPolicy.includes('Paystack verified · wallet credited')) {
   throw new Error('User wallet history must distinguish Administrations confirmed funds from Paystack API-verified funds')
 }
 console.log('Paystack verified deposits, secured Administrations review, and legacy endpoint regressions passed')
