@@ -17,6 +17,7 @@ function headers():Record<string,string>{
 }
 export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const router=useRouter()
+  const pathname=usePathname()
   const {user}=useAuth()
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
   const [movement,setMovement]=useState<FlameMovement|null>(null)
@@ -71,12 +72,12 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   }
   async function send(value:string){
     if(busy||executionRef.current||!value.trim())return
-    executionRef.current=true;setBusy(true);setError('');setMovement(null);setPendingMessage(value.trim())
+    executionRef.current=true;setBusy(true);setError('');setMovement(null);updateInput(value);setPendingMessage(value.trim())
     setPreview(null);setStage('Checking instruction and authorized workshop')
     try{
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,previewOnly:true})})
       const b=await r.json();if(!r.ok)throw Error(b.error||'Unable to preview instruction.')
-      if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&b.movement.navigate))){
+      if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&b.movement.navigate&&b.movement.navigate!==pathname))){
         setPreview({message:value,movement:b.movement});setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;return
       }
       setStage(b.movement?.kind==='inspection'?'Inspecting original workshop records':'Preparing response')
@@ -94,7 +95,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   async function clear(){
     if(busy||!window.confirm('Clear all Personal Flame conversation records and notes from WEAVE? This does not clear external provider records or backups.'))return
     setBusy(true);setError('')
-    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setMovement(null);setDestination('')}
+    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
     finally{setBusy(false)}
   }
@@ -129,7 +130,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
         <div ref={end}/>
       </div>
       <footer className="shrink-0 border-t border-border px-4 pb-4 pt-3 sm:px-8">
-        <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Flame" value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Speak with Flame…" className="min-w-0 flex-1 resize-none bg-transparent p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
+        <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Flame" disabled={busy} value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Speak with Flame…" className="min-w-0 flex-1 resize-none bg-transparent p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
         <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{user?.role==='admin'?'Company access':'Usage metered'}</span><label className="flex items-center gap-2"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label></div>
         {advanced&&<p className="mx-auto mt-2 max-w-3xl text-xs text-muted-foreground">Your current message and recent model-assisted turns may be sent to configured external model providers. Native notes are not automatically included. Avoid passwords and confidential information.</p>}
       </footer>
