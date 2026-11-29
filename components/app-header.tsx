@@ -193,8 +193,9 @@ export function AppHeader({ user }: AppHeaderProps) {
 
   return (<>
     <header
-      className="weave-header fixed left-2 right-2 top-[max(.5rem,env(safe-area-inset-top))] z-[90] flex h-12 min-w-0 items-center rounded-2xl border border-sky-200/10 bg-[#020914] px-2 shadow-sm sm:left-3 sm:right-3 sm:px-3 md:left-5 md:right-5 md:px-4"
+      className="weave-header fixed left-2 right-2 top-[max(.5rem,env(safe-area-inset-top))] z-40 flex h-12 min-w-0 items-center rounded-2xl border border-sky-200/10 bg-[#020914] px-2 shadow-sm sm:left-3 sm:right-3 sm:px-3 md:left-5 md:right-5 md:px-4"
       data-weave-world-header="top"
+      data-flame-interaction="header"
     >
       <div
         className="flex w-full min-w-0 items-center gap-1 md:hidden"
