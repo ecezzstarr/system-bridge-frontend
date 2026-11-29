@@ -36,9 +36,9 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
       <span aria-hidden="true">›</span><a href="#workshop-desk">Work desk</a>
     </nav>
     <div className={styles.workroom}>
-      <figure className={styles.workshopFront}>
+      <figure className={styles.workshopFront+(path==='/flame'?' '+styles.flameFront:'')}>
         <BuildingRelief className={styles.workshopView} src={workshopArt(path)} alt="" width={312} height={312} />
-        <figcaption><strong>{name}</strong>{purpose && <p>{purpose}</p>}</figcaption>
+        <figcaption><strong>{name}</strong>{purpose && path!=='/flame' && <p>{purpose}</p>}</figcaption>
       </figure>
       <div className={styles.desk} id="workshop-desk" tabIndex={-1}>
         {children}

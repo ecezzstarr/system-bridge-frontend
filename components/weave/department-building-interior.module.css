@@ -21,3 +21,5 @@
   .workshopView {height:auto; aspect-ratio:1; border-radius:0}
 }
 .desk {scroll-margin-block-start:5rem}
+
+@media (max-width: 63.99rem) { .flameFront {display:grid;grid-template-columns:3.5rem minmax(0,1fr);align-items:center} .flameFront .workshopView {height:3.5rem;aspect-ratio:1;border-radius:0} .flameFront figcaption {padding:.45rem .75rem} .flameFront figcaption strong {font-size:1rem} }
