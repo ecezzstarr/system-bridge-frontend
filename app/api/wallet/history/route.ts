@@ -64,11 +64,14 @@ const withdrawalQuery=`
 const activityQuery=`
   SELECT l.id,l.created_at,l.created_at::text AS cursor_at,l.entry_type,l.amount,l.currency,
     l.description,l.balance_before,l.balance_after,l.transaction_id,
+    CASE WHEN l.metadata->>'source'='flame_usage_purchase' THEN l.metadata->>'purchaseId' ELSE NULL END AS purchase_id,
+    CASE WHEN l.metadata->>'source'='flame_usage_purchase' THEN l.metadata->>'usdCents' ELSE NULL END AS purchase_usd_cents,
+    CASE WHEN l.metadata->>'source'='flame_usage_purchase' THEN l.metadata->>'units' ELSE NULL END AS purchase_units,
     CASE WHEN length(l.metadata->>'reference')<=200 AND l.metadata->>'reference' ~ '^[A-Za-z0-9_.:-]+$'
       THEN l.metadata->>'reference' ELSE NULL END AS reference
   FROM ledger_entries l WHERE l.user_id=$1::uuid
     AND ($2::timestamptz IS NULL OR (l.created_at,l.id)<($2::timestamptz,$3::uuid))
-    AND ($5='' OR l.id::text=$5 OR l.transaction_id::text=$5 OR l.metadata->>'reference'=$5)
+    AND ($5='' OR l.id::text=$5 OR l.transaction_id::text=$5 OR l.metadata->>'reference'=$5 OR (l.metadata->>'source'='flame_usage_purchase' AND l.metadata->>'purchaseId'=$5))
   ORDER BY l.created_at DESC,l.id DESC LIMIT $4
 `
 export async function GET(request:NextRequest){

@@ -54,7 +54,9 @@ export function AppHeader({ user }: AppHeaderProps) {
         setFlameCoinBalance(Number(data.flameCoinBalance))
       }
     }
-    const stopBalance = visiblePoll(refreshWallet, 20000)
+    let stopBalance = visiblePoll(refreshWallet, 20000)
+    const onWalletChange=()=>{stopBalance();stopBalance=visiblePoll(refreshWallet,20000)}
+    window.addEventListener('weave:flame-usage',onWalletChange)
     const stopRecovery = ['admin', 'agent', 'bridger', 'client'].includes(authUser.role || '')
       ? visiblePoll(async signal => {
           await fetch('/api/deposit/paystack/reconcile', {
@@ -71,7 +73,7 @@ export function AppHeader({ user }: AppHeaderProps) {
       .then(data => setCarrierOpen(Boolean(data?.access?.active)))
       .catch(() => setCarrierOpen(false))
 
-    return () => { stopBalance(); stopRecovery() }
+    return () => { window.removeEventListener('weave:flame-usage',onWalletChange);stopBalance(); stopRecovery() }
   }, [authUser?.id, authUser?.role])
 
   if (!effectiveUser) return null

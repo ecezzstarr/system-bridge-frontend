@@ -36,8 +36,8 @@ assert.ok(ads.includes('if (suppressAgentArrivalAds) return'))
 assert.ok(ads.includes('!suppressAgentArrivalAds && adsPlacement === placement'),
   'Daily live advertisements cannot automatically enter the Agent event or Stability workspace')
 assert.ok(ads.includes("data-company-arrival-ad={companyArrivalNotice?'non-blocking':undefined}"))
-assert.ok(ads.includes('pointer-events-none fixed bottom-3'),
-  'Agent event advertisement is a small pointer-transparent surface')
+assert.ok(ads.includes('data-weave-announcement="inline"')&&!ads.includes('fixed inset-0'),
+  'Company announcement stays inline and does not obstruct the event')
 assert.ok(ads.includes('adsPlacement === placement'),
   'Stale ad content cannot remain over another route')
 assert.ok(!dashboard.includes('data-agent-login-notice'),

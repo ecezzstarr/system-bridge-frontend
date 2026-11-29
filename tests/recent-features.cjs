@@ -491,7 +491,7 @@ assert.ok(flameWorldAtmosphereSource.includes('flame-event-role-signal'),'Live F
 assert.ok(flameWorldAtmosphereSource.includes('Burning River')&&flameWorldAtmosphereSource.includes('The River that Burns'),'Live event atmosphere carries the Burning River identity')
 assert.ok(!flameWorldAtmosphereSource.includes('fetch('),'Role atmosphere reuses the shared event state instead of adding another event poller')
 assert.ok(/<FlameEventRoleAtmosphere[^>]*>[\s\S]*?<EnvironmentPageGuard>[\s\S]*?\{children\}[\s\S]*?<\/FlameEventRoleAtmosphere>/.test(appLayoutSource),'Flame Event atmosphere wraps dashboard worlds as well as destination content')
-assert.ok(worldEnvironmentSource.includes('<WeaveLiveFlameField flameLive={active} />'),'One persistent live flame field remains mounted and intensifies during Flame Live')
+assert.ok(worldEnvironmentSource.includes('<WeaveLiveFlameField flameLive={active&&isFlamePresentationRoute(pathname)} />'),'One persistent live flame field intensifies in dedicated event environments')
 assert.ok(rootLayoutSource.includes('<InteractionMotionLayer />'),'Root mounts visible interaction-in-motion effects')
 assert.ok(interactionMotionSource.includes("document.addEventListener('pointerdown'"),'User taps and clicks create visible movement effects')
 assert.ok(appLayoutSource.includes('bg-transparent'),'Staff shell does not cover the moving WEAVE world')

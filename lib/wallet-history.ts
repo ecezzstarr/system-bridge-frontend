@@ -8,6 +8,7 @@ export type WalletHistoryEntry={
   original_amount?:string|null; reference?:string|null; credit_count?:number|string|null;
   credited_amount?:number|string|null; last_credit_at?:string|null; manual_credit?:boolean;
   refund_event?:boolean; failure_event?:boolean; events?:{id:string;description:string|null;amount:string;currency:string;created_at:string}[];
+  purchase_id?:string|null;purchase_usd_cents?:string|null;purchase_units?:string|null;
   entry_type?:string; amount?:number|string|null; description?:string|null;
   balance_before?:number|string|null; balance_after?:number|string|null; transaction_id?:string|null;
 }

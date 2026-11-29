@@ -18,3 +18,8 @@ assert(read('app/api/client/file-folder-world/route.ts').includes("'client','wor
 assert(!read('app/api/client/bridge-ai/route.ts').includes('CLIENT_BRIDGE_AI_ASSIST_FEE_FLAME_COIN'))
 assert(read('components/flame-subscription.tsx').includes('BUY FLAME USAGE'))
 console.log('Flame usage subscription contract passed')
+
+assert(source.includes('readFlamePurchase(userId:string,requestId:string)')&&source.includes('WHERE p.user_id=$1::uuid AND p.request_id=$2::uuid'))
+const checkout=read('components/flame-subscription.tsx')
+assert(checkout.includes('Settling your purchase')&&checkout.includes('Check purchase status')&&checkout.includes('units credited')&&checkout.includes('Balance after'))
+assert(checkout.includes('reviewRef.current?.scrollIntoView')&&checkout.includes('AbortSignal.timeout(30000)'))
