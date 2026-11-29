@@ -3,11 +3,9 @@
 import { useAuth } from '@/lib/auth-provider'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { fetchWithTimeout } from '@/lib/fetch-with-timeout'
 
 import { AppHeader } from '@/components/app-header'
 import { AgentSmartGuide, BridgerSmartGuide, AdminSmartGuide } from '@/components/agent/agent-smart-guide'
-import { toast } from 'sonner'
 import { usePathname } from 'next/navigation'
 import { TermsAcceptanceModal } from '@/components/terms-acceptance-modal'
 import { Toaster } from '@/components/ui/sonner'
@@ -21,6 +19,19 @@ import { EnvironmentOrganizerProvider, EnvironmentPageGuard } from '@/components
 import { DepartmentBuildingInterior } from '@/components/weave/department-building-interior'
 import { canAccessEnvironmentRoute, canEnterDepartmentPath } from '@/lib/company-guidance-access'
 import {KingdomThemeFrame} from '@/components/world/kingdom-theme-frame'
+
+// Bound the entire access response, not just HTTP headers. Cancel stale route/account reads.
+async function readAccessJson(path:string,headers:Record<string,string>,upstream:AbortSignal){
+ const controller=new AbortController()
+ const cancel=()=>controller.abort()
+ if(upstream.aborted)cancel();else upstream.addEventListener('abort',cancel,{once:true})
+ const timer=setTimeout(cancel,12000)
+ try{
+  const response=await fetch(path,{headers,cache:'no-store',signal:controller.signal})
+  if(!response.ok)throw Error('Access check failed.')
+  return await response.json()
+ }finally{clearTimeout(timer);upstream.removeEventListener('abort',cancel)}
+}
 
 export default function AppLayout({
   children,
@@ -73,12 +84,7 @@ export default function AppLayout({
       setLegionError('')
       try {
         const token = localStorage.getItem('ssb_auth_token')
-        const res = await fetchWithTimeout('/api/weave/lifestyles/legion', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          cache: 'no-store', signal:controller.signal,
-        },12000)
-        if(!res.ok)throw Error('Unable to verify employment.')
-        const data=await res.json()
+        const data=await readAccessJson('/api/weave/lifestyles/legion',token?{Authorization:`Bearer ${token}`}:{},controller.signal)
         if(controller.signal.aborted)return
         const employment=data?.employment?.active?data.employment:null
         setLegionEmployment(employment)
@@ -100,35 +106,36 @@ export default function AppLayout({
   // Bridger core work is not restricted by recurring subscriptions.
 
   const [termsNeeded, setTermsNeeded] = useState(false)
-  const [termsChecked, setTermsChecked] = useState(false)
+  const [termsCheckedOwner, setTermsCheckedOwner] = useState('')
+  const termsChecked=termsCheckedOwner===legionOwner&&Boolean(legionOwner)
 
   useEffect(() => {
+    if(!isAuthenticated||!user?.id||!legionVerified)return
+    const controller=new AbortController()
     const checkTerms = async () => {
       if (legionEmployment?.active) {
         setTermsNeeded(false)
-        setTermsChecked(true)
+        setTermsCheckedOwner(legionOwner)
         return
       }
       if (!user?.id || !['agent', 'bridger'].includes(user.role || '')) {
-        setTermsChecked(true)
+        setTermsCheckedOwner(legionOwner)
         return
       }
       try {
         const token = localStorage.getItem('ssb_auth_token')
-        const res = await fetchWithTimeout('/api/terms', {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        },12000)
-        const data = await res.json()
-        if (data.success) setTermsNeeded(data.needsAcceptance)
+        const data=await readAccessJson('/api/terms',token?{Authorization:`Bearer ${token}`}:{},controller.signal)
+        if(!controller.signal.aborted&&data.success)setTermsNeeded(data.needsAcceptance)
       } catch (e) {
-        console.error('Terms check error:', e)
+        if(!controller.signal.aborted)console.error('Terms check error:', e)
       } finally {
-        setTermsChecked(true)
+        if(!controller.signal.aborted)setTermsCheckedOwner(legionOwner)
       }
     }
 
-    if (isAuthenticated && user?.id && legionVerified) void checkTerms()
-  }, [isAuthenticated, user?.id, user?.role, legionEmployment?.active, legionVerified])
+    void checkTerms()
+    return()=>controller.abort()
+  }, [isAuthenticated, user?.id, user?.role, legionEmployment?.active, legionVerified,legionOwner])
 
   const legionPositionPending = Boolean(user?.role && ['agent','bridger'].includes(user.role) && !legionVerified)
   if (!isInitialized || isLoading || legionPositionPending || (isRedirecting && !isAuthenticated)) {
