@@ -2,6 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import { FlameWorkshopHandoff } from '@/components/flame-workshop-handoff'
 import { resolveWeaveEnvironment } from '@/lib/weave-environments'
 import { weaveWorldBoundaryForPath } from '@/lib/weave-world-boundary'
 
@@ -31,6 +32,7 @@ export function WeaveEnvironmentSurface({
         data-environment-interior="station"
         data-ai-station-presence="contextual"
       >
+        <FlameWorkshopHandoff />
         {children}
       </div>
     </section>

@@ -6,6 +6,7 @@ import {FlameModelPilot} from '@/components/flame-model-pilot'
 import {useRouter} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
 import type {FlameMovement} from '@/lib/flame-environment'
+import {flameHandoffOwner,prepareHandoff} from '@/lib/flame-workshop-handoff'
 import { getClientToken } from '@/lib/client-auth'
 import type { FlameCapabilities } from '@/lib/flame-capabilities'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
@@ -45,7 +46,6 @@ export function PersonalFlame(){
       .finally(()=>{if(!controller.signal.aborted)setBusy(false)})
     return ()=>controller.abort()
   },[])
-  useEffect(()=>{field.current?.focus()},[])
   useEffect(()=>{end.current?.scrollIntoView({block:'nearest'})},[messages,pendingMessage])
   async function execute(value:string){
     try{
@@ -64,7 +64,7 @@ export function PersonalFlame(){
     try{
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,previewOnly:true})})
       const b=await r.json();if(!r.ok)throw Error(b.error||'Unable to preview instruction.')
-      if(b.movement?.kind==='execution'&&b.movement.state==='ready'){
+      if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&b.movement.navigate))){
         setPreview({message:value,movement:b.movement});setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;return
       }
       setStage(b.movement?.kind==='inspection'?'Inspecting original workshop records':'Preparing response')
@@ -73,7 +73,11 @@ export function PersonalFlame(){
   }
   function confirmPreview(){
     if(!preview||busy||executionRef.current)return
-    const value=preview.message;setPreview(null);executionRef.current=true;setBusy(true);setPendingMessage(value);setStage('Executing authorized workshop operation');void execute(value)
+    const value=preview.message
+    if(!user?.id)return
+    const handoff=prepareHandoff(flameHandoffOwner(user.id,user.role||''),value,preview.movement)
+    if(!handoff){setError('Unable to prepare this workshop. No operation was submitted.');return}
+    setPreview(null);setInput('');navigate(handoff.href)
   }
   async function clear(){
     if(busy||!window.confirm('Clear all Personal Flame conversation records and notes from WEAVE? This does not clear external provider records or backups.'))return
@@ -102,7 +106,7 @@ export function PersonalFlame(){
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<>
-      {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Flame operation"><p className="font-semibold text-sm">Review before execution</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{preview.movement.summary} No operation has been submitted. The original workshop checks authorization and applicable charges.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">Confirm operation</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
+      {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Flame operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{preview.movement.summary} No operation has been submitted. The original workshop checks authorization and applicable charges.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">Open workshop</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
       {capabilities&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-medium">Available intelligence and tasks</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">{capabilities.actions.map(a=><button key={a.id} type="button" disabled={busy||!a.available} onClick={()=>a.href?navigate(a.href):a.compose?setInput(a.command||''):void send(a.command||'')} className="rounded-lg border border-border p-3 text-left disabled:opacity-50"><span className="block text-sm font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span><span className="mt-1 block text-xs">{a.available?'Available to request':'Not configured'}</span></button>)}</div><p className="mt-2 text-xs text-muted-foreground">{capabilities.modelStatus}. Provider configuration is not proof of live service health.</p></details>}
       <div className="border-b border-border px-4 py-3 sm:px-8"><div className="mx-auto max-w-3xl"><p className="text-xs text-muted-foreground">Native operations · Weave One language model in evaluation · {user?.role==='admin'?'Administrations access exempt from usage fees':'usage metered'}</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={()=>void send(roleAction.value)} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">{roleAction.label}</button><button type="button" disabled={busy} onClick={()=>setInput('web search: ')} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Public web research</button><button type="button" disabled={busy} onClick={()=>navigate('/image-workshop/production')} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Creative workshop</button><button type="button" disabled={busy} onClick={()=>void send('find my work')} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Find workshop</button></div></div></div>
       <div className="min-h-[35dvh] max-h-[62dvh] flex-1 overflow-y-auto px-4 py-6 sm:px-8" aria-live="polite">

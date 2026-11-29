@@ -12,6 +12,7 @@ import { NotificationBell } from "@/components/notification-bell"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth-provider"
 import { visiblePoll } from "@/lib/visible-poll"
+import { AmbiencePreferenceControl } from '@/components/world/ambience-preference'
 
 interface AppHeaderProps {
   user?: {
@@ -131,6 +132,7 @@ export function AppHeader({ user }: AppHeaderProps) {
         <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department buildings</a>
       )}
       <a href="/" className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Open World · Company Grounds</a>
+      <AmbiencePreferenceControl />
       <button
         type="button"
         onClick={() => { setAccountOpen(false); router.push('/weave/reach-delivery') }}
