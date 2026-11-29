@@ -29,6 +29,16 @@ class FlameLM(nn.Module):
         self.norm = nn.LayerNorm(width)
         self.out = nn.Linear(width,VOCAB,bias=False)
         self.out.weight = self.token.weight
+        # Embedding's unit-variance default is too large for a tied output head:
+        # it starts this tiny model with saturated logits instead of learning
+        # byte probabilities. Existing artifacts overwrite these initial values.
+        self.apply(self._init_weights)
+    @staticmethod
+    def _init_weights(module):
+        if isinstance(module,(nn.Linear,nn.Embedding)):
+            nn.init.normal_(module.weight,mean=0.0,std=0.02)
+            if isinstance(module,nn.Linear) and module.bias is not None:
+                nn.init.zeros_(module.bias)
     def forward(self,x):
         n=x.shape[1]
         if n>self.config["block"]:
