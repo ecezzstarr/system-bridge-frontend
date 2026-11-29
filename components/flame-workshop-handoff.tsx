@@ -1,7 +1,6 @@
 'use client'
 
 import {useEffect,useSyncExternalStore} from 'react'
-import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
 import {getClientToken} from '@/lib/client-auth'
