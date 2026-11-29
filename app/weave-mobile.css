@@ -189,3 +189,12 @@ body :where(p,li,dd,dt,label,a,button) {
     height: .9rem !important;
   }
 }
+
+/* The top panel owns its reserved height; Flame stays in normal page flow. */
+[data-flame-workshop-console] { scroll-margin-top: calc(max(.5rem,env(safe-area-inset-top)) + 3.75rem); }
+body:has([data-flame-workshop-console="open"],[data-flame-interaction="true"]) [data-weave-dj-mirror="true"] { display:none !important; }
+@media (max-width:767px) {
+  .weave-header { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  [data-flame-interaction] textarea { font-size:16px; }
+  [data-flame-interaction] { overflow-wrap:anywhere; }
+}
