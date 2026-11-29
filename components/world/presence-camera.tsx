@@ -94,6 +94,8 @@ export function PresenceCameraProvider({ children }: { children: ReactNode; role
     const onClick = (event: MouseEvent)=>{
       const raw = event.target
       if (!(raw instanceof Element)) return
+      // Ordinary controls in the operating console must not trigger whole-world camera updates.
+      if(raw.closest('[data-flame-interaction], [data-weave-world-header]'))return
       const target = raw.closest('a,button,[role="button"]')
       if (!target) return
       if (target instanceof HTMLButtonElement && target.disabled) return

@@ -2,14 +2,16 @@
 
 import { useUsdValue } from '@/components/usd-value'
 
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Search, Wallet, Settings, LogOut, Radio, Sparkles, MessageCircle, Flame } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PresenceIndicator } from "@/components/presence-indicator"
 import { NotificationBell } from "@/components/notification-bell"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useSyncExternalStore } from "react"
+import Link from "next/link"
+import {flameHandoffOwner,subscribeFlameConsole,getFlameConsoleOpen,emptyFlameConsole,setFlameConsoleOpen,supportsFlameConsole} from "@/lib/flame-workshop-handoff"
 import { useAuth } from "@/lib/auth-provider"
 import { visiblePoll } from "@/lib/visible-poll"
 import { AmbiencePreferenceControl } from '@/components/world/ambience-preference'
@@ -29,7 +31,12 @@ export function AppHeader({ user }: AppHeaderProps) {
   const { user: authUser, logout } = useAuth()
   const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
   const [accountOpen, setAccountOpen] = useState(false)
-  const openPersonalFlame=()=>router.push('/flame')
+  const pathname=usePathname()||'/'
+  const owner=authUser?.id?flameHandoffOwner(authUser.id,authUser.role||''):''
+  const flameOpen=useSyncExternalStore(subscribeFlameConsole,()=>getFlameConsoleOpen(owner),emptyFlameConsole)
+  const inlineFlame=supportsFlameConsole(pathname)&&['admin','bridger','agent','client','legion'].includes(authUser?.role||'')
+  const openPersonalFlame=()=>{setAccountOpen(false);if(inlineFlame)setFlameConsoleOpen(owner,!flameOpen);else if(pathname!=='/flame')router.push('/flame');else document.querySelector<HTMLTextAreaElement>('[data-flame-interaction="true"] textarea')?.focus()}
+  useEffect(()=>setAccountOpen(false),[pathname])
   const [flameCoinBalance, setFlameCoinBalance] = useState<number | null>(null)
   const [carrierOpen, setCarrierOpen] = useState(false)
 
@@ -66,14 +73,18 @@ export function AppHeader({ user }: AppHeaderProps) {
       : () => {}
 
 
+    const carrierController=new AbortController()
+    const carrierTimeout=window.setTimeout(()=>carrierController.abort(),10000)
+    setCarrierOpen(false)
     fetch('/api/carrier/access', {
-      headers, cache: 'no-store',
+      headers, cache: 'no-store',signal:carrierController.signal,
     })
       .then(res => res.json())
-      .then(data => setCarrierOpen(Boolean(data?.access?.active)))
-      .catch(() => setCarrierOpen(false))
+      .then(data => {if(!carrierController.signal.aborted)setCarrierOpen(Boolean(data?.access?.active))})
+      .catch(() => {})
+      .finally(()=>window.clearTimeout(carrierTimeout))
 
-    return () => { window.removeEventListener('weave:flame-usage',onWalletChange);stopBalance(); stopRecovery() }
+    return () => { carrierController.abort();window.clearTimeout(carrierTimeout);window.removeEventListener('weave:flame-usage',onWalletChange);stopBalance(); stopRecovery() }
   }, [authUser?.id, authUser?.role])
 
   if (!effectiveUser) return null
@@ -131,9 +142,11 @@ export function AppHeader({ user }: AppHeaderProps) {
         <p className="mt-0.5 text-[8px] font-black uppercase tracking-[.14em] text-slate-500">{positionLabel} position</p>
       </div>
       {['agent', 'bridger', 'client', 'admin'].includes(effectiveUser.role) && (
-        <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department buildings</a>
+        <Link href={'/' + effectiveUser.role + '/dashboard'} onClick={()=>setAccountOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department buildings</Link>
       )}
-      <a href="/" className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Open World · Company Grounds</a>
+      <Link href="/" onClick={()=>setAccountOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Open World · Company Grounds</Link>
+      <Link href="/search" onClick={()=>setAccountOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Search work and systems</Link>
+      <Link href="/flame" onClick={()=>setAccountOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Flame building</Link>
       <AmbiencePreferenceControl />
       <button
         type="button"
@@ -146,7 +159,7 @@ export function AppHeader({ user }: AppHeaderProps) {
       {lifestyleVisible && (
         <button
           type="button"
-          onClick={() => { setAccountOpen(false); window.location.assign('/weave/lifestyles') }}
+          onClick={() => { setAccountOpen(false); router.push('/weave/lifestyles') }}
           className="mt-1 flex w-full items-center gap-3 rounded-xl border border-yellow-300/10 bg-yellow-300/[0.04] px-3 py-2.5 text-left text-[10px] font-black text-yellow-100 hover:bg-yellow-300/[0.08] hover:text-white"
         >
           <Sparkles className="h-4 w-4 text-yellow-300" />Lifestyle · Position Access
@@ -178,10 +191,11 @@ export function AppHeader({ user }: AppHeaderProps) {
     </div>
   )
 
-  return (
+  return (<>
     <header
-      className="weave-header fixed left-2 right-2 top-[max(.5rem,env(safe-area-inset-top))] z-40 flex h-12 min-w-0 items-center rounded-full border border-sky-200/10 bg-[#020914]/72 px-2 shadow-[0_12px_40px_rgba(2,8,23,.22)] backdrop-blur-xl sm:left-3 sm:right-3 sm:px-3 md:left-5 md:right-5 md:px-4"
+      className="weave-header fixed left-2 right-2 top-[max(.5rem,env(safe-area-inset-top))] z-40 flex h-12 min-w-0 items-center rounded-2xl border border-sky-200/10 bg-[#020914] px-2 shadow-sm sm:left-3 sm:right-3 sm:px-3 md:left-5 md:right-5 md:px-4"
       data-weave-world-header="top"
+      data-flame-interaction="header"
     >
       <div
         className="flex w-full min-w-0 items-center gap-1 md:hidden"
@@ -192,7 +206,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <button
             type="button"
             onClick={() => setAccountOpen(open => !open)}
-            className="flex h-9 min-w-0 max-w-[9rem] items-center gap-2 rounded-full px-1 text-left hover:bg-white/[.035]"
+            className="flex h-11 min-w-0 max-w-[9rem] items-center gap-2 rounded-full px-1 text-left hover:bg-white/[.035]"
             aria-label={`Open ${positionLabel} position controls`}
             aria-expanded={accountOpen}
           >
@@ -213,30 +227,19 @@ export function AppHeader({ user }: AppHeaderProps) {
           {accountOpen && renderAccountMenu('left')}
         </div>
 
-        {lifestyleVisible && <Button variant="ghost" size="sm" data-lifestyle-entry="open-weave-phone" className="h-9 shrink-0 px-2 text-[10px] font-black text-yellow-100" onClick={() => window.location.assign('/weave/lifestyles')}>Lifestyle</Button>}
-        <Button
-          variant="ghost"
-          size="sm"
-          data-phone-chrome="interaction"
-          className="h-9 w-9 shrink-0 rounded-full px-0 text-slate-300 hover:bg-sky-300/[0.06] hover:text-white"
-          onClick={() => router.push('/search')}
-          aria-label="Search WEAVE work and systems"
-        >
-          <Search className="h-4 w-4" />
-        </Button>
+        {authUser?.id&&<button type="button" data-phone-chrome="interaction" onClick={openPersonalFlame} aria-label="Operate with Flame" aria-expanded={inlineFlame?flameOpen:undefined} aria-controls={inlineFlame&&flameOpen?"weave-flame-operating-console":undefined} className={"flex h-11 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-semibold "+(flameOpen||pathname==='/flame'?"bg-amber-500/20 text-amber-600":"text-amber-300")}><Flame className="h-5 w-5"/><span>Flame</span></button>}
 
         <Button
           variant="ghost"
           size="sm"
           data-phone-chrome="value"
-          className="h-9 w-9 shrink-0 rounded-full px-0 text-slate-300 hover:bg-cyan-300/[0.06] hover:text-white"
+          className="h-11 w-11 shrink-0 rounded-full px-0 text-slate-300 hover:bg-cyan-300/[0.06] hover:text-white"
           onClick={() => router.push('/wallet')}
           aria-label={`Open wallet, balance ${usd(flameCoinBalance)}`}
         >
           <Wallet className="h-4 w-4 text-cyan-300" />
         </Button>
 
-        {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Enter Flame building" className="h-9 w-9 shrink-0 rounded-full text-amber-300"><Flame className="mx-auto h-4 w-4"/></button>}
         <div className="shrink-0" data-phone-chrome="signal">
           <NotificationBell position="phone" />
         </div>
@@ -249,7 +252,7 @@ export function AppHeader({ user }: AppHeaderProps) {
             Flame Live
           </div>
 
-          <div className="relative w-64 lg:w-96">
+          <div className="relative min-w-0 flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               type="search"
@@ -267,7 +270,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex shrink-0 items-center gap-2 lg:gap-4">
           {lifestyleVisible && <Button variant="ghost" size="sm" data-lifestyle-entry="open-weave-desktop" className="h-8 gap-2 px-3 text-xs font-black text-yellow-100" onClick={() => router.push('/weave/lifestyles')}><Sparkles className="h-4 w-4" />Lifestyle</Button>}
           <Button
             variant="outline"
@@ -295,11 +298,12 @@ export function AppHeader({ user }: AppHeaderProps) {
             {accountOpen && renderAccountMenu('right')}
           </div>
 
-          {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Enter Flame building" className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>Flame</button>}
+          {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Operate with Flame" aria-expanded={inlineFlame?flameOpen:undefined} aria-controls={inlineFlame&&flameOpen?"weave-flame-operating-console":undefined} className={"flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold "+(flameOpen||pathname==='/flame'?"bg-amber-500/20 text-amber-600":"text-amber-300")}><Flame className="h-4 w-4"/>Flame</button>}
           <NotificationBell position="desktop" />
         </div>
       </div>
 
     </header>
-  )
+    <div aria-hidden="true" data-weave-header-spacer="true" className="h-[calc(max(.5rem,env(safe-area-inset-top))+3.5rem)] shrink-0"/>
+  </>)
 }

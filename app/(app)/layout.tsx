@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react'
 
 import { AppHeader } from '@/components/app-header'
 import { AgentSmartGuide, BridgerSmartGuide, AdminSmartGuide } from '@/components/agent/agent-smart-guide'
-import { toast } from 'sonner'
 import { usePathname } from 'next/navigation'
 import { TermsAcceptanceModal } from '@/components/terms-acceptance-modal'
 import { Toaster } from '@/components/ui/sonner'
@@ -21,6 +20,19 @@ import { DepartmentBuildingInterior } from '@/components/weave/department-buildi
 import { canAccessEnvironmentRoute, canEnterDepartmentPath } from '@/lib/company-guidance-access'
 import {KingdomThemeFrame} from '@/components/world/kingdom-theme-frame'
 
+// Bound the entire access response, not just HTTP headers. Cancel stale route/account reads.
+async function readAccessJson(path:string,headers:Record<string,string>,upstream:AbortSignal){
+ const controller=new AbortController()
+ const cancel=()=>controller.abort()
+ if(upstream.aborted)cancel();else upstream.addEventListener('abort',cancel,{once:true})
+ const timer=setTimeout(cancel,12000)
+ try{
+  const response=await fetch(path,{headers,cache:'no-store',signal:controller.signal})
+  if(!response.ok)throw Error('Access check failed.')
+  return await response.json()
+ }finally{clearTimeout(timer);upstream.removeEventListener('abort',cancel)}
+}
+
 export default function AppLayout({
   children,
 }: {
@@ -32,6 +44,11 @@ export default function AppLayout({
   const [isRedirecting, setIsRedirecting] = useState(false)
   const [legionEmployment, setLegionEmployment] = useState<any>(null)
   const [legionChecked, setLegionChecked] = useState(false)
+  const [legionCheckedOwner,setLegionCheckedOwner]=useState('')
+  const [legionError,setLegionError]=useState('')
+  const [legionRetry,setLegionRetry]=useState(0)
+  const legionOwner=user?.id?`${user.id}:${user.role}`:''
+  const legionVerified=legionChecked&&legionCheckedOwner===legionOwner
   const routeAllowed = canAccessEnvironmentRoute(pathname, user?.role) && canEnterDepartmentPath(pathname, user?.role)
   const ownDashboard = user?.role === 'admin' ? '/admin/dashboard' : user?.role === 'agent' ? '/agent/dashboard' :
     user?.role === 'bridger' ? '/bridger/dashboard' : user?.role === 'client' ? '/client/dashboard' : '/dashboard'
@@ -55,67 +72,72 @@ export default function AppLayout({
   // remains Agent/Bridger, but once accepted the person no longer operates that
   // normal position until the Legion employment ends.
   useEffect(() => {
+    if (!isAuthenticated || !user?.id) return
+    const controller=new AbortController()
     const checkLegion = async () => {
-      if (!user?.id || !['agent', 'bridger'].includes(user.role || '')) {
+      if (!['agent', 'bridger'].includes(user.role || '')) {
         setLegionEmployment(null)
+        setLegionCheckedOwner(legionOwner)
         setLegionChecked(true)
         return
       }
+      setLegionError('')
       try {
         const token = localStorage.getItem('ssb_auth_token')
-        const res = await fetch('/api/weave/lifestyles/legion', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          cache: 'no-store',
-        })
-        const data = await res.json().catch(() => ({}))
-        const employment = data?.employment?.active ? data.employment : null
+        const data=await readAccessJson('/api/weave/lifestyles/legion',token?{Authorization:`Bearer ${token}`}:{},controller.signal)
+        if(controller.signal.aborted)return
+        const employment=data?.employment?.active?data.employment:null
         setLegionEmployment(employment)
-        if (employment && !pathname.startsWith('/weave/lifestyles/legion') && !legionEventRoute && pathname !== '/echo' && pathname !== '/animation-workshop' && pathname !== '/music-workshop' && pathname !== '/flame') {
-          router.replace('/weave/lifestyles/legion')
-        }
-      } catch (e) {
-        console.error('Legion position check error:', e)
-      } finally {
+        setLegionCheckedOwner(legionOwner)
         setLegionChecked(true)
+      } catch {
+        if(!controller.signal.aborted)setLegionError('Unable to verify your current position. Check your connection and retry.')
       }
     }
-    if (isAuthenticated && user?.id) void checkLegion()
-  }, [isAuthenticated, user?.id, user?.role, pathname, legionEventRoute, router])
+    void checkLegion()
+    return()=>controller.abort()
+  },[isAuthenticated,user?.id,user?.role,legionOwner,pathname,legionRetry])
+
+  const legionRestricted=Boolean(legionVerified&&legionEmployment?.active&&!pathname.startsWith('/weave/lifestyles/legion')&&!legionEventRoute&&!['/echo','/animation-workshop','/music-workshop','/flame'].includes(pathname))
+  useEffect(()=>{
+    if(legionRestricted)router.replace('/weave/lifestyles/legion')
+  },[legionRestricted,router])
 
   // Bridger core work is not restricted by recurring subscriptions.
 
   const [termsNeeded, setTermsNeeded] = useState(false)
-  const [termsChecked, setTermsChecked] = useState(false)
+  const [termsCheckedOwner, setTermsCheckedOwner] = useState('')
+  const termsChecked=termsCheckedOwner===legionOwner&&Boolean(legionOwner)
 
   useEffect(() => {
+    if(!isAuthenticated||!user?.id||!legionVerified)return
+    const controller=new AbortController()
     const checkTerms = async () => {
       if (legionEmployment?.active) {
         setTermsNeeded(false)
-        setTermsChecked(true)
+        setTermsCheckedOwner(legionOwner)
         return
       }
       if (!user?.id || !['agent', 'bridger'].includes(user.role || '')) {
-        setTermsChecked(true)
+        setTermsCheckedOwner(legionOwner)
         return
       }
       try {
         const token = localStorage.getItem('ssb_auth_token')
-        const res = await fetch('/api/terms', {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        })
-        const data = await res.json()
-        if (data.success) setTermsNeeded(data.needsAcceptance)
+        const data=await readAccessJson('/api/terms',token?{Authorization:`Bearer ${token}`}:{},controller.signal)
+        if(!controller.signal.aborted&&data.success)setTermsNeeded(data.needsAcceptance)
       } catch (e) {
-        console.error('Terms check error:', e)
+        if(!controller.signal.aborted)console.error('Terms check error:', e)
       } finally {
-        setTermsChecked(true)
+        if(!controller.signal.aborted)setTermsCheckedOwner(legionOwner)
       }
     }
 
-    if (isAuthenticated && user?.id && legionChecked) void checkTerms()
-  }, [isAuthenticated, user?.id, user?.role, legionEmployment, legionChecked])
+    void checkTerms()
+    return()=>controller.abort()
+  }, [isAuthenticated, user?.id, user?.role, legionEmployment?.active, legionVerified,legionOwner])
 
-  const legionPositionPending = Boolean(user?.role && ['agent','bridger'].includes(user.role) && !legionChecked)
+  const legionPositionPending = Boolean(user?.role && ['agent','bridger'].includes(user.role) && !legionVerified)
   if (!isInitialized || isLoading || legionPositionPending || (isRedirecting && !isAuthenticated)) {
     return (
       <div
@@ -125,9 +147,9 @@ export default function AppLayout({
         aria-live="polite"
       >
         <div className="max-w-sm">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border border-amber-200/15 border-t-amber-200 motion-reduce:animate-none" />
+          {!(legionPositionPending&&legionError)&&<div className="mx-auto h-10 w-10 animate-spin rounded-full border border-amber-200/15 border-t-amber-200 motion-reduce:animate-none" />}
           <p className="mt-4 text-[9px] font-black uppercase tracking-[.18em] text-amber-100">{restoringHope ? 'Hope · Bridger Department' : 'Opening WEAVE'}</p>
-          <p className="mt-2 text-xs leading-5 text-slate-400">{restoringHope ? 'WEAVE builds across the world. Hope works through Prospect possibilities until real response can become Client ownership and use.' : 'Restoring your position and the current environment.'}</p>
+          {legionPositionPending&&legionError?<><p className="mt-3 text-sm" role="alert">{legionError}</p><button type="button" onClick={()=>setLegionRetry(v=>v+1)} className="mt-4 min-h-11 rounded-lg border border-current px-4 text-sm">Retry connection</button></>:<p className="mt-2 text-xs leading-5 text-slate-400">{restoringHope ? 'WEAVE builds across the world. Hope works through Prospect possibilities until real response can become Client ownership and use.' : 'Restoring your position and the current environment.'}</p>}
         </div>
       </div>
     )
@@ -135,7 +157,7 @@ export default function AppLayout({
 
   if (!isAuthenticated) return null
   if (!routeAllowed) return null
-  if (legionEmployment?.active && !pathname.startsWith('/weave/lifestyles/legion') && !legionEventRoute && pathname !== '/echo' && pathname !== '/animation-workshop' && pathname !== '/music-workshop' && pathname !== '/flame') return null
+  if (legionRestricted) return <div className="p-6 text-sm" role="status">Opening your assigned Legion environment…</div>
 
   return (
     <EnvironmentOrganizerProvider>

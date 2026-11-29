@@ -15,7 +15,12 @@ import { PERSONAL_FLAME_DAILY_MODEL_LIMIT, PERSONAL_FLAME_MAX_MESSAGE, personalF
 export const dynamic = 'force-dynamic'
 const headers = {'Cache-Control':'private, no-store'}
 const reply = (body:object,status=200) => NextResponse.json(body,{status,headers})
-async function ensureSchema(){
+let schemaReady:Promise<void>|undefined
+function ensureSchema(){
+  if(!schemaReady)schemaReady=initializeSchema().catch(error=>{schemaReady=undefined;throw error})
+  return schemaReady
+}
+async function initializeSchema(){
   await sql`CREATE TABLE IF NOT EXISTS weave_personal_flame_turns (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL,
     instruction text NOT NULL, response text NOT NULL,

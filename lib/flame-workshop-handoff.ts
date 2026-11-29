@@ -11,6 +11,16 @@ let current:Handoff|null=null
 // Volatile, account-scoped unsent text; never persist private drafts in browser storage.
 let draftOwner:string|null=null
 let draftText=''
+let consoleOpen=false
+const consoleListeners=new Set<()=>void>()
+export const subscribeFlameConsole=(fn:()=>void)=>{consoleListeners.add(fn);return()=>{consoleListeners.delete(fn)}}
+export const getFlameConsoleOpen=(owner:string)=>Boolean(owner&&draftOwner===owner&&consoleOpen)
+export const emptyFlameConsole=()=>false
+export function setFlameConsoleOpen(owner:string,open:boolean){
+ if(!owner||draftOwner!==owner||consoleOpen===open)return
+ consoleOpen=open;consoleListeners.forEach(fn=>fn())
+}
+export function supportsFlameConsole(path:string){return path!=='/flame'&&!['/client','/client/login','/client/register','/client/pro-verification','/client/pro-activation'].includes(path)}
 export function getFlameDraft(owner:string){return owner&&draftOwner===owner?draftText:''}
 export function setFlameDraft(owner:string,text:string){if(owner&&draftOwner===owner)draftText=text.slice(0,4000)}
 const listeners=new Set<()=>void>()
@@ -21,7 +31,7 @@ export const emptyHandoff=()=>null
 export const flameHandoffOwner=(id:string,role:string)=>id+':'+role
 export function scopeHandoff(owner:string|null){
   if(current&&current.owner!==owner)publish(null)
-  if(draftOwner!==owner){draftOwner=owner;draftText=''}
+  if(draftOwner!==owner){draftOwner=owner;draftText='';consoleOpen=false;consoleListeners.forEach(fn=>fn())}
 }
 export function prepareHandoff(owner:string,message:string,movement:FlameMovement){
   if(current?.state==='running')return null
