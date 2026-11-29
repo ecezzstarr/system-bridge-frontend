@@ -8,6 +8,7 @@ import { ArrowRight, ArrowDownToLine, ArrowUpFromLine, Wallet, Copy, Check, Shie
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { visiblePoll } from '@/lib/visible-poll'
+import { WalletActivityHistory } from '@/components/wallet-activity-history'
 
 export default function WalletDepositWithdrawPage() {
   const { user } = useAuth()
@@ -19,20 +20,17 @@ export default function WalletDepositWithdrawPage() {
   const usd = useUsdValue()
   const [balance,setBalance]=useState<number|null>(null)
   const [balanceError,setBalanceError]=useState('')
+  const [historyVersion,setHistoryVersion]=useState(0)
   const [balanceUpdatedAt,setBalanceUpdatedAt]=useState<string|null>(null)
-  const [depositHistoryLoaded,setDepositHistoryLoaded]=useState(false)
-  const [depositHistoryError,setDepositHistoryError]=useState('')
   const balanceLabel=balance===null?'—':balance.toLocaleString(undefined,{maximumFractionDigits:6})
   const [withdrawAddress, setWithdrawAddress] = useState('')
   const [flameCoinRate, setFlameCoinRate] = useState<number | null>(null)
   const [companyTrxWallet, setCompanyTrxWallet] = useState('')
   const [depositTxHash, setDepositTxHash] = useState('')
-  const [clientDeposits,setClientDeposits] = useState<Array<{id:string;amount_trx:number|string;amount_usd?:number|string;method?:string;currency?:string;status:string;receipt_data:string|null;created_at:string;verified_at?:string|null;manual_credited?:boolean}>>([])
   const [platformFeePercent, setPlatformFeePercent] = useState(5)
   const [withdrawBankName, setWithdrawBankName] = useState('')
   const [withdrawAccountNumber, setWithdrawAccountNumber] = useState('')
   const [withdrawAccountName, setWithdrawAccountName] = useState('')
-  const [conversions, setConversions] = useState<any[]>([])
 
   // Determine the correct dashboard route based on user role
   const getTerminalRoute = () => {
@@ -64,11 +62,9 @@ export default function WalletDepositWithdrawPage() {
     setBalance(null)
     setBalanceError('')
     setBalanceUpdatedAt(null)
-    setDepositHistoryLoaded(false)
     void fetchBalance()
     if (user) {
       void fetchClientDeposits()
-      if (isOpayRole) void fetchConversions()
     }
   }, [user?.id, isOpayRole])
 
@@ -88,7 +84,7 @@ export default function WalletDepositWithdrawPage() {
   useEffect(() => {
     if (!user?.id) return
     return visiblePoll(async () => {
-      await Promise.allSettled([fetchBalance(), fetchClientDeposits(), ...(isOpayRole?[fetchConversions()]:[])])
+      await fetchBalance()
     }, 20000, false)
   }, [user?.id, isOpayRole])
 
@@ -106,25 +102,7 @@ export default function WalletDepositWithdrawPage() {
     }
   }, [user?.id])
 
-  const fetchClientDeposits = async () => {
-    if(!user)return
-    try{
-      const token=localStorage.getItem('ssb_auth_token')
-      const response=await fetch(isOpayRole?'/api/deposit/paystack':'/api/deposit/tron',{
-        cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{},
-      })
-      const body=await response.json()
-      if (!response.ok || !body?.success || !Array.isArray(body.deposits)) {
-        throw new Error(body?.error || 'Deposit records could not be loaded')
-      }
-      setClientDeposits(body.deposits)
-      setDepositHistoryLoaded(true)
-      setDepositHistoryError('')
-    }catch(error){
-      console.error('Unable to refresh Client deposit history',error)
-      setDepositHistoryError(error instanceof Error?error.message:'Deposit history unavailable')
-    }
-  }
+  const fetchClientDeposits = () => setHistoryVersion(v=>v+1)
 
   const fetchBalance = async () => {
     if (!user) return
@@ -145,28 +123,6 @@ export default function WalletDepositWithdrawPage() {
     } catch (e) {
       console.error('Failed to fetch balance:', e)
       setBalanceError(e instanceof Error?e.message:'Wallet balance unavailable')
-    }
-  }
-
-  const fetchConversions = async () => {
-    try {
-      const token = localStorage.getItem('ssb_auth_token')
-      const response = await fetch('/api/ledger', {
-        cache:'no-store',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-      })
-      const data = await response.json()
-      if (data.success && data.data?.ledger) {
-        const list = data.data.ledger.filter((t: any) => {
-          const description=String(t.description || '').toLowerCase()
-          return description.includes('opay') ||
-            description.includes('paystack') ||
-            description.includes('converted')
-        })
-        setConversions(list.slice(0, 5))
-      }
-    } catch (e) {
-      console.error('Failed to fetch conversions:', e)
     }
   }
 
@@ -197,6 +153,7 @@ export default function WalletDepositWithdrawPage() {
       window.location.href = data.paymentLink
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Error processing deposit')
+      fetchClientDeposits()
     } finally {
       setLoading(false)
     }
@@ -251,6 +208,7 @@ export default function WalletDepositWithdrawPage() {
         setAmount('')
         setWithdrawAddress('')
         fetchBalance()
+        fetchClientDeposits()
       } else {
         setMessage(data.error || 'Withdrawal failed')
       }
@@ -303,6 +261,7 @@ export default function WalletDepositWithdrawPage() {
         setWithdrawAccountNumber('')
         setWithdrawAccountName('')
         fetchBalance()
+        fetchClientDeposits()
       } else {
         setMessage(data.error || 'Withdrawal failed')
       }
@@ -325,8 +284,8 @@ export default function WalletDepositWithdrawPage() {
                 Return to operating room <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <p className="mt-4 weave-word-presence text-[9px] font-black uppercase tracking-[0.22em] text-cyan-300">Value Movement Engine</p>
-              <h1 className="mt-2 text-2xl font-black text-white md:text-3xl">Deposit, verification, conversion and withdrawal are one recorded value lifecycle.</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-300">Every deposit creates a verifiable movement before your wallet is credited. Every withdrawal moves from recorded balance into an authorized external rail.</p>
+              <h1 className="mt-2 text-2xl font-black text-white md:text-3xl">Wallet · Deposits and withdrawals</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-300">Manage your wallet and review the records behind each payment, credit and withdrawal.</p>
             </div>
             <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/[0.05] px-4 py-3 text-right">
               <p className="text-[8px] font-black uppercase tracking-wider text-cyan-300">Current position</p>
@@ -420,7 +379,6 @@ export default function WalletDepositWithdrawPage() {
                       <input type="number" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter Naira amount" className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500" />
                       {flameCoinRate && Number(amount) > 0 && <p className="mt-2 text-sm text-slate-300">Estimated wallet credit: {usd(Number(amount) / flameCoinRate)}</p>}
                     </div>
-                    {message && <div className="p-3 rounded-lg mb-6 text-sm bg-red-500/20 border border-red-500/50 text-red-300">{message}</div>}
                   </>
                   
                   {/* Quick Amounts */}
@@ -459,73 +417,6 @@ export default function WalletDepositWithdrawPage() {
                 </div>
               </div>
 
-              {<section data-client-tron-deposits className="rounded-2xl border border-cyan-300/20 bg-slate-900/60 p-5 text-white">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div><h3 className="text-lg font-black">My deposit records</h3><p className="mt-1 text-xs text-slate-400">Only confirmed Paystack payments credit TRX. Pending checkouts and earlier TRX deposits appear with their actual status.</p></div>
-                  <Button onClick={()=>{void fetchClientDeposits();void fetchBalance()}} variant="outline" size="sm">Refresh deposits</Button>
-                </div>
-                <div className="mt-4 space-y-2">
-                  {depositHistoryError && <p role="alert" className="mb-2 text-xs text-amber-200">{depositHistoryError}</p>}
-                   {!depositHistoryLoaded ? <p className="text-sm text-slate-400">Loading deposit records…</p>
-                    : clientDeposits.length===0 ? <p className="text-sm text-slate-400">No deposit records yet.</p> : clientDeposits.map(item=>(
-                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/20 p-3">
-                      <div><p className="font-bold text-white">{item.method==='paystack' ? `₦${Number(item.amount_usd||0).toLocaleString()} · ${Number(item.amount_trx).toLocaleString()} TRX` : `${Number(item.amount_trx).toLocaleString()} TRX`}</p><p className="mt-1 text-xs text-slate-400">{new Date(item.created_at).toLocaleString()}</p>
-                        <p className="mt-1 max-w-[260px] truncate font-mono text-[10px] text-cyan-200">{item.receipt_data||(item.method==='paystack'?'Missing Paystack reference':'Missing transaction hash')}</p></div>
-                      <span className={item.status==='approved'?'text-sm font-bold text-emerald-300':item.status==='rejected'?'text-sm font-bold text-red-300':'text-sm font-bold text-amber-200'}>
-                        {item.status==='approved'?(item.manual_credited?'Administrations-confirmed · TRX credited':item.method==='paystack'&&!item.verified_at?'Credited · Verification under review':'Verified · TRX credited'):item.status==='rejected'?'Rejected · No credit':'Awaiting Paystack verification'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>}
-
-              {isOpayRole && (
-                <div className="space-y-6">
-                  <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6">
-                    <h3 className="text-lg font-bold text-white mb-4">Conversion Rationale</h3>
-                    <div className="space-y-4">
-                      <div className="flex gap-4">
-                        <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center shrink-0">
-                          <span className="text-cyan-400 text-xs font-bold">1</span>
-                        </div>
-                        <p className="text-slate-400 text-sm">Weave displays wallet balances in USD using the current TRX exchange rate.</p>
-                      </div>
-                      <div className="flex gap-4">
-                        <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center shrink-0">
-                          <span className="text-cyan-400 text-xs font-bold">2</span>
-                        </div>
-                        <p className="text-slate-400 text-sm">Agents and Bridgers fund their wallets through Paystack checkout. Weave credits the wallet after independent server-side Paystack verification.</p>
-                      </div>
-                      <div className="flex gap-4">
-                        <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center shrink-0">
-                          <span className="text-cyan-400 text-xs font-bold">3</span>
-                        </div>
-                        <p className="text-slate-400 text-sm">Clients also use Paystack for current wallet deposits. Earlier TRX-funded records remain available in their history.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {conversions.length > 0 && (
-                    <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6">
-                      <h3 className="text-lg font-bold text-white mb-4">Recent conversions</h3>
-                      <div className="space-y-3">
-                        {conversions.map((conv) => (
-                          <div key={conv.id} className="flex items-center justify-between p-3 bg-slate-800/30 rounded-lg border border-slate-700/50">
-                            <div>
-                              <p className="text-xs text-white font-medium">{conv.description.split(':')[0]}</p>
-                              <p className="text-[10px] text-slate-500">{new Date(conv.created_at).toLocaleDateString()}</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-sm font-bold text-cyan-400">+{conv.amount} TRX</p>
-                              <p className="text-[9px] text-slate-500">Converted from NGN</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           )}
 
@@ -660,6 +551,7 @@ export default function WalletDepositWithdrawPage() {
           )}
 
 
+          <div data-client-tron-deposits="history"><WalletActivityHistory key={user.id} refreshVersion={historyVersion} onRefresh={()=>void fetchBalance()} /></div>
           </section>
 
           <aside className="space-y-4">

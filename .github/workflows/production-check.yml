@@ -230,6 +230,7 @@ jobs:
       - name: Remaining regression checks
         run: |
           node tests/client-deposit-world-regression.cjs
+          node tests/wallet-history-regression.cjs
           node tests/host-powershell-security-regression.cjs
           node tests/prospect-market-country-auto.cjs
           node tests/bridger-bridge-radiance-purchase-regression.cjs
