@@ -21,7 +21,7 @@ function ConsoleAccount({owner}:{owner:string}){
  const panel=useRef<HTMLElement>(null)
  useEffect(()=>{if(opened){setMounted(true);panel.current?.scrollIntoView({block:'start',behavior:'auto'})}},[opened])
  if(!mounted&&!opened)return null
- return <section ref={panel} hidden={!opened} className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-6" aria-label="Operate with Flame" data-flame-workshop-console={opened?"open":"closed"} data-flame-interaction="true">
+ return <section ref={panel} hidden={!opened} className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-6" aria-label="Operate with Flame" id="weave-flame-operating-console" data-flame-workshop-console={opened?"open":"closed"} data-flame-interaction="console">
   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
    <div className="flex items-center gap-2"><Flame className="h-5 w-5 text-amber-600"/><span className="text-sm font-semibold">Operate with Flame</span></div>
    <div className="flex gap-2"><button type="button" onClick={()=>setFlameConsoleOpen(owner,false)} className="min-h-11 rounded-lg border border-border px-3 text-sm">Minimize</button><button type="button" onClick={()=>router.push('/flame')} className="min-h-11 px-2 text-sm underline underline-offset-4">Flame building</button></div>
