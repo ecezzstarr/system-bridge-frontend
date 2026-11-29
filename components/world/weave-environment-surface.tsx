@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { FlameWorkshopConsole } from '@/components/personal-flame'
+import { FlameWorkshopConsole } from '@/components/flame-workshop-console'
 import { FlameWorkshopHandoff } from '@/components/flame-workshop-handoff'
 import { resolveWeaveEnvironment } from '@/lib/weave-environments'
 import { weaveWorldBoundaryForPath } from '@/lib/weave-world-boundary'
