@@ -8,6 +8,11 @@ export type Handoff = {
   result?:string;
 }
 let current:Handoff|null=null
+// Volatile, account-scoped unsent text; never persist private drafts in browser storage.
+let draftOwner:string|null=null
+let draftText=''
+export function getFlameDraft(owner:string){return owner&&draftOwner===owner?draftText:''}
+export function setFlameDraft(owner:string,text:string){if(owner&&draftOwner===owner)draftText=text.slice(0,4000)}
 const listeners=new Set<()=>void>()
 const publish=(value:Handoff|null)=>{current=value;listeners.forEach(fn=>fn())}
 export const subscribeHandoff=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}}
@@ -16,6 +21,7 @@ export const emptyHandoff=()=>null
 export const flameHandoffOwner=(id:string,role:string)=>id+':'+role
 export function scopeHandoff(owner:string|null){
   if(current&&current.owner!==owner)publish(null)
+  if(draftOwner!==owner){draftOwner=owner;draftText=''}
 }
 export function prepareHandoff(owner:string,message:string,movement:FlameMovement){
   if(current?.state==='running')return null
