@@ -2,12 +2,13 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import { FlameWorkshopConsole } from '@/components/personal-flame'
 import { FlameWorkshopHandoff } from '@/components/flame-workshop-handoff'
 import { resolveWeaveEnvironment } from '@/lib/weave-environments'
 import { weaveWorldBoundaryForPath } from '@/lib/weave-world-boundary'
 
 export function WeaveEnvironmentSurface({
-  children,
+  children, compact,
 }: {
   children: ReactNode
   role?: string | null
@@ -33,6 +34,7 @@ export function WeaveEnvironmentSurface({
         data-ai-station-presence="contextual"
       >
         <FlameWorkshopHandoff />
+        {!compact && <FlameWorkshopConsole />}
         {children}
       </div>
     </section>
