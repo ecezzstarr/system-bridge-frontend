@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
 import {getClientToken} from '@/lib/client-auth'
 import {notifyFlameUsage} from '@/components/flame-subscription'
-import {claimHandoff,dismissHandoff,emptyHandoff,finishHandoff,flameHandoffOwner,getHandoff,scopeHandoff,subscribeHandoff} from '@/lib/flame-workshop-handoff'
+import {claimHandoff,dismissHandoff,emptyHandoff,finishHandoff,flameHandoffOwner,getHandoff,scopeHandoff,subscribeHandoff,setFlameDraft} from '@/lib/flame-workshop-handoff'
 
 export function FlameHandoffScope(){
   const {user,isInitialized,isAuthenticated}=useAuth()
@@ -37,6 +37,12 @@ export function FlameWorkshopHandoff(){
       const token=getClientToken()
       const response=await fetch('/api/personal-flame',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({message:pending.message,allowExternal:false,requestId:pending.id})})
       const data=await response.json()
+      if(response.status===402){
+        setFlameDraft(owner,pending.message)
+        window.dispatchEvent(new Event('weave:flame-draft-restored'))
+        finishHandoff(pending.id,'Usage units required. The instruction is saved in this tab; continue with Flame to refill and review it again.',true)
+        return
+      }
       if(!response.ok||data.movement?.state!=='verified'){
         finishHandoff(pending.id,data.movement?.state==='blocked'?String(data.movement.summary):'The operation was not confirmed. Check the original workshop records before retrying.',true)
         return
