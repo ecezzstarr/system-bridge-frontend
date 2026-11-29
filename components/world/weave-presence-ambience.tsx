@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-provider'
 import { usePresenceCamera } from '@/components/world/presence-camera'
 import { useEnvironmentRuntimeConfig } from '@/components/world/use-environment-runtime-config'
 import { useAdaptiveRuntime } from '@/components/world/use-adaptive-runtime'
+import { useAmbiencePreference } from '@/components/world/ambience-preference'
 import type { WeaveMotionDetail } from '@/lib/weave-interaction-motion'
 
 type DjAudioState={
@@ -82,7 +83,8 @@ export function WeavePresenceAmbience(){
   const sceneRef=useRef(scene)
   sceneRef.current=scene
 
-  const enabled=Boolean(user)&&runtimeBudget.level>0&&config.ambience.enabled&&pathname!=='/'&&!pathname.startsWith('/login')&&!pathname.startsWith('/register')&&!pathname.startsWith('/bridge/')
+  const soundPreferred=useAmbiencePreference()
+  const enabled=soundPreferred&&Boolean(user)&&runtimeBudget.level>0&&config.ambience.enabled&&pathname!=='/'&&!pathname.startsWith('/login')&&!pathname.startsWith('/register')&&!pathname.startsWith('/bridge/')
 
   const targetMaster=useCallback(()=>{
     const ambience=configRef.current.ambience
@@ -93,7 +95,7 @@ export function WeavePresenceAmbience(){
     }
     const district=sceneRef.current.district
     const multiplier=district==='Bridge'||district==='Institution'?1.2:district==='System Switch'?.8:district==='Enterprise'?1:.9
-    return Math.min(.08,ambience.idleGain*multiplier)
+    return Math.min(.04,ambience.idleGain*multiplier*.55)
   },[])
 
   const applyMix=useCallback(()=>{
@@ -371,7 +373,7 @@ export function WeavePresenceAmbience(){
       const runtime=runtimeRef.current
       if(!runtime||!runtime.active||document.hidden)return
       const detail=(event as CustomEvent<WeaveMotionDetail>).detail
-      if(!detail?.kind||detail.confirmed===false)return
+      if(!detail?.kind||detail.confirmed!==true)return
 
       if(detail.kind==='arrival'){
         const pan=(Math.random()*1.0)-.5

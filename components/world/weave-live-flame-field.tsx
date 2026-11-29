@@ -6,6 +6,7 @@ import { InteractionMotionField } from '@/components/world/interaction-motion-fi
 import { usePresenceCamera } from '@/components/world/presence-camera'
 import { useAdaptiveRuntime } from '@/components/world/use-adaptive-runtime'
 import type { WeaveMotionDetail } from '@/lib/weave-interaction-motion'
+import {isMeaningfulPresenceMotion} from '@/lib/presence-workshop-policy'
 
 function clamp(value:number,min:number,max:number){
   return Math.min(max,Math.max(min,value))
@@ -14,21 +15,23 @@ function clamp(value:number,min:number,max:number){
 export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
   const {scene,moving}=usePresenceCamera()
   const runtime=useAdaptiveRuntime()
-  const reduceMotion=Boolean(useReducedMotion())||runtime.reducedMotion||runtime.level===0||runtime.covered
+  const reduceMotion=Boolean(useReducedMotion())||runtime.reducedMotion||runtime.level===0||runtime.covered||runtime.hidden
   const [energy,setEnergy]=useState(0)
   const [motionKind,setMotionKind]=useState<string>('presence')
   const frame=useRef<number|null>(null)
   const decay=useRef<number|null>(null)
+  const pulseFrame=useRef<number|null>(null)
   const pointer=useRef({x:.5,y:.72})
   const pointerWriteAt=useRef(0)
 
   const baseEnergy=useMemo(
-    ()=>flameLive ? 1 : clamp(.42+Math.abs(scene.camera.yaw)*.002+Math.abs(scene.camera.pitch)*.0015,0.38,.72),
-    [flameLive,scene.camera.pitch,scene.camera.yaw],
+    ()=>flameLive ? 1 : .32,
+    [flameLive],
   )
 
   useEffect(()=>{
     const root=document.documentElement
+    setEnergy(0)
     root.dataset.weaveLiveSystem='flame'
     root.style.setProperty('--weave-flame-x','50%')
     root.style.setProperty('--weave-flame-y','72%')
@@ -42,12 +45,14 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
     }
 
     const pulse=(kind:string,power:number,next:number)=>{
+      if(reduceMotion)return
       setMotionKind(kind)
-      setEnergy(clamp(next*power,0,1.35))
+      setEnergy(clamp(next*power,0,flameLive?1.35:.55))
       // Re-arm the attribute so repeated movement of the same kind restarts
       // the word flare instead of looking static.
       delete root.dataset.weavePulse
-      requestAnimationFrame(()=>{root.dataset.weavePulse=kind})
+      if(pulseFrame.current!==null)cancelAnimationFrame(pulseFrame.current)
+      pulseFrame.current=requestAnimationFrame(()=>{pulseFrame.current=null;root.dataset.weavePulse=kind})
       clearPulse()
     }
 
@@ -76,13 +81,14 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
 
     const onPresence=(event:Event)=>{
       const detail=(event as CustomEvent<any>).detail||{}
+      if(!flameLive)return
       const kind=detail.type==='arrival'||detail.type==='navigation'?'route':'presence'
       pulse(kind,.82,kind==='route' ? 0.62 : 0.38)
     }
 
     const onMotion=(event:Event)=>{
       const detail=(event as CustomEvent<WeaveMotionDetail>).detail
-      if(!detail?.kind)return
+      if(!detail?.kind||(!flameLive&&!isMeaningfulPresenceMotion(detail)))return
       const power=clamp(Number(detail.intensity||1),.15,2.5)
       const next=detail.kind==='ignition'
         ?1
@@ -100,8 +106,10 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
       pulse(detail.kind,power,next)
     }
 
-    window.addEventListener('pointermove',onPointerMove,{passive:true})
-    window.addEventListener('pointerdown',onPointerDown,{passive:true})
+    if(flameLive&&!reduceMotion){
+      window.addEventListener('pointermove',onPointerMove,{passive:true})
+      window.addEventListener('pointerdown',onPointerDown,{passive:true})
+    }
     window.addEventListener('weave:presence-output',onPresence as EventListener)
     window.addEventListener('weave:system-motion',onMotion as EventListener)
 
@@ -111,19 +119,16 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
       window.removeEventListener('weave:presence-output',onPresence as EventListener)
       window.removeEventListener('weave:system-motion',onMotion as EventListener)
       if(frame.current!=null)cancelAnimationFrame(frame.current)
+      if(pulseFrame.current!=null)cancelAnimationFrame(pulseFrame.current)
       if(decay.current)window.clearTimeout(decay.current)
+      frame.current=null;pulseFrame.current=null;decay.current=null
       delete root.dataset.weavePulse
       delete root.dataset.weaveLiveSystem
       root.style.removeProperty('--weave-flame-x')
       root.style.removeProperty('--weave-flame-y')
-      root.style.removeProperty('--weave-flame-energy')
-      root.style.removeProperty('--weave-flame-camera-x')
-      root.style.removeProperty('--weave-flame-camera-y')
-      root.style.removeProperty('--weave-flame-camera-depth')
-      root.style.removeProperty('--weave-flame-shift-x')
-      root.style.removeProperty('--weave-flame-shift-y')
+      // Camera and energy properties have separate effect lifetimes.
     }
-  },[reduceMotion,runtime.fps])
+  },[reduceMotion,runtime.fps,flameLive])
 
   useEffect(()=>{
     const root=document.documentElement
@@ -132,11 +137,14 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
     root.style.setProperty('--weave-flame-camera-depth',String(scene.camera.depth))
     root.style.setProperty('--weave-flame-shift-x',`${(-scene.camera.x*.035).toFixed(2)}px`)
     root.style.setProperty('--weave-flame-shift-y',`${(-scene.camera.y*.025).toFixed(2)}px`)
+    return()=>{for(const key of ['camera-x','camera-y','camera-depth','shift-x','shift-y'])root.style.removeProperty('--weave-flame-'+key)}
   },[scene.camera.depth,scene.camera.x,scene.camera.y])
 
   useEffect(()=>{
-    document.documentElement.style.setProperty('--weave-flame-energy',String(clamp(baseEnergy+energy*.5,.25,1.6)))
-  },[baseEnergy,energy])
+    const root=document.documentElement
+    root.style.setProperty('--weave-flame-energy',String(clamp(baseEnergy+(reduceMotion?0:energy*.5),.25,1.6)))
+    return()=>{root.style.removeProperty('--weave-flame-energy')}
+  },[baseEnergy,energy,reduceMotion])
 
   return <div
     className="weave-live-flame-field pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -147,8 +155,9 @@ export function WeaveLiveFlameField({flameLive=false}:{flameLive?:boolean}){
   >
     <InteractionMotionField
       forceEvent={flameLive}
+      quiet={!flameLive}
       className="weave-live-flame-canvas z-[1]"
-      opacity={flameLive ? 0.98 : 0.82}
+      opacity={flameLive ? 0.98 : 0.40}
     />
     <div className="weave-live-flame-current weave-live-flame-current-a"/>
     <div className="weave-live-flame-current weave-live-flame-current-b"/>

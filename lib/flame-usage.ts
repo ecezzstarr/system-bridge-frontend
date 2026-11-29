@@ -70,6 +70,16 @@ function quotePlan(plan:typeof FLAME_PLANS[number],rate:number){
  return {planId:plan.id,name:plan.name,units:plan.units,usdCents:plan.usdCents,usdPerTrx:rate,amountTrx}
 }
 export async function flamePlanQuotes(){const rate=await flameLiveRate();return FLAME_PLANS.map(plan=>quotePlan(plan,rate))}
+export async function readFlamePurchase(userId:string,requestId:string){
+ if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(requestId))return null
+ await ensureFlameUsage()
+ const result=await getPool().query(`SELECT p.id,p.plan_id,p.units,p.usd_cents,p.amount_trx,p.created_at,p.request_id,l.balance_before,l.balance_after FROM weave_flame_usage_purchases p LEFT JOIN LATERAL (SELECT balance_before,balance_after FROM ledger_entries WHERE user_id=p.user_id AND entry_type='fee' AND metadata->>'purchaseId'=p.id::text ORDER BY created_at DESC,id DESC LIMIT 1) l ON true WHERE p.user_id=$1::uuid AND p.request_id=$2::uuid`,[userId,requestId])
+ return result.rows[0]||null
+}
+export async function flameWalletBalance(userId:string){
+ const result=await getPool().query('SELECT balance_trx FROM wallets WHERE user_id=$1::uuid AND is_primary=true',[userId])
+ return result.rows.length===1&&result.rows[0].balance_trx!=null&&Number.isFinite(Number(result.rows[0].balance_trx))?Number(result.rows[0].balance_trx):null
+}
 export async function buyFlamePack(userId:string,role:string,requestId:string,planId:string,expectedUsdCents:number,maxAmountTrx:number){
  const plan=getFlamePlan(planId)
  if(!plan)throw Error('Invalid Flame plan')

@@ -19,7 +19,8 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
     legion:'Legion: carry out the work assigned within your Client employment.'
   }
   if(/^(hello|hi|hey|good (morning|afternoon|evening))( flame)?$/.test(command))
-    return 'I am here. '+(role&&roles[role]?roles[role]+' ':'')+'Tell me what you want to understand or carry out.'
+    return 'Hello. I am here'+(role==='bridger'?' in Hope':role==='agent'?' in Stability':role==='client'?' in Dream Lovely':role==='admin'?' in A Time':'')+'. What would you like to talk about?'
+  if(/^(?:(?:i am|i'm) )?(?:just )?(?:testing|checking)(?: you| flame| this)?$/.test(command))return 'Of course. You can ask me about Weave, or try a supported workshop instruction. I can handle those directly; wider conversation is still limited while Weave One is being developed.'
   if(/^(thank(s| you)|okay|ok|alright|understood)$/.test(command))return 'Understood. What would you like to continue with?'
   if(/^(how are you|are you there|are you online)$/.test(command))return 'I am available in Weave. I can follow supported directions and check the recorded outcome.'
   if(/^(what (did (i|we) (ask|discuss|say)|were we doing)|remind me what we were doing|where did we stop)$/.test(command))
@@ -55,6 +56,6 @@ export function personalFlameModelContext(history: readonly PersonalFlameMessage
 
 /** Local clarification is a conversational response, not a provider error or a fabricated answer. */
 export function nativeFlameClarification(message:string,role?:string):string{
- const q=message.trim().slice(0,300)
- return 'I received your direction: “'+q+'”. I have not identified a supported operation or a verified answer yet. '+(role==='client'?'Tell me which File Folder system or build you mean.':role==='admin'?'Tell me which company system or workshop you mean.':'Tell me which workshop, record or activity you mean.')+' I can guide you to a registered environment, inspect supported records, or record a note. No action has been taken.'
+ void message
+ return 'I am not sure how to help with that yet. '+(role==='client'?'Tell me which File Folder system or build you mean.':role==='admin'?'Tell me which company system or workshop you mean.':'Tell me which workshop, record or activity you mean.')+' I can guide you to a registered environment, inspect supported records, or record a note. No action has been taken.'
 }

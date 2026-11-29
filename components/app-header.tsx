@@ -12,6 +12,7 @@ import { NotificationBell } from "@/components/notification-bell"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth-provider"
 import { visiblePoll } from "@/lib/visible-poll"
+import { AmbiencePreferenceControl } from '@/components/world/ambience-preference'
 
 interface AppHeaderProps {
   user?: {
@@ -53,7 +54,9 @@ export function AppHeader({ user }: AppHeaderProps) {
         setFlameCoinBalance(Number(data.flameCoinBalance))
       }
     }
-    const stopBalance = visiblePoll(refreshWallet, 20000)
+    let stopBalance = visiblePoll(refreshWallet, 20000)
+    const onWalletChange=()=>{stopBalance();stopBalance=visiblePoll(refreshWallet,20000)}
+    window.addEventListener('weave:flame-usage',onWalletChange)
     const stopRecovery = ['admin', 'agent', 'bridger', 'client'].includes(authUser.role || '')
       ? visiblePoll(async signal => {
           await fetch('/api/deposit/paystack/reconcile', {
@@ -70,7 +73,7 @@ export function AppHeader({ user }: AppHeaderProps) {
       .then(data => setCarrierOpen(Boolean(data?.access?.active)))
       .catch(() => setCarrierOpen(false))
 
-    return () => { stopBalance(); stopRecovery() }
+    return () => { window.removeEventListener('weave:flame-usage',onWalletChange);stopBalance(); stopRecovery() }
   }, [authUser?.id, authUser?.role])
 
   if (!effectiveUser) return null
@@ -131,6 +134,7 @@ export function AppHeader({ user }: AppHeaderProps) {
         <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department buildings</a>
       )}
       <a href="/" className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Open World · Company Grounds</a>
+      <AmbiencePreferenceControl />
       <button
         type="button"
         onClick={() => { setAccountOpen(false); router.push('/weave/reach-delivery') }}

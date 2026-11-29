@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
-import {buyFlamePack,flamePlanQuotes,flameUsageStatus} from '@/lib/flame-usage'
+import {buyFlamePack,flamePlanQuotes,flameUsageStatus,readFlamePurchase,flameWalletBalance} from '@/lib/flame-usage'
 export const dynamic='force-dynamic'
 const reply=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 export async function GET(request:NextRequest){
@@ -8,9 +8,12 @@ export async function GET(request:NextRequest){
  if(!user)return reply({error:'Active WEAVE login required'},401)
  try{
   const subscription=await flameUsageStatus(user.id,user.role)
+  const requestId=request.nextUrl.searchParams.get('requestId')
+  if(requestId){const purchase=await readFlamePurchase(user.id,requestId);return reply({purchase,subscription})}
+  const walletBalance=await flameWalletBalance(user.id).catch(()=>null)
   let quoteError:string|null=null
   const quotes=user.role==='admin'?[]:await flamePlanQuotes().catch(()=>{quoteError='Live USD valuation unavailable. Your usage balance is available; refresh to retry checkout.';return []})
-  return reply({subscription,quotes,quoteError})
+  return reply({subscription,quotes,quoteError,walletBalance})
  }catch{return reply({error:'Flame subscription is unavailable'},503)}
 }
 export async function POST(request:NextRequest){
@@ -21,6 +24,6 @@ export async function POST(request:NextRequest){
  if(body?.confirmation!=='BUY FLAME USAGE')return reply({error:'Explicit purchase confirmation required'},400)
  try{
   const result=await buyFlamePack(user.id,user.role,String(body.requestId||''),String(body.planId||''),Number(body.expectedUsdCents),Number(body.maxAmountTrx))
-  return reply({...result,subscription:await flameUsageStatus(user.id,user.role)})
+  return reply({...result,purchase:await readFlamePurchase(user.id,String(body.requestId||''))||result.purchase,subscription:await flameUsageStatus(user.id,user.role),walletBalance:await flameWalletBalance(user.id).catch(()=>null)})
  }catch(e){const message=e instanceof Error?e.message:'';const known=/^(Price or exchange|Insufficient|Subscription settlement|Company settlement|Live USD|Valid purchase|Invalid Flame plan|Purchase reference)/.test(message);if(!known)console.error('[Flame subscription] purchase failed',e);return reply({error:known?message:'Purchase not confirmed. Retry the same purchase reference.',code:known?'PURCHASE_REJECTED':'PURCHASE_UNCONFIRMED'},known?409:503)}
 }

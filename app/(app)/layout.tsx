@@ -145,6 +145,7 @@ export default function AppLayout({
         <AppHeader user={user as any} />
         {pathname!=='/flame'&&<FlameEventAd /> }
         {pathname!=='/flame'&&<CompanyLoopTwoScroll /> }
+        {pathname!=='/flame'&&<LiveAdSurface /> }
         <main className="relative min-w-0 flex-1 overflow-x-clip" data-weave-world-interior="route">
           <PresenceCameraViewport>
             <WeaveEnvironmentSurface role={user?.role} userName={user?.name}>
@@ -159,7 +160,6 @@ export default function AppLayout({
       {user?.role==='bridger'&&termsChecked&&!termsNeeded&&!legionEmployment?.active&&user.id&&<BridgerSmartGuide userId={user.id}/>}
       {user?.role==='admin'&&user.id&&<AdminSmartGuide userId={user.id}/>}
       <Toaster position="top-center" richColors />
-      {pathname!=='/flame'&&<LiveAdSurface /> }
       <PresenceCameraSignal />
       {termsChecked && termsNeeded && !legionEmployment?.active && user?.role && ['agent', 'bridger'].includes(user.role) && (
         <TermsAcceptanceModal role={user.role as 'agent' | 'bridger'} userName={user.name} onAccepted={() => setTermsNeeded(false)} />

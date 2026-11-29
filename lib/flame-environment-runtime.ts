@@ -16,7 +16,7 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
   const auth=await requireWorkshopAuthorization(request)
   if(role!=='admin'||!auth.authorized)return {kind:'inspection',state:'blocked',summary:'Appointed Administrations authority required.',directions:[]}
   const directions=flameDirections(role,['/admin/release-workshop','/admin/infrastructure','/admin/deployment-records'])
-  if(previewOnly)return {kind:'inspection',state:'ready',summary:'Ready to inspect release evidence.',directions}
+  if(previewOnly)return {kind:'inspection',state:'ready',summary:'Ready to inspect release evidence.',directions,...(directions[0]?{navigate:directions[0].href}:{})}
   try{
    const evidence=await readContinuityEvidence()
    const jobs=evidence.recentJobs.map((j:{action:unknown;status:unknown})=>String(j.action)+': '+String(j.status)).join('; ')

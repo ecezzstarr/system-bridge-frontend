@@ -130,25 +130,23 @@ export function LiveAdSurface() {
   }
 
   return (
-    <div data-company-arrival-ad={companyArrivalNotice?'non-blocking':undefined}
-      className={companyArrivalNotice
-        ? 'pointer-events-none fixed bottom-3 left-3 right-3 z-[100] flex justify-end sm:bottom-5 sm:left-auto sm:right-5 sm:w-[min(23rem,calc(100vw-2.5rem))]'
-        : 'fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm'}>
-      <div className={companyArrivalNotice
-        ? 'pointer-events-auto relative max-h-[42svh] w-full overflow-y-auto rounded-2xl border border-cyan-400/30 bg-[#071c2a] shadow-xl'
-        : 'relative max-h-[48vh] w-full overflow-y-auto rounded-2xl border border-cyan-400/20 bg-slate-950/88 shadow-2xl shadow-cyan-950/50 backdrop-blur-xl'}>
-        <button
+    <aside aria-label="Company announcement" data-company-arrival-ad={companyArrivalNotice?'non-blocking':undefined} data-weave-announcement="inline"
+      className="relative mx-3 my-2 max-w-7xl rounded-xl border border-border bg-background text-foreground sm:mx-auto">
+      <button
           type="button"
           onClick={dismiss}
           aria-label="Close advertisement"
-          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/55 text-white backdrop-blur hover:bg-black/80"
+          className="absolute right-2 top-1 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/55 text-white backdrop-blur hover:bg-black/80"
         >
           <X className="h-5 w-5" />
         </button>
+      <details className="relative">
+        <summary className="cursor-pointer list-none px-4 py-3 pr-12 text-sm font-medium"><Megaphone className="mr-2 inline h-4 w-4"/>Company announcement · {activeAd.title}</summary>
+
 
         {activeAd.media_url && activeAd.media_type === 'image' && (
           <div className="max-h-[22vh] overflow-hidden bg-black/60">
-            <img src={activeAd.media_url} alt="" className="h-full max-h-[22vh] w-full object-contain" />
+            <img src={activeAd.media_url} loading="lazy" alt="" className="h-full max-h-[22vh] w-full object-contain" />
           </div>
         )}
 
@@ -158,7 +156,7 @@ export function LiveAdSurface() {
               src={activeAd.media_url}
               className="max-h-[22vh] w-full"
               controls
-              autoPlay
+              preload="none"
               muted
               playsInline
             />
@@ -170,9 +168,9 @@ export function LiveAdSurface() {
             <Megaphone className="h-3.5 w-3.5" />
             WEAVE · Administrations
           </div>
-          <h2 className="pr-10 text-lg font-black tracking-tight text-white sm:text-2xl">{activeAd.title}</h2>
+          <h2 className="pr-10 text-base font-semibold tracking-tight text-foreground">{activeAd.title}</h2>
           {activeAd.body && (
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-300 sm:text-base">{activeAd.body}</p>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{activeAd.body}</p>
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -189,13 +187,13 @@ export function LiveAdSurface() {
             <button
               type="button"
               onClick={dismiss}
-              className="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10"
+              className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
             >
               Continue in Weave
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </details>
+    </aside>
   )
 }

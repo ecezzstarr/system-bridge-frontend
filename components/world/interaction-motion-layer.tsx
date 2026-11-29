@@ -2,6 +2,8 @@
 
 import { AnimatePresence,motion,useReducedMotion } from 'framer-motion'
 import { useEffect,useMemo,useRef,useState } from 'react'
+import {usePathname} from 'next/navigation'
+import {isFlamePresentationRoute,isMeaningfulPresenceMotion} from '@/lib/presence-workshop-policy'
 import { useAdaptiveRuntime } from './use-adaptive-runtime'
 import { useVisualRuntime } from '@/components/world/use-visual-runtime'
 import {
@@ -221,6 +223,7 @@ function PulseVisual({
 
 export function InteractionMotionLayer(){
   const [pulses,setPulses]=useState<Pulse[]>([])
+  const eventPresentation=isFlamePresentationRoute(usePathname()||'/')
   const nextId=useRef(1)
   const lastPointer=useRef({x:typeof window==='undefined'?0:window.innerWidth/2,y:typeof window==='undefined'?0:window.innerHeight/2})
   const budget=useAdaptiveRuntime()
@@ -244,7 +247,7 @@ export function InteractionMotionLayer(){
     const timers=new Set<number>()
     let lastPulse=0
     const add=(detail:WeaveMotionDetail,position?:{x:number;y:number})=>{
-      if(!config.world.enabled||document.hidden||budget.covered)return
+      if(!config.world.enabled||document.hidden||budget.covered||reduceMotion||(!eventPresentation&&!isMeaningfulPresenceMotion(detail)))return
       const now=performance.now()
       if(now-lastPulse<80)return
       lastPulse=now
@@ -261,7 +264,7 @@ export function InteractionMotionLayer(){
         x:clamp(point.x,0,window.innerWidth),
         y:clamp(point.y,0,window.innerHeight),
         kind:detail.kind,
-        intensity:clamp(Number(detail.intensity||1),.15,2.5),
+        intensity:clamp(Number(detail.intensity||1),.15,eventPresentation?2.5:.55),
         label:String(detail.label||detail.kind).slice(0,140),
         confirmed:Boolean(detail.confirmed),
       }
@@ -296,7 +299,7 @@ export function InteractionMotionLayer(){
     const onSystem=(event:Event)=>{
       const detail=(event as CustomEvent<WeaveMotionDetail>).detail
       if(!detail?.kind)return
-      add({...detail,confirmed:detail.confirmed!==false})
+      add(detail)
     }
 
     document.addEventListener('pointerdown',onPointer,true)
@@ -311,7 +314,7 @@ export function InteractionMotionLayer(){
       window.removeEventListener('weave:presence-output',onPresence as EventListener)
       window.removeEventListener('weave:system-motion',onSystem as EventListener)
     }
-  },[config.world.enabled,budget.level,budget.covered])
+  },[config.world.enabled,budget.level,budget.covered,eventPresentation,reduceMotion])
 
   return <div
     aria-hidden="true"

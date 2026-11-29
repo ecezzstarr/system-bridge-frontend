@@ -12,6 +12,6 @@ for(const role of ['admin','bridger','agent','client','legion']){
 assert.equal(e.flameCapabilities('visitor',true,{image:true,text:true}).actions.length,0)
 assert.equal(e.flameCapabilities('agent',true,{image:true,text:false}).actions.find(x=>x.id==='creative').available,true)
 const ui=read('components/personal-flame.tsx')
-assert(ui.includes('previewOnly:true')&&ui.includes('Confirm operation')&&ui.includes('if(!preview||busy||executionRef.current)return'))
+assert(ui.includes('previewOnly:true')&&ui.includes('Open workshop')&&read('components/flame-workshop-handoff.tsx').includes('Confirm operation')&&read('components/flame-workshop-handoff.tsx').includes('claimHandoff(owner,pathname')&&ui.includes('if(!preview||busy||executionRef.current)return'))
 assert(read('app/api/personal-flame/route.ts').includes('flameCapabilities(user.role'))
 console.log('Flame capability isolation and operation preview contract passed')

@@ -24,6 +24,7 @@ import { InteractionMotionLayer } from '@/components/world/interaction-motion-la
 import { DivineShieldGate } from '@/components/divine-shield-gate'
 import { WeaveEnvironmentTransit } from '@/components/world/weave-environment-transit'
 import { WeavePresenceAmbience } from '@/components/world/weave-presence-ambience'
+import { FlameHandoffScope } from '@/components/flame-workshop-handoff'
 
 // Every phone navigation must render the currently deployed WEAVE release.
 // Keep immutable Next.js assets cached; never retain an old application shell.
@@ -61,6 +62,7 @@ export default function RootLayout({
       <body className="bg-background text-foreground overflow-x-hidden antialiased">
         <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" enableSystem={false}>
           <AuthProvider>
+            <FlameHandoffScope />
             <PresenceCameraProvider>
               <WeaveGlobalVisualTheme />
               <CompanyDepthCamera />

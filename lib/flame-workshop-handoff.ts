@@ -1,0 +1,43 @@
+import type { FlameMovement } from './flame-environment'
+
+// Volatile browser-tab continuity only. No private instruction in a URL,
+// browser storage, analytics or a cross-account cache.
+export type Handoff = {
+  owner:string; href:string; message:string; kind:'inspection'|'execution';
+  expiresAt:number; id:string; state:'ready'|'running'|'finished'|'uncertain';
+  result?:string;
+}
+let current:Handoff|null=null
+const listeners=new Set<()=>void>()
+const publish=(value:Handoff|null)=>{current=value;listeners.forEach(fn=>fn())}
+export const subscribeHandoff=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}}
+export const getHandoff=()=>current
+export const emptyHandoff=()=>null
+export const flameHandoffOwner=(id:string,role:string)=>id+':'+role
+export function scopeHandoff(owner:string|null){
+  if(current&&current.owner!==owner)publish(null)
+}
+export function prepareHandoff(owner:string,message:string,movement:FlameMovement){
+  if(current?.state==='running')return null
+  const href=movement.navigate
+  if(!owner||!message.trim()||movement.state!=='ready'||!href||
+    !/^\/[a-zA-Z0-9_/-]+$/.test(href)||!movement.directions.some(d=>d.href===href)||
+    (movement.kind!=='inspection'&&movement.kind!=='execution'))return null
+  const next:Handoff={owner,href,message,kind:movement.kind,id:crypto.randomUUID(),expiresAt:Date.now()+300000,state:'ready'}
+  publish(next)
+  return next
+}
+export function claimHandoff(owner:string,href:string,id:string,now=Date.now()){
+  const item=current
+  if(!item||item.owner!==owner||item.href!==href||item.id!==id||item.state!=='ready')return null
+  if(item.expiresAt<=now){publish(null);return null}
+  const next:Handoff={...item,state:'running'}
+  publish(next)
+  return next
+}
+export function finishHandoff(id:string,result:string,uncertain=false){
+  if(current?.id===id&&current.state==='running')publish({...current,message:'',state:uncertain?'uncertain':'finished',result})
+}
+export function dismissHandoff(owner:string,id:string){
+  if(current?.owner===owner&&current.id===id&&current.state!=='running')publish(null)
+}

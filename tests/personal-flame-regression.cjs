@@ -55,3 +55,11 @@ assert.match(f.personalFlameNativeReply('do it',history),/Specify the operation/
 assert.match(f.nativeFlameClarification('unknown direction','client'),/No action has been taken/)
 assert(route.includes('nativeFlameClarification(message,user.role)'))
 assert(fs.readFileSync('components/personal-flame.tsx','utf8').includes('FlameModelPilot'))
+
+assert.match(f.personalFlameNativeReply('Just testing you',[],'bridger'),/Weave One/)
+assert.equal(f.personalFlameNativeReply('just testing you claim my daily free prospect',[],'bridger'),null)
+const flameUI=fs.readFileSync('components/personal-flame.tsx','utf8')
+assert(flameUI.includes('setUsageRequired(true);setInput(value);return'))
+assert(!flameUI.includes("if(r.status===402)setSection('usage')"))
+assert(flameUI.includes('onPurchased={()=>{setUsageRequired(false);setError('))
+assert(checkout.includes('Confirm purchase')&&!checkout.includes('window.confirm'))
