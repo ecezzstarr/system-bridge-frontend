@@ -35,7 +35,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const owner=authUser?.id?flameHandoffOwner(authUser.id,authUser.role||''):''
   const flameOpen=useSyncExternalStore(subscribeFlameConsole,()=>getFlameConsoleOpen(owner),emptyFlameConsole)
   const inlineFlame=supportsFlameConsole(pathname)&&['admin','bridger','agent','client','legion'].includes(authUser?.role||'')
-  const openPersonalFlame=()=>{setAccountOpen(false);if(inlineFlame)setFlameConsoleOpen(owner,!flameOpen);else if(pathname!=='/flame')router.push('/flame')}
+  const openPersonalFlame=()=>{setAccountOpen(false);if(inlineFlame)setFlameConsoleOpen(owner,!flameOpen);else if(pathname!=='/flame')router.push('/flame');else document.querySelector<HTMLTextAreaElement>('[data-flame-interaction="true"] textarea')?.focus()}
   useEffect(()=>setAccountOpen(false),[pathname])
   const [flameCoinBalance, setFlameCoinBalance] = useState<number | null>(null)
   const [carrierOpen, setCarrierOpen] = useState(false)
@@ -227,7 +227,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           {accountOpen && renderAccountMenu('left')}
         </div>
 
-        {authUser?.id&&<button type="button" data-phone-chrome="interaction" onClick={openPersonalFlame} aria-label="Operate with Flame" aria-expanded={inlineFlame?flameOpen:undefined} className={"flex h-11 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-semibold "+(flameOpen||pathname==='/flame'?"bg-amber-500/20 text-amber-600":"text-amber-300")}><Flame className="h-5 w-5"/><span>Flame</span></button>}
+        {authUser?.id&&<button type="button" data-phone-chrome="interaction" onClick={openPersonalFlame} aria-label="Operate with Flame" aria-expanded={inlineFlame?flameOpen:undefined} aria-controls={inlineFlame&&flameOpen?"weave-flame-operating-console":undefined} className={"flex h-11 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-semibold "+(flameOpen||pathname==='/flame'?"bg-amber-500/20 text-amber-600":"text-amber-300")}><Flame className="h-5 w-5"/><span>Flame</span></button>}
 
         <Button
           variant="ghost"
@@ -298,7 +298,7 @@ export function AppHeader({ user }: AppHeaderProps) {
             {accountOpen && renderAccountMenu('right')}
           </div>
 
-          {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Operate with Flame" aria-expanded={inlineFlame?flameOpen:undefined} className={"flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold "+(flameOpen||pathname==='/flame'?"bg-amber-500/20 text-amber-600":"text-amber-300")}><Flame className="h-4 w-4"/>Flame</button>}
+          {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Operate with Flame" aria-expanded={inlineFlame?flameOpen:undefined} aria-controls={inlineFlame&&flameOpen?"weave-flame-operating-console":undefined} className={"flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold "+(flameOpen||pathname==='/flame'?"bg-amber-500/20 text-amber-600":"text-amber-300")}><Flame className="h-4 w-4"/>Flame</button>}
           <NotificationBell position="desktop" />
         </div>
       </div>
