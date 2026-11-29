@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
 import {getClientToken} from '@/lib/client-auth'
 import {notifyFlameUsage} from '@/components/flame-subscription'
-import {claimHandoff,dismissHandoff,emptyHandoff,finishHandoff,flameHandoffOwner,getHandoff,scopeHandoff,subscribeHandoff,setFlameDraft} from '@/lib/flame-workshop-handoff'
+import {claimHandoff,dismissHandoff,emptyHandoff,finishHandoff,flameHandoffOwner,getHandoff,scopeHandoff,subscribeHandoff,setFlameDraft,setFlameConsoleOpen} from '@/lib/flame-workshop-handoff'
 
 export function FlameHandoffScope(){
   const {user,isInitialized,isAuthenticated}=useAuth()
@@ -35,10 +35,11 @@ export function FlameWorkshopHandoff(){
     if(!pending)return
     try{
       const token=getClientToken()
-      const response=await fetch('/api/personal-flame',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({message:pending.message,allowExternal:false,requestId:pending.id})})
+      const response=await fetch('/api/personal-flame',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(45000),body:JSON.stringify({message:pending.message,allowExternal:false,requestId:pending.id})})
       const data=await response.json()
       if(response.status===402){
         setFlameDraft(owner,pending.message)
+        setFlameConsoleOpen(owner,true)
         window.dispatchEvent(new Event('weave:flame-draft-restored'))
         finishHandoff(pending.id,'Usage units required. The instruction is saved in this tab; continue with Flame to refill and review it again.',true)
         return
@@ -54,7 +55,7 @@ export function FlameWorkshopHandoff(){
     }finally{notifyFlameUsage()}
   }
   return <aside aria-label="Requested Flame operation" className="mx-3 my-3 rounded-xl border border-border bg-background/95 p-3 text-sm sm:mx-6" data-flame-workshop-handoff={item.state}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Flame · Workshop</span><Link href="/flame" className="text-xs underline underline-offset-4">Return to Flame</Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Flame · Workshop</span><button type="button" onClick={()=>setFlameConsoleOpen(owner,true)} className="text-xs underline underline-offset-4">Continue with Flame</button></div>
     <p className="mt-1 break-words text-muted-foreground" role="status">{item.state==='running'?'Checking the original workshop…':item.result||item.message}</p>
     {item.state==='ready'&&<p className="mt-1 text-xs text-muted-foreground">Nothing has been submitted. The original workshop verifies access and applicable charges.</p>}
     <div className="mt-2 flex flex-wrap gap-2">
