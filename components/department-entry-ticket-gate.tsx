@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { departmentEntryTicketPrice } from '@/lib/department-entry-pricing'
 
 type Department = 'AGENT' | 'BRIDGER'
 
@@ -44,6 +45,45 @@ type EntryTicket = {
   rejectedReason?: string | null
   expiresAt: string
   codeExpired?: boolean
+}
+
+const ENTRY_DOCUMENTATION = {
+  BRIDGER: {
+    department: 'Hope',
+    account: 'Bridger',
+    purpose: 'Hope is the department through which a Bridger introduces people to Weave, communicates its services and connects prospective clients with the company. Your entry ticket authorizes the registration process for a Bridger account, not the purchase of a job or a promise of income.',
+    access: 'After authorized registration, your account gives you role-based access to Hope’s available prospect, outreach, publicity and File Folder sales workflows, with regional guidance and company rules. Some tools or services may have separate charges or eligibility requirements.',
+    responsibilities: 'A Bridger studies the company, communicates accurately, approaches prospective clients respectfully, records outreach and follows up. Earnings depend on eligible, verified transactions and applicable commission terms, not merely on owning an account.',
+  },
+  AGENT: {
+    department: 'Stability',
+    account: 'Agent',
+    purpose: 'Stability is the department through which an Agent connects company products and services with customers through physical distribution. Your entry ticket authorizes the registration process for an Agent account, not the purchase of a job or a promise of income.',
+    access: 'After authorized registration, your account gives you role-based access to Stability’s available product, customer, order and distribution workflows, with regional guidance and company rules. Products, transport and other services may involve separate costs.',
+    responsibilities: 'An Agent learns the products, communicates prices accurately, serves customers, fulfills physical deliveries and records transactions. Earnings depend on eligible, verified sales or services under applicable compensation terms, not merely on owning an account.',
+  },
+} as const
+
+function DepartmentEntryDocumentation({ department }: { department: Department }) {
+  const doc = ENTRY_DOCUMENTATION[department]
+  const price = departmentEntryTicketPrice(department)
+  return (
+    <section aria-label={doc.account + ' account entry documentation'} className="rounded-2xl border border-amber-400/25 bg-slate-950/70 p-4 text-left sm:p-5">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">The Weave of Presence Ltd · {doc.department}</p>
+      <h4 className="mt-2 text-base font-bold text-white">Why does {department === 'AGENT' ? 'an' : 'a'} {doc.account} account cost ${price} USD?</h4>
+      <p className="mt-2 text-sm leading-6 text-slate-200">{doc.purpose}</p>
+      <details className="mt-3 rounded-xl border border-white/10">
+        <summary className="cursor-pointer rounded-xl px-3 py-3 text-sm font-semibold text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">Read the full entry documentation</summary>
+        <div className="space-y-4 border-t border-white/10 p-3 text-sm leading-6 text-slate-300">
+          <div><h5 className="font-bold text-white">1. What does the ticket provide?</h5><p>{doc.access}</p></div>
+          <div><h5 className="font-bold text-white">2. Why is there a fee?</h5><p>The standard ticket is a one-time charge for departmental entry and its authorization process. It is a company entry receipt, not a wallet deposit, investment, equity purchase or payment for guaranteed employment. For qualifying paid referred registrations, 30% of the ticket amount is allocated to the regional distribution bonus pool. The ticket does not guarantee that you will recover its cost.</p></div>
+          <div><h5 className="font-bold text-white">3. What is expected of you?</h5><p>{doc.responsibilities}</p></div>
+          <div><h5 className="font-bold text-white">4. How does entry work?</h5><p>Review your ticket and its naira quote, use the official checkout, and wait for verification. Once authorized, a one-use departmental code enables you to complete registration. An approved entry loan carries repayment obligations. When an official free-entry offer applies, no ticket payment is required. For a previously verified payment, use the authorized reconciliation process rather than paying twice.</p></div>
+          <div><h5 className="font-bold text-white">5. Before you decide</h5><p>Ask Administrations about compensation, any additional costs, employment status and applicable refund terms before paying if anything is unclear. Entry is voluntary. You may decline or return to select another role. Payment does not guarantee salary, sales, profit or employment.</p></div>
+        </div>
+      </details>
+    </section>
+  )
 }
 
 export function DepartmentEntryTicketGate({
@@ -331,6 +371,8 @@ export function DepartmentEntryTicketGate({
           </p>
         </div>
 
+        <DepartmentEntryDocumentation department={department} />
+
         <p className="rounded-xl border border-amber-300/25 bg-amber-300/10 p-3 text-xs leading-5 text-amber-100">
           Burning River Saturday offer: Agent and Bridger entry is free from 8:00 to 10:00 a.m. (Africa/Lagos). {promotionActive ? 'Free entry is open now.' : 'Outside the window, normal entry tickets apply.'}
         </p>
@@ -430,6 +472,8 @@ export function DepartmentEntryTicketGate({
           </>
         )}
       </div>
+
+      <DepartmentEntryDocumentation department={department} />
 
       {!freeTicket && !reconciled && <DepartmentEntryLoanSupport key={ticket.id} accessToken={accessToken}
         ticketStatus={ticket.status} ticketValue={ticket.loanPrincipal ?? ticket.priceFlameCoin}
