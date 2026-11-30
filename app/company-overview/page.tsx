@@ -111,6 +111,7 @@ export default function Home() {
                 <div className="weave-home-loop weave-home-loop-flame p-5">
                   <p className="weave-home-loop-label">Company Loop 1 · Flame Event</p>
                   <h3>Burning River</h3>
+                  <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Sunshine · Mechanized Wealth, alongside Dream Lovely Siblings Funds and the systems and beginning of Weave.</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-orange-100 hover:text-white">
                     Explore Burning River <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -118,7 +119,9 @@ export default function Home() {
                 <div className="weave-home-loop weave-home-loop-country p-5">
                   <p className="weave-home-loop-label">Company Loop 2 · Country Event</p>
                   <h3>Country Formation</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-300">Many potentials, moving together through the work of the departments.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Rain and Dance. Another era of the same company: many potentials moving together.</p>
+                  <p className="mt-2 text-xs text-slate-300">January 1–11, 2027 · West Africa Time</p>
+                  <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-100 hover:text-white">Explore company events <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
                 <div className="weave-home-loop weave-home-loop-time p-5">
                   <p className="weave-home-loop-label">Company Loop 3 · Individual Event</p>
