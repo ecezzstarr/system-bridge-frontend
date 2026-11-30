@@ -15,6 +15,8 @@ function headers():Record<string,string>{
   const token=getClientToken()
   return {'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}
 }
+import { WORKSHOP_DOCUMENTATION, workshopDocumentationForTopic } from '@/lib/flame-teaching'
+
 export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const router=useRouter()
   const pathname=usePathname()
@@ -31,6 +33,12 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const owner=user?.id?flameHandoffOwner(user.id,user.role||''):''
   const [input,setInput]=useState(()=>getFlameDraft(owner))
   function updateInput(value:string){setInput(value);setFlameDraft(owner,value)}
+  const [learningTopic,setLearningTopic]=useState('')
+  useEffect(()=>{
+    if(compact||pathname!=='/flame')return
+    const topic=new URLSearchParams(window.location.search).get('learn')||''
+    if(workshopDocumentationForTopic(topic))setLearningTopic(topic)
+  },[compact,pathname])
   const [advanced,setAdvanced]=useState(false)
   const [busy,setBusy]=useState(true)
   const [error,setError]=useState('')
@@ -119,6 +127,12 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<>
+      {!compact&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium">Learn and operate with Flame</summary>
+        <p className="mt-2 text-xs text-muted-foreground">Read the company's guidance, then ask Flame to explain or guide your next movement. Preparing a question does not submit it.</p>
+        <div className="mt-2 flex flex-wrap gap-2">{WORKSHOP_DOCUMENTATION.map(doc=><button key={doc.key} type="button" disabled={busy} onClick={()=>{setLearningTopic(doc.key);updateInput('Explain '+doc.key);field.current?.focus()}} className={'rounded-lg border border-border px-3 py-2 text-xs '+(learningTopic===doc.key?'bg-muted font-semibold':'')}>{doc.title}</button>)}</div>
+      </details>}
+      {!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Flame</button></div>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
       {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Flame operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{preview.movement.summary} No operation has been submitted. The original workshop checks authorization and applicable charges.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">Open workshop</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
       {capabilities&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-medium">Workshops and capabilities</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">{capabilities.actions.map(a=><button key={a.id} type="button" disabled={busy||!a.available} onClick={()=>a.href?navigate(a.href):a.compose?updateInput(a.command||''):void send(a.command||'')} className="rounded-lg border border-border p-3 text-left disabled:opacity-50"><span className="block text-sm font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span><span className="mt-1 block text-xs">{a.available?'Available to request':'Not configured'}</span></button>)}</div><p className="mt-2 text-xs text-muted-foreground">{capabilities.modelStatus}. Provider configuration is not proof of live service health.</p></details>}
