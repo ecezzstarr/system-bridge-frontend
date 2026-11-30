@@ -11,6 +11,8 @@ import { weavePageCopyForPath } from '@/lib/weave-page-directory'
 import { isFlameEventVisualRoute } from '@/lib/weave-visual-theme'
 import { WeaveExistingPageImage } from '@/components/world/weave-existing-page-image'
 import styles from './department-building-interior.module.css'
+import { workshopDocumentationForPath } from '@/lib/flame-teaching'
+import { roleOperatingGuideForPath } from '@/lib/weave-loading-guidance'
 
 const ownWorlds = new Set(['/client', '/client/login', '/client/register', '/client/pro-verification',
   '/client/pro-activation', '/client/system-switch', '/system-switch/world', '/weave/lifestyles/legion',
@@ -29,6 +31,8 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
   const copy = weavePageCopyForPath(path)
   const name = step?.name ?? copy?.title ?? path.split('/').filter(Boolean).at(-1)?.replace(/-/g, ' ') ?? 'Workshop'
   const purpose = step?.action ?? copy?.purpose
+  const document = workshopDocumentationForPath(path)
+  const guide = roleOperatingGuideForPath(role,path)
 
   return <section className={styles.interior} aria-label={name + ' building'}>
     <nav className={styles.threshold} aria-label="Building location">
@@ -41,6 +45,20 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
         <figcaption><strong>{name}</strong>{purpose && path!=='/flame' && <p>{purpose}</p>}</figcaption>
       </figure>
       <div className={styles.desk} id="workshop-desk" tabIndex={-1}>
+        {path!=='/flame'&&(document||copy||step)&&<details className="mb-4 rounded-xl border border-border bg-background p-3 text-foreground" data-weave-workshop-documentation="true">
+          <summary className="cursor-pointer text-sm font-semibold">Understand this workshop</summary>
+          <div className="mt-3 space-y-3 text-sm leading-6">
+            <h2 className="font-semibold">{document?.title||name}</h2>
+            <p>{document?.purpose||purpose||guide.explanation}</p>
+            <p className="font-semibold">{document?'How to operate':'Your department’s operating guidance'}</p>
+            <ol className="list-decimal space-y-1 pl-5">{(document?.steps||guide.steps).map(step=><li key={step}>{step}</li>)}</ol>
+            <p className="text-muted-foreground">{document?.terms||'Review the current workshop’s permissions, applicable charges and conditions before confirming any operation. Check the recorded result.'}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href={document?'/flame?learn='+encodeURIComponent(document.key):'/flame'} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium underline">Understand with Flame</Link>
+              <Link href="/policies" className="inline-flex min-h-11 items-center px-2 underline">Company policies</Link>
+            </div>
+          </div>
+        </details>}
         {children}
       </div>
     </div>
