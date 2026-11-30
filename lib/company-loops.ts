@@ -47,7 +47,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
     SELECT
       2,
       'Country Formation',
-      'Company Loop 2 — Country Event: Country Formation operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.',
+      'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.',
       'Scheduled',
       'all',
       'Agents operate Stability; Bridgers carry Hope; Clients build and operate their File Folder worlds; Administration organizes and verifies movement.',
@@ -69,11 +69,19 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
             'Company Loop 2 — Flame Event: One Nigerian operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.',
             'Company Loop 2 — Flame Event: One Nigerian operates from January 1 through May 1, 2027, with WEAVE taking on a green–white–green national environment.',
             'Company Loop 2 — Country Event: One Nigeria operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.'
-          ) THEN 'Company Loop 2 — Country Event: Country Formation operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.'
+          ) THEN 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.'
           ELSE purpose
         END,
         updated_at = NOW()
     WHERE loop_number = 2 AND title IN ('One Nigerian','One Nigeria')
+  `
+
+  // Reconcile the previous generated Country Formation schedule only.
+  await sql`
+    UPDATE company_loops
+    SET purpose = 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.', updated_at = NOW()
+    WHERE loop_number = 2 AND title = 'Country Formation'
+      AND purpose = 'Company Loop 2 — Country Event: Country Formation operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.'
   `
 
   // Company Loop 3 — Self Upliftment — retains its own individual event identity.
