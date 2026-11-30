@@ -180,7 +180,7 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
 
         }}
         aria-label={`Notifications, ${unreadCount} unread`}
-        className="relative p-2 text-slate-400 hover:text-white transition rounded-lg hover:bg-slate-800"
+        className="relative grid h-11 w-10 place-items-center text-foreground transition rounded-full hover:bg-muted/50"
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
@@ -196,7 +196,7 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
             className="fixed inset-0 z-40" 
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 top-full mt-2 w-[min(23rem,calc(100vw-1.5rem))] bg-slate-900 border border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden">
+          <div data-weave-notification-panel="true" data-weave-floating-ui="true" className="absolute right-0 top-full mt-2 w-[min(23rem,calc(100vw-2rem))] bg-popover text-popover-foreground border border-border rounded-xl shadow-xl z-50 overflow-hidden">
             <div className="flex items-center justify-between p-3 border-b border-slate-700">
               <div className="flex items-center gap-3"><h3 className="font-semibold text-white">Notifications</h3><Link href="/notifications" onClick={()=>setIsOpen(false)} className="text-xs font-bold text-cyan-200 hover:underline">View all messages</Link></div>
               {unreadCount > 0 && (

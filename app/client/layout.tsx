@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: '#020617',
+  themeColor: '#fbf8f0',
 }
 
 export default function ClientLayout({

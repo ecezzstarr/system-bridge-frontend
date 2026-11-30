@@ -140,7 +140,7 @@ export default function AppLayout({
   return (
     <EnvironmentOrganizerProvider>
     <KingdomThemeFrame subject="legion" enabled={Boolean(legionEmployment?.active)}>
-    <div className="weave-app-shell relative min-h-dvh overflow-hidden bg-transparent" data-weave-world-runtime="persistent" data-legion-exclusive={legionEmployment?.active ? 'true' : 'false'}>
+    <div className="weave-app-shell relative min-h-dvh overflow-x-clip bg-transparent" data-weave-world-runtime="persistent" data-legion-exclusive={legionEmployment?.active ? 'true' : 'false'}>
       <div className="relative z-10 flex min-h-dvh min-w-0 flex-col">
         <AppHeader user={user as any} />
         {pathname!=='/flame'&&<FlameEventAd /> }

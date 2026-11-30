@@ -1,0 +1,28 @@
+/* Shared chrome stays in normal document flow. Preserve route palettes,
+   artwork, workshop content, and private kingdom identities. */
+.weave-header {margin-top:max(.5rem,env(safe-area-inset-top));overflow:visible}
+.weave-header [data-phone-chrome="presence"] {min-width:0}
+.weave-header [data-phone-chrome="presence"] button>span {overflow-wrap:normal}
+.weave-header [data-weave-floating-ui="true"] {max-height:calc(100dvh - 5rem);overflow-y:auto}
+.weave-header [data-weave-notification-panel="true"] {max-width:calc(100vw - 2rem)}
+/* The existing DJ remains responsible for playback. Only its duplicate mirror
+   is hidden while the in-flow sound control is actually available. */
+body:has([data-weave-inline-live-sound="true"]) [data-weave-dj-mirror="true"] {display:none!important}
+html[data-weave-event="flame-live"] .flame-event-role-signal {display:flex}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .flame-event-role-signal {
+ background:#f4ead8!important;color:#68491f!important;border-color:#dfc99d!important;
+}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .flame-event-role-signal :is(span,svg) {color:inherit!important}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header {
+ background:#fffdf8!important;border-color:#d6c39d!important;box-shadow:0 3px 14px #382e2310!important;
+}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-notification-panel="true"] {
+ background:#fffdf8!important;color:#382e23!important;border-color:#d6c39d!important;
+}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-notification-panel="true"] :is([class~="border-slate-700"],[class~="border-slate-800"]) {border-color:#e4d8c1!important}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-notification-panel="true"] :is([class*="bg-slate-800"],[class~="bg-slate-700"]) {background:#f5f0e6!important}
+@media(max-width:359px) {
+ .weave-header [data-phone-chrome="presence"] button {gap:.25rem;padding-inline:0}
+ .weave-header [data-phone-chrome="presence"] button>span:first-child {width:1.65rem;height:1.65rem}
+ .weave-header [data-phone-chrome="presence"] button>span:nth-child(2)>span:last-child {font-size:9px}
+}

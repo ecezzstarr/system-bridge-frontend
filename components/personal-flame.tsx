@@ -1,6 +1,6 @@
 'use client'
 import { useEffect,useRef,useState } from 'react'
-import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUp,ArrowUpRight,FlaskConical } from 'lucide-react'
+import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUp,ArrowUpRight,FlaskConical,Play,Pause,Volume2 } from 'lucide-react'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import {FlameModelPilot} from '@/components/flame-model-pilot'
 import {usePathname,useRouter} from 'next/navigation'
@@ -155,14 +155,30 @@ export function FlameWorkshopConsole(){
  if(!isAuthenticated||!user?.id||!pathname||pathname==='/flame'||!['admin','bridger','agent','client','legion'].includes(user.role||''))return null
  return <FlameWorkshopConsoleAccount key={flameHandoffOwner(user.id,user.role||'')}/>
 }
+function InlineLiveSound(){
+ const [available,setAvailable]=useState(false)
+ const [playing,setPlaying]=useState(false)
+ useEffect(()=>{
+  const availability=(event:Event)=>setAvailable(Boolean((event as CustomEvent).detail?.available))
+  const playback=(event:Event)=>setPlaying(Boolean((event as CustomEvent).detail?.playing))
+  window.addEventListener('weave:live-sound-availability',availability)
+  window.addEventListener('weave:dj-audio-state',playback)
+  window.dispatchEvent(new Event('weave:request-live-sound-state'))
+  return()=>{window.removeEventListener('weave:live-sound-availability',availability);window.removeEventListener('weave:dj-audio-state',playback)}
+ },[])
+ if(!available)return null
+ return <button type="button" data-weave-inline-live-sound="true" aria-label={playing?'Pause live sound':'Play live sound'} aria-pressed={playing} onClick={()=>window.dispatchEvent(new Event('weave:toggle-live-sound'))} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 text-primary hover:bg-muted/50"><Volume2 className="h-4 w-4"/>{playing?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}</button>
+}
 function FlameWorkshopConsoleAccount(){
  const [opened,setOpened]=useState(false)
  const [mounted,setMounted]=useState(false)
  const router=useRouter()
- return <section className="mx-3 my-3 rounded-xl border border-border bg-background text-foreground sm:mx-6" aria-label="Operate with Flame" data-flame-workshop-console="inline">
-  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-   <div className="flex min-w-0 items-center gap-2"><Flame className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300"/><span className="text-sm font-medium">Operate with Flame</span></div>
-   <div className="flex flex-wrap gap-2"><button type="button" aria-expanded={opened} onClick={()=>{setMounted(true);setOpened(v=>!v)}} className="rounded-lg border border-border px-3 py-2 text-xs font-medium">{opened?'Minimize':'Continue with Flame'}</button><button type="button" onClick={()=>router.push('/flame')} className="px-2 py-2 text-xs underline underline-offset-4">Flame building</button></div>
+ return <section className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-3 md:mx-5" aria-label="Operate with Flame" data-flame-workshop-console="inline">
+  <div className="flex min-w-0 flex-wrap items-center gap-2 px-2 py-1.5 sm:px-3">
+   <div className="hidden min-w-0 items-center gap-2 sm:flex sm:flex-1"><Flame className="h-4 w-4 shrink-0 text-primary"/><span className="text-sm font-medium">Operate with Flame</span></div>
+   <button type="button" aria-expanded={opened} onClick={()=>{setMounted(true);setOpened(v=>!v)}} className="min-h-11 flex-1 rounded-full border border-border bg-secondary px-2 py-2 text-xs font-semibold text-secondary-foreground sm:flex-none sm:px-4">{opened?'Minimize':'Continue with Flame'}</button>
+   <button type="button" onClick={()=>router.push('/flame')} className="min-h-11 px-1.5 py-2 text-xs font-medium text-foreground underline underline-offset-4 sm:px-3">Flame building</button>
+   <InlineLiveSound/>
   </div>
   {mounted&&<div hidden={!opened} className="px-2 pb-2"><PersonalFlame compact/></div>}
  </section>
