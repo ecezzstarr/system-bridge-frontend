@@ -70,7 +70,7 @@ function DepartmentEntryDocumentation({ department }: { department: Department }
   return (
     <section aria-label={doc.account + ' account entry documentation'} className="rounded-2xl border border-amber-400/25 bg-slate-950/70 p-4 text-left sm:p-5">
       <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">The Weave of Presence Ltd · {doc.department}</p>
-      <h4 className="mt-2 text-base font-bold text-white">Why does a {doc.account} account cost ${price} USD?</h4>
+      <h4 className="mt-2 text-base font-bold text-white">Why does {department === 'AGENT' ? 'an' : 'a'} {doc.account} account cost ${price} USD?</h4>
       <p className="mt-2 text-sm leading-6 text-slate-200">{doc.purpose}</p>
       <details className="mt-3 rounded-xl border border-white/10">
         <summary className="cursor-pointer rounded-xl px-3 py-3 text-sm font-semibold text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">Read the full entry documentation</summary>
