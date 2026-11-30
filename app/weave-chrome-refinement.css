@@ -8,7 +8,7 @@
 /* The existing DJ remains responsible for playback. Only its duplicate mirror
    is hidden while the in-flow sound control is actually available. */
 body:has([data-weave-inline-live-sound="true"]) [data-weave-dj-mirror="true"] {display:none!important}
-html[data-weave-event="flame-live"] .flame-event-role-signal {display:flex}
+[data-flame-event-active="true"] > .flame-event-role-signal {display:flex}
 html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .flame-event-role-signal {
  background:#f4ead8!important;color:#68491f!important;border-color:#dfc99d!important;
 }
@@ -24,5 +24,16 @@ html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-locati
 @media(max-width:359px) {
  .weave-header [data-phone-chrome="presence"] button {gap:.25rem;padding-inline:0}
  .weave-header [data-phone-chrome="presence"] button>span:first-child {width:1.65rem;height:1.65rem}
- .weave-header [data-phone-chrome="presence"] button>span:nth-child(2)>span:last-child {font-size:9px}
+ .weave-header [data-phone-chrome="presence"] button>span:nth-child(2)>span:last-child {font-size:9px;overflow-wrap:anywhere}
+}
+
+/* Preserve avatar image and presence signal; use the company materials for chrome. */
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-position-avatar] {
+ background:#d6c39d;
+}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-position-avatar] > span:first-child {
+ background:#fbf8f0;
+}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-position-avatar] > span:first-child > span {
+ color:#382e23!important;
 }

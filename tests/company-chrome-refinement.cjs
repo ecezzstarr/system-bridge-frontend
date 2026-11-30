@@ -14,4 +14,7 @@ assert(css.includes('body:has([data-weave-inline-live-sound="true"]) [data-weave
 assert(css.includes('color:#68491f!important'))
 assert(read('app/layout.tsx').includes("import './weave-chrome-refinement.css'"))
 assert(read('components/weave/department-buildings.tsx').includes('door.officialImage||workshopArt(door.href)'))
+assert(css.includes('[data-flame-event-active="true"] > .flame-event-role-signal {display:flex}'))
+assert(read('components/dj-broadcast-player.tsx').includes('if(audio&&!audio.paused&&!userPausedRef.current)handlePause()'))
+assert(read('components/world/weave-global-visual-theme.tsx').includes("visualTheme === 'plus-white-gold' ? '#fbf8f0'"))
 console.log('company chrome refinement: ok')

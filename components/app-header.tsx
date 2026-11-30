@@ -102,7 +102,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const lifestyleVisible=['agent','bridger','client'].includes(effectiveUser.role)
 
   const renderAvatar = (mobile = false) => (
-    <span className={`relative flex ${mobile ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[1px]`}>
+    <span data-weave-position-avatar className={`relative flex ${mobile ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[1px]`}>
       <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-950">
         {effectiveUser.avatar ? (
           <img

@@ -448,9 +448,12 @@ export function DJBroadcastPlayer() {
   useEffect(()=>{
     const toggle=()=>{
       if(!eligibleAudience||!live||personalDjActive)return
-      if(!joined)void handleJoin()
-      else if(userPaused)void handleResume()
-      else handlePause()
+      // The inline control represents actual audio playback, not the saved
+      // preference. A remembered but stalled/blocked stream must be resumable.
+      const audio=audioRef.current
+      if(audio&&!audio.paused&&!userPausedRef.current)handlePause()
+      else if(!joined)void handleJoin()
+      else void handleResume()
     }
     const announce=()=>{
       window.dispatchEvent(new CustomEvent('weave:live-sound-availability',{detail:{available:eligibleAudience&&live&&!personalDjActive}}))

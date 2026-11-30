@@ -15,7 +15,7 @@ export function WeaveGlobalVisualTheme() {
     document.documentElement.dataset.weaveShellTheme = visualTheme
     // Browser chrome follows route theme, not the permanent File Folder tier.
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
-      'content', visualTheme === 'plus-white-gold' ? '#f7f9fc' : '#06152e',
+      'content', visualTheme === 'plus-white-gold' ? '#fbf8f0' : '#06152e',
     )
   }, [pathname])
   return null
