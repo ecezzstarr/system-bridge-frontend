@@ -120,7 +120,7 @@ export default function Home() {
                   <p className="weave-home-loop-label">Company Loop 2 · Country Event</p>
                   <h3>Country Formation</h3>
                   <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Rain and Dance. Another era of the same company: many potentials moving together.</p>
-                  <p className="mt-2 text-xs text-slate-300">January 1–11, 2027 · West Africa Time</p>
+                  <p className="mt-2 text-xs text-slate-300">December 1, 2026 – January 11, 2027 · West Africa Time</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-100 hover:text-white">Explore company events <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
                 <div className="weave-home-loop weave-home-loop-time p-5">
