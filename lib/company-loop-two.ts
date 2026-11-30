@@ -8,7 +8,7 @@ export const ONE_NIGERIAN_LOOP = {
   loopNumber: 2,
   name: 'Country Formation',
   title: 'Company Loop 2 — Country Event: Country Formation',
-  startsAt: '2027-01-01T00:00:00+01:00',
+  startsAt: '2026-12-01T00:00:00+01:00',
   endsAt: '2027-01-11T23:59:59.999+01:00',
   flag: ['#008751', '#FFFFFF', '#008751'] as const,
 } as const
