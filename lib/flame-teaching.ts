@@ -173,7 +173,7 @@ export const WORKSHOP_DOCUMENTATION = [
       "Use Flame and documented workshops to choose your next movement.",
       "Carry out real work, observe its recorded outcome and continue."
     ],
-    "terms": "Country Formation remains scheduled for January 1–11, 2027 WAT. Burning River remains a distinct era. Participation does not confer governmental authority or guaranteed income."
+    "terms": "Country Formation runs December 1, 2026 through January 11, 2027 WAT. Burning River remains a distinct era. Participation does not confer governmental authority or guaranteed income."
   }
 ] as const
 
