@@ -10,6 +10,7 @@ import './weave-plus-company-theme.css'
 import './weave-plus-company-pages.css'
 import './weave-expression.css'
 import './weave-home-plus-depth.css'
+import './weave-chrome-refinement.css'
 import { UsdQuoteProvider } from '@/components/usd-value'
 import { AuthProvider } from '@/lib/auth-provider'
 import { ThemeProvider } from 'next-themes'
@@ -49,7 +50,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: '#06152e',
+  themeColor: '#fbf8f0',
 }
 
 export default function RootLayout({

@@ -15,7 +15,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   return (
     <div className="min-h-screen">
       <AppHeader user={user} />
-      <main className="min-h-screen pt-16">{children}</main>
+      <main className="min-h-screen">{children}</main>
     </div>
   )
 }

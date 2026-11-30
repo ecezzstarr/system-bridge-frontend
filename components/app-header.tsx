@@ -102,7 +102,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const lifestyleVisible=['agent','bridger','client'].includes(effectiveUser.role)
 
   const renderAvatar = (mobile = false) => (
-    <span className={`relative flex ${mobile ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[1px]`}>
+    <span data-weave-position-avatar className={`relative flex ${mobile ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[1px]`}>
       <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-950">
         {effectiveUser.avatar ? (
           <img
@@ -180,7 +180,7 @@ export function AppHeader({ user }: AppHeaderProps) {
 
   return (
     <header
-      className="weave-header fixed left-2 right-2 top-[max(.5rem,env(safe-area-inset-top))] z-40 flex h-12 min-w-0 items-center rounded-full border border-sky-200/10 bg-[#020914]/72 px-2 shadow-[0_12px_40px_rgba(2,8,23,.22)] backdrop-blur-xl sm:left-3 sm:right-3 sm:px-3 md:left-5 md:right-5 md:px-4"
+      className="weave-header relative z-40 mx-2 mt-2 mb-1 flex min-h-12 shrink-0 min-w-0 items-center rounded-full border border-border bg-background px-2 sm:mx-3 sm:px-3 md:mx-5 md:px-4"
       data-weave-world-header="top"
     >
       <div
@@ -192,18 +192,18 @@ export function AppHeader({ user }: AppHeaderProps) {
           <button
             type="button"
             onClick={() => setAccountOpen(open => !open)}
-            className="flex h-9 min-w-0 max-w-[9rem] items-center gap-2 rounded-full px-1 text-left hover:bg-white/[.035]"
+            className="flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-full px-1 text-left hover:bg-muted/50"
             aria-label={`Open ${positionLabel} position controls`}
             aria-expanded={accountOpen}
           >
             {renderAvatar(true)}
-            <span className="hidden min-w-0 min-[340px]:block">
-              <span className="block truncate text-[9px] font-black uppercase tracking-[.08em] text-white">{presenceLabel}</span>
-              <span className="mt-0.5 block truncate text-[7px] font-bold uppercase tracking-[.12em] text-slate-500">{roleLabel}</span>
+            <span className="min-w-0">
+              <span className="block text-[11px] font-semibold leading-tight text-foreground">{presenceLabel}</span>
+              <span className="mt-0.5 block text-[10px] font-medium leading-tight text-muted-foreground">{roleLabel}</span>
             </span>
             <span
               data-weave-live-word="station"
-              className="ml-0.5 flex shrink-0 items-center gap-1 text-[7px] font-black uppercase tracking-[.08em] text-orange-200"
+              className="ml-0.5 hidden shrink-0 items-center gap-1 text-[7px] font-semibold text-orange-200 min-[480px]:flex"
               title="Flame Event live"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-orange-300 shadow-[0_0_10px_rgba(251,146,60,.8)]" />
@@ -213,12 +213,12 @@ export function AppHeader({ user }: AppHeaderProps) {
           {accountOpen && renderAccountMenu('left')}
         </div>
 
-        {lifestyleVisible && <Button variant="ghost" size="sm" data-lifestyle-entry="open-weave-phone" className="h-9 shrink-0 px-2 text-[10px] font-black text-yellow-100" onClick={() => window.location.assign('/weave/lifestyles')}>Lifestyle</Button>}
+        {lifestyleVisible && <Button variant="ghost" size="sm" data-lifestyle-entry="open-weave-phone" className="hidden h-11 shrink-0 px-2 text-xs font-medium text-foreground min-[480px]:inline-flex" onClick={() => window.location.assign('/weave/lifestyles')}>Lifestyle</Button>}
         <Button
           variant="ghost"
           size="sm"
           data-phone-chrome="interaction"
-          className="h-9 w-9 shrink-0 rounded-full px-0 text-slate-300 hover:bg-sky-300/[0.06] hover:text-white"
+          className="h-11 w-10 shrink-0 rounded-full px-0 text-foreground hover:bg-muted/50"
           onClick={() => router.push('/search')}
           aria-label="Search WEAVE work and systems"
         >
@@ -229,14 +229,14 @@ export function AppHeader({ user }: AppHeaderProps) {
           variant="ghost"
           size="sm"
           data-phone-chrome="value"
-          className="h-9 w-9 shrink-0 rounded-full px-0 text-slate-300 hover:bg-cyan-300/[0.06] hover:text-white"
+          className="h-11 w-10 shrink-0 rounded-full px-0 text-foreground hover:bg-muted/50"
           onClick={() => router.push('/wallet')}
           aria-label={`Open wallet, balance ${usd(flameCoinBalance)}`}
         >
           <Wallet className="h-4 w-4 text-cyan-300" />
         </Button>
 
-        {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Enter Flame building" className="h-9 w-9 shrink-0 rounded-full text-amber-300"><Flame className="mx-auto h-4 w-4"/></button>}
+        {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Enter Flame building" className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
         <div className="shrink-0" data-phone-chrome="signal">
           <NotificationBell position="phone" />
         </div>
