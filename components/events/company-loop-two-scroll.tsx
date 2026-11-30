@@ -75,7 +75,7 @@ export function CompanyLoopTwoScroll(){
         <span className="bg-[#008751]"/><span className="bg-white"/><span className="bg-[#008751]"/>
       </div>
       <div className="flex items-center gap-3">
-        <span className="hidden shrink-0 text-[10px] font-black tracking-wide text-white/90 sm:block">COUNTRY FORMATION · LOOP 2</span>
+        <span className="hidden shrink-0 text-[10px] font-black tracking-wide text-white/90 sm:block">RAIN AND DANCE · COUNTRY FORMATION · LOOP 2</span>
         <button type="button" onClick={()=>setOpen(value=>!value)}
           className="weave-loop2-scroll-ticker group flex min-h-10 min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-white/20 bg-white/10 px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           aria-expanded={open} aria-controls="weave-loop2-scroll-content"
@@ -97,7 +97,7 @@ export function CompanyLoopTwoScroll(){
         className="mt-3 grid gap-3 rounded-xl border border-white/20 bg-[#063620]/95 p-4 text-white sm:grid-cols-2"
         data-loop2-answer="current-place">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-wider text-emerald-200">Country Formation · Daily scroll</p>
+          <p className="text-[10px] font-black uppercase tracking-wider text-emerald-200">Rain and Dance hosts Country Formation · Daily scroll</p>
           <p className="mt-2 max-w-2xl whitespace-pre-line text-sm font-semibold leading-7" data-one-nigerian-verbatim-scroll="true">{ONE_NIGERIAN_SCROLL_TEXT}</p>
           <p className="mt-3 text-[10px] font-semibold text-white/70">{ONE_NIGERIAN_LOOP.title} · {day}</p>
         </div>
@@ -107,6 +107,7 @@ export function CompanyLoopTwoScroll(){
           <p className="mt-2 text-xs leading-6 text-white/90">{placeMeaning}</p>
           <p className="mt-2 text-xs leading-6 text-white/90"><strong>Next movement:</strong> {nextAction}</p>
           {nextHref&&nextLabel&&<Link href={nextHref} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-black text-white">{nextLabel}</Link>}
+          <Link href="/flame?learn=rain%20and%20dance" className="mt-3 ml-2 inline-flex min-h-10 items-center rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-black text-white">Understand this era with Flame</Link>
           <p className="mt-3 text-[10px] leading-5 text-white/65">A page visit does not verify an application, order, payment, build or approval. Follow its recorded status.</p>
         </div>
       </div>}
