@@ -1,6 +1,193 @@
 /** Native, curated company teaching. Conversation context is not authority. */
 import type { PersonalFlameMessage } from './personal-flame'
 
+// Shared public operating documentation. These explanations do not grant access or assert live state.
+export const WORKSHOP_DOCUMENTATION = [
+  {
+    "key": "entry tickets",
+    "title": "Department entry",
+    "routes": [
+      "/register"
+    ],
+    "purpose": "Entry authorizes registration into Hope or Stability, not guaranteed employment.",
+    "steps": [
+      "Read the role-specific ticket documentation.",
+      "Use the official checkout or approved exception.",
+      "Complete registration with the authorized code."
+    ],
+    "terms": "Standard entry: Bridger $10 USD; Agent $5 USD. Approved loans carry repayment obligations."
+  },
+  {
+    "key": "customer doors",
+    "title": "Customer Door",
+    "routes": [
+      "/client/customer-door",
+      "/client/system-switch/customer-door",
+      "/admin/customer-door-settlements"
+    ],
+    "purpose": "A Customer Door is a public business entrance separate from a private File Folder.",
+    "steps": [
+      "Check construction and publication readiness.",
+      "Set accurate offers, prices and delivery terms.",
+      "Fulfill orders and verify settlement."
+    ],
+    "terms": "Opening a door does not guarantee customers or profit."
+  },
+  {
+    "key": "file folder ownership",
+    "title": "Dream Lovely · File Folder",
+    "routes": [
+      "/file-folder-preview",
+      "/client/system-switch",
+      "/bridger/bridge-ai",
+      "/bridger/bridge-radiance"
+    ],
+    "purpose": "A File Folder gives a Client an operating environment for an enterprise. Access depends on tier and build state.",
+    "steps": [
+      "Review the tier, included systems and checkout quote.",
+      "Complete official purchase and verification.",
+      "Inspect construction and operate available workshops."
+    ],
+    "terms": "Materials and services may cost extra. Ownership does not guarantee customers, profit or returns."
+  },
+  {
+    "key": "flame usage",
+    "title": "Personal Flame usage",
+    "routes": [
+      "/flame"
+    ],
+    "purpose": "Flame is Weave-owned operational intelligence for understanding and authorized movement.",
+    "steps": [
+      "Describe what you need.",
+      "Review directions, usage and workshop requirements.",
+      "Confirm supported operations and inspect results."
+    ],
+    "terms": "Navigation and previews are free. Prepaid usage has no automatic renewal; Administrations is exempt. Separate workshop costs may apply."
+  },
+  {
+    "key": "wallet records",
+    "title": "Wallet and financial records",
+    "routes": [
+      "/wallet",
+      "/client/vault"
+    ],
+    "purpose": "A payment request, wallet credit, earnings and external payout are different records.",
+    "steps": [
+      "Choose the relevant record.",
+      "Check currency, amount, reference and ledger evidence.",
+      "Resolve pending payments before submitting again."
+    ],
+    "terms": "A quote or approval is not proof of settlement. Review current charges and payout terms."
+  },
+  {
+    "key": "prospect outreach",
+    "title": "Hope · Prospect outreach",
+    "routes": [
+      "/weave/market/prospects",
+      "/bridger/my-prospects",
+      "/bridger/river-call-outreach",
+      "/distribution-studio"
+    ],
+    "purpose": "Hope connects people to informed participation. A candidate is not a verified prospect or sale.",
+    "steps": [
+      "Research an appropriate audience.",
+      "Introduce Weave accurately and honor opt-outs.",
+      "Record real replies and follow up with permission."
+    ],
+    "terms": "Earnings depend on qualifying verified work. No fabricated results or guaranteed income."
+  },
+  {
+    "key": "agent distribution",
+    "title": "Stability · Physical distribution",
+    "routes": [
+      "/agent/distribution",
+      "/agent/store",
+      "/agent/functions"
+    ],
+    "purpose": "Agents bring products to customers and outlets through recorded physical fulfillment.",
+    "steps": [
+      "Confirm stock, cost, price and delivery.",
+      "Record the order and handover.",
+      "Record collections and outstanding amounts separately."
+    ],
+    "terms": "Product cost, expenses and earnings differ. Sales and margins are not guaranteed."
+  },
+  {
+    "key": "sunshine mechanism",
+    "title": "Sunshine · Mechanized Wealth",
+    "routes": [
+      "/weave/lifestyles/sunshine"
+    ],
+    "purpose": "Sunshine supports continuity through actual work, savings held in an account you control, and protection of capital. Sunshine hosts Burning River alongside Dream Lovely Siblings Funds and the founding systems of Weave.",
+    "steps": [
+      "Plan affordable savings from actual proceeds.",
+      "Check your bank's interest and withdrawal rules.",
+      "Review eligibility and terms before requesting support."
+    ],
+    "terms": "Enrollment is free. Interest-backed support depends on verification, approval and funding; no guaranteed loan or return."
+  },
+  {
+    "key": "regional compensation",
+    "title": "Regional management",
+    "routes": [
+      "/weave/lifestyles/distribution-assistant",
+      "/weave/lifestyles/regional-manager",
+      "/admin/regional-operations"
+    ],
+    "purpose": "Regional management supports departmental participation and verified distribution records.",
+    "steps": [
+      "Review appointment and eligibility.",
+      "Check qualifying registrations and team allocations.",
+      "Verify actual settlement."
+    ],
+    "terms": "Salary, entry bonuses and commissions are distinct; salary requires independent review."
+  },
+  {
+    "key": "administrations verification",
+    "title": "A Time · Verification and continuity",
+    "routes": [
+      "/admin/control-center",
+      "/admin/release-workshop",
+      "/admin/infrastructure",
+      "/admin/client-deposits"
+    ],
+    "purpose": "Administrations maintains systems and authorizes decisions on evidence.",
+    "steps": [
+      "Identify the record or system.",
+      "Check permissions and evidence.",
+      "Record the decision and verify its outcome."
+    ],
+    "terms": "A request, approval and completed settlement or deployment are different states."
+  },
+  {
+    "key": "rain and dance",
+    "title": "Rain and Dance · Country Event",
+    "routes": [
+      "/flame-event",
+      "/event",
+      "/client/event"
+    ],
+    "purpose": "Burning River is hosted by Sunshine — Mechanized Wealth alongside Dream Lovely Siblings Funds and the systems and beginning of Weave. Rain and Dance hosts Country Formation, another era of the same company.",
+    "steps": [
+      "Recognize your department and its responsibilities.",
+      "Use Flame and documented workshops to choose your next movement.",
+      "Carry out real work, observe its recorded outcome and continue."
+    ],
+    "terms": "Country Formation remains scheduled for January 1–11, 2027 WAT. Burning River remains a distinct era. Participation does not confer governmental authority or guaranteed income."
+  }
+] as const
+
+export function workshopDocumentationForPath(path:string) {
+  const route=path.split(/[?#]/)[0].replace(/\/+$/,'')||'/'
+  return WORKSHOP_DOCUMENTATION.find(doc=>doc.routes.some(prefix=>route===prefix||route.startsWith(prefix+'/')))
+}
+export function workshopDocumentationForTopic(topic:string) {
+  return WORKSHOP_DOCUMENTATION.find(doc=>doc.key===topic)
+}
+function workshopDocumentationReply(doc: (typeof WORKSHOP_DOCUMENTATION)[number]) {
+  return doc.title+'\n\n'+doc.purpose+'\n\nNext movement:\n'+doc.steps.map((step,index)=>(index+1)+'. '+step).join('\n')+'\n\n'+doc.terms+'\n\nAsk me to open the specific workshop when you are ready. No action has been taken.'
+}
+
 const lessons = {
   weave: {
     introduction: 'Weave of Presence is a company that connects people, work and enterprise within one environment. You can participate in different ways depending on what you want to develop. Would you like to understand the departments, earning through work, or building your own enterprise?',
@@ -89,6 +276,10 @@ function priorLesson(history:readonly PersonalFlameMessage[]):{topic:Topic;stage
 }
 export function flameTeachingReply(message:string,history:readonly PersonalFlameMessage[]):string|null {
   const q=normalize(message)
+  const docTopic=q.replace(/^(?:explain|teach me about|what is|what are|help me understand|tell me about)\s+/,'')
+  const mappedTopic=['country formation','country event','burning river'].includes(docTopic)?'rain and dance':docTopic
+  const doc=workshopDocumentationForTopic(mappedTopic)
+  if(doc)return workshopDocumentationReply(doc)
   const prior=priorLesson(history)
   const subject=q.replace(/^(?:please )?(?:tell me about|teach me about|explain|what is|what are|who is|who are|i want to understand|i want to learn about|i would like to understand|help me understand|how does)\s+/,'').replace(/\s+work$/,'').replace(/^the /,'')
   let topic=aliases[subject]
