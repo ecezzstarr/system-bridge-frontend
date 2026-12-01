@@ -31,7 +31,7 @@ export const FLAME_EVENT_INTRO = {
   summary: 'Burning River is WEAVE’s three-month company business loop, not another department. The actual work of Agents, Bridgers, Clients and Administrations during this period contributes to the same event.',
   agent: 'Stability works through WEAVE-branded food and other products in Nigeria: customer orders, cartons, shops, distribution and coordination with attached Bridgers.',
   bridger: 'Hope works through digital outreach to interested people worldwide, including Europe, introducing WEAVE File Folders and guiding informed prospects toward Client ownership of cloud-based systems.',
-  next: 'After Company Loop 1, Company Loop 2 — Country Event: Country Formation runs January 1–11, 2027. Company Loop 3 — Individual Event: Self Upliftment begins January 12, 2027; its scroll and ending remain to be authored. Each position retains its operating duties.',
+  next: 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, runs December 1, 2026–January 11, 2027. The existing Burning River business period retains its recorded closing date. Company Loop 3 — Individual Event: Self Upliftment begins January 12, 2027; its scroll and ending remain to be authored. Each position retains its operating duties.',
 } as const
 
 export const FLAME_EVENT_PHASES = ['Preparing', 'Opening', 'Movement', 'Expansion', 'Recognition', 'Closing'] as const
@@ -121,8 +121,8 @@ export function getEventCountdown(event: WeaveEvent, now = new Date()) {
 export function nigeriaDayKey(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)
 }
-/** One Nigerian role notices appear only during the announced January 1–11 loop. */
+/** One Nigerian role notices appear only during the announced December 1–January 11 loop. */
 export function isOneNigerianEventActive(now = new Date()): boolean {
   const time = now.getTime()
-  return time >= Date.parse('2027-01-01T00:00:00+01:00') && time < Date.parse('2027-01-12T00:00:00+01:00')
+  return time >= Date.parse('2026-12-01T00:00:00+01:00') && time < Date.parse('2027-01-12T00:00:00+01:00')
 }

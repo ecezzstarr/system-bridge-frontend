@@ -289,6 +289,17 @@ export default function FileFolderPurchase({
 
           <div className="px-4 py-6 sm:px-6 lg:px-8">
             <p className="text-[8px] font-black uppercase tracking-[.22em] text-orange-200">{WEAVE_WRITING.fileFolderCrossing.value}</p>
+            <details className="mt-3 rounded-xl border border-white/15 p-3 text-sm text-stone-200">
+              <summary className="cursor-pointer font-semibold text-amber-100">Why purchase a File Folder?</summary>
+              <p className="mt-2 leading-6">A File Folder is your operating environment for an independent enterprise in Dream Lovely. Its purchased tier and verified build state determine which systems are available.</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 leading-6">
+                <li>Review the tier, included Customer Door construction, and displayed quote.</li>
+                <li>Pay through the official checkout and wait for verification and File Number issuance.</li>
+                <li>Inspect the build, then operate the available business systems.</li>
+              </ol>
+              <p className="mt-2 text-xs leading-5 text-stone-300">Materials and additional services may have separate costs. Ownership is not a guarantee of customers, profit or investment returns. Confirm applicable terms before purchasing.</p>
+              <Link href="/policies" className="mt-2 inline-flex min-h-11 items-center underline">Company policies</Link>
+            </details>
             <div className="mt-4 grid border-y border-white/8 sm:grid-cols-2">
               <button
                 type="button"
