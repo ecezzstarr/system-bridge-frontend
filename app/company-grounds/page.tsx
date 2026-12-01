@@ -132,7 +132,7 @@ export default function CompanyGrounds(){
   const hotspotStyle=(place:{left:number;top:number;width:number;height:number}):CSSProperties=>({
     left:place.left+'%',top:place.top+'%',width:place.width+'%',height:place.height+'%',
   })
-  function renderDoor(door:(typeof buildings)[number],panorama:boolean){
+  function renderDoor(door:Omit<(typeof buildings)[number],'left'|'top'|'width'|'height'|'x'|'y'> & {left:number;top:number;width:number;height:number;x:number;y:number},panorama:boolean){
     const label=panorama?null:door.name
     const place=panorama?hotspotStyle(door):undefined
     const caption=door.description
