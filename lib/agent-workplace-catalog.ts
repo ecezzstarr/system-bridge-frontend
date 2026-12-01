@@ -24,6 +24,7 @@ export const AGENT_SPACES: readonly AgentSpace[] = [
     purpose: 'Start with your position, complete real work, and understand what needs attention next.',
     stations: [
       {title:'Agent Presence',href:'/agent/presence',description:'Understand your Stability position and the company activities attached to it.'},
+      {title:'Job Pickups',href:'/agent/job-pickups',description:'Accept paid physical assignments and record completion and earnings.'},
       {title:'Agent Work',href:'/agent/work',description:'Order products, serve customers and follow your commissions.'},
       {title:'Daily Carton Training',href:'/agent/outlet-training',description:'Learn how to approach stores, supply cartons, use WEAVE prices and record settlements.'},
       {title:'My Notifications',href:'/notifications',description:'Read actual company notices, decisions and task updates.'},
