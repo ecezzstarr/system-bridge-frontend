@@ -126,3 +126,31 @@
 @media (prefers-reduced-motion:reduce) {
   .scene {transition:none;transform:translate3d(var(--grounds-pan-x,0px),var(--grounds-pan-y,0px),0) scale(var(--grounds-zoom,1))}
 }
+
+/* Country Formation: keep the complete approved artwork, including both entrance labels. */
+.grounds[data-country-home="true"] {background:linear-gradient(155deg,#142c24,#0b1915)}
+.countryDirectory {
+  position:absolute;right:1.2%;top:1.2%;z-index:5;min-height:44px;padding:.4rem .9rem;
+  border:1px solid #cbb274;border-radius:999px;background:#132c23e8;color:#fff2d2;
+  font-size:clamp(.75rem,1.2vw,.95rem);
+}
+.countryDirectory:focus-visible,.countryMobile :is(a,button):focus-visible {outline:3px solid #ffdc75;outline-offset:3px}
+.countryMobile {display:none}
+.grounds[data-country-home="true"] .bottomAction {transform:none;min-height:0}
+@media (orientation:portrait), (max-width:700px) {
+  .grounds[data-country-home="true"] .viewport {
+    height:auto;min-height:0;overflow:hidden;justify-content:center;touch-action:pan-y;
+  }
+  .grounds[data-country-home="true"] .viewport::before {content:none}
+  .grounds[data-country-home="true"] .scene {width:100%;height:auto;aspect-ratio:16/9}
+  .grounds[data-country-home="true"] .countryDirectory {display:none}
+  .countryMobile {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;
+    padding:1rem;color:#fff1d1;max-width:42rem;margin:auto;
+  }
+  .countryMobile :is(a,button) {
+    display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;
+    padding:.6rem;border:1px solid #cbb274;border-radius:.75rem;background:#19372b;
+    font-size:.875rem;
+  }
+}
