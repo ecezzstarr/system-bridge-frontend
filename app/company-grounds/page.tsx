@@ -11,6 +11,14 @@ import styles from './grounds.module.css'
 // department guide and three public entrance labels, is one unedited image.
 const OFFICIAL_GROUNDS_IMAGE = '/images/weave-official-hybrid-home.jpg'
 const FALLBACK_GROUNDS_IMAGE = '/images/weave-open-world-home.jpg'
+// Country Formation wallpaper: exact approved 1536 × 864 WebP; do not crop or redraw.
+const COUNTRY_GROUNDS_IMAGE = '/images/weave-country-formation-home.webp'
+const countryDoorRegions: Record<string,{left:number;top:number;width:number;height:number;x:number;y:number}> = {
+  Hope:{left:22.5,top:75.3,width:12.6,height:7.2,x:29,y:79},
+  Stability:{left:35.3,top:75.3,width:13.2,height:7.2,x:42,y:79},
+  'Dream Lovely':{left:48.7,top:75.3,width:15.4,height:7.2,x:56,y:79},
+  'Administrations · A Time':{left:64.3,top:75.3,width:14,height:7.2,x:71,y:79},
+}
 
 const buildings = [
   {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:0,top:44,width:25,height:34,x:13,y:57,description:'Bridgers · outreach, prospects and client conversion'},
@@ -35,6 +43,7 @@ export default function CompanyGrounds(){
   const router=useRouter()
   const {user,isInitialized}=useAuth()
   const entrances=useRef<HTMLDialogElement>(null)
+  const staffEntrance=useRef<HTMLDialogElement>(null)
   const denial=useRef<HTMLDialogElement>(null)
   const sceneRef=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -64,7 +73,16 @@ export default function CompanyGrounds(){
   const [travelling,setTravelling]=useState('')
   const [attempted,setAttempted]=useState('')
   const [imageUnavailable,setImageUnavailable]=useState(false)
+  const [countryReady,setCountryReady]=useState(false)
+  useEffect(()=>{
+    let active=true
+    const candidate=new Image()
+    candidate.onload=()=>{if(active)setCountryReady(true)}
+    candidate.src=COUNTRY_GROUNDS_IMAGE
+    return ()=>{active=false;candidate.onload=null}
+  },[])
   const doors=isInitialized?buildings:[]
+  const panoramaDoors=countryReady?doors.filter(door=>countryDoorRegions[door.name]).map(door=>({...door,...countryDoorRegions[door.name]})):doors
   const ownDepartment=buildings.find(door=>door.role===user?.role)
   const eventHref=user?.role==='client'?'/client/event'
     :['admin','bridger','agent'].includes(user?.role??'')?'/event':'/flame-event'
@@ -137,7 +155,7 @@ export default function CompanyGrounds(){
 
   const destinations=[
     {name:'Company Managements',href:!user?'/manager/login':user.role==='client'?'/client/staff-workspace':user.role==='admin'?'/admin/dashboard':'/weave/lifestyles',left:53,top:23,width:26,height:19,x:66,y:30},
-    {name:'Burning River',href:eventHref,left:84,top:18,width:16,height:17,x:93,y:27},
+    {name:countryReady?'Country Event':'Burning River',href:eventHref,left:84,top:18,width:16,height:17,x:93,y:27},
     {name:'Sunshine · Mechanized Wealth',href:'/weave/lifestyles/sunshine',left:84,top:37,width:16,height:17,x:91,y:45},
     {name:'Open Market',href:'/market',left:85,top:55,width:15,height:30,x:92,y:68},
   ]
@@ -213,7 +231,7 @@ export default function CompanyGrounds(){
   }
 
   return <main className={styles.grounds} aria-label="Weave Open World" data-weave-company-home="company-grounds"
-    data-grounds-immersive="official-image-click-to-explore">
+    data-grounds-immersive="official-image-click-to-explore" data-country-home={countryReady?'true':'false'}>
     <h1 className="sr-only">Weave of Presence · Company Grounds</h1>
     <div id="grounds-panorama" className={styles.viewport} tabIndex={0}
       data-exploring={exploring?'true':'false'} data-travelling={travelling?'true':'false'}
@@ -223,10 +241,17 @@ export default function CompanyGrounds(){
       onTouchMove={movePinch} onTouchEnd={endPinch}
       onDoubleClick={resetCamera} onKeyDown={useKeyboard}>
       <div ref={sceneRef} className={styles.scene}>
-        <img src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
+        <img src={countryReady?COUNTRY_GROUNDS_IMAGE:imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
           width={1536} height={864} draggable={false} fetchPriority="high"
-          alt="Official WEAVE of Presence campus: Hope for Bridgers, Stability for Agents, Administrations as A Time and Dream Lovely for Clients. Company Grounds, Flame Event, market, Client estates and public entrances."
-          onError={()=>setImageUnavailable(true)}/>
+          alt={countryReady?"Weave of Presence Ltd. Company Loop 2 — Country Event, Country Formation, hosted by Rain and Dance, December 1, 2026 to January 11, 2027. Flame continues from Burning River. Hope, Stability, Dream Lovely and A Time. Register or login as staff; login as Client.":"Official WEAVE of Presence campus: Hope for Bridgers, Stability for Agents, Administrations as A Time and Dream Lovely for Clients. Company Grounds, Flame Event, market, Client estates and public entrances."}
+          onError={()=>{if(countryReady)setCountryReady(false);else setImageUnavailable(true)}}/>
+        {countryReady?<>
+          {panoramaDoors.map(door=>renderDoor(door,true))}
+          <Link href={eventHref} className={styles.hotspot} style={{left:'27%',top:'29%',width:'46%',height:'18%'}} aria-label="Open Country Formation event" onClick={event=>moveTo(event,eventHref,50,38)}/>
+          <button type="button" className={styles.hotspot+' '+styles.bottomAction} style={{left:'22%',top:'85.5%',width:'29%',height:'10.4%'}} aria-label="Register / Login as Staff" aria-haspopup="dialog" onClick={()=>staffEntrance.current?.showModal()}/>
+          <Link href={user?.role==='client'?'/client/dashboard':'/client/login'} className={styles.hotspot+' '+styles.bottomAction} style={{left:'54%',top:'85.5%',width:'24%',height:'10.4%'}} aria-label="Login as Client"/>
+          <button type="button" className={styles.countryDirectory} aria-haspopup="dialog" onClick={()=>entrances.current?.showModal()}>Directory</button>
+        </>:<>
         <Link href="/company-grounds/3d" className={styles.hotspot+' '+styles.companyMark}
           aria-label="Enter the real 3D Company Grounds"
           style={{left:'38%',top:'68%',width:'24%',height:'12%'}}
@@ -247,11 +272,27 @@ export default function CompanyGrounds(){
           href={action.href} className={styles.hotspot+' '+styles.bottomAction}
           style={hotspotStyle(action)} aria-label={action.name}
           onClick={event=>moveTo(event,action.href,action.x,action.y)}/>)}
+        </>}
       </div>
       <span className="sr-only" role="status" aria-live="polite">
         {exploring?'Landscape enlarged. Drag to look, pinch to zoom; tap a building to open it.':'Full Company Grounds in view.'}
       </span>
     </div>
+    {countryReady&&<nav className={styles.countryMobile} aria-label="Company access">
+      <button type="button" aria-haspopup="dialog" onClick={()=>staffEntrance.current?.showModal()}>Register / Login as Staff</button>
+      <Link href={user?.role==='client'?'/client/dashboard':'/client/login'}>Login as Client</Link>
+      <Link href={eventHref}>Country Event</Link>
+      <button type="button" aria-haspopup="dialog" onClick={()=>entrances.current?.showModal()}>Company directory</button>
+    </nav>}
+    <dialog ref={staffEntrance} className={styles.directory} aria-labelledby="staff-entrance-title">
+      <header><h2 id="staff-entrance-title">Staff entrance</h2><button type="button" onClick={()=>staffEntrance.current?.close()}>Close</button></header>
+      <nav className={styles.entrances} aria-label="Staff entrance options">
+        <Link href="/login">Staff login</Link>
+        <Link href="/register?role=bridger">Register for Hope</Link>
+        <Link href="/register?role=agent">Register for Stability</Link>
+        <Link href="/login?portal=admin">Administrations login</Link>
+      </nav>
+    </dialog>
     <dialog ref={entrances} className={styles.directory} aria-labelledby="grounds-directory-title">
       <header><h2 id="grounds-directory-title">Company entrances</h2>
         <button type="button" onClick={()=>entrances.current?.close()}>Close</button>
