@@ -10,6 +10,10 @@ export function flameOperationIntent(message:string){
  if(/^(?:claim|get|collect) (?:me )?(?:my |today's |the |a )?(?:daily )?free prospect(?: for me| for today| today)?$/.test(q))return {kind:'claim_daily_prospect'} as const
  if(/^(?:check|show|review|inspect|tell me) (?:me )?(?:my |today's |the )?(?:daily |free |daily free )?prospect(?: status| claim| for today| today)?$/.test(q)||/^(?:have i|did i) claim(?:ed)? (?:my |the )?(?:daily )?free prospect(?: today)?$/.test(q))return {kind:'check_daily_prospect'} as const
  if(/^(?:check|show|review|inspect|tell me about) (?:me )?(?:my )?(?:distribution|stock|outlet)(?: status| records)?$/.test(q))return {kind:'check_distribution'} as const
+ // Narrow inspections use the existing owner-authenticated File Folder endpoint.
+ if(/^(?:check|show|review|inspect) (?:me )?(?:my )?customer door(?: status| offers| orders| records)?$/.test(q))return {kind:'check_customer_door'} as const
+ if(/^(?:check|show|review|inspect) (?:me )?(?:my )?(?:system|module) connections(?: status| records)?$/.test(q))return {kind:'check_module_connections'} as const
+ if(/^(?:check|show|review|inspect) (?:me )?(?:my )?(?:system work queues|work queues|system capabilities|runtime inbox)(?: status| records)?$/.test(q))return {kind:'check_system_work'} as const
  if(/^(?:check|show|review|inspect|tell me about) (?:me )?(?:my )?(?:file folder|builds?|construction)(?: status| records| progress)?$/.test(q)||/^how (?:is my file folder|are my builds) (?:doing|progressing)$/.test(q))return {kind:'check_file_folder'} as const
  if(/^(?:check|show|review|inspect) (?:me )?(?:the |our |company )?(?:release|deployment|production|system continuity)(?: status| evidence| health)?$/.test(q))return {kind:'check_release'} as const
  const nav=q.match(/^(?:open|go to|take me to|navigate to|bring me to|find|show me where to find)\s+(.+)$/)

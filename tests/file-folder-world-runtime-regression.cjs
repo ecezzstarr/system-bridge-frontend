@@ -260,3 +260,26 @@ assert(world.canEnter(worker,room.FILE_FOLDER_WORKBENCH),'The workbench interact
 let side={x:0,z:2.8,yaw:0}
 for(let step=0;step<100;step++)side=world.movePresence(side,0,0,.05,room.FILE_FOLDER_WORKSHOP_WALLS,1)
 assert(side.x<3.7,'Interior walls contain the avatar')
+
+const observedSystem={id:'mine',status:'active',system_type:'operations_board',entries:[{status:'open'},{status:'done'}]}
+const observedConnections=[
+ {source_system_id:'source',target_system_id:'mine',status:'active'},
+ {source_system_id:'mine',target_system_id:'target',status:'configured_pending_runtime_adapter'},
+ {source_system_id:'other',target_system_id:'different',status:'active'}
+]
+const observedEvents=[{target_system_id:'mine',status:'received'},{target_system_id:'mine',status:'processed'},{target_system_id:'other',status:'received'}]
+const observed=graph.systemOperationalEvidence(observedSystem,observedConnections,observedEvents)
+assert.equal(observed.pendingWork,1)
+assert.equal(observed.completedWork,1)
+assert.equal(observed.incomingActive,1)
+assert.equal(observed.outgoingActive,0)
+assert.equal(observed.pendingAdapters,1)
+assert.equal(observed.recentInbox,2)
+assert.equal(observed.receivedInbox,1)
+assert.equal(graph.systemOperationalEvidence({...observedSystem,status:'inactive'},[],[]),null)
+assert.equal(graph.systemOperationalEvidence(observedSystem,undefined,undefined).recentInbox,null)
+assert.equal(graph.systemOperationalEvidence({...observedSystem,system_type:'__proto__'},[],[]).capabilities.length,0)
+assert.match(graph.describeSystemCapabilities([observedSystem],observedConnections,observedEvents),/Work queue/)
+assert.match(graph.describeSystemCapabilities([observedSystem],observedConnections,observedEvents),/not proof of external service delivery/)
+assert(fs.readFileSync('components/system-switch/client-file-folder-operating-environment.tsx','utf8').includes('data-system-operational-evidence="true"'))
+assert(fs.readFileSync('lib/flame-environment-runtime.ts','utf8').includes('describeSystemCapabilities(world.systems'))

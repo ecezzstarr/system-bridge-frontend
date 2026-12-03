@@ -44,3 +44,58 @@ assert.equal(handoff.getFlameDraft('bob:agent'),'')
 handoff.setFlameDraft('bob:agent','new instruction')
 handoff.scopeHandoff(null)
 assert.equal(handoff.getFlameDraft('bob:agent'),'')
+
+const infrastructure={}
+vm.runInNewContext(ts.transpileModule(read('lib/file-folder-productive-infrastructure.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:infrastructure})
+const summarize=infrastructure.deriveProductiveInfrastructure
+assert.equal(summarize(null),null)
+assert.equal(summarize({systems:[]}),null)
+const empty=summarize({systems:[],builds:[],customerDoor:null})
+assert.equal(empty.activeSystems,0)
+assert.equal(empty.activeConnections,null)
+assert.equal(empty.recordedOrders,null)
+assert.equal(empty.doorState,'not recorded')
+const report=summarize({
+ systems:[{status:'active',system_type:'customer_door'},{status:'active',system_type:'commerce_storefront'},{status:'inactive'}],
+ builds:[{status:'building'},{status:'funding_gate'},{status:'complete'}],
+ moduleConnections:[{status:'active'},{status:'configured_pending_runtime_adapter'},{status:'disabled'}],
+ moduleRuntimeEvents:[{status:'received'}],
+ customerDoor:{enabled:true,formation_status:'selling',active_offer_count:2,order_count:'3'}
+})
+assert.equal(report.activeSystems,2)
+assert.equal(report.productiveSystems,1)
+assert.equal(report.formingBuilds,1)
+assert.equal(report.fundingGatedBuilds,1)
+assert.equal(report.activeConnections,1)
+assert.equal(report.pendingConnections,1)
+assert.equal(report.recentRuntimeEvents,1)
+assert.equal(report.recordedOrders,3)
+assert.equal(report.doorState,'selling enabled')
+assert.equal(summarize({systems:[],builds:[],customerDoor:{enabled:false,formation_status:'selling',order_count:-1}}).doorState,'disabled')
+assert.equal(summarize({systems:[],builds:[],customerDoor:{order_count:-1}}).recordedOrders,null)
+assert.match(infrastructure.describeProductiveInfrastructure(report),/not proof of service health, payment, fulfillment or profit/)
+assert(runtime.includes('describeProductiveInfrastructure(infrastructure)'))
+assert(read('components/system-switch/file-folder-open-world.tsx').includes('deriveProductiveInfrastructure(world)'))
+console.log('Productive infrastructure projection and economic evidence boundaries passed')
+
+assert.equal(e.flameOperationIntent('check customer door').kind,'check_customer_door')
+assert.equal(e.flameOperationIntent('Could you inspect my module connections please?').kind,'check_module_connections')
+assert.equal(e.flameOperationIntent('show my system work queues').kind,'check_system_work')
+assert.equal(e.flameOperationIntent('do not check customer door'),null)
+assert.equal(e.flameOperationIntent('how do I check my customer door').kind,'navigate')
+assert(runtime.includes("intent.kind==='check_customer_door'")&&runtime.includes("intent.kind==='check_module_connections'")&&runtime.includes("intent.kind==='check_system_work'"))
+const curriculum={}
+vm.runInNewContext(ts.transpileModule(read('lib/flame-operational-curriculum.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:curriculum})
+assert.throws(()=>curriculum.approvedOperationalCurriculum(false))
+const approved=curriculum.approvedOperationalCurriculum(true).trim().split('\n').map(JSON.parse)
+assert.equal(approved.length,14)
+assert.equal(new Set(approved.map(r=>r.source_id)).size,14)
+assert.equal(approved.filter(r=>r.split==='validation').length,4)
+for(const row of approved){
+ assert.equal(row.approved,true)
+ assert.equal(row.messages[0].role,'user')
+ assert.equal(row.messages[1].role,'assistant')
+ assert(Buffer.byteLength(row.messages[1].content,'utf8')<=480)
+}
+assert(read('components/flame-training-workshop.tsx').includes('approvedOperationalCurriculum(curriculumReviewed)'))
+assert(read('flame-model/evaluate.py').includes('configured_connection'))

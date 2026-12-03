@@ -1,0 +1,38 @@
+/* Physical surface treatment, shared by Flame and the Client's File Folder. */
+.shell {
+ position:relative; isolation:isolate; display:grid; grid-template-columns: minmax(0, 7.5rem) minmax(0,1fr); align-items:center; gap:1rem; overflow:hidden;
+ border:1px solid #b9a375; border-radius:1rem; padding:.85rem; color:#30291f;
+ background:linear-gradient(128deg,#fdfaf0 0%,#e8dfc9 52%,#faf7ef 100%);
+ box-shadow:inset 0 1px 1px #fff, inset 0 -2px 5px #85734e30,0 3px 10px #31281818;
+}
+.shell::before {content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.12; background-image:url('/weave/file-folder/assets/city-material-atlas.png'); background-size:200% 200%; background-position:0 0; mix-blend-mode:multiply;}
+.core {position:relative; aspect-ratio:1; width:100%; max-width:7.5rem; display:grid; place-items:center; border-radius:50%; background:repeating-conic-gradient(from 0deg,#806847 0deg 1deg,#dbc89c 1deg 4deg,#b29c73 4deg 5deg,#f9eccf 5deg 7deg); box-shadow:0 4px 8px #392a2055,inset 0 0 0 2px #fbefd5,inset 0 0 0 5px #8b7756; }
+.ring {position:absolute; inset:9%; border-radius:50%; border:2px solid #6d614d; background:radial-gradient(ellipse at 30% 19%,#717c7b 0%,#303d40 35%,#182023 70%); box-shadow:inset 0 2px 8px #0009,0 0 0 2px #ead8ae; }
+.ring::after {content:"";position:absolute;inset:8%;border-radius:50%;border:1px dashed #dbc69688; }
+.lens {position:absolute; inset:21%; display:grid;place-items:center;border-radius:50%;color:#f1ca80;background:radial-gradient(circle at 50% 58%,#926329a0 0%,#283333 55%,#1b2426 100%);border:1px solid #b7a47c;box-shadow:inset 0 2px 6px #050807bb;overflow:hidden;}
+.lens::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(145deg,#ffffff38 0%,#ffffff08 30%,transparent 32%);pointer-events:none;}
+.lens svg{width:52%;height:52%;filter:drop-shadow(0 0 5px #edb44b70);}
+.shell[data-state="processing"] .lens{animation:process 1.6s ease-in-out infinite alternate;}
+.shell[data-state="blocked"] .lens{color:#edac91;background:radial-gradient(circle,#79382e,#202a2b 70%);}
+.shell[data-state="unverified"] .lens,.shell[data-state="linked"] .lens{color:#c6b9a1;background:radial-gradient(circle,#474a45,#202a2b 70%);}
+@keyframes process {from{box-shadow:inset 0 0 7px #bc8b4660}to{box-shadow:inset 0 0 20px #f7bb5eaa,0 0 7px #f7bb5e55}}
+.copy{min-width:0;}
+.eyebrow{font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#645338;}
+.title{font-size:1.05rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere;}
+.status{display:flex;align-items:center;gap:.4rem;margin-top:.3rem;font-size:.75rem;font-weight:600;color:#4f4636;}
+.dot{width:.55rem;height:.55rem;flex:none;border-radius:50%;background:#81766a;box-shadow:0 0 0 2px #81766a25;}
+.shell[data-state="ready"] .dot{background:#426d51;}
+.shell[data-state="processing"] .dot{background:#ab7827;}
+.shell[data-state="blocked"] .dot{background:#a64c38;}
+.detail{margin-top:.3rem;font-size:.72rem;line-height:1.45;color:#5e5141;overflow-wrap:anywhere;}
+.compact{grid-template-columns:minmax(0,4.25rem) minmax(0,1fr);gap:.75rem;padding:.6rem .75rem;}
+@media(max-width:360px){.shell{grid-template-columns:minmax(0,4rem) minmax(0,1fr);gap:.65rem;padding:.65rem;}.title{font-size:.95rem;}}
+@media(prefers-reduced-motion:reduce){.shell[data-state="processing"] .lens{animation:none;}}
+
+/* Full workspace: actual three-dimensional chassis, with the original
+   material surface underneath if WebGL is unavailable. */
+.model{position:absolute;inset:-5%;pointer-events:none;}
+.modelEmblem{position:absolute;inset:36%;display:grid;place-items:center;pointer-events:none;color:#f1ca80;filter:drop-shadow(0 0 4px #edb44b70);}
+.modelEmblem svg{width:100%;height:100%;}
+.shell[data-state="blocked"] .modelEmblem{color:#edac91;}
+.shell[data-state="unverified"] .modelEmblem,.shell[data-state="linked"] .modelEmblem{color:#c6b9a1;}

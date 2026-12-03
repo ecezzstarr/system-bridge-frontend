@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {getClientToken} from '@/lib/client-auth'
+import {FLAME_OPERATIONAL_CURRICULUM,approvedOperationalCurriculum} from '@/lib/flame-operational-curriculum'
 type Run={id:string;state:string;createdAt:string;steps:number;corpus:string;checkpoint?:string;diagnosticPasses?:number;diagnosticCount?:number;metrics?:{validation_loss:number;parameters:number;train_turns:number;validation_turns:number};reason?:string}
 type Active={id:string;checkpoint:string}
 type NodeOptions={selectedDeviceId:string|null;devices:{id:string;label:string}[];hostManaged:boolean}
@@ -10,6 +11,7 @@ const button='rounded-lg border border-border px-3 py-2 text-sm disabled:opacity
 export function FlameTrainingWorkshop(){
  const [state,setState]=useState<State|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const [nodes,setNodes]=useState<NodeOptions|null>(null),[nodeChoice,setNodeChoice]=useState('')
+ const [curriculumReviewed,setCurriculumReviewed]=useState(false)
  const [file,setFile]=useState<File|null>(null),[reviewed,setReviewed]=useState(false),[steps,setSteps]=useState(500),[parent,setParent]=useState('')
  const [report,setReport]=useState<any>(null),[prompt,setPrompt]=useState(''),[answer,setAnswer]=useState<{text:string;checkpoint:string}|null>(null)
  const lock=useRef(false)
@@ -57,6 +59,15 @@ export function FlameTrainingWorkshop(){
    <input type="file" accept=".jsonl,application/json,application/x-ndjson" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setReviewed(false)}} className="block w-full text-sm"/>
    <label className="flex gap-2 text-xs"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)} disabled={busy}/>I have reviewed these records, confirmed training rights, removed confidential information and separated validation sources.</label>
    <button type="button" className={button} disabled={!state||busy||!file||!reviewed} onClick={()=>void run(async()=>{if(!file||file.size>1048576)throw Error('Choose a reviewed JSONL file up to 1 MiB.');await action({action:'import',confirmation:'IMPORT REVIEWED CORPUS',corpus:await file.text()});setFile(null);setReviewed(false)})}>Import reviewed corpus</button>
+   <details className="rounded-lg border border-border p-3">
+    <summary className="cursor-pointer font-medium text-sm">Operational curriculum · synthetic company scenarios</summary>
+    <p className="mt-2 text-xs text-muted-foreground">Review all 14 examples below. This pack replaces the selected corpus if imported; previous hash-addressed artifacts remain private. No personal conversations are included. This is a small training seed, not a general language model.</p>
+    <div className="mt-3 max-h-80 overflow-auto space-y-3">
+     {FLAME_OPERATIONAL_CURRICULUM.map(row=><article key={row.source_id} className="border-b border-border pb-2 text-xs"><p className="font-semibold">{row.split} · {row.messages[0].content}</p><p className="mt-1">{row.messages[1].content}</p></article>)}
+    </div>
+    <label className="mt-3 flex gap-2 text-xs"><input type="checkbox" checked={curriculumReviewed} disabled={busy||training} onChange={e=>setCurriculumReviewed(e.target.checked)}/>I reviewed every example and approve this synthetic curriculum for private training.</label>
+    <button type="button" className={button+' mt-2'} disabled={!state||busy||training||!curriculumReviewed} onClick={()=>{if(window.confirm('Import this reviewed operational curriculum as the selected training corpus?'))void run(async()=>{await action({action:'import',confirmation:'IMPORT REVIEWED CORPUS',corpus:approvedOperationalCurriculum(curriculumReviewed)});setCurriculumReviewed(false)})}}>Import approved operational curriculum</button>
+   </details>
    {state?.corpus&&<p className="break-all text-xs">Corpus SHA-256: {state.corpus.sha} · {state.corpus.counts.train} training and {state.corpus.counts.validation} validation assistant turns.</p>}
   </div>
   <div className="space-y-2 rounded-xl border border-border p-3">
