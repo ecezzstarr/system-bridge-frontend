@@ -28,7 +28,7 @@ Windows laptop installation and selection are covered in [Private laptop trainin
 
 ## Stage a platform origin
 
-On the laptop use the existing [Linux/Docker self-host instructions](../README.md). On Android use a trusted, immutable **linux/arm64** Weave production image built and verified for the target architecture. The existing source build pins a Linux x64 SWC package, so an x64-only release is insufficient. Check for an ARM64 manifest before installing. In Termux use `proot-distro install IMAGE@sha256:DIGEST --name weave-platform` with the real release image reference. Inside that guest, load the approved runtime environment from private storage, including WEAVE_RELEASE_SHA, then run:
+On the laptop use the existing [Linux/Docker self-host instructions](../README.md). On Android use a trusted, immutable **linux/arm64** Weave production image built and verified for the target architecture. Build on a trusted ARM64 builder using the repository Dockerfile, for example `docker buildx build --platform linux/arm64 -t "$IMAGE:$RELEASE_SHA" --push .` from the clean reviewed commit. Next selects its locked native compiler for that architecture. Verify the resulting manifest, record its digest and exercise the release before enabling it. In Termux use `proot-distro install IMAGE@sha256:DIGEST --name weave-platform` with the real release image reference. Inside that guest, load the approved runtime environment from private storage, including WEAVE_RELEASE_SHA, then run:
 
 ```sh
 cd /app
