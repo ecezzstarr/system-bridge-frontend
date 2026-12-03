@@ -54,12 +54,59 @@ async function checkLoaders(browser) {
   console.log('PASS: direct entry at 360×640 across all roles, four File Folder tiers and Flame Event')
 }
 
+async function checkHomepageEntrances(browser) {
+  for (const role of ['bridger', 'client']) {
+    const context = await browser.newContext({reducedMotion:'reduce'})
+    const user = {id:'11111111-1111-4111-8111-111111111111', role, name:'Presentation fixture', email:'fixture@example.invalid'}
+    await context.route('**/api/**', route => {
+      const path = new URL(route.request().url()).pathname
+      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false}
+      if (['/api/auth/login', '/api/client/weave-login'].includes(path)) Object.assign(data, {user, token:'presentation-fixture'})
+      if (path === '/api/events/flame') data.event = {...FLAME_EVENT, effectiveStatus:'active'}
+      if (path === '/api/client/file-folder-entry') data.active = true
+      if (path === '/api/client/system-switch') Object.assign(data, {
+        verified:true, file_folder_tier:'standard', client:user, workshop:{title:'Fixture workshop'},
+        file_folder_world:{blueprints:[], builds:[], systems:[]},
+      })
+      return route.fulfill({json:data})
+    })
+    const page = await context.newPage()
+    await page.goto(origin)
+    if (role === 'client') {
+      await page.getByRole('link', {name:'Login as Client', exact:true}).click()
+    } else {
+      await page.getByRole('button', {name:'Register or login as staff'}).click()
+      await page.getByRole('link', {name:'Login as staff', exact:true}).click()
+    }
+    const form = page.locator('form')
+    await form.locator('input').first().fill(role === 'client' ? 'FF-123456' : user.email)
+    await form.locator('input[type=password]').fill('presentation-fixture')
+    await form.locator('button[type=submit]').click()
+    await page.waitForURL(origin + (role === 'client' ? '/client/event' : '/event'))
+    await page.goto(origin)
+    const scene = page.locator('#grounds-panorama')
+    if (role === 'client') {
+      await scene.getByRole('button', {name:'Library access'}).click()
+      await page.getByRole('link', {name:'Open File Folder Library'}).click()
+      await page.waitForFunction(() => document.querySelector('#ff-build-district')?.value === 'library_district')
+    } else {
+      await scene.getByRole('button', {name:/Check access to Agents/}).click()
+      const denial = page.locator('dialog[open]')
+      assert.equal(await denial.getByRole('link').getAttribute('href'), '/bridger/dashboard')
+      await denial.getByRole('button', {name:'Stay on the grounds'}).click()
+    }
+    await context.close()
+  }
+  console.log('PASS: staff and Client event arrival, department access and Client Library')
+}
+
 async function main() {
   fs.mkdirSync(output, { recursive: true })
   const browser = await chromium.launch()
   const results = []
   try {
     await checkLoaders(browser)
+    await checkHomepageEntrances(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
       await context.route('**/api/**', route => route.fulfill({
@@ -106,7 +153,7 @@ async function main() {
         if (route === '/') {
           const company = await page.evaluate(() => {
             const grounds = document.querySelector('[data-weave-company-home="company-grounds"]')
-            const panorama = grounds?.querySelector('img[src="/images/weave-official-hybrid-home.jpg"]')
+            const panorama = grounds?.querySelector('img[src="/images/weave-company-file-folder.webp"]')
             return {
               grounds: Boolean(grounds),
               original: Boolean(document.querySelector('[data-public-weave-world]')),
@@ -119,8 +166,34 @@ async function main() {
           assert.ok(company.grounds && company.imageLoaded, 'The published company illustration must lead the homepage')
           assert.equal(company.original, false, 'The former WEAVE homepage must not appear underneath the Company Grounds')
           assert.ok(company.registration && company.client && company.services, 'Mobile company gates and public services remain reachable')
+          const scene = page.locator('#grounds-panorama')
+          const artwork = scene.locator('img')
+          // Measure against the printed centers on the 1536 × 1152 original.
+          for (const [label, x, y] of [
+            ['Digital Infrastructure', 1320, 385], ['Departments', 1320, 454],
+            ['Services', 1320, 519], ['Physical Operations', 1320, 588],
+            ['Register or login as staff', 1310, 733], ['Login as Client', 1310, 815],
+          ]) {
+            await scene.getByLabel(label, {exact:true}).scrollIntoViewIfNeeded()
+            const hit = await artwork.evaluate((img, [x, y]) => {
+              const box = img.getBoundingClientRect()
+              return document.elementFromPoint(box.left + x / img.naturalWidth * box.width,
+                box.top + y / img.naturalHeight * box.height)?.closest('a, button')?.getAttribute('aria-label')
+            }, [x, y])
+            assert.equal(hit, label, 'Printed control opens its matching entrance')
+          }
+          await scene.getByRole('link', {name:'Home', exact:true}).click()
+          assert.equal(await scene.getAttribute('data-travelling'), 'false')
+          await scene.getByRole('button', {name:'Register or login as staff'}).click()
+          const staff = page.getByRole('dialog', {name:'Staff access'})
+          assert.equal(await staff.getByRole('link', {name:'Register as staff'}).getAttribute('href'), '/register')
+          await staff.getByRole('button', {name:'Close'}).click()
+          await scene.getByRole('button', {name:'Library access'}).click()
+          const library = page.getByRole('dialog', {name:'Library access'})
+          assert.equal(await library.getByRole('link', {name:'Client File Folder login'}).getAttribute('href'), '/client/login')
+          await library.getByRole('button', {name:'Close'}).click()
           if (width === 390) {
-            const approved = page.locator('#grounds-panorama img[src="/images/weave-official-hybrid-home.jpg"]')
+            const approved = page.locator('#grounds-panorama img[src="/images/weave-company-file-folder.webp"]')
             assert.equal(await approved.count(), 1, 'The approved image must be served from Weave assets')
             const imageBounds = await approved.boundingBox()
             assert.ok(imageBounds && Math.abs(imageBounds.height-page.viewportSize().height)<=1, 'Artwork fills the phone height')
@@ -206,13 +279,19 @@ async function main() {
           }
           const homeMaterials = await page.evaluate(() => ({
             main: getComputedStyle(document.querySelector('[data-public-weave-world]')).backgroundImage,
+            countryFormation: document.documentElement.dataset.weaveLoopTheme === 'one-nigerian',
+            sectionBorder: getComputedStyle(document.querySelector('[data-home-what-weave-builds]')).borderTopWidth,
             section: getComputedStyle(document.querySelector('[data-home-what-weave-builds]')).backgroundImage,
             poster: document.querySelector('[data-plus-file-folder-official-image]')
               ? getComputedStyle(document.querySelector('[data-plus-file-folder-official-image]')).filter
               : null,
           }))
           assert.match(homeMaterials.main,/linear-gradient/, 'Plus has its own grounded world paint')
-          assert.match(homeMaterials.section,/linear-gradient/, 'Every work station has a reading surface')
+          if (homeMaterials.countryFormation) {
+            assert.ok(parseFloat(homeMaterials.sectionBorder) >= 1, 'Country Formation separates open stations with a border')
+          } else {
+            assert.match(homeMaterials.section,/linear-gradient/, 'Plus work stations have a reading surface')
+          }
           if(homeMaterials.poster)assert.equal(homeMaterials.poster,'none','Official Plus poster is never recoloured')
         }
         for (const panel of state.panels) {

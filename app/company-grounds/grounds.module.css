@@ -1,4 +1,4 @@
-/* The exact official 1536×864 image is the homepage UI.
+/* The exact official 1536×1152 image is the homepage UI.
    All hit regions scale with the image; no duplicated titles or panels. */
 .grounds {
   position:relative;
@@ -28,8 +28,8 @@
 .scene {
   position:relative;
   flex:none;
-  width:min(100%,177.778dvh);
-  aspect-ratio:16/9;
+  width:min(100%,133.333dvh);
+  aspect-ratio:4/3;
   transform-origin:var(--grounds-focus-x,50%) var(--grounds-focus-y,50%);
   transform-style:preserve-3d;
   transform:perspective(1600px)
@@ -96,14 +96,14 @@
   .viewport {isolation:isolate}
   .viewport::before {
     content:'';position:absolute;inset:-6%;z-index:0;pointer-events:none;
-    background:linear-gradient(180deg,#06122699,#061226b5),url('/images/weave-official-hybrid-home.jpg') center/cover no-repeat;
+    background:linear-gradient(180deg,#06122699,#061226b5),url('/images/weave-company-file-folder.webp') center/cover no-repeat;
     filter:blur(19px) brightness(.8);
   }
   .scene {z-index:1;width:100%}
   .companyMark {min-height:44px}
   .signIn {right:8%;width:10%;min-width:55px;min-height:44px}
   .menu {right:0;width:7%;min-width:44px;min-height:44px}
-  .bottomAction {min-height:44px;transform:translateY(-45%)}
+  .bottomAction {min-height:0}
 }
 /* Portrait phones see a full-height window onto the original panorama. */
 @media (orientation:portrait) {
@@ -119,10 +119,15 @@
   .viewport::-webkit-scrollbar {display:none}
   .viewport::before {content:none}
   .viewport[data-exploring="true"] {touch-action:none}
-  .scene {width:auto; height:100%; aspect-ratio:16/9}
+  .scene {width:auto; height:100%; aspect-ratio:4/3}
   .viewport[data-exploring="false"][data-travelling="false"] .scene {transform:none}
   .bottomAction {transform:none}
 }
 @media (prefers-reduced-motion:reduce) {
   .scene {transition:none;transform:translate3d(var(--grounds-pan-x,0px),var(--grounds-pan-y,0px),0) scale(var(--grounds-zoom,1))}
 }
+
+/* Preserve the old image aspect ratio on fallback; disable mismatched hotspots. */
+.scene[data-image-unavailable="true"] {aspect-ratio:16/9;width:min(100%,177.778dvh)}
+.scene[data-image-unavailable="true"] > .hotspot:not(.menu) {display:none}
+@media (orientation:portrait) {.scene[data-image-unavailable="true"] {width:auto;height:100%;aspect-ratio:16/9}}
