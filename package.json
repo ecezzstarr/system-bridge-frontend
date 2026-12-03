@@ -106,6 +106,8 @@
   "overrides": {
     "gaxios": {
       "uuid": "^11.1.1"
-    }
+    },
+    "ws": "8.23.1",
+    "cross-spawn": "7.1.2"
   }
 }
