@@ -44,3 +44,36 @@ assert.equal(handoff.getFlameDraft('bob:agent'),'')
 handoff.setFlameDraft('bob:agent','new instruction')
 handoff.scopeHandoff(null)
 assert.equal(handoff.getFlameDraft('bob:agent'),'')
+
+const infrastructure={}
+vm.runInNewContext(ts.transpileModule(read('lib/file-folder-productive-infrastructure.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:infrastructure})
+const summarize=infrastructure.deriveProductiveInfrastructure
+assert.equal(summarize(null),null)
+assert.equal(summarize({systems:[]}),null)
+const empty=summarize({systems:[],builds:[],customerDoor:null})
+assert.equal(empty.activeSystems,0)
+assert.equal(empty.activeConnections,null)
+assert.equal(empty.recordedOrders,null)
+assert.equal(empty.doorState,'not recorded')
+const report=summarize({
+ systems:[{status:'active',system_type:'customer_door'},{status:'active',system_type:'commerce_storefront'},{status:'inactive'}],
+ builds:[{status:'building'},{status:'funding_gate'},{status:'complete'}],
+ moduleConnections:[{status:'active'},{status:'configured_pending_runtime_adapter'},{status:'disabled'}],
+ moduleRuntimeEvents:[{status:'received'}],
+ customerDoor:{enabled:true,formation_status:'selling',active_offer_count:2,order_count:'3'}
+})
+assert.equal(report.activeSystems,2)
+assert.equal(report.productiveSystems,1)
+assert.equal(report.formingBuilds,1)
+assert.equal(report.fundingGatedBuilds,1)
+assert.equal(report.activeConnections,1)
+assert.equal(report.pendingConnections,1)
+assert.equal(report.recentRuntimeEvents,1)
+assert.equal(report.recordedOrders,3)
+assert.equal(report.doorState,'selling enabled')
+assert.equal(summarize({systems:[],builds:[],customerDoor:{enabled:false,formation_status:'selling',order_count:-1}}).doorState,'disabled')
+assert.equal(summarize({systems:[],builds:[],customerDoor:{order_count:-1}}).recordedOrders,null)
+assert.match(infrastructure.describeProductiveInfrastructure(report),/not proof of service health, payment, fulfillment or profit/)
+assert(runtime.includes('describeProductiveInfrastructure(infrastructure)'))
+assert(read('components/system-switch/file-folder-open-world.tsx').includes('deriveProductiveInfrastructure(world)'))
+console.log('Productive infrastructure projection and economic evidence boundaries passed')
