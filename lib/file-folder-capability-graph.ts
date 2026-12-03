@@ -49,3 +49,44 @@ export function searchRuntimeEntries(entries: any[], query: string) {
 export function workQueue(entries: any[]) {
   return { open: entries.filter(e => e.status !== 'done'), done: entries.filter(e => e.status === 'done') }
 }
+
+export const CAPABILITY_LABELS:Record<Capability,string>={
+ work_queue:'Work queue',record_search:'Record search',customer_door:'Customer Door workspace',system_routes:'System connections',
+}
+
+/** Read-only operational view of one active system. No fabricated throughput or
+ * inferred processing: an event in the inbox is not an executed operation. */
+export function systemOperationalEvidence(system:BuiltRuntimeSystem,connections:unknown,events:unknown){
+ if(system.status!=='active')return null
+ const capabilities=capabilityGraph([system]).nodes[0]?.capabilities||[]
+ const matching=(value:unknown,predicate:(r:any)=>boolean)=>Array.isArray(value)?value.filter(r=>r&&typeof r==='object'&&predicate(r)):null
+ const incoming=matching(connections,r=>r.target_system_id===system.id)
+ const outgoing=matching(connections,r=>r.source_system_id===system.id)
+ const inbox=matching(events,r=>r.target_system_id===system.id)
+ const entries=Array.isArray(system.entries)?system.entries.filter(r=>r&&typeof r==='object'):null
+ const queue=entries&&capabilities.includes('work_queue')?workQueue(entries):null
+ return {
+  capabilities,
+  records:entries?.length??null,
+  pendingWork:queue?.open.length??null,
+  completedWork:queue?.done.length??null,
+  incomingActive:incoming?.filter(r=>r.status==='active').length??null,
+  outgoingActive:outgoing?.filter(r=>r.status==='active').length??null,
+  pendingAdapters:incoming&&outgoing?[...incoming,...outgoing].filter(r=>r.status==='configured_pending_runtime_adapter').length:null,
+  recentInbox:inbox?.length??null,
+  receivedInbox:inbox?.filter(r=>r.status==='received').length??null,
+ }
+}
+export function describeSystemCapabilities(systems:BuiltRuntimeSystem[],connections:unknown,events:unknown){
+ const active=systems.filter(s=>s&&s.status==='active')
+ const show=(n:number|null)=>n===null?'not retrieved':String(n)
+ const descriptions=active.slice(0,8).map(s=>{
+  const e=systemOperationalEvidence(s,connections,events)!
+  const type=String(s.system_type||'system').replaceAll('_',' ').slice(0,80)
+  return type+': '+(e.capabilities.map(c=>CAPABILITY_LABELS[c]).join(', ')||'compatible records workspace')+
+   '; records '+show(e.records)+', pending work '+show(e.pendingWork)+', recent received inbox '+show(e.receivedInbox)
+ })
+ return 'Registered system functions (up to eight active systems): '+(descriptions.join(' | ')||'none recorded')+
+  '. '+(active.length>8?'Additional active systems can be inspected in the File Folder. ':'')+
+  'These are workspace functions and recorded events, not proof of external service delivery or automated execution.'
+}
