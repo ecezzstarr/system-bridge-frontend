@@ -1,0 +1,27 @@
+# Weave intelligence infrastructure — alignment, 2026-12-03
+
+## Operating principle
+Presence is the individual; Flame is the company intelligence interface. File Folder systems are persistent, owner-directed productive infrastructure. Hope supplies outreach, Stability fulfils authorized physical operations, Dream Lovely provides the Client environment, and A Time governs the company. Sunshine — Mechanized Wealth is a mechanism, not an additional department.
+
+## Implemented in this increment
+- One shared Flame mechanical identity using the existing File Folder city material atlas, layered metallic surfaces, optical lens and actual account interaction states. No artificial compute percentages or model-health indicators.
+- The existing full /flame route and in-flow console retain their original role gating, previews, workshop handoff, usage and records. Initial GET retrieval now times out after 20 seconds and permits a retry. A failed initial GET does not establish a healthy model connection.
+- The existing private File Folder operating world and Pro Regional Manager workspace use the same core and direct access to /flame. The status is linked, not a health claim; active systems and forming builds come from the existing world record. The link opens general authenticated Flame, not a new folder-specific permission scope.
+- Tier materials, commercial entitlements, financial transactions and existing construction routes are unchanged. Nothing here promises income or implies a recorded active system is profitable.
+
+## Further productive infrastructure work
+1. Inventory each existing workshop's implemented action, entitlement, data source, inputs, outputs, resource consumption and confirmation method.
+2. Connect Flame through registered role-scoped operational contracts; every paid or external operation retains explicit consent and authoritative settlement.
+3. Map commissioned systems and resource usage to visible physical structures. Use existing tier release configuration for approved changes; new models and textures must pass source review.
+4. Develop higher-fidelity meshes and texture sets (GLB, compressed PBR material maps, mobile LOD). Ship versioned assets separately from essential interaction UI. Test offline cache behavior; never store private account or payment records in a shared asset cache.
+5. Integrate real order, fulfillment and accounting records before reporting economic outcomes. No simulated earnings, automatic guaranteed returns or unverified availability.
+6. Establish device-first personal memory only under an explicit privacy, migration and access-control design. Current account record storage is unchanged.
+
+## Release acceptance
+- Existing production-check suite, including personal-flame regression.
+- Real device: open compact and full Flame as admin, client, agent, bridger and eligible legion; verify route, tab, text contrast, touch targets, scroll and reduced motion.
+- Slow/failed GET: 20-second recovery, retry, successful retrieval, no duplicate or overwritten account interaction. Exercise normal send, paid usage, blocked action and authorized workshop handoff; verify no automatic operation.
+- Private Client and Pro Regional Manager worlds: verify actual record counts, no invented activity and return navigation; test all four tiers and public Customer Door access separation.
+- Confirm original build/stock, credits, payments and role restrictions remain intact; check phone performance and visual appearance against the approved tier references.
+
+This source increment is not a complete 3D simulation, photographic acceptance, native general model deployment, or end-to-end commercial verification. Release remains subject to automated checks and authenticated device acceptance. Production deployment is a separate Administrations action.
