@@ -5,6 +5,8 @@ import { buildFormationProgress } from '@/lib/file-folder-world-runtime'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
 import { institutionalArchetype } from '@/lib/file-folder-institutional-visual'
 import { BuiltSystemRuntime } from './built-system-runtime'
+import { systemOperationalEvidence } from '@/lib/file-folder-capability-graph'
+import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { visiblePoll } from '@/lib/visible-poll'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -249,13 +251,18 @@ function HostedSystem({
   onClose,
   onWorldChange,
   onNavigate,
+  connections,
+  events,
 }: {
   system: any
   onClose: () => void
   onWorldChange: (world: any) => void
   onNavigate: (surface: 'business' | 'enterprise') => void
+  connections: unknown
+  events: unknown
 }) {
   const modules = systemModules(system.system_type)
+  const evidence=systemOperationalEvidence(system,connections,events)
   const institution=Boolean(institutionalArchetype(String(system.system_type||'')))
   const [moduleKey,setModuleKey]=useState(modules[0] || 'Operation')
   const [title,setTitle]=useState('')
@@ -323,6 +330,17 @@ function HostedSystem({
       {system.system_type==='music_studio'&&<div className="border-b border-cyan-300/15 bg-cyan-300/[.04] p-5"><p className="mb-3 text-xs text-slate-300">The Music Studio has been constructed and activated. Compose sound loops, record your voice, weave words into beat cues, and hear Self and Environment in musical conversation.</p><Link className="inline-flex rounded-xl bg-cyan-300 px-5 py-3 text-xs font-bold text-slate-950" href="/music-workshop">Enter Music Studio →</Link></div>}
       {system.system_type==='animation_studio'&&<div className="border-b border-cyan-300/15 bg-cyan-300/[.04] p-5"><p className="mb-3 text-xs text-slate-300">The Animation Workshop is operational. Open the interactive 3D timeline to produce a film, assign a movement path, direct camera shots and record real movie footage.</p><Link className="inline-flex rounded-xl bg-cyan-300 px-5 py-3 text-xs font-bold text-slate-950" href="/animation-workshop">Enter Animation Movie Workshop →</Link></div>}
       {institution&&<p role="note" className="border-b border-amber-300/15 bg-amber-300/[.045] px-5 py-3 text-[11px] leading-5 text-amber-100">This is a Client-owned administrative planning and records workspace. Do not enter patient details, identity credentials, emergency calls or other sensitive operational data. A constructed blueprint is not official authorization, clinical certification or production deployment.</p>}
+      <div className="border-b border-amber-200/15 p-4" data-system-operational-evidence="true">
+        <FlameInfrastructureCore compact state="linked" detail="System workspace · recorded operational evidence"/>
+        {evidence&&<div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 text-xs text-amber-100">
+          {[
+            ['Pending work',evidence.pendingWork],['Completed work',evidence.completedWork],
+            ['Incoming active routes',evidence.incomingActive],['Outgoing active routes',evidence.outgoingActive],
+            ['Awaiting adapters',evidence.pendingAdapters],['Recent received inbox',evidence.receivedInbox],
+          ].map(([label,value])=><div key={String(label)} className="rounded-lg border border-amber-200/20 bg-white/5 p-3"><span className="block text-lg font-semibold tabular-nums">{value??'—'}</span>{label}</div>)}
+          <p className="col-span-full text-[11px] leading-5 text-slate-400">Snapshot records only. Received events do not establish processing, fulfillment or settlement. A dash means not retrieved or not applicable.</p>
+        </div>}
+      </div>
       <BuiltSystemRuntime key={system.id} system={system} onNavigate={onNavigate} busy={Boolean(busy)}
         onToggle={entry=>void act({action:'toggle_system_entry',entry_id:entry.id,status:entry.status==='done'?'open':'done'},entry.id)} />
       <div className="grid lg:grid-cols-[240px_1fr]">
@@ -1002,7 +1020,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
         {surface === 'builds' && (
           <div className="space-y-4">
             {selectedSystem ? (
-              <HostedSystem key={selectedSystem.id} onNavigate={next=>{setSelectedSystemId('');setSurface(next)}} system={selectedSystem} onClose={()=>setSelectedSystemId('')} onWorldChange={setWorld} />
+              <HostedSystem key={selectedSystem.id} onNavigate={next=>{setSelectedSystemId('');setSurface(next)}} system={selectedSystem} onClose={()=>setSelectedSystemId('')} onWorldChange={setWorld} connections={world?.moduleConnections} events={world?.moduleRuntimeEvents} />
             ) : (
               <>
                 <div className="ff-build-intro flex flex-col gap-3 border-y border-cyan-100/10 bg-[#06101b]/62 px-3 py-4 sm:flex-row sm:items-center sm:justify-between">
