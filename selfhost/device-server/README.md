@@ -1,0 +1,66 @@
+# Oracle, laptop and phone operation
+
+Flame Training can use a paired phone or laptop while Oracle serves customers. Platform hosting is a separate, manual switch. A phone running ChatGPT alone cannot accept either role.
+
+## Prepare the Android training and development environment
+
+Install Termux from an official Termux distribution. In Termux run:
+
+```sh
+pkg install proot-distro openssh
+proot-distro install ubuntu:24.04
+proot-distro login ubuntu
+```
+
+Inside Ubuntu, keep source, credentials and checkpoints in app-private storage. Use an authorized checkout of the reviewed revision. From its root:
+
+```sh
+apt update && apt install -y python3-venv git ca-certificates
+python3 -m venv ~/.weave-training-venv
+~/.weave-training-venv/bin/pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+~/.weave-training-venv/bin/python -c 'import torch; print(torch.ones(1).item())'
+~/.weave-training-venv/bin/python selfhost/device-server/phone-training.py
+```
+
+Generate a one-time code at /admin/sovereign-server, label it with the phone name, and enter it in the local prompt. Select that label in /admin/flame-training. Run a small reviewed corpus through training, evaluation and a pilot response. A device change does not move checkpoints. Keep development experiments in a separate checkout with test data. Use the same launcher after restart. For an expired or revoked pairing, revoke the old device in Administrations and remove only the local ~/.weave-private/phone/credential file before pairing again. Android can suspend the process when the app is backgrounded. Test screen-off operation and recovery on the actual handset.
+
+Windows laptop installation and selection are covered in [Private laptop training](../../docs/private-laptop-training.md).
+
+## Stage a platform origin
+
+On the laptop use the existing [Linux/Docker self-host instructions](../README.md). On Android use a trusted, immutable **linux/arm64** Weave production image built and verified for the target architecture. Build on a trusted ARM64 builder using the repository Dockerfile, for example `docker buildx build --platform linux/arm64 -t "$IMAGE:$RELEASE_SHA" --push .` from the clean reviewed commit. Next selects its locked native compiler for that architecture. Verify the resulting manifest, record its digest and exercise the release before enabling it. In Termux use `proot-distro install IMAGE@sha256:DIGEST --name weave-platform` with the real release image reference. Inside that guest, load the approved runtime environment from private storage, including WEAVE_RELEASE_SHA, then run:
+
+```sh
+cd /app
+HOSTNAME=127.0.0.1 PORT=3000 NODE_ENV=production /usr/local/bin/node server.js
+```
+
+Use the same verified platform revision, external database, session keys, media services and canonical public origin across all three. Check authenticated reads, a test write, session continuity and media on the standby before cutover. Reconcile any host-local files and run singleton background jobs on only one host. Keep development builds and training loads off an active fallback during a capacity test.
+
+## Install the independent switch
+
+Use a Linux gateway independent of Oracle and both devices. Keep the public hostname and TLS on its Caddy instance. Establish private connections from each origin to its own gateway loopback port. For SSH reverse forwarding, use a separate restricted key per origin, pin the gateway host key, and constrain each account/key to its assigned loopback listener. Example from the phone's Termux session:
+
+```sh
+ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -R 127.0.0.1:17303:127.0.0.1:3000 weave-phone@GATEWAY
+```
+
+Use port 17301 for Oracle and 17302 for the laptop. Gateway port 17303 belongs to the phone. Protect the Caddy admin socket and keep gateway listener ports private. Set up tunnel restart under each host's local supervisor. Test suspend, reconnect and a full device restart before relying on it.
+
+On the gateway, initialize /etc/caddy/weave-upstream.caddy with a single line:
+
+```caddyfile
+reverse_proxy 127.0.0.1:17301
+```
+
+Import that file in the weavingsystem.online site block in place of its existing reverse_proxy directive. Preserve the site's other headers and routes. Validate TLS and an Oracle-backed sign-in through the gateway before pointing public DNS at it. This is a planned infrastructure change and must be performed while Oracle is available.
+
+From the independent gateway run the selector with the verified release's full 40-character SHA:
+
+```sh
+sudo python3 selfhost/device-server/platform-switch.py phone "$RELEASE_SHA"
+sudo python3 selfhost/device-server/platform-switch.py laptop "$RELEASE_SHA"
+sudo python3 selfhost/device-server/platform-switch.py oracle "$RELEASE_SHA"
+```
+
+Each command selects one origin, probes its loopback tunnel and requires /api/health to report the approved revision. That probe checks the application process. Verify database-backed service and sign-in independently. Caddy reloads the selected upstream for new traffic. Existing in-flight requests or streams can require reconnection. Selection persists across gateway restarts. Restore Oracle explicitly after recovery. If the active origin fails, use gateway access to select another tested host.

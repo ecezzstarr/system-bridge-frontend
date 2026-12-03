@@ -225,3 +225,5 @@ without a new container image on every ordinary module update.
 A report marked ready never authorizes moving traffic or decommissioning
 Oracle. Ownership of physical machines, real restore ability and
 readiness for a write-consistent cutover require independent confirmation.
+
+For Android training and an independent Oracle/laptop/phone platform switch, see [Device server setup](device-server/README.md).
