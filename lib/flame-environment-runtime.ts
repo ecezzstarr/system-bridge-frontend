@@ -51,7 +51,14 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
    if(!world||!Array.isArray(world.builds)||!Array.isArray(world.systems))return {kind,state:'blocked',summary:'The File Folder did not return a usable snapshot.',directions}
    const infrastructure=deriveProductiveInfrastructure(world)
    if(!infrastructure)return {kind,state:'blocked',summary:'The File Folder did not return a usable infrastructure snapshot.',directions}
-   summary=describeProductiveInfrastructure(infrastructure)+' '+describeSystemCapabilities(world.systems,world.moduleConnections,world.moduleRuntimeEvents)
+   const show=(n:number|null)=>n===null?'not retrieved':String(n)
+   if(intent.kind==='check_customer_door'){
+    summary='Customer Door: '+infrastructure.doorState+'. Active offers: '+show(infrastructure.activeOffers)+'. Recorded orders: '+show(infrastructure.recordedOrders)+'. Orders do not establish payment, fulfillment or profit. Inspect the original Customer Door to manage them.'
+   }else if(intent.kind==='check_module_connections'){
+    summary='Module connections in this snapshot: '+show(infrastructure.activeConnections)+' recorded active, '+show(infrastructure.pendingConnections)+' awaiting a runtime adapter. Recent inbox events: '+show(infrastructure.recentRuntimeEvents)+'. An active route is not proof of successful processing. Review the original system connections.'
+   }else if(intent.kind==='check_system_work'){
+    summary=describeSystemCapabilities(world.systems,world.moduleConnections,world.moduleRuntimeEvents)
+   }else summary=describeProductiveInfrastructure(infrastructure)+' '+describeSystemCapabilities(world.systems,world.moduleConnections,world.moduleRuntimeEvents)
   }
   return {kind,state:'verified',summary,directions,...(directions[0]?{navigate:directions[0].href}:{})}
  }catch{return {kind,state:'blocked',summary:'The workshop could not confirm this movement. Check the original records before retrying.',directions}}
