@@ -92,4 +92,4 @@ assert(infrastructureCss.includes('prefers-reduced-motion')&&infrastructureCss.i
 assert(flameUI.includes("busy?'processing'")&&flameUI.includes("connected?'ready'"))
 assert(flameUI.includes('Retry Flame connection')&&flameUI.includes('controller.abort()'))
 assert(productiveWorld.includes('data-file-folder-flame-access="owner-workspace"')&&productiveWorld.includes('href="/flame"'))
-assert(productiveWorld.includes("system.status==='active'")&&productiveWorld.includes('activeBuilds.length'))
+assert(productiveWorld.includes('deriveProductiveInfrastructure(world)')&&productiveWorld.includes('infrastructure.activeSystems')&&productiveWorld.includes('infrastructure.formingBuilds'))
