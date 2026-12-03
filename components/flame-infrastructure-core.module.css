@@ -28,3 +28,11 @@
 .compact{grid-template-columns:minmax(0,4.25rem) minmax(0,1fr);gap:.75rem;padding:.6rem .75rem;}
 @media(max-width:360px){.shell{grid-template-columns:minmax(0,4rem) minmax(0,1fr);gap:.65rem;padding:.65rem;}.title{font-size:.95rem;}}
 @media(prefers-reduced-motion:reduce){.shell[data-state="processing"] .lens{animation:none;}}
+
+/* Full workspace: actual three-dimensional chassis, with the original
+   material surface underneath if WebGL is unavailable. */
+.model{position:absolute;inset:-5%;pointer-events:none;}
+.modelEmblem{position:absolute;inset:36%;display:grid;place-items:center;pointer-events:none;color:#f1ca80;filter:drop-shadow(0 0 4px #edb44b70);}
+.modelEmblem svg{width:100%;height:100%;}
+.shell[data-state="blocked"] .modelEmblem{color:#edac91;}
+.shell[data-state="unverified"] .modelEmblem,.shell[data-state="linked"] .modelEmblem{color:#c6b9a1;}
