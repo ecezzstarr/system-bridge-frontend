@@ -382,7 +382,7 @@ function HostedSystem({
 }
 
 export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
-  const { isVisible, orderFor } = useEnvironmentOrganizer()
+  const { isVisible, orderFor, ready } = useEnvironmentOrganizer()
   const [surface, setSurface] = useState<Surface>('command')
   const [panelOpen, setPanelOpen] = useState(false)
   const [walkPlusTerritory,setWalkPlusTerritory]=useState(false)
@@ -474,6 +474,19 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     setSurface('builds')
     setPanelOpen(true)
   }
+  const libraryAvailable = ready && isVisible('/client/system-switch#builds') &&
+    isVisible('/client/system-switch#studio:library_district')
+  useEffect(() => {
+    const openLinkedLibrary = () => {
+      if (libraryAvailable && window.location.hash === '#studio:library_district') {
+        enterWorkshopDistrict('library_district')
+      }
+    }
+    openLinkedLibrary()
+    window.addEventListener('hashchange', openLinkedLibrary)
+    return () => window.removeEventListener('hashchange', openLinkedLibrary)
+  }, [libraryAvailable])
+
   const travelToStudio = (district: string) => {
     setInsideWorkshop(true)
     setSelectedBuildId('')

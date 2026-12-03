@@ -7,23 +7,26 @@ import {Flame} from 'lucide-react'
 import {useAuth} from '@/lib/auth-provider'
 import styles from './grounds.module.css'
 
-// The approved 1536 × 864 Company Grounds artwork, including the official logo,
-// department guide and three public entrance labels, is one unedited image.
-const OFFICIAL_GROUNDS_IMAGE = '/images/weave-official-hybrid-home.jpg'
-const FALLBACK_GROUNDS_IMAGE = '/images/weave-open-world-home.jpg'
+// Approved 1536 × 1152 Company Grounds artwork; preserve the uploaded pixels.
+const OFFICIAL_GROUNDS_IMAGE = '/images/weave-company-file-folder.webp'
+const FALLBACK_GROUNDS_IMAGE = '/images/weave-official-hybrid-home.jpg'
 
 const buildings = [
-  {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:0,top:44,width:25,height:34,x:13,y:57,description:'Bridgers · outreach, prospects and client conversion'},
-  {name:'Stability',role:'agent',workplace:'/agent/dashboard',entrance:'/login',left:18,top:30,width:26,height:24,x:31,y:41,description:'Agents · distribution, stores and everyday support'},
-  {name:'Administrations · A Time',role:'admin',workplace:'/admin/dashboard',entrance:'/login?portal=admin',left:28,top:9,width:28,height:22,x:42,y:20,description:'Administrations · company systems, releases and oversight'},
-  {name:'Dream Lovely',role:'client',workplace:'/client/dashboard',entrance:'/client/login',left:53,top:42,width:34,height:29,x:70,y:54,description:'Clients · File Folders, enterprises and Customer Doors'},
-  {name:'File Folder',role:'client',workplace:'/client/system-switch',entrance:'/file-folder-preview',left:60,top:13,width:23,height:13,x:72,y:20,description:'Client estates · public File Folder previews'},
+  {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:14,height:15,x:21,y:40,description:'Bridgers · outreach, prospects and client conversion'},
+  {name:'Stability',role:'agent',workplace:'/agent/dashboard',entrance:'/login',left:28,top:30,width:12,height:17,x:34,y:39,description:'Agents · distribution, stores and everyday support'},
+  {name:'Administrations · A Time',role:'admin',workplace:'/admin/dashboard',entrance:'/login?portal=admin',left:40,top:20,width:16,height:27,x:48,y:35,description:'Administrations · company systems, releases and oversight'},
+  {name:'Dream Lovely',role:'client',workplace:'/client/dashboard',entrance:'/client/login',left:56,top:31,width:14,height:16,x:63,y:39,description:'Clients · File Folders, enterprises and Customer Doors'},
+  {name:'File Folder',role:'client',workplace:'/client/system-switch',entrance:'/file-folder-preview',left:32,top:74,width:24,height:6,x:44,y:77,description:'Client estates · public File Folder previews'},
 ] as const
 
 const publicActions = [
-  {name:'Join Weave',href:'/register',left:14,top:89,width:21,height:10,x:24.5,y:94},
-  {name:'File Folder previews',href:'/file-folder-preview',left:36.2,top:89,width:23.5,height:10,x:48,y:94},
-  {name:'Explore Weave Open World',href:'/system-switch/world',left:61.1,top:89,width:24.3,height:10,x:73,y:94},
+  {name:'Home',href:'/',left:44,top:0,width:8,height:7,x:48,y:3.5},
+  {name:'File Folder previews',href:'/file-folder-preview',left:53,top:0,width:11,height:7,x:58.5,y:3.5},
+  {name:'Flame',href:'/flame',left:64,top:0,width:8,height:7,x:68,y:3.5},
+  {name:'Digital Infrastructure',href:'/file-folder-preview',left:75,top:33.5,width:23,height:5.5,x:86.5,y:36},
+  {name:'Services',href:'/company-overview',left:75,top:45,width:23,height:5,x:86.5,y:47.5},
+  {name:'Real-World Operations',href:'/reach-delivery',left:75,top:50.5,width:23,height:5.5,x:86.5,y:53},
+  {name:'Login as Client',href:'/client/login',left:73,top:68,width:26,height:6,x:86,y:71},
 ] as const
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
@@ -36,6 +39,8 @@ export default function CompanyGrounds(){
   const {user,isInitialized}=useAuth()
   const entrances=useRef<HTMLDialogElement>(null)
   const denial=useRef<HTMLDialogElement>(null)
+  const staffEntry=useRef<HTMLDialogElement>(null)
+  const libraryEntry=useRef<HTMLDialogElement>(null)
   const sceneRef=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const scene=sceneRef.current
@@ -93,6 +98,10 @@ export default function CompanyGrounds(){
   const moveTo=(event:ReactMouseEvent<HTMLAnchorElement>,href:string,x:number,y:number)=>{
     if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
     event.preventDefault()
+    if(href==='/'&&window.location.pathname==='/'){
+      resetCamera()
+      return
+    }
     if(travelling)return
     setTravelling(href)
     const scene=sceneRef.current
@@ -222,24 +231,26 @@ export default function CompanyGrounds(){
       onPointerCancel={()=>{pointer.current=null}} onTouchStart={startPinch}
       onTouchMove={movePinch} onTouchEnd={endPinch}
       onDoubleClick={resetCamera} onKeyDown={useKeyboard}>
-      <div ref={sceneRef} className={styles.scene}>
+      <div ref={sceneRef} className={styles.scene} data-image-unavailable={imageUnavailable?'true':'false'}>
         <img src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
-          width={1536} height={864} draggable={false} fetchPriority="high"
-          alt="Official WEAVE of Presence campus: Hope for Bridgers, Stability for Agents, Administrations as A Time and Dream Lovely for Clients. Company Grounds, Flame Event, market, Client estates and public entrances."
-          onError={()=>setImageUnavailable(true)}/>
+          width={1536} height={1152} draggable={false} fetchPriority="high"
+          alt="Weave of Presence Ltd. The Plus File Folder opens onto Hope, Stability, A Time and Dream Lovely. Staff and Client entrances are on the right."
+          onError={()=>{if(!imageUnavailable){setImageUnavailable(true);entrances.current?.showModal()}}}/>
         <Link href="/company-grounds/3d" className={styles.hotspot+' '+styles.companyMark}
           aria-label="Enter the real 3D Company Grounds"
-          style={{left:'38%',top:'68%',width:'24%',height:'12%'}}
-          onClick={event=>moveTo(event,'/company-grounds/3d',50,74)}/>
+          style={{left:'27%',top:'54%',width:'35%',height:'17%'}}
+          onClick={event=>moveTo(event,'/company-grounds/3d',44,62)}/>
         {doors.map(door=>renderDoor(door,true))}
-        {destinations.map(place=><Link key={place.name} href={place.href}
-          className={styles.hotspot} style={hotspotStyle(place)}
-          aria-label={'Open '+place.name}
-          onClick={event=>moveTo(event,place.href,place.x,place.y)}/>)}
-        <Link href={user?ownDepartment?.workplace??'/dashboard':'/login'}
-          className={styles.hotspot+' '+styles.signIn}
-          aria-label={user?'My workspace':'Sign in'}
-          onClick={event=>moveTo(event,user?ownDepartment?.workplace??'/dashboard':'/login',88,4)}/>
+        <Link href={eventHref} className={styles.hotspot}
+          style={{left:'72%',top:'0%',width:'9%',height:'7%'}} aria-label="Events"
+          onClick={event=>moveTo(event,eventHref,76,3.5)}/>
+        <button type="button" className={styles.hotspot} style={{left:'82%',top:'0%',width:'11%',height:'7%'}}
+          aria-label="Library access" aria-haspopup="dialog" onClick={()=>libraryEntry.current?.showModal()}/>
+        <button type="button" className={styles.hotspot} style={{left:'75%',top:'39%',width:'23%',height:'5.5%'}}
+          aria-label="Departments" aria-haspopup="dialog" onClick={()=>entrances.current?.showModal()}/>
+        <button type="button" className={styles.hotspot+' '+styles.bottomAction}
+          style={{left:'73%',top:'61%',width:'26%',height:'6%'}} aria-label="Register or login as staff"
+          aria-haspopup="dialog" onClick={()=>staffEntry.current?.showModal()}/>
         <button type="button" className={styles.hotspot+' '+styles.menu}
           aria-label="Open company directory" aria-haspopup="dialog"
           onClick={()=>entrances.current?.showModal()}/>
@@ -276,6 +287,20 @@ export default function CompanyGrounds(){
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/download">Download the Weave app</Link>
+      </nav>
+    </dialog>
+    <dialog ref={staffEntry} className={styles.directory} aria-label="Staff access">
+      <header><h2>Staff access</h2><button type="button" onClick={()=>staffEntry.current?.close()}>Close</button></header>
+      <nav className={styles.entrances} aria-label="Staff entrances">
+        <Link href="/register">Register as staff</Link><Link href="/login">Login as staff</Link>
+        <Link href="/login?portal=admin">Administrations login</Link>
+        <Link href="/manager/login">Manager login</Link>
+      </nav>
+    </dialog>
+    <dialog ref={libraryEntry} className={styles.directory} aria-label="Library access">
+      <header><h2>Library access</h2><button type="button" onClick={()=>libraryEntry.current?.close()}>Close</button></header>
+      <nav className={styles.entrances} aria-label="Library entrances">
+        <Link href={user?.role==='client'?'/client/system-switch#studio:library_district':'/client/login'}>{user?.role==='client'?'Open File Folder Library':'Client File Folder login'}</Link><Link href="/login">Staff login</Link>
       </nav>
     </dialog>
     <dialog ref={denial} aria-labelledby="flame-access-title" aria-describedby="flame-access-message"

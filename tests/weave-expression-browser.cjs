@@ -106,7 +106,7 @@ async function main() {
         if (route === '/') {
           const company = await page.evaluate(() => {
             const grounds = document.querySelector('[data-weave-company-home="company-grounds"]')
-            const panorama = grounds?.querySelector('img[src="/images/weave-official-hybrid-home.jpg"]')
+            const panorama = grounds?.querySelector('img[src="/images/weave-company-file-folder.webp"]')
             return {
               grounds: Boolean(grounds),
               original: Boolean(document.querySelector('[data-public-weave-world]')),
@@ -119,8 +119,19 @@ async function main() {
           assert.ok(company.grounds && company.imageLoaded, 'The published company illustration must lead the homepage')
           assert.equal(company.original, false, 'The former WEAVE homepage must not appear underneath the Company Grounds')
           assert.ok(company.registration && company.client && company.services, 'Mobile company gates and public services remain reachable')
+          const scene = page.locator('#grounds-panorama')
+          await scene.getByRole('link', {name:'Home', exact:true}).click()
+          assert.equal(await scene.getAttribute('data-travelling'), 'false')
+          await scene.getByRole('button', {name:'Register or login as staff'}).click()
+          const staff = page.getByRole('dialog', {name:'Staff access'})
+          assert.equal(await staff.getByRole('link', {name:'Register as staff'}).getAttribute('href'), '/register')
+          await staff.getByRole('button', {name:'Close'}).click()
+          await scene.getByRole('button', {name:'Library access'}).click()
+          const library = page.getByRole('dialog', {name:'Library access'})
+          assert.equal(await library.getByRole('link', {name:'Client File Folder login'}).getAttribute('href'), '/client/login')
+          await library.getByRole('button', {name:'Close'}).click()
           if (width === 390) {
-            const approved = page.locator('#grounds-panorama img[src="/images/weave-official-hybrid-home.jpg"]')
+            const approved = page.locator('#grounds-panorama img[src="/images/weave-company-file-folder.webp"]')
             assert.equal(await approved.count(), 1, 'The approved image must be served from Weave assets')
             const imageBounds = await approved.boundingBox()
             assert.ok(imageBounds && Math.abs(imageBounds.height-page.viewportSize().height)<=1, 'Artwork fills the phone height')
