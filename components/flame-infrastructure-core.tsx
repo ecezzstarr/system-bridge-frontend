@@ -1,5 +1,9 @@
+'use client'
+import dynamic from 'next/dynamic'
 import { Flame } from 'lucide-react'
 import styles from './flame-infrastructure-core.module.css'
+
+const FlameCoreScene=dynamic(()=>import('./flame-core-scene'),{ssr:false})
 
 export type FlameCoreState = 'processing' | 'ready' | 'blocked' | 'unverified' | 'linked'
 const labels:Record<FlameCoreState,string> = {
@@ -10,7 +14,7 @@ const labels:Record<FlameCoreState,string> = {
 /** Physical identity only. Never represents measured compute, model health, or income. */
 export function FlameInfrastructureCore({state,detail,compact=false}:{state:FlameCoreState;detail?:string;compact?:boolean}){
  return <div className={styles.shell+(compact?' '+styles.compact:'')} data-flame-infrastructure="core" data-state={state}>
-  <div className={styles.core} aria-hidden="true"><div className={styles.ring}/><div className={styles.lens}><Flame strokeWidth={1.5}/></div></div>
+  <div className={styles.core} aria-hidden="true"><div className={styles.ring}/><div className={styles.lens}><Flame strokeWidth={1.5}/></div>{!compact&&<><div className={styles.model}><FlameCoreScene state={state}/></div><div className={styles.modelEmblem}><Flame strokeWidth={1.5}/></div></>}</div>
   <div className={styles.copy}>
    <p className={styles.eyebrow}>WEAVE · Intelligence infrastructure</p>
    <p className={styles.title}>Flame</p>
