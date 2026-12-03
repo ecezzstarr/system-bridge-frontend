@@ -1,3 +1,4 @@
+import {describeSystemCapabilities} from '@/lib/file-folder-capability-graph'
 import {deriveProductiveInfrastructure,describeProductiveInfrastructure} from '@/lib/file-folder-productive-infrastructure'
 import type {NextRequest} from 'next/server'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
@@ -50,7 +51,7 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
    if(!world||!Array.isArray(world.builds)||!Array.isArray(world.systems))return {kind,state:'blocked',summary:'The File Folder did not return a usable snapshot.',directions}
    const infrastructure=deriveProductiveInfrastructure(world)
    if(!infrastructure)return {kind,state:'blocked',summary:'The File Folder did not return a usable infrastructure snapshot.',directions}
-   summary=describeProductiveInfrastructure(infrastructure)
+   summary=describeProductiveInfrastructure(infrastructure)+' '+describeSystemCapabilities(world.systems,world.moduleConnections,world.moduleRuntimeEvents)
   }
   return {kind,state:'verified',summary,directions,...(directions[0]?{navigate:directions[0].href}:{})}
  }catch{return {kind,state:'blocked',summary:'The workshop could not confirm this movement. Check the original records before retrying.',directions}}
