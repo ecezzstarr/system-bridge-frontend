@@ -371,10 +371,14 @@ export default function FileFolderOpenWorld({
                 ['Systems recorded active',infrastructure.activeSystems,'active_systems'],
                 ['Builds in formation',infrastructure.formingBuilds,'formation_yard'],
                 ['Funding-gated builds',infrastructure.fundingGatedBuilds,'formation_yard'],
-                ['Connections recorded active',infrastructure.activeConnections,'active_systems'],
-                ['Awaiting runtime adapter',infrastructure.pendingConnections,'active_systems'],
-                ['Recent runtime inbox events',infrastructure.recentRuntimeEvents,'active_systems'],
-              ].map(([label,value,destination])=><button key={String(label)} type="button" onClick={()=>enterDistrict(String(destination))} className="min-w-0 rounded-lg border border-amber-200/20 bg-white/5 p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"><span className="block text-lg font-semibold tabular-nums">{value??'—'}</span><span className="block leading-4">{label}</span></button>)}
+                ['Connections recorded active',infrastructure.activeConnections,null],
+                ['Awaiting runtime adapter',infrastructure.pendingConnections,null],
+                ['Recent runtime inbox events',infrastructure.recentRuntimeEvents,null],
+              ].map(([label,value,destination])=>{
+                const surface='min-w-0 rounded-lg border border-amber-200/20 bg-white/5 p-2 text-left'
+                const contents=<><span className="block text-lg font-semibold tabular-nums">{value??'—'}</span><span className="block leading-4">{label}</span></>
+                return typeof destination==='string'?<button key={String(label)} type="button" onClick={()=>enterDistrict(destination)} className={surface+' focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200'}>{contents}</button>:<div key={String(label)} className={surface}>{contents}</div>
+              })}
             </div>
             <div className="mt-3 border-t border-amber-200/20 pt-2">
               <p className="font-semibold">Customer Door · {infrastructure.doorState}</p>
