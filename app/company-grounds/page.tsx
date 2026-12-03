@@ -12,21 +12,21 @@ const OFFICIAL_GROUNDS_IMAGE = '/images/weave-company-file-folder.webp'
 const FALLBACK_GROUNDS_IMAGE = '/images/weave-official-hybrid-home.jpg'
 
 const buildings = [
-  {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:14,height:15,x:21,y:40,description:'Bridgers · outreach, prospects and client conversion'},
-  {name:'Stability',role:'agent',workplace:'/agent/dashboard',entrance:'/login',left:28,top:30,width:12,height:17,x:34,y:39,description:'Agents · distribution, stores and everyday support'},
-  {name:'Administrations · A Time',role:'admin',workplace:'/admin/dashboard',entrance:'/login?portal=admin',left:40,top:20,width:16,height:27,x:48,y:35,description:'Administrations · company systems, releases and oversight'},
-  {name:'Dream Lovely',role:'client',workplace:'/client/dashboard',entrance:'/client/login',left:56,top:31,width:14,height:16,x:63,y:39,description:'Clients · File Folders, enterprises and Customer Doors'},
-  {name:'File Folder',role:'client',workplace:'/client/system-switch',entrance:'/file-folder-preview',left:32,top:74,width:24,height:6,x:44,y:77,description:'Client estates · public File Folder previews'},
+  {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:15,height:14,x:23,y:39,description:'Bridgers · outreach, prospects and client conversion'},
+  {name:'Stability',role:'agent',workplace:'/agent/dashboard',entrance:'/login',left:29,top:30,width:11,height:15,x:36,y:38,description:'Agents · distribution, stores and everyday support'},
+  {name:'Administrations · A Time',role:'admin',workplace:'/admin/dashboard',entrance:'/login?portal=admin',left:40,top:20,width:16,height:25,x:48,y:36,description:'Administrations · company systems, releases and oversight'},
+  {name:'Dream Lovely',role:'client',workplace:'/client/dashboard',entrance:'/client/login',left:56,top:32,width:13,height:14,x:61,y:39,description:'Clients · File Folders, enterprises and Customer Doors'},
+  {name:'File Folder',role:'client',workplace:'/client/system-switch',entrance:'/file-folder-preview',left:30,top:74,width:26,height:5,x:43,y:76.5,description:'Client estates · public File Folder previews'},
 ] as const
 
 const publicActions = [
-  {name:'Home',href:'/',left:44,top:0,width:8,height:7,x:48,y:3.5},
+  {name:'Home',href:'/',left:43,top:0,width:10,height:6.5,x:48,y:3.5},
   {name:'File Folder previews',href:'/file-folder-preview',left:53,top:0,width:11,height:7,x:58.5,y:3.5},
   {name:'Flame',href:'/flame',left:64,top:0,width:8,height:7,x:68,y:3.5},
-  {name:'Digital Infrastructure',href:'/file-folder-preview',left:75,top:33.5,width:23,height:5.5,x:86.5,y:36},
-  {name:'Services',href:'/company-overview',left:75,top:45,width:23,height:5,x:86.5,y:47.5},
-  {name:'Real-World Operations',href:'/reach-delivery',left:75,top:50.5,width:23,height:5.5,x:86.5,y:53},
-  {name:'Login as Client',href:'/client/login',left:73,top:68,width:26,height:6,x:86,y:71},
+  {name:'Digital Infrastructure',href:'/file-folder-preview',left:75,top:31,width:23.5,height:5.2,x:86.5,y:33.6},
+  {name:'Services',href:'/company-overview',left:75,top:42.6,width:23.5,height:5.2,x:86.5,y:45.2},
+  {name:'Physical Operations',href:'/reach-delivery',left:75,top:48.4,width:23.5,height:5.2,x:86.5,y:51},
+  {name:'Login as Client',href:'/client/login',left:71.6,top:67.8,width:27.2,height:6,x:85,y:70.8},
 ] as const
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
@@ -234,7 +234,7 @@ export default function CompanyGrounds(){
       <div ref={sceneRef} className={styles.scene} data-image-unavailable={imageUnavailable?'true':'false'}>
         <img src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
           width={1536} height={1152} draggable={false} fetchPriority="high"
-          alt="Weave of Presence Ltd. The Plus File Folder opens onto Hope, Stability, A Time and Dream Lovely. Staff and Client entrances are on the right."
+          alt="Weave of Presence Ltd. The Weave File Folder opens onto Hope, Stability, A Time and Dream Lovely. Staff and Client entrances are on the right."
           onError={()=>{if(!imageUnavailable){setImageUnavailable(true);entrances.current?.showModal()}}}/>
         <Link href="/company-grounds/3d" className={styles.hotspot+' '+styles.companyMark}
           aria-label="Enter the real 3D Company Grounds"
@@ -246,10 +246,10 @@ export default function CompanyGrounds(){
           onClick={event=>moveTo(event,eventHref,76,3.5)}/>
         <button type="button" className={styles.hotspot} style={{left:'82%',top:'0%',width:'11%',height:'7%'}}
           aria-label="Library access" aria-haspopup="dialog" onClick={()=>libraryEntry.current?.showModal()}/>
-        <button type="button" className={styles.hotspot} style={{left:'75%',top:'39%',width:'23%',height:'5.5%'}}
+        <button type="button" className={styles.hotspot} style={{left:'75%',top:'36.8%',width:'23.5%',height:'5.2%'}}
           aria-label="Departments" aria-haspopup="dialog" onClick={()=>entrances.current?.showModal()}/>
         <button type="button" className={styles.hotspot+' '+styles.bottomAction}
-          style={{left:'73%',top:'61%',width:'26%',height:'6%'}} aria-label="Register or login as staff"
+          style={{left:'71.6%',top:'60.6%',width:'27.2%',height:'6.1%'}} aria-label="Register or login as staff"
           aria-haspopup="dialog" onClick={()=>staffEntry.current?.showModal()}/>
         <button type="button" className={styles.hotspot+' '+styles.menu}
           aria-label="Open company directory" aria-haspopup="dialog"

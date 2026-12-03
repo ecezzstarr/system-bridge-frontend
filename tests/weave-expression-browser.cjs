@@ -167,6 +167,21 @@ async function main() {
           assert.equal(company.original, false, 'The former WEAVE homepage must not appear underneath the Company Grounds')
           assert.ok(company.registration && company.client && company.services, 'Mobile company gates and public services remain reachable')
           const scene = page.locator('#grounds-panorama')
+          const artwork = scene.locator('img')
+          // Measure against the printed centers on the 1536 × 1152 original.
+          for (const [label, x, y] of [
+            ['Digital Infrastructure', 1320, 385], ['Departments', 1320, 454],
+            ['Services', 1320, 519], ['Physical Operations', 1320, 588],
+            ['Register or login as staff', 1310, 733], ['Login as Client', 1310, 815],
+          ]) {
+            await scene.getByLabel(label, {exact:true}).scrollIntoViewIfNeeded()
+            const hit = await artwork.evaluate((img, [x, y]) => {
+              const box = img.getBoundingClientRect()
+              return document.elementFromPoint(box.left + x / img.naturalWidth * box.width,
+                box.top + y / img.naturalHeight * box.height)?.closest('a, button')?.getAttribute('aria-label')
+            }, [x, y])
+            assert.equal(hit, label, 'Printed control opens its matching entrance')
+          }
           await scene.getByRole('link', {name:'Home', exact:true}).click()
           assert.equal(await scene.getAttribute('data-travelling'), 'false')
           await scene.getByRole('button', {name:'Register or login as staff'}).click()

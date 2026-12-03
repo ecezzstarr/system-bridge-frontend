@@ -181,5 +181,5 @@ assert.ok(liveGrounds3d.includes('router.push(resolvePath(place))'),'3D entrance
 assert.ok(liveGrounds3d.includes('href="/file-folder-preview"')&&liveGrounds3d.includes('href="/register"'),'Public registration and preview entrance remain reachable')
 console.log('WEAVE 3D campus functional contract passed')
 
-assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/images/weave-company-file-folder.webp'))).digest('hex'),'9575339164b44d6fcca93c2989d49ca670f4b31d27b61e0a01ee0cdca73221f9','New uploaded homepage bytes must remain unchanged')
+assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/images/weave-company-file-folder.webp'))).digest('hex'),'f0a07c75d686f65afa24cf9b79862fb17f2a29c049fc448274be1aaf04028de1','New uploaded homepage bytes must remain unchanged')
 assert.ok(groundsCss.includes('aspect-ratio:4/3') && grounds.includes('height={1152}'),'New artwork is not stretched')
