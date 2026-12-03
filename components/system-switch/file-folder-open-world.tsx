@@ -1,6 +1,7 @@
 'use client'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
+import { deriveProductiveInfrastructure } from '@/lib/file-folder-productive-infrastructure'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 import { isBuildPartCompatible } from '@/lib/file-folder-build-compatibility'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
@@ -307,6 +308,7 @@ export default function FileFolderOpenWorld({
     if(!districts.some(item=>item.key===district))setDistrict('workshop_core')
   },[district])
 
+  const infrastructure=deriveProductiveInfrastructure(world)
   const activeBuilds = (world?.builds || []).filter((build: any) => build.status === 'building')
   const boostTarget=activeBuilds.find((build:any)=>build.id===boostTargetId)||activeBuilds[0]||null
   const orderedBuilds = initialBuildId
@@ -362,10 +364,25 @@ export default function FileFolderOpenWorld({
       <div className="space-y-2 px-4 pt-3">
         <div data-file-folder-flame-access="owner-workspace">
           <FlameInfrastructureCore compact state="linked" detail="Your private File Folder · Owner-authorized systems and workshop operations"/>
-          {world&&<div className="mt-2 grid grid-cols-2 gap-2 text-xs text-amber-100" aria-label="Recorded File Folder formation">
-            <div className="rounded-lg border border-white/15 bg-white/5 p-2"><span className="block text-lg font-semibold tabular-nums">{(world.systems||[]).filter((system:any)=>system.status==='active').length}</span>Systems recorded active</div>
-            <div className="rounded-lg border border-white/15 bg-white/5 p-2"><span className="block text-lg font-semibold tabular-nums">{activeBuilds.length}</span>Builds in formation</div>
-          </div>}
+          {infrastructure?<div className="mt-2 rounded-xl border border-amber-200/25 bg-[#1b1b18] p-3 text-xs text-amber-100" aria-label="Recorded File Folder formation">
+            <p className="mb-2 font-semibold uppercase tracking-wider text-amber-200">Productive infrastructure</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[
+                ['Systems recorded active',infrastructure.activeSystems,'active_systems'],
+                ['Builds in formation',infrastructure.formingBuilds,'formation_yard'],
+                ['Funding-gated builds',infrastructure.fundingGatedBuilds,'formation_yard'],
+                ['Connections recorded active',infrastructure.activeConnections,'active_systems'],
+                ['Awaiting runtime adapter',infrastructure.pendingConnections,'active_systems'],
+                ['Recent runtime inbox events',infrastructure.recentRuntimeEvents,'active_systems'],
+              ].map(([label,value,destination])=><button key={String(label)} type="button" onClick={()=>enterDistrict(String(destination))} className="min-w-0 rounded-lg border border-amber-200/20 bg-white/5 p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"><span className="block text-lg font-semibold tabular-nums">{value??'—'}</span><span className="block leading-4">{label}</span></button>)}
+            </div>
+            <div className="mt-3 border-t border-amber-200/20 pt-2">
+              <p className="font-semibold">Customer Door · {infrastructure.doorState}</p>
+              <p className="mt-1">Active offers: {infrastructure.activeOffers??'Not retrieved'} · Recorded orders: {infrastructure.recordedOrders??'Not retrieved'}</p>
+              {onOpenCustomerDoor&&<button type="button" onClick={onOpenCustomerDoor} className="mt-2 min-h-11 rounded-lg border border-amber-200/30 px-3 font-medium">Inspect Customer Door</button>}
+            </div>
+            <p className="mt-2 leading-5 text-amber-100/80">Records indicate formation, not verified service health, settled payments or profit. A dash means not retrieved.</p>
+          </div>:<p className="mt-2 text-xs text-amber-100">Infrastructure records not retrieved.</p>}
           <Link href="/flame" className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-amber-200/40 px-4 text-sm font-semibold text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200">Operate with Flame</Link>
         </div>
         <FlameSubscriptionPanel />
