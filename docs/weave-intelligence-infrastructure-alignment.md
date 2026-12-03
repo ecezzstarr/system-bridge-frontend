@@ -25,3 +25,11 @@ Presence is the individual; Flame is the company intelligence interface. File Fo
 - Confirm original build/stock, credits, payments and role restrictions remain intact; check phone performance and visual appearance against the approved tier references.
 
 This source increment is not a complete 3D simulation, photographic acceptance, native general model deployment, or end-to-end commercial verification. Release remains subject to automated checks and authenticated device acceptance. Production deployment is a separate Administrations action.
+
+## Increment 2 — productive infrastructure projection
+
+The existing authenticated File Folder world response now has a common projection in `lib/file-folder-productive-infrastructure.ts`. Native Flame inspection and the Client operating world consume this same projection. The report differentiates recorded active systems, construction in progress, funding gates, active module connections, connections awaiting an adapter, recent runtime inbox records, Customer Door selling state, active offers and recorded orders. Missing optional fields remain unknown rather than being presented as zero. The original GET returns up to 100 builds, connections and runtime inbox events; counts for these are snapshot counts, not lifetime totals.
+
+Existing authorization and operations remain authoritative. Controls for construction and active systems open existing districts; the Customer Door control is only shown where the existing callback is supplied. Module telemetry is read-only here; the original connection controls remain in the operating environment. Order counts are not payment, fulfillment or profit. No new transaction or automatic commercial activity is introduced.
+
+Acceptance: verify both Flame's "check file folder status" inspection and the File Folder display against the same owner-scoped snapshot; test missing fields, disabled door, funding gate, configured-but-unavailable adapter, active module events and actual order records. Native Flame uses the existing preview/confirmation and usage workflow.
