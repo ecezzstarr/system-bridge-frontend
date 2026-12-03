@@ -1,5 +1,6 @@
 'use client'
 import { useEffect,useRef,useState } from 'react'
+import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUp,ArrowUpRight,FlaskConical,Play,Pause,Volume2 } from 'lucide-react'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import {FlameModelPilot} from '@/components/flame-model-pilot'
@@ -45,6 +46,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const [usageRequired,setUsageRequired]=useState(false)
   const [pendingMessage,setPendingMessage]=useState('')
   const [connected,setConnected]=useState(false)
+  const [connectionAttempt,setConnectionAttempt]=useState(0)
   const [capabilities,setCapabilities]=useState<FlameCapabilities|null>(null)
   const [preview,setPreview]=useState<{message:string;movement:FlameMovement}|null>(null)
   const [stage,setStage]=useState('')
@@ -52,12 +54,20 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const field=useRef<HTMLTextAreaElement>(null)
   useEffect(()=>{
     const controller=new AbortController()
+    let active=true
+    setBusy(true);setError('');setConnected(false)
+    const timer=window.setTimeout(()=>{
+      if(!active)return
+      controller.abort()
+      setError('Account interaction could not be retrieved in time. Retry the connection.')
+      setBusy(false)
+    },20000)
     fetch('/api/personal-flame',{headers:headers(),cache:'no-store',signal:controller.signal})
-      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setConnected(true)})
-      .catch(e=>{if(!controller.signal.aborted)setError(e.message||'Unable to open Personal Flame.')})
-      .finally(()=>{if(!controller.signal.aborted)setBusy(false)})
-    return ()=>controller.abort()
-  },[])
+      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(active&&!controller.signal.aborted){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setConnected(true)}})
+      .catch(e=>{if(active&&!controller.signal.aborted)setError(e.message||'Unable to open Personal Flame.')})
+      .finally(()=>{window.clearTimeout(timer);if(active&&!controller.signal.aborted)setBusy(false)})
+    return ()=>{active=false;window.clearTimeout(timer);controller.abort()}
+  },[connectionAttempt])
   useEffect(()=>{
     let active=true
     const refresh=()=>{if(executionRef.current)return;fetch('/api/personal-flame',{headers:headers(),cache:'no-store'}).then(async r=>{if(!r.ok)return;const b=await r.json();if(active&&!executionRef.current){setMessages(b.messages||[]);setCapabilities(b.capabilities||null)}}).catch(()=>{})}
@@ -118,9 +128,9 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const roleAction=user?.role==='admin'?{label:'Inspect production',value:'check production status'}:user?.role==='bridger'?{label:'Check prospect',value:'check daily free prospect'}:user?.role==='agent'?{label:'Inspect distribution',value:'check distribution status'}:user?.role==='client'?{label:'Inspect File Folder',value:'check file folder status'}:{label:'Find my work',value:'find my work'}
   const activity=messages.filter(m=>m.role==='assistant'&&m.movement)
   return <section className={"mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground "+(compact?"min-h-0":"min-h-[65dvh]")} aria-label="Flame building workspace">
-    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
-      <div className="flex min-w-0 items-center gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300"><Flame className="h-6 w-6"/></div><div className="min-w-0"><h2 className="text-lg font-semibold tracking-tight">Flame</h2><p className="truncate text-xs text-muted-foreground">WEAVE · {department}</p></div></div>
-      <span className="text-xs text-muted-foreground" role="status">{busy?'Working…':error?'Check connection':connected?'Available':'Not verified'}</span>
+    <header className="shrink-0 border-b border-border p-3 sm:p-4">
+      <FlameInfrastructureCore compact={compact} state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'} detail={busy?(stage||'Retrieving account interaction') : preview?'Review the original workshop before submitting an operation':department}/>
+      {!busy&&!connected&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-border px-3 text-sm font-medium" onClick={()=>setConnectionAttempt(n=>n+1)}>Retry Flame connection</button>}
     </header>
     <nav className={'grid shrink-0 gap-1 border-b border-border px-2 py-2 sm:px-6 '+(user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Flame workspace sections">
       {tabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={section===id} onClick={()=>setSection(id)} className={'flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium sm:flex-row sm:gap-2 sm:text-sm '+(section===id?'bg-muted text-foreground':'text-muted-foreground hover:bg-muted/50')}><Icon className="h-4 w-4 shrink-0"/><span>{label}</span></button>)}
@@ -144,7 +154,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
         <div ref={end}/>
       </div>
       <footer className="shrink-0 border-t border-border px-4 pb-4 pt-3 sm:px-8">
-        <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Flame" disabled={busy} value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Speak with Flame…" className="min-w-0 flex-1 resize-none bg-transparent p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
+        <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Flame" disabled={busy} value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Speak with Flame…" className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
         <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{user?.role==='admin'?'Company access':'Usage metered'}</span><label className="flex items-center gap-2"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label></div>
         {advanced&&<p className="mx-auto mt-2 max-w-3xl text-xs text-muted-foreground">Your current message and recent model-assisted turns may be sent to configured external model providers. Native notes are not automatically included. Avoid passwords and confidential information.</p>}
       </footer>
