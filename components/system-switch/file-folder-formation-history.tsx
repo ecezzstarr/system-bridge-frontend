@@ -45,6 +45,20 @@ export default function FileFolderFormationHistory(){
   // Reload on an explicit category/search change; no telemetry is collected.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[open,kind,query])
+  useEffect(()=>{
+    if(!open)return
+    const checkOwner=()=>{
+      if(ownerToken.current!==getClientToken()){
+        pending.current?.abort()
+        ownerToken.current=null
+        setRows([]);setNext(null);setBusy(false);setOpen(false)
+      }
+    }
+    window.addEventListener('storage',checkOwner)
+    window.addEventListener('focus',checkOwner)
+    const timer=window.setInterval(checkOwner,1000)
+    return ()=>{window.removeEventListener('storage',checkOwner);window.removeEventListener('focus',checkOwner);window.clearInterval(timer)}
+  },[open])
   const exportLoaded=()=>{
     if(!ownerToken.current||getClientToken()!==ownerToken.current){setRows([]);setNext(null);setError('Account changed. Refresh the history.');return}
     const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),scope:'loaded formation history records',records:rows},null,2)],{type:'application/json'})
