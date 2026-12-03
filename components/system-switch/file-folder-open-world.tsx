@@ -362,6 +362,10 @@ export default function FileFolderOpenWorld({
       <div className="space-y-2 px-4 pt-3">
         <div data-file-folder-flame-access="owner-workspace">
           <FlameInfrastructureCore compact state="linked" detail="Your private File Folder · Owner-authorized systems and workshop operations"/>
+          {world&&<div className="mt-2 grid grid-cols-2 gap-2 text-xs text-amber-100" aria-label="Recorded File Folder formation">
+            <div className="rounded-lg border border-white/15 bg-white/5 p-2"><span className="block text-lg font-semibold tabular-nums">{(world.systems||[]).filter((system:any)=>system.status==='active').length}</span>Systems recorded active</div>
+            <div className="rounded-lg border border-white/15 bg-white/5 p-2"><span className="block text-lg font-semibold tabular-nums">{activeBuilds.length}</span>Builds in formation</div>
+          </div>}
           <Link href="/flame" className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-amber-200/40 px-4 text-sm font-semibold text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200">Operate with Flame</Link>
         </div>
         <FlameSubscriptionPanel />
