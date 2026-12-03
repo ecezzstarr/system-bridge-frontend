@@ -82,3 +82,14 @@ assert.match(f.personalFlameNativeReply('Explain Burning River',[]),/Sunshine.*D
 assert.equal(f.personalFlameNativeReply('rain and dance delete all records',[]),null)
 assert(fs.readFileSync('components/weave/department-building-interior.tsx','utf8').includes('Understand this workshop'))
 assert(fs.readFileSync('components/events/company-loop-two-scroll.tsx','utf8').includes('Rain and Dance hosts Country Formation'))
+
+// Mechanized surface is bound to existing runtime states and original authorized routes.
+const infrastructureCore=fs.readFileSync('components/flame-infrastructure-core.tsx','utf8')
+const infrastructureCss=fs.readFileSync('components/flame-infrastructure-core.module.css','utf8')
+const productiveWorld=fs.readFileSync('components/system-switch/file-folder-open-world.tsx','utf8')
+assert(infrastructureCore.includes('data-flame-infrastructure="core"'))
+assert(infrastructureCss.includes('prefers-reduced-motion')&&infrastructureCss.includes('city-material-atlas.png'))
+assert(flameUI.includes("busy?'processing'")&&flameUI.includes("connected?'ready'"))
+assert(flameUI.includes('Retry Flame connection')&&flameUI.includes('controller.abort()'))
+assert(productiveWorld.includes('data-file-folder-flame-access="owner-workspace"')&&productiveWorld.includes('href="/flame"'))
+assert(productiveWorld.includes("system.status==='active'")&&productiveWorld.includes('activeBuilds.length'))
