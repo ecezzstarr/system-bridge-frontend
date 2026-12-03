@@ -1,5 +1,6 @@
 'use client'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
+import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 import { isBuildPartCompatible } from '@/lib/file-folder-build-compatibility'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
@@ -358,7 +359,13 @@ export default function FileFolderOpenWorld({
 
   return (
     <section className="overflow-clip rounded-[1.35rem] border border-amber-200/10 bg-[#02080d] shadow-[0_30px_100px_rgba(0,0,0,.42)] md:rounded-[2rem]" data-construction-workspace="progressive-site">
-      <div className="px-4 pt-2"><FlameSubscriptionPanel /></div>
+      <div className="space-y-2 px-4 pt-3">
+        <div data-file-folder-flame-access="owner-workspace">
+          <FlameInfrastructureCore compact state="linked" detail="Your private File Folder · Owner-authorized systems and workshop operations"/>
+          <Link href="/flame" className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-amber-200/40 px-4 text-sm font-semibold text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200">Operate with Flame</Link>
+        </div>
+        <FlameSubscriptionPanel />
+      </div>
       <details className="ff-construction-overview">
         <summary>Territory overview <span>Identity, network &amp; resources</span></summary>
       <header className="border-b border-amber-100/10 bg-[radial-gradient(circle_at_18%_0%,rgba(249,115,22,.11),transparent_30%),linear-gradient(180deg,rgba(73,45,24,.22),rgba(2,8,13,.02))] px-4 py-4 md:p-8">
