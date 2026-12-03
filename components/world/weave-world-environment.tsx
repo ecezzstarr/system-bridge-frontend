@@ -45,14 +45,13 @@ export function WeaveWorldEnvironment({ soft }: { soft?: boolean }) {
   useEffect(() => {
     const root=document.documentElement
     root.dataset.weaveEvent=active?'flame-live':'normal'
+    // Loop scheduling is independent of the permanent company palette.
+    delete root.dataset.weaveLoopTheme
     if(loopTwoActive){
-      root.dataset.weaveLoopTheme='one-nigerian'
       root.dataset.weaveCompanyLoop='2'
     } else if(loopThreeStarted){
-      delete root.dataset.weaveLoopTheme
       root.dataset.weaveCompanyLoop='3'
     } else {
-      delete root.dataset.weaveLoopTheme
       delete root.dataset.weaveCompanyLoop
     }
     return () => {

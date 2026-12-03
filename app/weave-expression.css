@@ -239,17 +239,6 @@ html[data-weave-shell-theme="plus-white-gold"] [data-public-weave-world] :is(.we
 }
 .weave-home-plus-introduction { margin-top: .7rem; }
 
-/* The following company loop retains its established green/white identity. */
-html[data-weave-shell-theme="plus-white-gold"][data-weave-loop-theme="one-nigerian"] [data-public-weave-world] {
-  --home-gold: #008751;
-  --home-deep-gold: #146944;
-  --home-gold-line: rgba(10,128,76,.27);
-  background: linear-gradient(90deg,#ecf7ef,#fff 40%,#fff 60%,#ecf7ef);
-}
-html[data-weave-shell-theme="plus-white-gold"][data-weave-loop-theme="one-nigerian"] [data-public-weave-world] :is(.weave-home-title,.weave-home-department h3,.weave-home-loop-label,.weave-eyebrow) {
-  color: #146944;
-}
-
 /* Tier collection: explicitly own the ink and surface together so generic
    porcelain rules can never leave dark text on a dark Standard/Premium panel. */
 html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] {
