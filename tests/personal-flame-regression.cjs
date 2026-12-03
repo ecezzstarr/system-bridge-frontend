@@ -93,3 +93,8 @@ assert(flameUI.includes("busy?'processing'")&&flameUI.includes("connected?'ready
 assert(flameUI.includes('Retry Flame connection')&&flameUI.includes('controller.abort()'))
 assert(productiveWorld.includes('data-file-folder-flame-access="owner-workspace"')&&productiveWorld.includes('href="/flame"'))
 assert(productiveWorld.includes('deriveProductiveInfrastructure(world)')&&productiveWorld.includes('infrastructure.activeSystems')&&productiveWorld.includes('infrastructure.formingBuilds'))
+
+const coreScene=fs.readFileSync('components/flame-core-scene.tsx','utf8')
+assert(infrastructureCore.includes("dynamic(()=>import('./flame-core-scene')")&&infrastructureCore.includes('!compact&&'))
+assert(coreScene.includes('frameloop="demand"')&&coreScene.includes('FileFolderLuxuryMaterial')&&coreScene.includes('RenderBoundary'))
+assert(infrastructureCss.includes('.model{')&&infrastructureCss.includes('prefers-reduced-motion'))
