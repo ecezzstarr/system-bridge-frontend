@@ -1,0 +1,21 @@
+import { Flame } from 'lucide-react'
+import styles from './flame-infrastructure-core.module.css'
+
+export type FlameCoreState = 'processing' | 'ready' | 'blocked' | 'unverified' | 'linked'
+const labels:Record<FlameCoreState,string> = {
+ processing:'Processing request',ready:'Account interaction available',blocked:'Action or connection requires attention',
+ unverified:'Connection not verified',linked:'Open authorized workspace',
+}
+
+/** Physical identity only. Never represents measured compute, model health, or income. */
+export function FlameInfrastructureCore({state,detail,compact=false}:{state:FlameCoreState;detail?:string;compact?:boolean}){
+ return <div className={styles.shell+(compact?' '+styles.compact:'')} data-flame-infrastructure="core" data-state={state}>
+  <div className={styles.core} aria-hidden="true"><div className={styles.ring}/><div className={styles.lens}><Flame strokeWidth={1.5}/></div></div>
+  <div className={styles.copy}>
+   <p className={styles.eyebrow}>WEAVE · Intelligence infrastructure</p>
+   <p className={styles.title}>Flame</p>
+   <p className={styles.status} role="status"><span className={styles.dot} aria-hidden="true"/>{labels[state]}</p>
+   {detail&&<p className={styles.detail}>{detail}</p>}
+  </div>
+ </div>
+}
