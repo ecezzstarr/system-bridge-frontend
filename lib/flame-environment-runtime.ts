@@ -1,3 +1,4 @@
+import {deriveProductiveInfrastructure,describeProductiveInfrastructure} from '@/lib/file-folder-productive-infrastructure'
 import type {NextRequest} from 'next/server'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
 import {readContinuityEvidence} from '@/lib/flame-institutional-intelligence'
@@ -47,7 +48,9 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
   }else{
    const world=data.world
    if(!world||!Array.isArray(world.builds)||!Array.isArray(world.systems))return {kind,state:'blocked',summary:'The File Folder did not return a usable snapshot.',directions}
-   summary='File Folder inspected: '+world.builds.filter((b:any)=>b.status==='building'||b.status==='funding_gate').length+' unfinished builds and '+world.systems.filter((s:any)=>s.status==='active').length+' active systems in the returned snapshot. Open your File Folder to continue.'
+   const infrastructure=deriveProductiveInfrastructure(world)
+   if(!infrastructure)return {kind,state:'blocked',summary:'The File Folder did not return a usable infrastructure snapshot.',directions}
+   summary=describeProductiveInfrastructure(infrastructure)
   }
   return {kind,state:'verified',summary,directions,...(directions[0]?{navigate:directions[0].href}:{})}
  }catch{return {kind,state:'blocked',summary:'The workshop could not confirm this movement. Check the original records before retrying.',directions}}
