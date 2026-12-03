@@ -77,3 +77,25 @@ assert.match(infrastructure.describeProductiveInfrastructure(report),/not proof 
 assert(runtime.includes('describeProductiveInfrastructure(infrastructure)'))
 assert(read('components/system-switch/file-folder-open-world.tsx').includes('deriveProductiveInfrastructure(world)'))
 console.log('Productive infrastructure projection and economic evidence boundaries passed')
+
+assert.equal(e.flameOperationIntent('check customer door').kind,'check_customer_door')
+assert.equal(e.flameOperationIntent('Could you inspect my module connections please?').kind,'check_module_connections')
+assert.equal(e.flameOperationIntent('show my system work queues').kind,'check_system_work')
+assert.equal(e.flameOperationIntent('do not check customer door'),null)
+assert.equal(e.flameOperationIntent('how do I check my customer door').kind,'navigate')
+assert(runtime.includes("intent.kind==='check_customer_door'")&&runtime.includes("intent.kind==='check_module_connections'")&&runtime.includes("intent.kind==='check_system_work'"))
+const curriculum={}
+vm.runInNewContext(ts.transpileModule(read('lib/flame-operational-curriculum.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:curriculum})
+assert.throws(()=>curriculum.approvedOperationalCurriculum(false))
+const approved=curriculum.approvedOperationalCurriculum(true).trim().split('\n').map(JSON.parse)
+assert.equal(approved.length,14)
+assert.equal(new Set(approved.map(r=>r.source_id)).size,14)
+assert.equal(approved.filter(r=>r.split==='validation').length,4)
+for(const row of approved){
+ assert.equal(row.approved,true)
+ assert.equal(row.messages[0].role,'user')
+ assert.equal(row.messages[1].role,'assistant')
+ assert(Buffer.byteLength(row.messages[1].content,'utf8')<=480)
+}
+assert(read('components/flame-training-workshop.tsx').includes('approvedOperationalCurriculum(curriculumReviewed)'))
+assert(read('flame-model/evaluate.py').includes('configured_connection'))
