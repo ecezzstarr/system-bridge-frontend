@@ -121,13 +121,12 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   {other.length>0&&<details key={query.trim()?'search':'browse'} open={query.trim()?true:undefined}
    className={styles.directory} data-original-workstation-directory={department}>
    <summary>Other workrooms ({other.length})</summary>
-   <p className={styles.directoryHelp}>Original workstations remain here, inside their department buildings. No separate Work Desk to learn.</p>
    {Array.from(groups,([area,entries])=><section key={area} className={styles.roomGroup}>
     <h3>{area}</h3>
     <ul className={styles.rooms}>{entries.map(door=><li key={door.href}>
      <Link href={door.href} prefetch={false} data-department-workroom={door.href}
-      className={styles.room}>
-      <span>{door.title}</span>
+      className="weave-work-door">
+      <span className="weave-door-title">{door.title}</span>
       {door.access&&door.access!=='available'&&<small>{door.access==='approval'?'Approval required':door.access}</small>}
      </Link>
     </li>)}</ul>
