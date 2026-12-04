@@ -13,10 +13,10 @@ const world=read('components/world/weave-world-environment.tsx')
 const atmosphere=read('components/events/flame-event-role-atmosphere.tsx')
 
 assert.match(event,/2026-12-01T00:00:00\+01:00/)
-assert.match(event,/2027-01-11T23:59:59\.999\+01:00/)
+assert.match(event,/2027-02-28T23:59:59\.999\+01:00/)
 assert.match(event,/timeZone:'Africa\/Lagos'/)
 assert.match(event,/COMPANY_LOOP_THREE_STARTS_AT/)
-assert.match(event,/2027-01-12T00:00:00/)
+assert.match(event,/2027-03-01T00:00:00/)
 assert.match(event,/hasCompanyLoopThreeStarted/)
 assert.match(event,/name: 'Country Formation'/)
 assert.match(event,/Company Loop 2 — Country Event: Country Formation/)
@@ -28,8 +28,8 @@ assert.match(registry,/IN \('Company Loop 3','From my God will lead me to my God
 assert.match(registry,/ELSE purpose/)
 assert.match(registry,/ELSE boundaries/)
 
-assert.equal(Date.parse('2027-01-12T00:00:00+01:00') -
-  Date.parse('2027-01-11T23:59:59.999+01:00'), 1)
+assert.equal(Date.parse('2027-03-01T00:00:00+01:00') -
+  Date.parse('2027-02-28T23:59:59.999+01:00'), 1)
 const authoredPassages=[
   // The original six scroll passages are frozen and remain in author order.
   "Let us have what is known as bad government. Weave will fix it and it will all be like bad was all a stepping stone for wherever I am, there's a way.",
@@ -70,7 +70,7 @@ assert.match(world,/root\.dataset\.weaveCompanyLoop='3'/)
 assert.match(world,/delete root\.dataset\.weaveLoopTheme/)
 assert.ok(atmosphere.includes('{active&&!loopTwo&&('),'Loop 2 must not add a platform banner')
 assert.doesNotMatch(atmosphere,/#008751|data-country-event-host/)
-assert.match(atmosphere,/Self Upliftment · Company Loop 3 · Individual Event · Started January 12, 2027/)
+assert.match(atmosphere,/Self Upliftment · Company Loop 3 · Individual Event · Started March 1, 2027/)
 assert.match(atmosphere,/company-loop-3/)
 assert.doesNotMatch(theme,/data-weave-loop-theme="one-nigerian"|weave-loop2-scroll/)
 assert.doesNotMatch(read('app/weave-expression.css'),/\[data-weave-loop-theme="one-nigerian"\]/)
@@ -78,9 +78,12 @@ assert.match(app,/<AppHeader\b/)
 assert.match(client,/<AppHeader\b/)
 console.log('Country Formation schedule and neutral company chrome regression checks passed')
 
-const {isOneNigerianLoopActive}=require('./helpers/load-ts-module.cjs')('lib/company-loop-two.ts')
+const {isOneNigerianLoopActive,hasCompanyLoopThreeStarted}=require('./helpers/load-ts-module.cjs')('lib/company-loop-two.ts')
 assert.equal(isOneNigerianLoopActive(new Date('2026-11-30T23:59:59.999+01:00')),false)
 assert.equal(isOneNigerianLoopActive(new Date('2026-12-01T00:00:00+01:00')),true)
-assert.equal(isOneNigerianLoopActive(new Date('2027-01-11T23:59:59.999+01:00')),true)
-assert.equal(isOneNigerianLoopActive(new Date('2027-01-12T00:00:00+01:00')),false)
+assert.equal(isOneNigerianLoopActive(new Date('2027-02-28T23:59:59.999+01:00')),true)
+assert.equal(isOneNigerianLoopActive(new Date('2027-03-01T00:00:00+01:00')),false)
 assert.match(read('lib/weave-event.ts'),/2026-12-01T00:00:00\+01:00/)
+
+assert.equal(hasCompanyLoopThreeStarted(new Date('2027-02-28T23:59:59.999+01:00')),false)
+assert.equal(hasCompanyLoopThreeStarted(new Date('2027-03-01T00:00:00+01:00')),true)

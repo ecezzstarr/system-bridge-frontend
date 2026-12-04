@@ -9,12 +9,12 @@ export const ONE_NIGERIAN_LOOP = {
   name: 'Country Formation',
   title: 'Company Loop 2 — Country Event: Country Formation',
   startsAt: '2026-12-01T00:00:00+01:00',
-  endsAt: '2027-01-11T23:59:59.999+01:00',
+  endsAt: '2027-02-28T23:59:59.999+01:00',
   flag: ['#008751', '#FFFFFF', '#008751'] as const,
 } as const
 
 /** Loop 3 — Self Upliftment — begins immediately after Country Formation closes. Its ending is unannounced. */
-export const COMPANY_LOOP_THREE_STARTS_AT = '2027-01-12T00:00:00+01:00' as const
+export const COMPANY_LOOP_THREE_STARTS_AT = '2027-03-01T00:00:00+01:00' as const
 export const COMPANY_LOOP_THREE_TITLE = 'Self Upliftment' as const
 
 /** Self Upliftment has no invented ending or theme; only its name is now official. */
