@@ -1,3 +1,4 @@
+import { EnvironmentDownloads } from '@/components/system-store/environment-downloads'
 import { WEAVE_OFFICIAL_APPS, WEAVE_OFFICIAL_APP_ICON, WEAVE_OFFICIAL_APP_PUBLISHER, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
 import Link from 'next/link'
 import { ArrowRight, Boxes, Download, ExternalLink, ShieldCheck, Store } from 'lucide-react'
@@ -87,5 +88,6 @@ export default async function WeaveSystemStorePage(){
         })}
       </div>}
     </section>
+    <EnvironmentDownloads />
   </main>
 }

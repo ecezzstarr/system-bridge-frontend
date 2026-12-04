@@ -1,4 +1,5 @@
 'use client'
+import { resources, resourceUrl } from '@/lib/environment-downloads'
 import {useState} from 'react'
 import Link from 'next/link'
 import {WEAVE_WRITING} from '@/lib/weave-writing'
@@ -34,7 +35,7 @@ const posters={
  },
  'country-formation':{
    id:'country-formation-crossing-official.webp',
-   src:'/weave/flame-event/country-formation-crossing-official.webp',
+   src:resourceUrl(resources.country),
    width:1024,height:1536,hotspots:countryFormationHotspots,
    alt:'The Weave of Presence Ltd. System Switch — Bridge of Radiance. The Scroll of Time and Continuity, Book Two, Company Loop 2: Country Formation, hosted by Rain and Dance. December 1, 2026 through February 28, 2027. Flame continues from Burning River. Gateway with four illustrated entrances.',
  },

@@ -7,9 +7,6 @@
 .route,.directory,.empty {padding:.6rem clamp(1rem,3vw,2rem) 1rem}
 .route h2,.directory summary {font:600 1.15rem/1.4 Georgia,serif}
 .route ol,.directory ul {display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); list-style:none; margin:.65rem 0 0; padding:0}
-.route ol {counter-reset:workshop}
-.route li {position:relative; counter-increment:workshop}
-.route li::before {content:counter(workshop); position:absolute; z-index:1; pointer-events:none; top:.5rem; left:.5rem; background:#fff9e9; color:#362b1a; border:1px solid #a18655; border-radius:50%; width:1.8rem; height:1.8rem; display:grid; place-items:center; font-weight:700}
 .building {display:flex; flex-direction:column; height:100%; color:#302619; background:#fffcf5; border:1px solid #d3c19e; overflow:hidden; border-radius:.55rem; text-decoration:none}
 .facade {width:100%; height:auto; aspect-ratio:1.5; object-fit:cover}
 .caption {min-width:0; overflow-wrap:anywhere; display:grid; gap:.3rem; padding:.6rem .75rem; align-content:center; line-height:1.35}
@@ -22,7 +19,6 @@
   .route ol,.directory ul {grid-template-columns:1fr; gap:.5rem}
   .building {display:grid; grid-template-columns:5.5rem minmax(0,1fr); align-items:center}
   .facade {aspect-ratio:1}
-  .route li::before {top:.18rem; left:.18rem; width:1.4rem; height:1.4rem; font-size:.8rem}
 }
 
 .studio {margin:.5rem clamp(1rem,3vw,2rem) 1rem}
@@ -40,13 +36,9 @@
 /* The catalog is now a quiet list of real workstations inside the buildings;
    a second campus of image cards would recreate the old duplicate Work Desk. */
 .header p {margin:.45rem 0 0; max-width:56ch; font-size:.9rem; line-height:1.5; color:#665742}
-.directoryHelp {margin:.2rem 0 1rem; font-size:.85rem; line-height:1.5; color:#675841}
 .roomGroup {padding:.6rem 0; border-top:1px solid #e4d5b8}
 .roomGroup h3 {font:600 1rem/1.4 Georgia,serif; margin:.2rem 0 .5rem; color:#493c25}
 .rooms {display:grid!important; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))!important; list-style:none; gap:.45rem!important; margin:0!important; padding:0!important}
-.room {display:flex; min-height:44px; align-items:center; justify-content:space-between; gap:.65rem; padding:.65rem .8rem; border:1px solid #ddcfb6; border-radius:.55rem; background:#fffdf7; color:#3e3323; text-decoration:none; overflow-wrap:anywhere}
-.room:hover,.room:focus-visible {border-color:#9a7845; background:#f6ecd7; outline-offset:2px}
-.room small {font-size:.7rem; color:#8b6a38}
 
 /* Refine the existing campus without replacing its artwork or destinations. */
 .campus {margin: .5rem auto 1rem; border-color:#e0d2b7}
@@ -68,4 +60,15 @@
  .building {grid-template-columns:5.5rem minmax(0,1fr)}
  .facade {height:100%;min-height:5.5rem;object-fit:cover}
  .caption {padding:.6rem .7rem}
+}
+
+/* Keep each facade intact while making its caption and grid predictable. */
+.campus {background:var(--company-porcelain,#fbf8f0);color:var(--company-ink,#243a49)}
+.route :is(ol,ul) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.875rem;list-style:none;margin:.65rem 0 0;padding:0}
+.route :is(ol,ul)>li {min-inline-size:0}
+.building {border-color:var(--company-line,#dbcdb7);border-radius:var(--company-radius,1.125rem);background:var(--company-paper,#fffefa)}
+.caption strong {overflow-wrap:anywhere}
+.caption small {font-size:.8125rem;color:#805822;text-transform:none}
+@media(max-width:38rem) {
+  .route :is(ol,ul) {grid-template-columns:minmax(0,1fr);gap:.65rem}
 }

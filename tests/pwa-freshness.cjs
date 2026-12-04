@@ -17,7 +17,7 @@ const context = {
   },
   caches: {
     open: async () => ({ addAll: async () => {} }),
-    keys: async () => ['weave-v4', 'weave-v5', 'weave-v6', 'weave-v7', 'weave-official-app:weave-field-notes:1', 'unrelated-cache'],
+    keys: async () => ['weave-v4', 'weave-v5', 'weave-v6', 'weave-v7', 'weave-official-app:weave-field-notes:1', 'weave-resources-v1', 'unrelated-cache'],
     delete: async name => { deleted.push(name) },
     match: async request => { matched.push(request.url); return cached },
   },

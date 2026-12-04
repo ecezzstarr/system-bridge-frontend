@@ -1,3 +1,4 @@
+import { EnvironmentDownloads } from '@/components/system-store/environment-downloads'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Download, ExternalLink, ShieldCheck, Smartphone } from 'lucide-react'
 import { WeaveInstallButton } from '@/components/system-store/weave-install-button'
@@ -96,6 +97,7 @@ export default function DownloadWeavePage() {
           </Link>
         </div>
       </div>
-    </main>
+      <EnvironmentDownloads />
+  </main>
   )
 }

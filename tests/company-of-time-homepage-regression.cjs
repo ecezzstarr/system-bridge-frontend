@@ -151,7 +151,7 @@ assert.ok(grounds.includes('if(user&&user.role!==door.role)'), 'Department restr
 for(const href of ['/register','/file-folder-preview','/system-switch/world']) assert.ok(grounds.includes(href), href+' accessible')
 assert.ok(groundsCss.includes('transform:perspective(1600px)'), 'Image camera has perspective')
 assert.ok(groundsCss.includes('prefers-reduced-motion:reduce'), 'Accessible reduced-motion fallback exists')
-assert.ok(groundsCss.includes('width:min(100%,133.333dvh)'), 'Full image fits the viewport')
+assert.ok(groundsCss.includes('width:min(100%,133.333svh)'), 'Full image fits the viewport')
 for(const name of ['mobileHeader','mobileIntroduction','mobileExplore','groundEntrances','desktopFooter']) assert.ok(!grounds.includes('styles.'+name), 'No duplicate introduction: '+name)
 
 assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/images/weave-official-hybrid-home.jpg'))).digest('hex'), 'bbe2056bba2e56dc35479160d9aad03ad2527504a5dbafaf9c34f324167d082b', 'Approved homepage must stay byte-for-byte identical to the user upload')
@@ -173,7 +173,13 @@ assert.ok(glbNames.some(name=>name.startsWith('RIG_SUNSHINE_MECHANIZED_WHEEL')),
 assert.ok((glbScene.animations||[]).length>0,'3D animated machinery must be exported into GLB, not only the Blender editor')
 assert.ok(grounds.includes('href="/company-grounds/3d"'),'Official Company Grounds sign opens real 3D environment')
 assert.ok(grounds.includes("const OFFICIAL_GROUNDS_IMAGE = '/images/weave-company-file-folder.webp'"),'Main homepage uses approved company File Folder artwork')
-assert.ok(liveGrounds3d.includes("useGLTF('/models/weave-company-grounds.glb')"),'3D view loads committed scene geometry')
+const resourceManifest=fs.readFileSync(path.join(__dirname,'../lib/environment-downloads.ts'),'utf8')
+for(const assetPath of ['/models/weave-company-grounds.glb','/weave/flame-event/country-formation-crossing-official.webp']){
+  const bytes=fs.readFileSync(path.join(__dirname,'../public',assetPath))
+  const revision=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')
+  assert.ok(resourceManifest.includes(assetPath)&&resourceManifest.includes(revision)&&resourceManifest.includes('bytes: '+bytes.length),'Resource catalog must match shipped bytes for '+assetPath)
+}
+assert.ok(liveGrounds3d.includes('useGLTF(resourceUrl(resources.grounds))'),'3D view loads the versioned downloadable scene geometry')
 assert.ok(liveGrounds3d.includes('onClick={click}')&&liveGrounds3d.includes('identifyPlace(e.object.name)'),'Interactive buildings resolve to named 3D mesh objects')
 assert.ok(liveGrounds3d.includes('OrbitControls')&&liveGrounds3d.includes('maxDistance'),'Orbit and zoom controls remain available')
 assert.ok(liveGrounds3d.includes('if(role&&user&&role!==user.role)'),'Unauthorized role crossing is denied from 3D model')
