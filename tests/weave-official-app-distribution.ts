@@ -48,4 +48,65 @@ for (const app of WEAVE_OFFICIAL_APPS) {
   assert.ok(download.indexOf('getWeaveOfficialApp(slug)') < download.indexOf('const sql=getFileFolderDb()'))
   assert.ok(download.includes("renderOfficialWeaveApp(official, false)") && download.includes("'Content-Disposition': 'attachment;"))
 }
+
+type Handler = (event: { preventDefault(): void }) => void
+class TestNode {
+  value = ''
+  textContent = ''
+  checked = false
+  hidden = false
+  id = ''
+  children: TestNode[] = []
+  listeners = new Map<string, Handler>()
+  addEventListener(name: string, handler: Handler) { this.listeners.set(name, handler) }
+  fire(name: string) { this.listeners.get(name)?.({ preventDefault() {} }) }
+  append(...nodes: TestNode[]) { this.children.push(...nodes) }
+  replaceChildren() { this.children = [] }
+  focus() {}
+  reset() {}
+}
+const storage = new Map<string, string>()
+let serial = 0
+function openApp(app: typeof WEAVE_OFFICIAL_APPS[number]) {
+  const nodes = new Map<string, TestNode>()
+  const get = (id: string) => {
+    if (!nodes.has(id)) nodes.set(id,new TestNode())
+    return nodes.get(id)!
+  }
+  const script = renderOfficialWeaveApp(app).match(/<script>([\s\S]+)<\/script>/)![1]
+  new Script(script).runInNewContext({
+    location: { protocol:'file:' },
+    document: { body:{dataset:{app:app.slug,mode:app.mode}}, getElementById:get,
+      createElement:()=>new TestNode(), createTextNode:(text:string)=>Object.assign(new TestNode(),{textContent:text}) },
+    localStorage: { getItem: (key:string)=>storage.get(key), setItem:(key:string,value:string)=>storage.set(key,value) },
+    window: { addEventListener() {}, confirm:()=>true },
+    crypto: { randomUUID:()=>String(++serial) },
+  })
+  return get
+}
+
+const first = openApp(WEAVE_OFFICIAL_APPS[0])
+first('title').value = 'Sampling note'
+first('body').value = '<b>Keep text literal</b>'
+first('entry').fire('submit')
+assert.equal(first('status').textContent, 'Note saved.')
+assert.equal(first('record-list').children[0].children[1].textContent, '<b>Keep text literal</b>')
+const reopened = openApp(WEAVE_OFFICIAL_APPS[0])
+assert.equal(reopened('result-count').textContent, '1 note')
+reopened('filter').value = 'no match'
+reopened('filter').fire('input')
+assert.equal(reopened('result-count').textContent, 'No matches.')
+
+const work = openApp(WEAVE_OFFICIAL_APPS[1])
+assert.equal(work('result-count').textContent, 'No tasks yet.')
+work('title').value = 'Confirm handoff'
+work('date').value = '2026-12-04'
+work('entry').fire('submit')
+assert.equal(work('status').textContent, 'Task saved.')
+const checkbox = work('record-list').children[0].children[0].children[0]
+checkbox.checked = true
+checkbox.fire('change')
+assert.equal(work('result-count').textContent, '1 of 1 complete')
+assert.equal(openApp(WEAVE_OFFICIAL_APPS[1])('result-count').textContent, '1 of 1 complete')
+
 console.log('PASS: both independent apps have scoped installers, standalone downloadable builds and isolated offline caches.')

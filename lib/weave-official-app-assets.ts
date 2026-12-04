@@ -79,7 +79,7 @@ const script = `
     if (checklist) matched.sort((a,b) => Number(a.done) - Number(b.done) || a.date.localeCompare(b.date))
     el('record-list').replaceChildren()
     el('result-count').textContent = matched.length
-      ? (checklist ? matched.filter(row => row.done).length + ' of ' + matched.length + ' complete' : matched.length + ' notes')
+      ? (checklist ? matched.filter(row => row.done).length + ' of ' + matched.length + ' complete' : matched.length + (matched.length === 1 ? ' note' : ' notes'))
       : (query ? 'No matches.' : (checklist ? 'No tasks yet.' : 'No notes yet.'))
     for (const row of matched) {
       const li = document.createElement('li')
