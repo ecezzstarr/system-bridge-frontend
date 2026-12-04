@@ -3,7 +3,7 @@
 .grounds {
   position:relative;
   isolation:isolate;
-  min-height:100dvh;
+  min-height:100svh;
   background:radial-gradient(ellipse at 50% 45%,#183658 0%,#0c1c35 56%,#061226 100%);
   color:#f9edda;
 }
@@ -14,7 +14,7 @@
   justify-content:center;
   width:100%;
   min-height:100vh;
-  min-height:100dvh;
+  min-height:100svh;
   overflow:hidden;
   overscroll-behavior:contain;
   touch-action:none;
@@ -28,7 +28,7 @@
 .scene {
   position:relative;
   flex:none;
-  width:min(100%,133.333dvh);
+  width:min(100%,133.333svh);
   aspect-ratio:4/3;
   transform-origin:var(--grounds-focus-x,50%) var(--grounds-focus-y,50%);
   transform-style:preserve-3d;
@@ -109,7 +109,7 @@
 @media (orientation:portrait) {
   .viewport {
     height:100vh;
-    height:100dvh;
+    height:100svh;
     justify-content:flex-start;
     overflow-x:auto;
     overflow-y:hidden;
@@ -128,6 +128,24 @@
 }
 
 /* Preserve the old image aspect ratio on fallback; disable mismatched hotspots. */
-.scene[data-image-unavailable="true"] {aspect-ratio:16/9;width:min(100%,177.778dvh)}
+.scene[data-image-unavailable="true"] {aspect-ratio:16/9;width:min(100%,177.778svh)}
 .scene[data-image-unavailable="true"] > .hotspot:not(.menu) {display:none}
 @media (orientation:portrait) {.scene[data-image-unavailable="true"] {width:auto;height:100%;aspect-ratio:16/9}}
+
+.launch {
+  position:absolute;
+  inset:0;
+  z-index:5;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  gap:1rem;
+  background:#09182b;
+  color:#fff7e8;
+}
+.launch button {
+  min-height:44px;
+  padding:.5rem 1rem;
+  color:inherit;
+  text-decoration:underline;
+}
