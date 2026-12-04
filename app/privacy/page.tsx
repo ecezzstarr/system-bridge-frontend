@@ -1,3 +1,4 @@
+import { CompanyAction, CompanyCard, CompanyPageIntro } from '@/components/weave/company-interface'
 import Link from 'next/link'
 import { WEAVE_COMPANY } from '@/lib/company-profile'
 
@@ -7,16 +8,10 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-slate-100">
-      <article className="mx-auto max-w-3xl space-y-8 rounded-3xl border border-white/10 bg-white/[0.03] p-8 md:p-12">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-300">Weave of Presence</p>
-          <h1 className="mt-3 text-3xl font-semibold">Privacy Notice</h1>
-          <p className="mt-3 text-sm leading-7 text-slate-400">Effective September 25, 2026.</p>
-        </div>
-
-        <section className="space-y-3 text-sm leading-7 text-slate-300">
-          <p>Weave of Presence is operated by {WEAVE_COMPANY.legalName}, registered with the Corporate Affairs Commission under RC {WEAVE_COMPANY.registrationNumber}. <Link href="/company" className="text-amber-200 underline">Company information</Link>.</p>
+    <main className="weave-company-page weave-company-page--reading" data-weave-company-ui="page">
+      <CompanyPageIntro area="Weave of Presence" title="Privacy Notice" description="Effective September 25, 2026." />
+      <CompanyCard>
+          <p>Weave of Presence is operated by {WEAVE_COMPANY.legalName}, registered with the Corporate Affairs Commission under RC {WEAVE_COMPANY.registrationNumber}. <Link href="/company" className="underline underline-offset-2">Company information</Link>.</p>
           <p>
             Weave processes information that a person chooses to provide when using its website, Client paths, System Switch,
             Bridge AI, support functions, or connected integrations. This can include account information, messages, business
@@ -53,15 +48,13 @@ export default function PrivacyPage() {
             Weave does not require a person to provide more information than is needed for the function they choose to use.
             Users should not place passwords, private keys, or other account secrets into ordinary messages or referral context.
           </p>
-        </section>
-
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link className="rounded-full border border-white/10 px-4 py-2 hover:bg-white/5" href="/terms">Terms</Link>
-          <Link className="rounded-full border border-white/10 px-4 py-2 hover:bg-white/5" href="/policies">Company policies</Link>
-          <Link className="rounded-full border border-white/10 px-4 py-2 hover:bg-white/5" href="/support">Support</Link>
-          <Link className="rounded-full border border-white/10 px-4 py-2 hover:bg-white/5" href="/">Return to Weave</Link>
-        </div>
-      </article>
+      </CompanyCard>
+      <nav className="weave-company-actions" aria-label="Company policies and support">
+        <CompanyAction href="/terms">Terms</CompanyAction>
+        <CompanyAction href="/policies">Company policies</CompanyAction>
+        <CompanyAction href="/support">Support</CompanyAction>
+        <CompanyAction href="/">Return to Weave</CompanyAction>
+      </nav>
     </main>
   )
 }

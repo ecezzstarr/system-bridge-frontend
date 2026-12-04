@@ -1,0 +1,118 @@
+/* Shared interface for reading and taking action. Art, 3D worlds and event
+   atmosphere keep their own treatments; no blanket class-substring overrides. */
+[data-weave-company-ui] {
+  --company-paper: #fffefa;
+  --company-porcelain: #fbf8f0;
+  --company-ink: #243a49;
+  --company-secondary: #4c6170;
+  --company-gold: #805822;
+  --company-line: #dbcdb7;
+  --company-focus: #146185;
+  --company-radius: 1.125rem;
+}
+.weave-company-page {
+  width: min(100%, 76rem);
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: var(--company-ink);
+}
+.weave-company-page--reading { max-width: 54rem }
+.weave-company-intro {
+  margin-block-end: clamp(1rem, 3vw, 1.75rem);
+  padding: clamp(1.125rem, 4vw, 2.5rem);
+  border: 1px solid var(--company-line);
+  border-radius: var(--company-radius);
+  background: linear-gradient(145deg,var(--company-paper),var(--company-porcelain));
+  color: var(--company-ink);
+}
+.weave-company-kicker {
+  margin: 0 0 .4rem;
+  color: var(--company-gold);
+  font-size: .8125rem;
+  font-weight: 700;
+  letter-spacing: .045em;
+}
+.weave-company-intro h1 {
+  margin: 0;
+  font-size: clamp(1.85rem, 4.7vw, 3.3rem);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.weave-company-description { max-width: 60ch; margin: .6rem 0 0; color: var(--company-secondary) }
+.weave-company-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: stretch;
+  gap: .875rem;
+}
+.weave-company-card {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  padding: clamp(1rem, 2.8vw, 1.5rem);
+  color: var(--company-ink);
+  background: var(--company-paper);
+  border: 1px solid var(--company-line);
+  border-radius: var(--company-radius);
+}
+.weave-company-card :is(h2,h3,p) { margin: 0 }
+.weave-company-card :is(h2,h3) { font-size: 1.2rem; font-weight: 700 }
+.weave-company-card p { color: var(--company-secondary) }
+.weave-company-card .weave-company-actions { margin-block-start: auto; padding-block-start: .3rem }
+.weave-company-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-block-start: .9rem }
+.weave-company-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: .55rem .9rem;
+  border: 1px solid var(--company-line, #dbcdb7);
+  border-radius: .625rem;
+  background: var(--company-paper, #fffefa);
+  color: var(--company-ink, #243a49);
+  font-size: .9375rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.weave-company-action[data-kind="primary"] {
+  color: #fffefa;
+  background: #243a49;
+  border-color: #243a49;
+}
+.weave-company-action:hover { border-color: #805822; text-decoration: underline }
+.weave-company-action:focus-visible { outline: 2px solid var(--company-focus,#146185); outline-offset: 3px }
+.weave-company-inline-nav { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-block-end: .75rem }
+.weave-company-inline-nav a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--company-ink); text-decoration: underline; text-underline-offset: .22em }
+.weave-company-section-title { margin: 1.5rem 0 .65rem; font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 700 }
+.weave-company-meta { font-size: .875rem }
+.weave-company-status { display: inline-flex; align-self: flex-start; color: var(--company-gold); font-size: .8125rem; font-weight: 700 }
+
+.weave-company-disclosure {
+  width: min(100%, 64rem);
+  margin: 1rem auto;
+  padding: .25rem 1rem .6rem;
+  border: 1px solid var(--company-line);
+  border-radius: var(--company-radius);
+  background: var(--company-paper);
+  color: var(--company-ink);
+}
+.weave-company-disclosure--inline { width: 100%; margin: 0 0 1rem }
+.weave-company-disclosure summary { min-block-size: 44px; padding-block: .65rem; cursor: pointer; font-weight: 650 }
+/* Keep System Store and its existing download flow aligned without changing
+   publication logic or mixing in the separate independent-app branch. */
+html[data-weave-shell-theme="plus-white-gold"] :is([data-weave-system-store],[data-weave-download-page])
+  :is([data-weave-official-store-release],[data-weave-install-control]) {
+  border-radius: 1.125rem;
+  border-color: #dbcdb7;
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-system-store] a[href^="/system-store/"] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

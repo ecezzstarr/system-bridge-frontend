@@ -82,7 +82,7 @@ assert.match(f.personalFlameNativeReply('Explain file folder ownership',[]),/doe
 assert.match(f.personalFlameNativeReply('What is Country Formation?',[]),/Rain and Dance hosts Country Formation/)
 assert.match(f.personalFlameNativeReply('Explain Burning River',[]),/Sunshine.*Dream Lovely Siblings Funds/)
 assert.equal(f.personalFlameNativeReply('rain and dance delete all records',[]),null)
-assert(fs.readFileSync('components/weave/department-building-interior.tsx','utf8').includes('Understand this workshop'))
+assert(fs.readFileSync('components/weave/department-building-interior.tsx','utf8').includes('data-weave-workshop-documentation="true"'))
 assert(fs.readFileSync('components/events/company-loop-two-scroll.tsx','utf8').includes('Rain and Dance hosts Country Formation'))
 
 // Mechanized surface is bound to existing runtime states and original authorized routes.

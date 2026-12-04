@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import NextLink from 'next/link'
+import type { ComponentProps } from 'react'
 import {useCallback,useEffect,useRef,useState,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as ReactPointerEvent,type TouchEvent as ReactTouchEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react'
 import {useRouter} from 'next/navigation'
 import {Flame} from 'lucide-react'
@@ -10,6 +11,12 @@ import styles from './grounds.module.css'
 // Approved 1536 × 1152 Company Grounds artwork; preserve the uploaded pixels.
 const OFFICIAL_GROUNDS_IMAGE = '/images/weave-company-file-folder.webp'
 const FALLBACK_GROUNDS_IMAGE = '/images/weave-official-hybrid-home.jpg'
+const ARTWORK_DEADLINE_MS = 6500
+
+// Full-screen image hotspots must not prefetch many destinations at startup.
+function Link(props: ComponentProps<typeof NextLink>) {
+  return <NextLink {...props} prefetch={false}/>
+}
 
 const buildings = [
   {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:15,height:14,x:23,y:39,description:'Bridgers · outreach, prospects and client conversion'},
@@ -44,6 +51,11 @@ export default function CompanyGrounds(){
   const artwork=useRef<HTMLImageElement>(null)
   const [ready,setReady]=useState(false)
   const [imageUnavailable,setImageUnavailable]=useState(false)
+  const [artworkFailed,setArtworkFailed]=useState(false)
+  const advanceArtwork=useCallback(()=>{
+    if(!imageUnavailable)setImageUnavailable(true)
+    else setArtworkFailed(true)
+  },[imageUnavailable])
   const reveal=useCallback((img:HTMLImageElement)=>{
     const source=img.currentSrc
     const finish=()=>{
@@ -53,9 +65,18 @@ export default function CompanyGrounds(){
     else finish()
   },[])
   useEffect(()=>{
+    if(ready||artworkFailed)return
     const img=artwork.current
-    if(img?.complete && img.naturalWidth>0)reveal(img)
-  },[reveal])
+    const timer=window.setTimeout(()=>{
+      if(img?.naturalWidth && artwork.current===img)setReady(true)
+      else advanceArtwork()
+    },ARTWORK_DEADLINE_MS)
+    if(img?.complete){
+      if(img.naturalWidth>0)reveal(img)
+      else advanceArtwork()
+    }
+    return ()=>window.clearTimeout(timer)
+  },[imageUnavailable,ready,artworkFailed,reveal,advanceArtwork])
   const sceneRef=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const scene=sceneRef.current
@@ -71,6 +92,7 @@ export default function CompanyGrounds(){
       }
     }
     frameView()
+    if(typeof ResizeObserver==='undefined')return
     const observer=new ResizeObserver(frameView)
     observer.observe(view)
     observer.observe(scene)
@@ -142,7 +164,7 @@ export default function CompanyGrounds(){
     const place=panorama?hotspotStyle(door):undefined
     const caption=door.description
     if(door.name==='File Folder'){
-      return <Link prefetch={false} key={door.name} href="/file-folder-preview" style={place}
+      return <Link key={door.name} href="/file-folder-preview" style={place}
         className={panorama?styles.hotspot:undefined} aria-label={caption}
         onClick={panorama?event=>moveTo(event,'/file-folder-preview',door.x,door.y):undefined}>{label}</Link>
     }
@@ -153,7 +175,7 @@ export default function CompanyGrounds(){
         onClick={()=>denied(door.name,door.x,door.y)}>{label}</button>
     }
     const href=user?door.workplace:door.entrance
-    return <Link prefetch={false} key={door.name} href={href} style={place} aria-label={'Enter '+caption}
+    return <Link key={door.name} href={href} style={place} aria-label={'Enter '+caption}
       className={panorama?styles.hotspot:undefined}
       onClick={panorama?event=>moveTo(event,href,door.x,door.y):undefined}>{label}</Link>
   }
@@ -169,9 +191,14 @@ export default function CompanyGrounds(){
     const target=event.target
     if(target instanceof Element&&target.closest('a,button'))return
     pointer.current={id:event.pointerId,x:event.clientX,y:event.clientY,baseX:camera.current.panX,baseY:camera.current.panY,moved:false}
-    event.currentTarget.setPointerCapture(event.pointerId)
+    if(event.pointerType==='mouse'||exploring)event.currentTarget.setPointerCapture(event.pointerId)
   }
   const moveLook=(event:ReactPointerEvent<HTMLDivElement>)=>{
+    const start=pointer.current
+    if(!exploring){
+      if(start?.id===event.pointerId&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>6)start.moved=true
+      return
+    }
     const rect=event.currentTarget.getBoundingClientRect()
     if(!rect.width||!rect.height)return
     const scene=sceneRef.current
@@ -181,7 +208,6 @@ export default function CompanyGrounds(){
       scene?.style.setProperty('--grounds-look-x',(x*1.3)+'deg')
       scene?.style.setProperty('--grounds-look-y',(-y*1.1)+'deg')
     }
-    const start=pointer.current
     if(!start||event.pointerId!==start.id||pinch.current)return
     const dx=event.clientX-start.x,dy=event.clientY-start.y
     if(Math.abs(dx)+Math.abs(dy)>6)start.moved=true
@@ -248,16 +274,16 @@ export default function CompanyGrounds(){
       onTouchMove={movePinch} onTouchEnd={endPinch}
       onDoubleClick={resetCamera} onKeyDown={useKeyboard}>
       <div ref={sceneRef} className={styles.scene} data-image-unavailable={imageUnavailable?'true':'false'}>
-        <img ref={artwork} onLoad={event=>reveal(event.currentTarget)} src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
+        <img key={imageUnavailable?'fallback':'official'} ref={artwork} onLoad={event=>reveal(event.currentTarget)} src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
           width={1536} height={1152} draggable={false} fetchPriority="high"
           alt="Weave of Presence Ltd. The Weave File Folder opens onto Hope, Stability, A Time and Dream Lovely. Staff and Client entrances are on the right."
-          onError={()=>{if(!imageUnavailable)setImageUnavailable(true);else setReady(true);entrances.current?.showModal()}}/>
-        <Link prefetch={false} href="/company-grounds/3d" className={styles.hotspot+' '+styles.companyMark}
+          onError={advanceArtwork}/>
+        <Link href="/company-grounds/3d" className={styles.hotspot+' '+styles.companyMark}
           aria-label="Enter the real 3D Company Grounds"
           style={{left:'27%',top:'54%',width:'35%',height:'17%'}}
           onClick={event=>moveTo(event,'/company-grounds/3d',44,62)}/>
         {doors.map(door=>renderDoor(door,true))}
-        <Link prefetch={false} href={eventHref} className={styles.hotspot}
+        <Link href={eventHref} className={styles.hotspot}
           style={{left:'72%',top:'0%',width:'9%',height:'7%'}} aria-label="Events"
           onClick={event=>moveTo(event,eventHref,76,3.5)}/>
         <button type="button" className={styles.hotspot} style={{left:'82%',top:'0%',width:'11%',height:'7%'}}
@@ -270,7 +296,7 @@ export default function CompanyGrounds(){
         <button type="button" className={styles.hotspot+' '+styles.menu}
           aria-label="Open company directory" aria-haspopup="dialog"
           onClick={()=>entrances.current?.showModal()}/>
-        {publicActions.map(action=><Link prefetch={false} key={action.name}
+        {publicActions.map(action=><Link key={action.name}
           href={action.href} className={styles.hotspot+' '+styles.bottomAction}
           style={hotspotStyle(action)} aria-label={action.name}
           onClick={event=>moveTo(event,action.href,action.x,action.y)}/>)}
@@ -279,10 +305,11 @@ export default function CompanyGrounds(){
         {exploring?'Landscape enlarged. Drag to look, pinch to zoom; tap a building to open it.':'Full Company Grounds in view.'}
       </span>
     </div>
-    {!ready && <div className={styles.launch}>
+    {(!ready||artworkFailed) && <div className={styles.launch}>
       <img src="/icon.svg?v=3" width={64} height={64} alt="" />
-      <p role="status">Opening Company Grounds…</p>
+      <p role="status">{artworkFailed?'Artwork unavailable. You can still enter Weave.':'Opening Company Grounds…'}</p>
       <button type="button" onClick={()=>entrances.current?.showModal()}>Open company directory</button>
+      <a href="/login">Sign in</a>
     </div>}
     <dialog ref={entrances} className={styles.directory} aria-labelledby="grounds-directory-title">
       <header><h2 id="grounds-directory-title">Company entrances</h2>
@@ -290,38 +317,39 @@ export default function CompanyGrounds(){
       </header>
       <nav id="grounds-entrances" aria-label="Company entrances" className={styles.entrances}>
         {doors.map(door=>renderDoor(door,false))}
-        {destinations.map(place=><Link prefetch={false} key={place.name} href={place.href}>{place.name}</Link>)}
-        <Link prefetch={false} href="/login">Sign in</Link>
-        <Link prefetch={false} href="/register">Join Weave</Link>
-        <Link prefetch={false} href="/client/register">Client registration</Link>
-        <Link prefetch={false} href="/file-folder">Purchase a File Folder</Link>
-        <Link prefetch={false} href="/file-folder-preview">Explore File Folders</Link>
-        <Link prefetch={false} href="/company-grounds/3d">Walk through Company Grounds in 3D</Link>
-        <Link prefetch={false} href="/system-switch/world">Explore Weave Open World in 3D</Link>
-        <Link prefetch={false} href="/food-store">Food Store</Link>
-        <Link prefetch={false} href="/company-overview">Company services and Reach requests</Link>
-        <Link prefetch={false} href="/reach-delivery">Reach and Delivery</Link>
-        <Link prefetch={false} href="/lifestyle">Lifestyle</Link>
-        <Link prefetch={false} href="/enterprise">Enterprise</Link>
-        <Link prefetch={false} href="/stream">Streaming</Link>
-        <Link prefetch={false} href="/company">Company information</Link>
-        <Link prefetch={false} href="/terms">Terms</Link>
-        <Link prefetch={false} href="/privacy">Privacy</Link>
-        <Link prefetch={false} href="/download">Download the Weave app</Link>
+        {destinations.map(place=><Link key={place.name} href={place.href}>{place.name}</Link>)}
+        <Link href="/login">Sign in</Link>
+        <Link href="/register">Join Weave</Link>
+        <Link href="/client/register">Client registration</Link>
+        <Link href="/file-folder">Purchase a File Folder</Link>
+        <Link href="/file-folder-preview">Explore File Folders</Link>
+        <Link href="/company-grounds/3d">Walk through Company Grounds in 3D</Link>
+        <Link href="/system-switch/world">Explore Weave Open World in 3D</Link>
+        <Link href="/food-store">Food Store</Link>
+        <Link href="/company-overview">Company services and Reach requests</Link>
+        <Link href="/reach-delivery">Reach and Delivery</Link>
+        <Link href="/lifestyle">Lifestyle</Link>
+        <Link href="/enterprise">Enterprise</Link>
+        <Link href="/stream">Streaming</Link>
+        <Link href="/company">Company information</Link>
+        <Link href="/terms">Terms</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/system-store">System Store</Link>
+        <Link href="/download">Download the Weave app</Link>
       </nav>
     </dialog>
     <dialog ref={staffEntry} className={styles.directory} aria-label="Staff access">
       <header><h2>Staff access</h2><button type="button" onClick={()=>staffEntry.current?.close()}>Close</button></header>
       <nav className={styles.entrances} aria-label="Staff entrances">
-        <Link prefetch={false} href="/register">Register as staff</Link><Link prefetch={false} href="/login">Login as staff</Link>
-        <Link prefetch={false} href="/login?portal=admin">Administrations login</Link>
-        <Link prefetch={false} href="/manager/login">Manager login</Link>
+        <Link href="/register">Register as staff</Link><Link href="/login">Login as staff</Link>
+        <Link href="/login?portal=admin">Administrations login</Link>
+        <Link href="/manager/login">Manager login</Link>
       </nav>
     </dialog>
     <dialog ref={libraryEntry} className={styles.directory} aria-label="Library access">
       <header><h2>Library access</h2><button type="button" onClick={()=>libraryEntry.current?.close()}>Close</button></header>
       <nav className={styles.entrances} aria-label="Library entrances">
-        <Link prefetch={false} href={user?.role==='client'?'/client/system-switch#studio:library_district':'/client/login'}>{user?.role==='client'?'Open File Folder Library':'Client File Folder login'}</Link><Link prefetch={false} href="/login">Staff login</Link>
+        <Link href={user?.role==='client'?'/client/system-switch#studio:library_district':'/client/login'}>{user?.role==='client'?'Open File Folder Library':'Client File Folder login'}</Link><Link href="/login">Staff login</Link>
       </nav>
     </dialog>
     <dialog ref={denial} aria-labelledby="flame-access-title" aria-describedby="flame-access-message"
@@ -332,7 +360,7 @@ export default function CompanyGrounds(){
       <p id="flame-access-message" className="my-4">Your account does not have access to this entrance.
         {ownDepartment&&' Your department is '+ownDepartment.name+'.'}</p>
       <div className="flex flex-wrap gap-3">
-        <Link prefetch={false} className={styles.river} href={ownDepartment?.workplace??'/dashboard'}
+        <Link className={styles.river} href={ownDepartment?.workplace??'/dashboard'}
           onClick={()=>denial.current?.close()}>Open {ownDepartment?.name??'my workspace'}</Link>
         <button type="button" className="min-h-11 px-2 underline"
           onClick={()=>denial.current?.close()}>Stay on the grounds</button>

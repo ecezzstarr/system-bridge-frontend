@@ -19,6 +19,9 @@ export function CompanyDepthCamera() {
   },[perspective,relief])
   const pathname = usePathname()
   useEffect(() => {
+    // Company Grounds already owns its own artwork camera. Avoid a second
+    // document-wide style invalidation on every touch or scroll there.
+    if(pathname==='/'||pathname==='/company-grounds')return
     const root = document.documentElement
     const quiet = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0

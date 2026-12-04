@@ -80,7 +80,7 @@ export function PWARegister() {
       }
       if ('caches' in window) {
         const keys = await caches.keys()
-        await Promise.all(keys.filter(key => key.startsWith('weave-')).map(key => caches.delete(key)))
+        await Promise.all(keys.filter(key => key.startsWith('weave-') && key !== 'weave-resources-v1').map(key => caches.delete(key)))
       }
     } catch { /* The network-first reload can still recover the current app. */ }
     window.location.reload()
