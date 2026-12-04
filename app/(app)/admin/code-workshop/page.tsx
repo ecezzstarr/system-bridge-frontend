@@ -59,6 +59,9 @@ export default function CodeWorkshopPage(){
  const [eightConsent,setEightConsent]=useState(false)
  const [eightSummary,setEightSummary]=useState('')
  const [eightMerged,setEightMerged]=useState('')
+ const [dialogue,setDialogue]=useState<{role:'user'|'eight';content:string}[]>([])
+ const [dialogueInput,setDialogueInput]=useState('')
+ const [understood,setUnderstood]=useState<{instruction:string;path:string;branch:string;sha:string|null}|null>(null)
 
  const sourceReady=ready&&loadedSource?.path===file&&loadedSource?.branch===branch
  const print=(message:string)=>setOutput(current=>[...current.slice(-55),message])
@@ -80,7 +83,7 @@ export default function CodeWorkshopPage(){
  },[token,headers,branch])
 
  const openFile=useCallback(async(path:string,ref?:string)=>{
-  setBusy(true);setError('');setReady(false);setLoadedSource(null);setEightSummary('')
+  setBusy(true);setError('');setReady(false);setLoadedSource(null);setEightSummary('');setUnderstood(null)
   try{
    const result:Source=await query('file',path,ref)
    setFile(path);setSource(result.content||'');setBaseline(result.content||'')
@@ -168,8 +171,21 @@ export default function CodeWorkshopPage(){
   }catch(e){setError(e instanceof Error?e.message:'Cannot open review')}
   finally{setBusy(false)}
  }
- async function askEightToCode(){
-  if(busy||!writeConfigured||!sourceReady||source!==baseline||!eightConsent||eightInstruction.trim().length<12)return
+ async function speakWithEight(){
+  const message=dialogueInput.trim()
+  if(busy||!sourceReady||source!==baseline||!eightConsent||!message)return
+  setBusy(true);setError('');setUnderstood(null)
+  try{
+   const result=await post('eight_discuss',{branch,path:file,expectedSha:sha,message,history:dialogue.slice(-8),allowProvider:true})
+   if(result.path!==file||result.branch!==branch||result.sha!==sha)throw Error('Eight returned a different source context; read the file again')
+   setDialogue(previous=>[...previous,{role:'user' as const,content:message},{role:'eight' as const,content:result.message}].slice(-40))
+   setDialogueInput('')
+   if(typeof result.instruction==='string')setUnderstood({instruction:result.instruction,path:file,branch,sha})
+  }catch(e){setError(e instanceof Error?e.message:'Eight conversation unavailable')}
+  finally{setBusy(false)}
+ }
+ async function askEightToCode(instruction=eightInstruction){
+  if(busy||!writeConfigured||!sourceReady||source!==baseline||!eightConsent||instruction.trim().length<12)return
   if(branch==='main'&&confirmation!=='CREATE DRAFT')return
   setBusy(true);setError('');setEightSummary('')
   let targetBranch=branch
@@ -187,8 +203,9 @@ export default function CodeWorkshopPage(){
     setLoadedSource({path:file,branch:targetBranch});setReady(true)
     if(targetSha!==sha)throw Error('Main changed before the draft was created. Review the loaded draft source and ask Eight again.')
    }
-   const data=await post('eight_propose',{branch:targetBranch,path:file,expectedSha:targetSha,instruction:eightInstruction,allowProvider:true})
-   setSource(data.content);setEightSummary(data.summary+' · '+data.notice);setCommitMessage('Eight: '+eightInstruction.trim().replace(/\s+/g,' ').slice(0,130));setConfirmation('');setReviewChecksState([false,false,false,false]);setPrHead('');setPrNumber(null);setPrUrl('');setEightMerged('')
+   const data=await post('eight_propose',{branch:targetBranch,path:file,expectedSha:targetSha,instruction,allowProvider:true})
+   setSource(data.content);setEightSummary(data.summary+' · '+data.notice);setCommitMessage('Eight: '+instruction.trim().replace(/\s+/g,' ').slice(0,130));setConfirmation('');setReviewChecksState([false,false,false,false]);setPrHead('');setPrNumber(null);setPrUrl('');setEightMerged('')
+   setUnderstood(null)
    print('EIGHT PROPOSAL · '+file+' · review before SAVE DRAFT')
   }catch(e){setError(e instanceof Error?e.message:'Eight proposal unavailable')}
   finally{setBusy(false);void reloadActivity().catch(()=>{})}
@@ -247,6 +264,7 @@ export default function CodeWorkshopPage(){
  if(!isInitialized)return <main className="p-6">Opening Administrations…</main>
  if(user?.role!=='admin')return <main className="p-6">Administrations access required.</main>
  const modified=source!==baseline
+ const understoodReady=understood!==null&&understood.path===file&&understood.branch===branch&&understood.sha===sha&&sourceReady&&!modified
  return <main className="min-h-dvh bg-[#071625] px-3 py-7 text-slate-100 sm:px-6" data-admin-code-workshop="guarded" data-code-workshop-no-shell="true">
   <div className="mx-auto max-w-7xl space-y-6">
    <nav className="flex flex-wrap items-center gap-4 text-xs font-semibold text-sky-200">
@@ -328,16 +346,36 @@ export default function CodeWorkshopPage(){
       </div>
       <p className="mt-3 break-all text-xs text-slate-400">{branch}</p>
       <label className="mt-4 block text-xs text-slate-300">Repository file path
-       <input value={file} disabled={busy||modified} onChange={e=>{setFile(e.target.value);setReady(false);setLoadedSource(null);setEightSummary('')}} spellCheck={false}
+       <input value={file} disabled={busy||modified} onChange={e=>{setFile(e.target.value);setReady(false);setLoadedSource(null);setEightSummary('');setUnderstood(null)}} spellCheck={false}
         className="mt-2 w-full rounded-xl border border-sky-300/20 bg-[#061524] p-3 font-mono text-sm text-white"/>
       </label>
       <button onClick={()=>void openFile(file)} disabled={busy||modified} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-sky-300/25 px-3 py-2 text-xs font-bold text-sky-100 disabled:opacity-40"><RefreshCw size={14}/>Read source</button>
       <div className="mt-4 space-y-2 rounded-xl border border-amber-300/25 p-3" data-eight-code-workshop="proposal">
        <h3 className="text-sm font-bold text-amber-200">Eight · Principal development Flame</h3>
        <p className="text-xs text-slate-300">Eight leads platform coding. Read a source file, enter the instruction and approve provider access. From main, authorize CREATE DRAFT below to begin a new isolated task; existing drafts can be continued directly. Eight prepares the exact source proposal for review, not an automatic merge or deployment.</p>
+       <div className="space-y-3 rounded-xl border border-amber-200/15 bg-[#061524] p-3" data-eight-workshop-conversation="live">
+        <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-bold text-amber-100">Speak with Eight</h4><button type="button" disabled={busy} onClick={()=>{setDialogue([]);setUnderstood(null);setDialogueInput('')}} className="text-xs text-slate-400 underline">New conversation</button></div>
+        <p className="text-xs leading-5 text-slate-400">Describe the outcome in ordinary language. Eight reads the selected source, discusses what you mean and forms a coding instruction when the work is understood. This conversation is scoped to the current workshop session.</p>
+        <div role="log" aria-live="polite" className="max-h-80 space-y-3 overflow-y-auto">
+         {dialogue.map((turn,i)=><div key={i} className={'rounded-lg p-3 text-xs leading-6 whitespace-pre-wrap break-words '+(turn.role==='eight'?'bg-amber-200/[.08] text-amber-50':'bg-sky-300/[.08] text-slate-100')}><p className="mb-1 font-bold">{turn.role==='eight'?'Eight':'Administrations'}</p>{turn.content}</div>)}
+        </div>
+        <form className="space-y-2" onSubmit={e=>{e.preventDefault();void speakWithEight()}}>
+         <textarea aria-label="Message to Eight" rows={3} maxLength={3000} value={dialogueInput} onChange={e=>setDialogueInput(e.target.value)} placeholder="Eight, I want this part of the company to work differently…" className="w-full rounded-lg border border-white/15 bg-[#081929] p-3 text-sm"/>
+         <button type="submit" disabled={busy||!sourceReady||modified||!eightConsent||!dialogueInput.trim()} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Send to Eight</button>
+        </form>
+        {understoodReady&&understood&&<div className="space-y-2 rounded-lg border border-emerald-300/25 p-3">
+         <p className="text-xs font-bold text-emerald-200">Eight's understood task · review before authorizing</p>
+         <p className="whitespace-pre-wrap break-words text-xs leading-5 text-slate-200">{understood.instruction}</p>
+         {branch==='main'&&<p className="text-xs text-slate-400">Type CREATE DRAFT in the confirmation field below to authorize an isolated branch.</p>}
+         <button type="button" disabled={busy||!writeConfigured||!eightConsent||Boolean(dialogueInput.trim())||(branch==='main'&&confirmation!=='CREATE DRAFT')} onClick={()=>void askEightToCode(understood.instruction)} className="rounded-lg border border-emerald-300/35 px-3 py-2 text-xs font-bold text-emerald-100 disabled:opacity-40">Prepare understood change</button>
+        </div>}
+       </div>
+       <details className="space-y-2"><summary className="cursor-pointer text-xs font-semibold text-slate-300">Direct coding instruction (optional)</summary>
        <textarea value={eightInstruction} onChange={e=>setEightInstruction(e.target.value)} rows={3} maxLength={3000} placeholder="Describe the work Eight should carry out in this file…" className="w-full rounded-lg border border-white/15 bg-[#061524] p-3 text-sm"/>
-       <label className="flex items-start gap-2 text-xs text-slate-300"><input type="checkbox" checked={eightConsent} onChange={e=>setEightConsent(e.target.checked)}/>Allow Eight's configured model provider to process this selected source and instruction. Do not include confidential data or credentials.</label>
+
        <button type="button" onClick={()=>void askEightToCode()} disabled={busy||!writeConfigured||!sourceReady||modified||!eightConsent||eightInstruction.trim().length<12||(branch==='main'&&confirmation!=='CREATE DRAFT')} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{branch==='main'?'Start Eight coding task':'Ask Eight to code'}</button>
+       </details>
+       <label className="flex items-start gap-2 text-xs text-slate-300"><input type="checkbox" checked={eightConsent} disabled={busy} onChange={e=>{setEightConsent(e.target.checked);setUnderstood(null)}}/>Allow Eight's configured model provider to process the selected source, instruction and recent workshop conversation. Do not include confidential data or credentials.</label>
        {eightSummary&&<p className="whitespace-pre-wrap text-xs text-amber-100">{eightSummary}</p>}
       </div>
       <textarea value={source} onChange={e=>setSource(e.target.value)} disabled={branch==='main'||busy||!sourceReady}
