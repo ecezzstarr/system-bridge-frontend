@@ -1,3 +1,4 @@
+import { EnvironmentDownloads } from '@/components/system-store/environment-downloads'
 import Link from 'next/link'
 import { ArrowRight, Boxes, Download, ExternalLink, ShieldCheck, Store } from 'lucide-react'
 import { getFileFolderDb } from '@/lib/client-file-folder'
@@ -64,5 +65,6 @@ export default async function WeaveSystemStorePage(){
         })}
       </div>}
     </section>
-  </main>
+  <EnvironmentDownloads />
+    </main>
 }
