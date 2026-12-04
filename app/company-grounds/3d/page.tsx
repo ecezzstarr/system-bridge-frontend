@@ -1,4 +1,5 @@
 'use client'
+import { resources, resourceUrl } from '@/lib/environment-downloads'
 
 import Link from 'next/link'
 import {Suspense, useCallback, useState, useEffect, type ReactNode} from 'react'
@@ -39,7 +40,7 @@ function identifyPlace(name:string):PlaceId|null{
 }
 
 function ThreeCampus({onSelect,onHover,onReady}:{onSelect:(place:PlaceId)=>void;onHover:(place:PlaceId|null)=>void;onReady:()=>void}){
-  const model=useGLTF('/models/weave-company-grounds.glb')
+  const model=useGLTF(resourceUrl(resources.grounds))
   const {actions}=useAnimations(model.animations,model.scene)
   useEffect(()=>{onReady()},[onReady])
   useEffect(()=>{

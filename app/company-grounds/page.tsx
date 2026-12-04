@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import NextLink from 'next/link'
+import type { ComponentProps } from 'react'
 import {useCallback,useEffect,useRef,useState,type CSSProperties,type MouseEvent as ReactMouseEvent,type PointerEvent as ReactPointerEvent,type TouchEvent as ReactTouchEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react'
 import {useRouter} from 'next/navigation'
 import {Flame} from 'lucide-react'
@@ -10,6 +11,12 @@ import styles from './grounds.module.css'
 // Approved 1536 × 1152 Company Grounds artwork; preserve the uploaded pixels.
 const OFFICIAL_GROUNDS_IMAGE = '/images/weave-company-file-folder.webp'
 const FALLBACK_GROUNDS_IMAGE = '/images/weave-official-hybrid-home.jpg'
+const ARTWORK_DEADLINE_MS = 6500
+
+// Full-screen image hotspots must not prefetch many destinations at startup.
+function Link(props: ComponentProps<typeof NextLink>) {
+  return <NextLink {...props} prefetch={false}/>
+}
 
 const buildings = [
   {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:15,height:14,x:23,y:39,description:'Bridgers · outreach, prospects and client conversion'},
@@ -41,6 +48,35 @@ export default function CompanyGrounds(){
   const denial=useRef<HTMLDialogElement>(null)
   const staffEntry=useRef<HTMLDialogElement>(null)
   const libraryEntry=useRef<HTMLDialogElement>(null)
+  const artwork=useRef<HTMLImageElement>(null)
+  const [ready,setReady]=useState(false)
+  const [imageUnavailable,setImageUnavailable]=useState(false)
+  const [artworkFailed,setArtworkFailed]=useState(false)
+  const advanceArtwork=useCallback(()=>{
+    if(!imageUnavailable)setImageUnavailable(true)
+    else setArtworkFailed(true)
+  },[imageUnavailable])
+  const reveal=useCallback((img:HTMLImageElement)=>{
+    const source=img.currentSrc
+    const finish=()=>{
+      if(artwork.current===img && img.currentSrc===source && img.naturalWidth>0)setReady(true)
+    }
+    if(typeof img.decode==='function')void img.decode().then(finish,finish)
+    else finish()
+  },[])
+  useEffect(()=>{
+    if(ready||artworkFailed)return
+    const img=artwork.current
+    const timer=window.setTimeout(()=>{
+      if(img?.naturalWidth && artwork.current===img)setReady(true)
+      else advanceArtwork()
+    },ARTWORK_DEADLINE_MS)
+    if(img?.complete){
+      if(img.naturalWidth>0)reveal(img)
+      else advanceArtwork()
+    }
+    return ()=>window.clearTimeout(timer)
+  },[imageUnavailable,ready,artworkFailed,reveal,advanceArtwork])
   const sceneRef=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const scene=sceneRef.current
@@ -56,6 +92,7 @@ export default function CompanyGrounds(){
       }
     }
     frameView()
+    if(typeof ResizeObserver==='undefined')return
     const observer=new ResizeObserver(frameView)
     observer.observe(view)
     observer.observe(scene)
@@ -68,7 +105,6 @@ export default function CompanyGrounds(){
   const [exploring,setExploring]=useState(false)
   const [travelling,setTravelling]=useState('')
   const [attempted,setAttempted]=useState('')
-  const [imageUnavailable,setImageUnavailable]=useState(false)
   const doors=isInitialized?buildings:[]
   const ownDepartment=buildings.find(door=>door.role===user?.role)
   const eventHref=user?.role==='client'?'/client/event'
@@ -155,21 +191,27 @@ export default function CompanyGrounds(){
     const target=event.target
     if(target instanceof Element&&target.closest('a,button'))return
     pointer.current={id:event.pointerId,x:event.clientX,y:event.clientY,baseX:camera.current.panX,baseY:camera.current.panY,moved:false}
-    event.currentTarget.setPointerCapture(event.pointerId)
+    if(event.pointerType==='mouse'||exploring)event.currentTarget.setPointerCapture(event.pointerId)
   }
   const moveLook=(event:ReactPointerEvent<HTMLDivElement>)=>{
+    const start=pointer.current
+    if(!exploring){
+      if(start?.id===event.pointerId&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>6)start.moved=true
+      return
+    }
     const rect=event.currentTarget.getBoundingClientRect()
     if(!rect.width||!rect.height)return
     const scene=sceneRef.current
     const x=clamp((event.clientX-rect.left)/rect.width*2-1,-1,1)
     const y=clamp((event.clientY-rect.top)/rect.height*2-1,-1,1)
-    scene?.style.setProperty('--grounds-look-x',(x*1.3)+'deg')
-    scene?.style.setProperty('--grounds-look-y',(-y*1.1)+'deg')
-    const start=pointer.current
-    if(!start||event.pointerId!==start.id||!exploring||pinch.current)return
+    if(event.pointerType==='mouse' && exploring){
+      scene?.style.setProperty('--grounds-look-x',(x*1.3)+'deg')
+      scene?.style.setProperty('--grounds-look-y',(-y*1.1)+'deg')
+    }
+    if(!start||event.pointerId!==start.id||pinch.current)return
     const dx=event.clientX-start.x,dy=event.clientY-start.y
     if(Math.abs(dx)+Math.abs(dy)>6)start.moved=true
-    if(start.moved){
+    if(start.moved && exploring){
       setCamera({panX:clamp(start.baseX+dx,-rect.width*.48,rect.width*.48),
         panY:clamp(start.baseY+dy,-rect.height*.35,rect.height*.35)})
     }
@@ -179,7 +221,7 @@ export default function CompanyGrounds(){
     if(!start||start.id!==event.pointerId)return
     pointer.current=null
     if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)
-    if(start.moved||pinch.current)return
+    if(start.moved||pinch.current||Math.hypot(event.clientX-start.x,event.clientY-start.y)>6)return
     if(exploring)resetCamera()
     else{setExploring(true);setCamera({zoom:1.9,panX:0,panY:0})}
   }
@@ -224,7 +266,7 @@ export default function CompanyGrounds(){
   return <main className={styles.grounds} aria-label="Weave Open World" data-weave-company-home="company-grounds"
     data-grounds-immersive="official-image-click-to-explore">
     <h1 className="sr-only">Weave of Presence · Company Grounds</h1>
-    <div id="grounds-panorama" className={styles.viewport} tabIndex={0}
+    <div id="grounds-panorama" className={styles.viewport} inert={!ready} tabIndex={ready?0:-1}
       data-exploring={exploring?'true':'false'} data-travelling={travelling?'true':'false'}
       aria-label="Weave Company Grounds. Tap a building to enter, or tap the landscape to zoom. Drag to look and pinch to zoom. Escape restores the full view."
       onPointerDown={beginLook} onPointerMove={moveLook} onPointerUp={endLook}
@@ -232,10 +274,10 @@ export default function CompanyGrounds(){
       onTouchMove={movePinch} onTouchEnd={endPinch}
       onDoubleClick={resetCamera} onKeyDown={useKeyboard}>
       <div ref={sceneRef} className={styles.scene} data-image-unavailable={imageUnavailable?'true':'false'}>
-        <img src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
+        <img key={imageUnavailable?'fallback':'official'} ref={artwork} onLoad={event=>reveal(event.currentTarget)} src={imageUnavailable?FALLBACK_GROUNDS_IMAGE:OFFICIAL_GROUNDS_IMAGE}
           width={1536} height={1152} draggable={false} fetchPriority="high"
           alt="Weave of Presence Ltd. The Weave File Folder opens onto Hope, Stability, A Time and Dream Lovely. Staff and Client entrances are on the right."
-          onError={()=>{if(!imageUnavailable){setImageUnavailable(true);entrances.current?.showModal()}}}/>
+          onError={advanceArtwork}/>
         <Link href="/company-grounds/3d" className={styles.hotspot+' '+styles.companyMark}
           aria-label="Enter the real 3D Company Grounds"
           style={{left:'27%',top:'54%',width:'35%',height:'17%'}}
@@ -263,6 +305,12 @@ export default function CompanyGrounds(){
         {exploring?'Landscape enlarged. Drag to look, pinch to zoom; tap a building to open it.':'Full Company Grounds in view.'}
       </span>
     </div>
+    {(!ready||artworkFailed) && <div className={styles.launch}>
+      <img src="/icon.svg?v=3" width={64} height={64} alt="" />
+      <p role="status">{artworkFailed?'Artwork unavailable. You can still enter Weave.':'Opening Company Grounds…'}</p>
+      <button type="button" onClick={()=>entrances.current?.showModal()}>Open company directory</button>
+      <a href="/login">Sign in</a>
+    </div>}
     <dialog ref={entrances} className={styles.directory} aria-labelledby="grounds-directory-title">
       <header><h2 id="grounds-directory-title">Company entrances</h2>
         <button type="button" onClick={()=>entrances.current?.close()}>Close</button>
@@ -286,6 +334,7 @@ export default function CompanyGrounds(){
         <Link href="/company">Company information</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
+        <Link href="/system-store">System Store</Link>
         <Link href="/download">Download the Weave app</Link>
       </nav>
     </dialog>

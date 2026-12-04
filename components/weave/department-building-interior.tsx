@@ -35,7 +35,7 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
   const guide = roleOperatingGuideForPath(role,path)
 
   return <section className={styles.interior} aria-label={name + ' building'}>
-    <nav className={styles.threshold} aria-label="Building location">
+    <nav className={styles.threshold} aria-label="Workshop location">
       <Link href={'/' + role + '/dashboard'}>{departmentNames[role]}</Link>
       <span aria-hidden="true">›</span><a href="#workshop-desk">Work desk</a>
     </nav>
@@ -45,16 +45,16 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
         <figcaption><strong>{name}</strong>{purpose && path!=='/flame' && <p>{purpose}</p>}</figcaption>
       </figure>
       <div className={styles.desk} id="workshop-desk" tabIndex={-1}>
-        {path!=='/flame'&&(document||copy||step)&&<details className="mb-4 rounded-xl border border-border bg-background p-3 text-foreground" data-weave-workshop-documentation="true">
-          <summary className="cursor-pointer text-sm font-semibold">Understand this workshop</summary>
+        {path!=='/flame'&&(document||copy||step)&&<details className="weave-company-disclosure weave-company-disclosure--inline" data-weave-company-ui="disclosure" data-weave-workshop-documentation="true">
+          <summary className="cursor-pointer text-sm font-semibold">Workshop guide</summary>
           <div className="mt-3 space-y-3 text-sm leading-6">
             <h2 className="font-semibold">{document?.title||name}</h2>
             <p>{document?.purpose||purpose||guide.explanation}</p>
-            <p className="font-semibold">{document?'How to operate':'Your department’s operating guidance'}</p>
+            <p className="font-semibold">{document?'How to use this workshop':'Your department’s operating guidance'}</p>
             <ol className="list-decimal space-y-1 pl-5">{(document?.steps||guide.steps).map(step=><li key={step}>{step}</li>)}</ol>
             <p className="text-muted-foreground">{document?.terms||'Review the current workshop’s permissions, applicable charges and conditions before confirming any operation. Check the recorded result.'}</p>
             <div className="flex flex-wrap gap-3">
-              <Link href={document?'/flame?learn='+encodeURIComponent(document.key):'/flame'} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium underline">Understand with Flame</Link>
+              <Link href={document?'/flame?learn='+encodeURIComponent(document.key):'/flame'} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium underline">Ask Flame</Link>
               <Link href="/policies" className="inline-flex min-h-11 items-center px-2 underline">Company policies</Link>
             </div>
           </div>

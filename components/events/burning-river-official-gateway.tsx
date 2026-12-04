@@ -1,4 +1,5 @@
 'use client'
+import { resources, resourceUrl } from '@/lib/environment-downloads'
 import {useState} from 'react'
 import Link from 'next/link'
 import {WEAVE_WRITING} from '@/lib/weave-writing'
@@ -34,15 +35,15 @@ const posters={
  },
  'country-formation':{
    id:'country-formation-crossing-official.webp',
-   src:'/weave/flame-event/country-formation-crossing-official.webp',
+   src:resourceUrl(resources.country),
    width:1024,height:1536,hotspots:countryFormationHotspots,
    alt:'The Weave of Presence Ltd. System Switch — Bridge of Radiance. The Scroll of Time and Continuity, Book Two, Company Loop 2: Country Formation, hosted by Rain and Dance. December 1, 2026 through February 28, 2027. Flame continues from Burning River. Gateway with four illustrated entrances.',
  },
 }
 
 export function BurningRiverOfficialGateway({
- staff=false,carrierCode=null,staffHref='/system-switch',
-}:{staff?:boolean;carrierCode?:string|null;staffHref?:string}){
+ staff=false,carrierCode=null,staffHref='/system-switch',artworkOnly=false,
+}:{staff?:boolean;carrierCode?:string|null;staffHref?:string;artworkOnly?:boolean}){
  const worldHref=carrierCode?'/system-switch/world?carrier='+encodeURIComponent(carrierCode):'/system-switch/world'
  const customerHref=worldHref+'#domains'
  const staffEntrance=staff?staffHref:'/login'
@@ -51,18 +52,16 @@ export function BurningRiverOfficialGateway({
  const label=event==='country-formation'?'Enter Country Formation':event==='burning-river'?'Enter Burning River':'Enter Weave Open World'
  const [missingPoster,setMissingPoster]=useState<string|null>(null)
  const countryEntry=event==='country-formation'?true:undefined
+ const imageOnly=artworkOnly&&(event==='country-formation'||event==='pending')
  return <section className="relative isolate overflow-hidden bg-[#080e1c] text-white"
-   data-flame-official-gateway={poster?.id??"text-entrances"} data-company-event-gateway={event}>
-   {staff && poster && missingPoster !== poster.id && <div aria-hidden="true"
-     className="pointer-events-none absolute inset-0 -z-10 scale-110 bg-cover bg-center opacity-45 blur-2xl"
-     style={{backgroundImage: `url(${poster.src})`}} />}
-   <div className={staff ? "grid min-h-[85svh] w-full place-items-center" : "mx-auto max-w-[900px]"}>
-     {!staff && <div className="mx-3 mt-3 rounded-xl border border-amber-100/25 bg-[#07182b]/90 px-4 py-3 text-left shadow-lg sm:mx-5" data-system-switch-public-before-crossing="true">
+   data-flame-official-gateway={poster?.id??"text-entrances"} data-company-event-gateway={event} data-country-artwork-only={imageOnly?'true':undefined}>
+   <div className={imageOnly?'mx-auto grid min-h-[80svh] w-full place-items-center':'mx-auto max-w-[900px]'}>
+     {!imageOnly&&<div className="mx-3 mt-3 rounded-xl border border-amber-100/25 bg-[#07182b]/90 px-4 py-3 text-left shadow-lg sm:mx-5" data-system-switch-public-before-crossing="true">
        <p className="text-sm font-bold text-amber-200">Before you cross · System Switch</p>
        <p className="mt-1 text-sm leading-6 text-sky-50">{WEAVE_WRITING.systemSwitch.introduction}</p>
        <p className="mt-1 text-xs leading-5 text-amber-100">{WEAVE_WRITING.systemSwitch.privacy}</p>
      </div>}
-     {poster&&missingPoster!==poster.id?<div className="relative w-full" style={staff ? {maxWidth: `${100 * poster.width / poster.height}svh`} : undefined} data-gateway-image-hotspots="approved-artwork">
+     {poster&&missingPoster!==poster.id?<div className="relative w-full" style={imageOnly?{maxWidth:`${100*poster.width/poster.height}svh`}:undefined} data-gateway-image-hotspots="approved-artwork">
        <img key={poster.id} src={poster.src} alt={poster.alt}
          width={poster.width} height={poster.height} loading="eager" decoding="async"
          onError={()=>setMissingPoster(poster.id)}
@@ -79,8 +78,8 @@ export function BurningRiverOfficialGateway({
        <Link href={customerHref} className={hotspotBase} style={poster.hotspots.customer}
            aria-label="Customer Door: browse commissioned Client Customer Doors in WEAVE Open World"
            title="Customer Door" data-gateway-image-entrance="customer"/>
-     </div>:
-     event === "pending" ? <div aria-busy="true" aria-label="Loading event artwork" className="min-h-[85svh]" /> : <nav aria-label="Event gateway entrances" className="grid gap-3 bg-[#0d1726] p-5 text-center text-sm font-semibold"
+     </div>:imageOnly&&event==='pending'?<div role="status" aria-label="Loading event artwork"/>:
+     <nav aria-label="Event gateway entrances" className="grid gap-3 bg-[#0d1726] p-5 text-center text-sm font-semibold"
        data-gateway-fallback="true">
        <Link href={worldHref} data-enter-burning-river="true" data-enter-country-formation={countryEntry} className="rounded-lg border border-amber-200 p-4">{label}</Link>
        <Link href={staffEntrance} className="rounded-lg border border-amber-200/40 p-4">Staff Entrance</Link>

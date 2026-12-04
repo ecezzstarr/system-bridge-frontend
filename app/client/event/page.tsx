@@ -19,7 +19,7 @@ export default function ClientFlameEventPage() {
           { label: 'Movement', value: 'Burning River · Event ground' },
         ]}
       >
-        <CompanyStaffWorkspaceEntry compact />
+        <CompanyStaffWorkspaceEntry />
       </PositionEventWorld>
     </main>
   )

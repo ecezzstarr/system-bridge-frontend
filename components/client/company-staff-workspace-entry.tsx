@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect,useState } from 'react'
 import { useAuth } from '@/lib/auth-provider'
 
-export default function CompanyStaffWorkspaceEntry({compact=false}:{compact?:boolean}={}){
+export default function CompanyStaffWorkspaceEntry(){
   const {user,token}=useAuth()
   const [position,setPosition]=useState('')
   useEffect(()=>{
@@ -16,7 +16,6 @@ export default function CompanyStaffWorkspaceEntry({compact=false}:{compact?:boo
     return()=>{active=false}
   },[user?.role,token])
   if(!position)return null
-  if(compact)return <Link href="/client/staff-workspace">{position} · Staff workspace</Link>
   return <div className="mx-auto max-w-6xl px-4 pb-8 text-white">
     <Link href="/client/staff-workspace" className="block rounded-2xl border border-cyan-200/30 bg-cyan-300/10 p-5">
       <p className="text-xs font-bold uppercase tracking-widest text-cyan-200">Your approved company position</p>
