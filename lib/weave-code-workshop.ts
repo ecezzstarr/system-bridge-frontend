@@ -252,18 +252,75 @@ export async function createWorkshopReview(input:{
   notice:'GitHub review opened. Tests, approvals, protected main merge and independent release remain required.'}
 }
 
-/** Conversation is read-only. Only a separately authorized workshop proposal may change the editor. */
+type EightTurn={role:'user'|'eight';content:string}
+let conversationTable:Promise<void>|null=null
+async function ensureEightConversation(){
+ if(!conversationTable)conversationTable=(async()=>{
+  await getPool().query("CREATE TABLE IF NOT EXISTS weave_code_workshop_conversations ("+
+   "actor_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, "+
+   "revision integer NOT NULL DEFAULT 0, turns jsonb NOT NULL DEFAULT '[]'::jsonb, "+
+   "updated_at timestamptz NOT NULL DEFAULT now())")
+ })().catch(e=>{conversationTable=null;throw e})
+ return conversationTable
+}
+export async function readEightWorkshopConversation(actorId:string){
+ const owner=validOwner(actorId)
+ await ensureEightConversation()
+ const pool=getPool()
+ await pool.query("INSERT INTO weave_code_workshop_conversations(actor_id) VALUES($1::uuid) ON CONFLICT DO NOTHING",[owner])
+ const {rows}=await pool.query("SELECT revision,turns FROM weave_code_workshop_conversations WHERE actor_id=$1::uuid",[owner])
+ const row=rows[0]
+ if(!row||!Array.isArray(row.turns)||!Number.isSafeInteger(row.revision))throw Error('Saved Eight conversation unavailable')
+ const turns:EightTurn[]=row.turns.filter((t:any)=>t&&['user','eight'].includes(t.role)&&typeof t.content==='string').slice(-40)
+ return {revision:Number(row.revision),turns}
+}
+async function replaceEightWorkshopConversation(actorId:string,revision:number,turns:EightTurn[]){
+ const owner=validOwner(actorId)
+ if(!Number.isSafeInteger(revision)||revision<0)throw Error('Refresh the conversation first')
+ await ensureEightConversation()
+ const {rows}=await getPool().query("UPDATE weave_code_workshop_conversations SET turns=$3::jsonb,revision=revision+1,updated_at=now() WHERE actor_id=$1::uuid AND revision=$2 RETURNING revision",
+  [owner,revision,JSON.stringify(turns.slice(-40))])
+ if(!rows.length)throw Error('Conversation changed on another device. Refresh before continuing.')
+ return {revision:Number(rows[0].revision),turns:turns.slice(-40)}
+}
+export async function clearEightWorkshopConversation(actorId:string,revision:unknown,confirmation:unknown){
+ if(confirmation!=='NEW CONVERSATION'||typeof revision!=='number')throw Error('Confirm a new conversation first')
+ return replaceEightWorkshopConversation(actorId,revision,[])
+}
+/** Search only readable source paths on the authenticated operator's selected branch. */
+export async function discoverEightWorkshopSource(input:{actorId:string;branch:string;query:unknown}){
+ const branch=refFor(input.actorId,input.branch)
+ if(typeof input.query!=='string'||input.query.trim().length<2||input.query.length>3000)throw Error('Describe the source to find')
+ const terms=[...new Set(input.query.toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!['the','and','for','with','from','this','that','want','need','make','eight','work','please','company','platform'].includes(t)))].slice(0,20)
+ if(!terms.length)return {branch,paths:[],truncated:false}
+ const ref=await github('/branches/'+encodeURIComponent(branch))
+ const treeSha=String(ref?.commit?.commit?.tree?.sha||'')
+ if(!sha.test(treeSha))throw Error('Unable to resolve repository source tree')
+ const tree=await github('/git/trees/'+treeSha+'?recursive=1')
+ if(!Array.isArray(tree?.tree))throw Error('Repository source index unavailable')
+ const paths=tree.tree.flatMap((entry:any)=>{
+  if(entry?.type!=='blob'||typeof entry.path!=='string'||Number(entry.size)>48*1024)return []
+  try{
+   const path=safeCodePath(entry.path)
+   const lower=path.toLowerCase(),name=lower.split('/').pop()||''
+   const score=terms.reduce((sum,term)=>sum+(name.includes(term)?4:lower.includes(term)?1:0),0)
+   return score?[{path,score}]:[]
+  }catch{return []}
+ }).sort((a:{score:number;path:string},b:{score:number;path:string})=>b.score-a.score||a.path.localeCompare(b.path)).slice(0,12).map((item:{path:string})=>item.path)
+ return {branch,paths,truncated:tree.truncated===true}
+}
+
+/** Conversation is read-only with respect to source. Only a separately authorized workshop proposal may change the editor. */
 export async function discussEightWorkshop(input:{
- actorId:string;branch:string;path:string;expectedSha:string|null;message:unknown;history:unknown;allowProvider:boolean
+ actorId:string;branch:string;path:string;expectedSha:string|null;message:unknown;revision:unknown;allowProvider:boolean
 }){
  const branch=refFor(input.actorId,input.branch)
  const path=safeCodePath(input.path)
  if(!input.allowProvider)throw Error('Authorize the configured intelligence provider for this workshop conversation first')
  if(typeof input.message!=='string'||!input.message.trim()||input.message.length>3000)throw Error('Enter a conversation message within 3000 characters')
- const history=Array.isArray(input.history)?input.history.slice(-8).map(turn=>{
-  if(!turn||!['user','eight'].includes(turn.role)||typeof turn.content!=='string'||turn.content.length>4000)throw Error('Invalid conversation history')
-  return {role:turn.role,content:turn.content}
- }):[]
+ const saved=await readEightWorkshopConversation(input.actorId)
+ if(input.revision!==saved.revision)throw Error('Conversation changed. Refresh before continuing.')
+ const history=saved.turns.slice(-8)
  const current=await remoteFile(path,branch)
  if((current?.sha||null)!==(input.expectedSha||null))throw Error('Source changed; reload before speaking with Eight')
  if(current?.content){
@@ -279,7 +336,9 @@ export async function discussEightWorkshop(input:{
  if((latest?.sha||null)!==(current?.sha||null))throw Error('Source changed during conversation; reload before continuing')
  const brief=typeof response.data?.instruction==='string'?response.data.instruction.trim():''
  const instruction=brief.length>=12&&brief.length<=3000?brief:null
- return {message:response.message.slice(0,4000),instruction,path,branch,sha:current?.sha||null}
+ const reply=response.message.slice(0,4000)
+ const conversation=await replaceEightWorkshopConversation(input.actorId,saved.revision,[...saved.turns,{role:'user',content:input.message.trim()},{role:'eight',content:reply}])
+ return {message:reply,instruction,path,branch,sha:current?.sha||null,...conversation}
 }
 
 /** Read the exact private draft file; model output remains an uncommitted proposal. */
