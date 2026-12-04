@@ -4,7 +4,7 @@ import {mergeApprovedWorkPull} from '@/lib/weave-github-release'
 import {
  CODE_WORKSHOP_POLICY,isCodeWorkshopWritable,readWorkshopSource,workshopActivity,
  createWorkshopBranch,commitWorkshopFile,createWorkshopReview,workshopDraftBranches,
- proposeEightWorkshopEdit,assertEightWorkshopPull,
+ proposeEightWorkshopEdit,assertEightWorkshopPull,discussEightWorkshop,
 } from '@/lib/weave-code-workshop'
 
 export const runtime='nodejs'
@@ -63,6 +63,8 @@ export async function POST(request:NextRequest){
     content:body.content,expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,
     message:String(body.message||''),confirmation:String(body.confirmation||''),
    })
+  }else if(body.action==='eight_discuss'){
+   result=await discussEightWorkshop({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,message:body.message,history:body.history,allowProvider:body.allowProvider===true})
   }else if(body.action==='eight_propose'){
    result=await proposeEightWorkshopEdit({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,instruction:String(body.instruction||''),allowProvider:body.allowProvider===true})
   }else if(body.action==='eight_merge_review'){
