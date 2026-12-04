@@ -107,8 +107,8 @@ export default function ClientSettings() {
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-sky-300/20 bg-sky-400/10"><UserCircle className="h-5 w-5 text-sky-200"/></div>
             <div>
               <p className="weave-word-presence text-[9px] font-black uppercase tracking-[0.22em] text-sky-300">Client Identity + Interface Control</p>
-              <h1 className="mt-1 text-2xl font-black text-white md:text-3xl">Settings belong to the Client who is signed in.</h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Identity and password changes update the authenticated WEAVE account. Display preferences remain local to this device.</p>
+              <h1 className="mt-1 text-2xl font-black text-white md:text-3xl">Client settings</h1>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Profile and password changes apply to your Weave account. Display preferences stay on this device.</p>
             </div>
           </div>
         </header>

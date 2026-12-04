@@ -12,9 +12,9 @@ export default function ClientDashboardPage(){
  if(user?.role!=='client')return null
  return <>
   <DepartmentBuildings department="dream-lovely"/>
-  <details className="mx-auto my-4 w-full max-w-5xl rounded-xl border border-amber-100/25 bg-[#132b35] p-3 text-white"
+  <details className="weave-company-disclosure" data-weave-company-ui="disclosure"
     data-client-account-notices="preserved">
-   <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">My business appointments and account notices</summary>
+   <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Appointments and account notices</summary>
    <LifestyleEntry/>
    <ProFolderUpgradeReminder/>
    <ClientSiblingsEventCard/>

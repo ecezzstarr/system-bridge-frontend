@@ -91,17 +91,17 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   </Link>
  }
 
- return <section className={styles.campus} data-department={department}
+ return <section className={styles.campus} data-weave-company-ui="campus" data-department={department}
   data-unified-workplace="department-building-interiors" aria-label={label+' buildings'}>
   <header className={styles.header}>
    <div><Link href="/">Company Grounds</Link><h1>{departmentNames[role]}</h1>
-    <p>Choose a building to begin. Its existing work desk operates inside.</p>
+    <p>Open a workshop or search for the work you need.</p>
    </div>
-   <input type="search" aria-label="Find a building or workstation"
-    placeholder="Find my work" value={query} onChange={event=>setQuery(event.target.value)}/>
+   <input type="search" aria-label="Find a workshop"
+    placeholder="Search workshops" value={query} onChange={event=>setQuery(event.target.value)}/>
   </header>
   {primary.length>0&&<nav aria-label="Start here" className={styles.route}>
-   <h2>{query.trim()?'Matching working buildings':'Start here'}</h2>
+   <h2>{query.trim()?'Matching workshops':'Start here'}</h2>
    <ol>{primary.map(door=><li key={door.href}>{entrance(door,door.action)}</li>)}</ol>
   </nav>}
   {studio&&<aside className={styles.studio} aria-label="Hope Social Studio" data-hope-publication-buildings="unified-social-studio">
@@ -120,7 +120,7 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   </nav>}
   {other.length>0&&<details key={query.trim()?'search':'browse'} open={query.trim()?true:undefined}
    className={styles.directory} data-original-workstation-directory={department}>
-   <summary>Other workrooms ({other.length})</summary>
+   <summary>All other workshops ({other.length})</summary>
    {Array.from(groups,([area,entries])=><section key={area} className={styles.roomGroup}>
     <h3>{area}</h3>
     <ul className={styles.rooms}>{entries.map(door=><li key={door.href}>
@@ -132,6 +132,6 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
     </li>)}</ul>
    </section>)}
   </details>}
-  {!visible.length&&<p role="status" className={styles.empty}>No matching workrooms. Search for the task or workshop name.</p>}
+  {!visible.length&&<p role="status" className={styles.empty}>No matching workshops. Try a different name or task.</p>}
  </section>
 }

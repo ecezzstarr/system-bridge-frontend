@@ -286,6 +286,7 @@ export default function CompanyGrounds(){
         <Link href="/company">Company information</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
+        <Link href="/system-store">System Store</Link>
         <Link href="/download">Download the Weave app</Link>
       </nav>
     </dialog>
