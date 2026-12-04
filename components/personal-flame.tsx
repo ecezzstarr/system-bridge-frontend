@@ -132,7 +132,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
       <FlameInfrastructureCore compact={compact} state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'} detail={busy?(stage||'Retrieving account interaction') : preview?'Review the original workshop before submitting an operation':department}/>
       {!busy&&!connected&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-border px-3 text-sm font-medium" onClick={()=>setConnectionAttempt(n=>n+1)}>Retry Flame connection</button>}
     </header>
-    <nav className={'grid shrink-0 gap-1 border-b border-border px-2 py-2 sm:px-6 '+(user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Flame workspace sections">
+    <nav data-weave-flame-tabs className={'grid shrink-0 gap-1 border-b border-border px-2 py-2 sm:px-6 '+(user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Flame workspace sections">
       {tabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={section===id} onClick={()=>setSection(id)} className={'flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium sm:flex-row sm:gap-2 sm:text-sm '+(section===id?'bg-muted text-foreground':'text-muted-foreground hover:bg-muted/50')}><Icon className="h-4 w-4 shrink-0"/><span>{label}</span></button>)}
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
