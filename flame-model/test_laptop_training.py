@@ -28,7 +28,7 @@ class OutboundTrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             w = Workshop(root)
             rows = [dict(source_id='synthetic-'+split, approved=True, split=split,
-                         messages=[dict(role='user', content='Say hello.'),dict(role='assistant', content='Hello.')])
+                         messages=[dict(role='user', content='Say hello.' if split=='train' else 'How do you greet a visitor?'),dict(role='assistant', content='Hello.')])
                     for split in ('train', 'validation')]
             text = '\n'.join(json.dumps(row) for row in rows)
             with self.assertRaises(ValueError):

@@ -84,7 +84,7 @@ export default function PhoneSetupWorkshop(){
      </>}
      {step==='stop'&&<p>Return to Termux and stop the foreground preview with Ctrl+C. That stops only this phone’s process and does not change Oracle or public traffic.</p>}
      {step==='training'&&<>
-      <p>Private Flame training is separate from the staging preview. Pair only after the local training worker is installed. Use existing private pairing controls, and enter the one-time code only into that worker.</p>
+      <p>The native Android runtime can verify setup and local health. It cannot train Weave One or host the full platform. To train privately now, use a paired laptop with the training worker installed. Enter the one-time code only into that local worker.</p>
       <div className="flex flex-wrap gap-2"><Link className={button} href="/admin/sovereign-server">Open worker pairing</Link><Link className={button} href="/admin/flame-training">Open Flame Training</Link></div>
      </>}
     </div>

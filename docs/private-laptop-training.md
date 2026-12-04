@@ -38,6 +38,8 @@ active devices are selectable. This selects outbound transport instead of the
 original loopback training service without changing the Oracle host environment
 or restarting production. No training token is needed for this mode.
 
+Android Phone Runtime approval covers only the local health rehearsal; it cannot be appointed as a Weave One training laptop.
+
 An existing private `WEAVE_FLAME_TRAINING_DEVICE_ID` host setting retains
 precedence and locks browser appointment changes. Never change DNS, hosting,
 production model flags or Oracle access for this setup. Finish pending actions
@@ -60,7 +62,7 @@ training adapters using the same private data directory.
    authenticated native status is required (90 seconds maximum age).
 2. Import a human-reviewed JSONL, maximum 1 MiB. The native validator enforces
    explicit approval, alternating messages, byte bounds, source-disjoint train/
-   validation splits and at most 2,000 assistant turns. An `approved:true` flag
+   validation splits, rejects matching user dialogues across splits even if source labels differ, and permits at most 2,000 assistant turns. An `approved:true` flag
    does not prove a person reviewed the contents. Never ingest private chats
    automatically.
 3. Start a synthetic one-step run first. Training is limited to 2 CPU threads,
