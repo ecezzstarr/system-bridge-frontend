@@ -42,10 +42,10 @@ export function FlameTrainingWorkshop(){
  return <section className="space-y-4 rounded-2xl border border-border p-4" aria-label="Weave One Training Workshop">
   <header><h3 className="text-xl font-semibold">Weave One Training Workshop</h3><p className="mt-1 text-sm text-muted-foreground">Private corpus → native training → evaluation → checkpoint deployment to the Administrations pilot. Normal Flame remains independent. Research outputs may be unreliable.</p></header>
   <div className="flex flex-wrap items-center gap-2 text-sm"><span>{state?.ready?'Private worker connected':'Worker connection unverified'}</span><button type="button" className={button} disabled={busy} onClick={()=>void refresh()}>Refresh</button></div>
-  <a className="inline-block text-sm underline" href="/admin/sovereign-server">Pair a phone or laptop</a>
+  <a className="inline-block text-sm underline" href="/admin/sovereign-server">Pair a private training laptop</a>
   {nodes&&<div className="space-y-2 rounded-xl border border-border p-3">
    <h4 className="font-semibold">Private training device</h4>
-   <p className="text-xs text-muted-foreground">Choose a paired phone or laptop for private Flame training. The platform host is selected separately.</p>
+   <p className="text-xs text-muted-foreground">Choose a paired laptop with the private training worker installed. The native Android Phone Runtime can rehearse setup, but it cannot train Weave One or host the platform.</p>
    <label className="block text-sm">Paired training device<select aria-label="Paired training device" className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={nodeChoice} disabled={busy||training||nodes.hostManaged} onChange={e=>setNodeChoice(e.target.value)}><option value="">Choose a paired device</option>{nodes.devices.map(d=><option key={d.id} value={d.id}>{d.label} · {d.id.slice(0,8)}</option>)}</select></label>
    {nodes.hostManaged?<p className="text-xs">The current node is appointed through private host settings.</p>:<div className="flex flex-wrap gap-2">
     <button type="button" className={button} disabled={busy||training||!nodeChoice||nodeChoice===nodes.selectedDeviceId} onClick={()=>{const selected=nodes.devices.find(d=>d.id===nodeChoice);if(selected&&window.confirm('Appoint '+selected.label+' for private training only?'))void run(async()=>{await action({action:'appoint_node',deviceId:selected.id,confirmation:'USE PRIVATE TRAINING NODE'});setReport(null);setAnswer(null)})}}>Use private training device</button>
@@ -57,7 +57,7 @@ export function FlameTrainingWorkshop(){
    <h4 className="font-semibold">1 · Reviewed Flame Words corpus</h4>
    <p className="text-xs text-muted-foreground">Upload approved JSONL only, maximum 1 MiB. Each dialogue needs source_id, approved:true, split and alternating user/assistant messages. Remove personal records and secrets before import. No automatic account history collection.</p>
    <input type="file" accept=".jsonl,application/json,application/x-ndjson" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setReviewed(false)}} className="block w-full text-sm"/>
-   <label className="flex gap-2 text-xs"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)} disabled={busy}/>I have reviewed these records, confirmed training rights, removed confidential information and separated validation sources.</label>
+   <label className="flex gap-2 text-xs"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)} disabled={busy}/>I have reviewed these records, confirmed training rights, removed confidential information and kept validation prompts and sources separate from training.</label>
    <button type="button" className={button} disabled={!state||busy||!file||!reviewed} onClick={()=>void run(async()=>{if(!file||file.size>1048576)throw Error('Choose a reviewed JSONL file up to 1 MiB.');await action({action:'import',confirmation:'IMPORT REVIEWED CORPUS',corpus:await file.text()});setFile(null);setReviewed(false)})}>Import reviewed corpus</button>
    <details className="rounded-lg border border-border p-3">
     <summary className="cursor-pointer font-medium text-sm">Operational curriculum · synthetic company scenarios</summary>

@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import threading
+import unicodedata
 import uuid
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,15 +36,18 @@ def atomic(path, value):
 def validate_corpus(text):
     if not isinstance(text, str) or not 0 < len(text.encode("utf-8")) <= LIMIT:
         raise ValueError("Reviewed JSONL must be at most 1 MiB.")
-    groups, counts = {}, {"train": 0, "validation": 0}
+    groups, prompts, counts = {}, {}, {"train": 0, "validation": 0}
     for line in text.splitlines():
         if not line.strip():
             continue
-        row = json.loads(line)
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            raise ValueError("Each reviewed record must be valid JSON.") from None
         if not isinstance(row, dict) or row.get("approved") is not True:
             raise ValueError("All dialogues must have explicit human approval.")
         source, split, messages = row.get("source_id"), row.get("split"), row.get("messages")
-        if not isinstance(source,str) or not source.strip() or len(source)>250 or split not in counts or not isinstance(messages,list) or not 2<=len(messages)<=32 or len(messages)%2:
+        if not isinstance(source,str) or not source.strip() or len(source)>250 or not isinstance(split,str) or split not in counts or not isinstance(messages,list) or not 2<=len(messages)<=32 or len(messages)%2:
             raise ValueError("Invalid source, split or dialogue.")
         if groups.setdefault(source,split)!=split:
             raise ValueError("A source cannot cross training and validation splits.")
@@ -52,6 +56,14 @@ def validate_corpus(text):
                 raise ValueError("Review alternating messages; assistant turns must fit the 512-byte model context.")
             if i%2:
                 counts[split]+=1
+        # Detect copied prompts with relabelled sources without logging their contents.
+        user_turns = [
+            " ".join(unicodedata.normalize("NFKC", m["content"]).casefold().split())
+            for m in messages[::2]
+        ]
+        prompt_key = hashlib.sha256(json.dumps(user_turns, ensure_ascii=False).encode("utf-8")).digest()
+        if prompts.setdefault(prompt_key, split) != split:
+            raise ValueError("The same user dialogue appears in training and validation. Move it to one split.")
         if sum(counts.values())>2000:
             raise ValueError("This CPU workshop accepts at most 2,000 assistant turns per corpus.")
     if min(counts.values())<1:
@@ -112,7 +124,12 @@ class Workshop:
             if not status["corpus"] or status["corpus"]["sha"]!=sha:
                 raise ValueError("Corpus selection changed; refresh and confirm.")
             corpus=self.root/("corpus-"+sha+".jsonl")
-            if digest(corpus)!=sha:raise ValueError("Corpus hash mismatch.")
+            with corpus.open("rb") as source:
+                reviewed_bytes=source.read(LIMIT+1)
+            if len(reviewed_bytes)>LIMIT or hashlib.sha256(reviewed_bytes).hexdigest()!=sha:
+                raise ValueError("Corpus size or hash mismatch.")
+            # Recheck selected corpora imported before this guard was added.
+            validate_corpus(reviewed_bytes.decode("utf-8"))
             parent_path=None
             if parent is not None:
                 r=self.record(parent)
