@@ -8,6 +8,7 @@ import {BRIDGER_WORKPLACE_SPACES} from '@/lib/bridger-workplace-catalog'
 import {ADMIN_SPACES} from '@/lib/admin-workplace-catalog'
 import {getRoleDistricts} from '@/lib/weave-role-districts'
 import {WEAVE_ENVIRONMENT_REGISTRY} from '@/lib/weave-environment-registry'
+import {PHONE_SETUP_ROUTE,PHONE_SETUP_TITLE} from '@/lib/weave-phone-setup'
 import {canAccessEnvironmentRoute} from '@/lib/company-guidance-access'
 
 export type WeaveSearchRole='agent'|'bridger'|'client'|'admin'|'legion'
@@ -30,6 +31,11 @@ const roleLabels:Record<WeaveSearchRole,string>={
 
 /** Exact route notes apply in addition to the original company catalog. */
 const TASKS:Record<string,{keywords:string;requirements:string;nextStep:string}>={
+  [PHONE_SETUP_ROUTE]:{
+    keywords:'android smartphone phone setup staging termux preview',
+    requirements:'Appointed Administrations. The phone preview never changes the production host.',
+    nextStep:'Ask the native guide to check the phone or show the one-step staging launch.',
+  },
   '/agent/work':{
     keywords:'food sell products get started stock order supply shops customers distributor',
     requirements:'Active Agent position. Confirm current prices and stock requirements before committing money.',
@@ -243,6 +249,7 @@ function entriesFor(role:WeaveSearchRole):SearchEntry[]{
   if(role==='admin')for(const space of ADMIN_SPACES)for(const station of space.stations)entries.push({
     title:station.title,href:station.href,description:station.description,department:'A Time · '+space.title,
   })
+  if(role==='admin')entries.push({title:PHONE_SETUP_TITLE,href:PHONE_SETUP_ROUTE,description:'Prepare and check an Android staging preview with native Flame.',department:roleLabels.admin,access:'approval'})
   for(const district of getRoleDistricts(role))for(const place of district.places)entries.push({
     title:place.label,href:place.href,description:place.detail,department:roleLabels[role]+' · '+district.name,
   })

@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript')
 const read=p=>fs.readFileSync(p,'utf8'),e={}
+const phone={}
+vm.runInNewContext(ts.transpileModule(read('lib/weave-phone-setup.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:phone})
 const directory=[{title:'Prospect Market',href:'/weave/market/prospects',nextStep:'Review candidate',requirements:'Bridger'}]
-vm.runInNewContext(ts.transpileModule(read('lib/flame-environment.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:e,require:()=>({getWeaveSearchDirectory:role=>role==='bridger'?directory:[],isWeaveSearchRole:role=>['bridger','agent'].includes(role),searchWeaveActions:role=>role==='bridger'?directory:[]})})
+vm.runInNewContext(ts.transpileModule(read('lib/flame-environment.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:e,require:name=>name==='@/lib/weave-phone-setup'?phone:({getWeaveSearchDirectory:role=>role==='bridger'?directory:[],isWeaveSearchRole:role=>['bridger','agent'].includes(role),searchWeaveActions:role=>role==='bridger'?directory:[]})})
 assert.equal(e.flameOperationIntent('claim my daily free prospect').kind,'claim_daily_prospect')
 assert.equal(e.flameOperationIntent('how do I claim a free prospect').kind,'navigate')
 assert.equal(e.flameOperationIntent('how do I claim a free prospect').auto,false)

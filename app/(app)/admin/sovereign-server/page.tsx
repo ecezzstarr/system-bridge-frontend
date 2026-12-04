@@ -60,6 +60,7 @@ export default function SovereignServerPage(){
     <p className="mt-4 max-w-4xl text-sm leading-7 text-slate-200">Prepare a separate company-controlled host, measure its actual readiness and record progress without interrupting the Oracle production server. Readiness never changes DNS, starts a release or migrates customer records.</p>
     <p className="mt-3 text-sm font-bold text-[#f6daa8]">Oracle remains production until the company completes and independently authorizes a reversible migration.</p>
    </header>
+   <Link href="/admin/phone-setup" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-200/35 px-4 py-3 text-sm text-cyan-100">Phone Setup Workshop · Ask Flame</Link>
    <LaptopWorkerSetup token={token}/>
    <WeaveSovereignSetup setup={setup}/>
    <div className="flex flex-wrap items-center justify-between gap-3">
