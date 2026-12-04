@@ -36,6 +36,7 @@ export default function CodeWorkshopPage(){
  const [activity,setActivity]=useState<Activity[]>([])
  const [drafts,setDrafts]=useState<DraftBranch[]>([])
  const [ready,setReady]=useState(false)
+ const [loadedSource,setLoadedSource]=useState<{path:string;branch:string}|null>(null)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [writeConfigured,setWriteConfigured]=useState(false)
@@ -59,6 +60,7 @@ export default function CodeWorkshopPage(){
  const [eightSummary,setEightSummary]=useState('')
  const [eightMerged,setEightMerged]=useState('')
 
+ const sourceReady=ready&&loadedSource?.path===file&&loadedSource?.branch===branch
  const print=(message:string)=>setOutput(current=>[...current.slice(-55),message])
  const headers=useCallback((json=false)=>({
   Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{}),
@@ -78,11 +80,11 @@ export default function CodeWorkshopPage(){
  },[token,headers,branch])
 
  const openFile=useCallback(async(path:string,ref?:string)=>{
-  setBusy(true);setError('')
+  setBusy(true);setError('');setReady(false);setLoadedSource(null);setEightSummary('')
   try{
    const result:Source=await query('file',path,ref)
    setFile(path);setSource(result.content||'');setBaseline(result.content||'')
-   setSha(result.sha||null);setReady(true)
+   setSha(result.sha||null);setLoadedSource({path,branch:ref||branch});setReady(true)
    print('READ '+path+' @ '+(ref||branch).split('/').slice(-1)[0]+(result.exists?'':' (new file)'))
   }catch(e){setError(e instanceof Error?e.message:'Unable to read source')}
   finally{setBusy(false)}
@@ -124,7 +126,7 @@ export default function CodeWorkshopPage(){
   return body.result
  }
  async function createDraft(){
-  if(confirmation!=='CREATE DRAFT')return
+  if(confirmation!=='CREATE DRAFT'||source!==baseline)return
   setBusy(true);setError('')
   try{
    const data=await post('create_branch',{confirmation})
@@ -139,20 +141,21 @@ export default function CodeWorkshopPage(){
   finally{setBusy(false)}
  }
  async function save(){
-  if(branch==='main'||confirmation!=='SAVE DRAFT'||!file)return
+  if(branch==='main'||confirmation!=='SAVE DRAFT'||!sourceReady)return
   setBusy(true);setError('')
   try{
    const data=await post('save_file',{
     branch,path:file,content:source,expectedSha:sha,message:commitMessage,confirmation,
    })
    setSha(data.sha);setBaseline(source);setConfirmation('');setCommitMessage('')
+   setPrHead('');setPrNumber(null);setPrUrl('');setEightMerged('');setReviewChecksState([false,false,false,false])
    print('SAVED '+file+' · commit '+data.commit.slice(0,12)+' on draft only')
    await reloadActivity()
   }catch(e){setError(e instanceof Error?e.message:'Cannot commit source')}
   finally{setBusy(false)}
  }
  async function openReview(){
-  if(branch==='main'||confirmation!=='OPEN REVIEW')return
+  if(branch==='main'||confirmation!=='OPEN REVIEW'||source!==baseline)return
   setBusy(true);setError('')
   try{
    const data=await post('open_review',{
@@ -166,14 +169,29 @@ export default function CodeWorkshopPage(){
   finally{setBusy(false)}
  }
  async function askEightToCode(){
-  if(branch==='main'||!ready||source!==baseline||!eightConsent||eightInstruction.trim().length<12)return
+  if(busy||!writeConfigured||!sourceReady||source!==baseline||!eightConsent||eightInstruction.trim().length<12)return
+  if(branch==='main'&&confirmation!=='CREATE DRAFT')return
   setBusy(true);setError('');setEightSummary('')
+  let targetBranch=branch
+  let targetSha=sha
   try{
-   const data=await post('eight_propose',{branch,path:file,expectedSha:sha,instruction:eightInstruction,allowProvider:true})
+   if(branch==='main'){
+    const draft=await post('create_branch',{confirmation})
+    targetBranch=draft.branch
+    setBranch(targetBranch);setConfirmation('');setReady(false);setLoadedSource(null)
+    setPrHead('');setPrNumber(null);setPrUrl('');setEightMerged('');setReviewChecksState([false,false,false,false])
+    print('EIGHT DRAFT '+targetBranch+' · main unchanged')
+    const selected:Source=await query('file',file,targetBranch)
+    targetSha=selected.sha||null
+    setSource(selected.content||'');setBaseline(selected.content||'');setSha(targetSha)
+    setLoadedSource({path:file,branch:targetBranch});setReady(true)
+    if(targetSha!==sha)throw Error('Main changed before the draft was created. Review the loaded draft source and ask Eight again.')
+   }
+   const data=await post('eight_propose',{branch:targetBranch,path:file,expectedSha:targetSha,instruction:eightInstruction,allowProvider:true})
    setSource(data.content);setEightSummary(data.summary+' · '+data.notice);setCommitMessage('Eight: '+eightInstruction.trim().replace(/\s+/g,' ').slice(0,130));setConfirmation('');setReviewChecksState([false,false,false,false]);setPrHead('');setPrNumber(null);setPrUrl('');setEightMerged('')
    print('EIGHT PROPOSAL · '+file+' · review before SAVE DRAFT')
   }catch(e){setError(e instanceof Error?e.message:'Eight proposal unavailable')}
-  finally{setBusy(false)}
+  finally{setBusy(false);void reloadActivity().catch(()=>{})}
  }
  async function mergeWithEight(){
   if(!prNumber||!prHead||source!==baseline||confirmation!=='MERGE #'+prNumber)return
@@ -187,7 +205,7 @@ export default function CodeWorkshopPage(){
  async function resumeDraft(target:string,lastFile:string|null){
   if(source!==baseline)throw Error('Save or discard your current source edits before changing branches.')
   if(branch===target)return
-  setBranch(target);setConfirmation('');setPrUrl('');setPrNumber(null)
+  setBranch(target);setConfirmation('');setPrUrl('');setPrNumber(null);setPrHead('');setEightMerged('');setReviewChecksState([false,false,false,false])
   await Promise.all([openFile(lastFile||file,target),browse(directory,target)])
   print('RESUMED '+target+' · source history belongs to this administrator')
  }
@@ -201,7 +219,7 @@ export default function CodeWorkshopPage(){
   setSource(draft.content)
   setBaseline('')
   setSha(null)
-  setReady(true)
+  setLoadedSource({path:draft.path,branch});setReady(true)
   setCommitMessage('Create '+draft.title+' '+draft.kind+' prototype')
   setConfirmation('')
   print('FORM '+draft.kind+' · '+draft.path+' · review generated TSX before saving')
@@ -209,7 +227,8 @@ export default function CodeWorkshopPage(){
 
  async function runCommand(){
   const input=command.trim()
-  if(!input)return
+  if(!input||busy)return
+  if(input.startsWith('open ')&&source!==baseline){setError('Save your current source changes before opening another file.');return}
   setCommand('')
   print('> '+input.slice(0,200))
   if(input==='help'){
@@ -241,10 +260,10 @@ export default function CodeWorkshopPage(){
     <div className="flex items-center gap-3 text-sky-200"><TerminalSquare size={23}/>
      <span className="text-xs font-bold uppercase tracking-[.19em]">Weave of Presence · Administrations · A Time</span>
     </div>
-    <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Company Code Workshop</h1>
-    <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-200">Write and inspect Weave source code inside the company. Changes enter a private GitHub draft, undergo independent review and testing, and can be merged through the existing Release Workshop. Only a verified main release can reach the production worker.</p>
+    <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Eight · Company Code Workshop</h1>
+    <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-200">Eight is the principal development Flame of A Time. Give Eight a platform coding instruction against the selected source, create a draft, inspect and save its proposal, then open an independent review and merge the exact verified PR. Administrations retains authorization; deployment remains separate.</p>
     <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-     {['GitHub source drafts','Versioned commits','Review & CI before main','Separate Oracle deployment','Audited Administrations actions'].map(x=>
+     {['Eight · principal development Flame','GitHub source drafts','Review & CI before main','Separate Oracle deployment','Audited Administrations actions'].map(x=>
       <span key={x} className="rounded-full border border-sky-200/25 bg-sky-300/[.08] px-3 py-2 text-sky-100">{x}</span>)}
     </div>
    </header>
@@ -288,7 +307,7 @@ export default function CodeWorkshopPage(){
       <button onClick={()=>void browse(directory)} disabled={busy} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg border border-sky-300/30 px-3 py-2 text-xs font-semibold text-sky-200 disabled:opacity-40"><RefreshCw size={14}/>Browse directory</button>
       <div className="mt-4 max-h-[290px] space-y-1 overflow-auto">
        {entries.map(entry=><button type="button" key={entry.path} onClick={()=>void (entry.type==='dir'?browse(entry.path):openFile(entry.path))}
-        disabled={busy} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-slate-200 hover:bg-white/[.07] disabled:opacity-40">
+        disabled={busy||(entry.type==='file'&&modified)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-slate-200 hover:bg-white/[.07] disabled:opacity-40">
         {entry.type==='dir'?<Folder size={15} className="shrink-0 text-sky-300"/>:<FileCode2 size={15} className="shrink-0 text-slate-400"/>}
         <span className="min-w-0 break-all">{entry.name}</span></button>)}
       </div>
@@ -309,19 +328,19 @@ export default function CodeWorkshopPage(){
       </div>
       <p className="mt-3 break-all text-xs text-slate-400">{branch}</p>
       <label className="mt-4 block text-xs text-slate-300">Repository file path
-       <input value={file} onChange={e=>setFile(e.target.value)} spellCheck={false}
+       <input value={file} disabled={busy||modified} onChange={e=>{setFile(e.target.value);setReady(false);setLoadedSource(null);setEightSummary('')}} spellCheck={false}
         className="mt-2 w-full rounded-xl border border-sky-300/20 bg-[#061524] p-3 font-mono text-sm text-white"/>
       </label>
-      <button onClick={()=>void openFile(file)} disabled={busy} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-sky-300/25 px-3 py-2 text-xs font-bold text-sky-100 disabled:opacity-40"><RefreshCw size={14}/>Read source</button>
+      <button onClick={()=>void openFile(file)} disabled={busy||modified} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-sky-300/25 px-3 py-2 text-xs font-bold text-sky-100 disabled:opacity-40"><RefreshCw size={14}/>Read source</button>
       <div className="mt-4 space-y-2 rounded-xl border border-amber-300/25 p-3" data-eight-code-workshop="proposal">
-       <h3 className="text-sm font-bold text-amber-200">Eight · Weave development intelligence</h3>
-       <p className="text-xs text-slate-300">Select a file on your private draft. Eight reads its exact GitHub source and prepares edits for your review. It cannot execute generated code or deploy.</p>
+       <h3 className="text-sm font-bold text-amber-200">Eight · Principal development Flame</h3>
+       <p className="text-xs text-slate-300">Eight leads platform coding. Read a source file, enter the instruction and approve provider access. From main, authorize CREATE DRAFT below to begin a new isolated task; existing drafts can be continued directly. Eight prepares the exact source proposal for review, not an automatic merge or deployment.</p>
        <textarea value={eightInstruction} onChange={e=>setEightInstruction(e.target.value)} rows={3} maxLength={3000} placeholder="Describe the work Eight should carry out in this file…" className="w-full rounded-lg border border-white/15 bg-[#061524] p-3 text-sm"/>
        <label className="flex items-start gap-2 text-xs text-slate-300"><input type="checkbox" checked={eightConsent} onChange={e=>setEightConsent(e.target.checked)}/>Allow Eight's configured model provider to process this selected source and instruction. Do not include confidential data or credentials.</label>
-       <button type="button" onClick={()=>void askEightToCode()} disabled={busy||branch==='main'||!ready||source!==baseline||!eightConsent||eightInstruction.trim().length<12} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Ask Eight to code</button>
+       <button type="button" onClick={()=>void askEightToCode()} disabled={busy||!writeConfigured||!sourceReady||modified||!eightConsent||eightInstruction.trim().length<12||(branch==='main'&&confirmation!=='CREATE DRAFT')} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{branch==='main'?'Start Eight coding task':'Ask Eight to code'}</button>
        {eightSummary&&<p className="whitespace-pre-wrap text-xs text-amber-100">{eightSummary}</p>}
       </div>
-      <textarea value={source} onChange={e=>setSource(e.target.value)} disabled={branch==='main'||busy||!ready}
+      <textarea value={source} onChange={e=>setSource(e.target.value)} disabled={branch==='main'||busy||!sourceReady}
        spellCheck={false} aria-label="GitHub source code editor" rows={21}
        className="mt-4 block min-h-[470px] w-full resize-y rounded-xl border border-sky-300/20 bg-[#040f1c] p-4 font-mono text-[12px] leading-6 text-sky-50 outline-none focus:border-sky-300/60 disabled:opacity-75"/>
       <div className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
@@ -359,10 +378,10 @@ export default function CodeWorkshopPage(){
         className="mt-2 w-full rounded-lg border border-white/20 bg-[#071625] p-3 font-mono text-sm"/>
       </label>
       <div className="flex flex-wrap gap-2">
-       <button type="button" onClick={()=>void createDraft()} disabled={busy||confirmation!=='CREATE DRAFT'||!writeConfigured}
+       <button type="button" onClick={()=>void createDraft()} disabled={busy||modified||confirmation!=='CREATE DRAFT'||!writeConfigured}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-200 px-4 text-sm font-bold text-[#102c45] disabled:opacity-35">
         <GitBranch size={16}/>Create draft</button>
-       <button type="button" onClick={()=>void save()} disabled={busy||branch==='main'||!writeConfigured||!modified||confirmation!=='SAVE DRAFT'||commitMessage.trim().length<12}
+       <button type="button" onClick={()=>void save()} disabled={busy||branch==='main'||!writeConfigured||!sourceReady||!modified||confirmation!=='SAVE DRAFT'||commitMessage.trim().length<12}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-300/35 px-4 text-sm font-bold text-sky-100 disabled:opacity-35">
         <Save size={16}/>Save draft commit</button>
       </div>
