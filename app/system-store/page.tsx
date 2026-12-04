@@ -1,3 +1,4 @@
+import { WEAVE_OFFICIAL_APPS, WEAVE_OFFICIAL_APP_ICON, WEAVE_OFFICIAL_APP_PUBLISHER, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
 import Link from 'next/link'
 import { ArrowRight, Boxes, Download, ExternalLink, ShieldCheck, Store } from 'lucide-react'
 import { getFileFolderDb } from '@/lib/client-file-folder'
@@ -6,10 +7,10 @@ import { getWeaveFirstPartyVersion, WEAVE_FIRST_PARTY_SYSTEM } from '@/lib/weave
 
 export const dynamic='force-dynamic'
 
-export default async function WeaveSystemStorePage(){
+async function readPublishedClientSystems(){
   const sql=getFileFolderDb()
   await ensureWeaveSystemStoreSchema(sql)
-  const systems=await sql`
+  return await sql`
     SELECT p.public_slug,p.weave_system_id,p.system_name,p.summary,p.category,p.icon_url,p.price,p.currency,
       p.download_count,p.open_count,p.approved_at,v.version_name,v.package_type,v.entry_url,v.storage_object,v.package_url,
       u.name AS publisher_name,u.business_name AS publisher_business
@@ -20,14 +21,23 @@ export default async function WeaveSystemStorePage(){
     ORDER BY p.approved_at DESC NULLS LAST,p.created_at DESC
     LIMIT 240
   `
+}
+
+export const metadata = { title: 'WEAVE System Store | Official Apps and Client Systems', description: 'Install WEAVE and find apps distributed directly by Weave of Presence Ltd.' }
+
+export default async function WeaveSystemStorePage(){
+  const systems=await readPublishedClientSystems().catch(error=>{
+    console.error('[System Store] Client catalogue unavailable',error)
+    return null
+  })
   const weaveVersion=getWeaveFirstPartyVersion()
 
   return <main className="min-h-screen bg-[#030610] text-white" data-weave-system-store>
     <section className="border-b border-white/10 bg-[radial-gradient(circle_at_20%_0%,rgba(34,211,238,.16),transparent_34%),radial-gradient(circle_at_80%_5%,rgba(168,85,247,.13),transparent_30%),linear-gradient(180deg,#071321,#030610)] px-5 py-12 md:px-8 md:py-16">
       <div className="mx-auto max-w-7xl">
         <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-cyan-300"><Boxes className="h-4 w-4"/>WEAVE System Store</p>
-        <h1 className="mt-4 max-w-5xl text-4xl font-black tracking-tight sm:text-6xl">WEAVE distributes itself, then the systems built inside it.</h1>
-        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Install the official live WEAVE release, then discover Administrations-verified systems formed by Clients inside their File Folders. The official WEAVE installation remains connected to the current Cloud release instead of freezing on an old package.</p>
+        <h1 className="mt-4 max-w-5xl text-4xl font-black tracking-tight sm:text-6xl">The official home for Weave apps.</h1>
+        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Install the company app and download tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
         <div className="mt-7 flex flex-wrap gap-2 text-[9px] font-black uppercase tracking-wider text-slate-400">
           <span className="rounded-full border border-white/10 px-4 py-2">Official WEAVE release</span>
           <span className="rounded-full border border-white/10 px-4 py-2">Publisher identity</span>
@@ -46,13 +56,26 @@ export default async function WeaveSystemStorePage(){
       </Link>
     </section>
 
+    <section className="mx-auto max-w-7xl px-5 pt-9 md:px-8" aria-labelledby="official-apps-heading">
+      <div className="mb-4"><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">Made by Weave · Free</p><h2 className="mt-2 text-3xl font-black" id="official-apps-heading">Official Weave Apps</h2></div>
+      <div className="grid gap-4 sm:grid-cols-2">{WEAVE_OFFICIAL_APPS.map(app =>
+        <article key={app.slug} className="rounded-[1.6rem] border border-amber-200/25 bg-[#101824] p-5 md:p-6">
+          <div className="flex items-center gap-3"><img src={WEAVE_OFFICIAL_APP_ICON} alt="" className="h-11 w-11 rounded-xl"/><div><h3 className="text-xl font-black">{app.name}</h3><p className="text-xs text-amber-200">{WEAVE_OFFICIAL_APP_PUBLISHER} · v{app.version}</p></div></div>
+          <p className="mt-3 text-sm leading-6 text-slate-300">{app.summary} No sign-in required.</p>
+          <div className="mt-4 flex flex-wrap gap-3 text-sm">
+            <Link href={'/system-store/'+app.slug} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4">App details<ArrowRight className="h-4 w-4"/></Link>
+            <a href={weaveOfficialAppEntry(app)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-100 px-4 font-bold text-[#10203a]">Open / install<ExternalLink className="h-4 w-4"/></a>
+          </div>
+        </article>)}</div>
+    </section>
+
     <section className="mx-auto max-w-7xl px-5 py-9 md:px-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-[9px] font-black uppercase tracking-[.2em] text-violet-300">Public distribution</p><h2 className="mt-2 text-3xl font-black">Published Client Systems</h2></div>
         <Link href="/marketplace" className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-amber-200">WEAVE Enterprise Catalogue<ArrowRight className="h-3.5 w-3.5"/></Link>
       </div>
 
-      {systems.length===0?<div className="rounded-[2rem] border border-dashed border-white/10 p-12 text-center"><Store className="mx-auto h-8 w-8 text-slate-600"/><p className="mt-4 text-sm text-slate-500">The official WEAVE release is live above. Client system versions will appear here after Administrations approval.</p></div>:<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {!systems?<p role="status" className="rounded-2xl border border-amber-300/20 p-6 text-sm text-amber-100">The Client catalogue is temporarily unavailable. Official Weave apps are still available above.</p>:systems.length===0?<div className="rounded-[2rem] border border-dashed border-white/10 p-12 text-center"><Store className="mx-auto h-8 w-8 text-slate-600"/><p className="mt-4 text-sm text-slate-500">The official WEAVE release is live above. Client system versions will appear here after Administrations approval.</p></div>:<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {systems.map((system:any)=>{
           const downloadable=Boolean(system.storage_object||system.package_url)
           const launchable=Boolean(system.entry_url)

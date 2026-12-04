@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weave-v6';
+const CACHE_NAME = 'weave-v7';
 const URLS_TO_CACHE = [
   '/icon.svg?v=3',
   '/weave-logo.svg',
@@ -18,7 +18,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          .filter((name) => /^weave-v[0-9]+$/.test(name) && name !== CACHE_NAME)
           .map((name) => caches.delete(name))
       );
     }).then(() => self.clients.claim())
@@ -27,6 +27,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  // Each official app owns its specific offline scope.
+  if (url.pathname.startsWith('/weave-apps/')) return;
 
   // Authenticated WEAVE worlds, route navigations, API state and Next.js
   // runtime assets must always come from the active release. Never fall

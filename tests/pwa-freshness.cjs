@@ -17,7 +17,7 @@ const context = {
   },
   caches: {
     open: async () => ({ addAll: async () => {} }),
-    keys: async () => ['weave-v4', 'weave-v5', 'weave-v6'],
+    keys: async () => ['weave-v4', 'weave-v5', 'weave-v6', 'weave-v7', 'weave-official-app:weave-field-notes:1', 'unrelated-cache'],
     delete: async name => { deleted.push(name) },
     match: async request => { matched.push(request.url); return cached },
   },
@@ -41,7 +41,7 @@ async function fetchRequest(path, mode) {
   let activation
   listeners.activate({ waitUntil: result => { activation = result } })
   await activation
-  assert.deepEqual(deleted, ['weave-v4', 'weave-v5'])
+  assert.deepEqual(deleted, ['weave-v4', 'weave-v5', 'weave-v6'])
   assert.equal(claimed, true)
   console.log('PASS: active release serves app screens/API/scripts; old WEAVE caches are removed on activation')
 })().catch(error => { console.error(error); process.exitCode = 1 })
