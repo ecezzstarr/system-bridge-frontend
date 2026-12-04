@@ -3,7 +3,7 @@ import { UsdValue } from '@/components/usd-value'
 import { DistributionEntryBonusDesk } from '@/components/weave/distribution-entry-bonus-desk'
 import Link from 'next/link'
 import {useAuth} from '@/lib/auth-provider'
-import {useCallback,useEffect,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {RegionalSystemSwitchGate} from '@/components/weave/regional-system-switch-gate'
 import {RegionalManagerCommandCenter,type RegionalPanel} from '@/components/weave/regional-manager-command-center'
 import {RegionalEntryLoanDesk} from '@/components/weave/regional-entry-loan-desk'
@@ -36,9 +36,22 @@ export default function RegionalDailyWorkspace(){
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
   const [activePanel,setActivePanel]=useState<RegionalPanel>('overview')
+  const requestedPanel=useRef(false)
+  const openPanel=(panel:RegionalPanel)=>{
+    if(panel===activePanel)return
+    requestedPanel.current=true
+    setActivePanel(panel)
+  }
   useEffect(()=>{
-    if(!data||data.mode!=='manager')return
-    const frame=requestAnimationFrame(()=>document.getElementById(activePanel==='overview'?'regional-manager-command-center':'regional-panel-'+activePanel)?.scrollIntoView({behavior:'smooth',block:'start'}))
+    if(!requestedPanel.current||data?.mode!=='manager')return
+    requestedPanel.current=false
+    const frame=requestAnimationFrame(()=>{
+      const section=document.getElementById(activePanel==='overview'?'regional-manager-command-center':'regional-panel-'+activePanel)
+      if(!section)return
+      section.tabIndex=-1
+      section.focus({preventScroll:true})
+      section.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})
+    })
     return ()=>cancelAnimationFrame(frame)
   },[activePanel,data?.mode])
   const [target,setTarget]=useState('')
@@ -122,10 +135,10 @@ export default function RegionalDailyWorkspace(){
     </header>
     {isManager&&error&&<p role="alert" className="rounded-xl border border-rose-300/40 bg-rose-950/80 p-3 text-sm text-rose-100">{error}</p>}
     {isManager&&message&&<p role="status" className="rounded-xl border border-cyan-200/40 bg-slate-950/80 p-3 text-sm text-cyan-100">{message}</p>}
-    {isManager&&<RegionalManagerCommandCenter team={data.team} tasks={data.tasks} summary={data.summary}
+    {isManager&&<RegionalManagerCommandCenter managerName={user?.name} team={data.team} tasks={data.tasks} summary={data.summary}
       todayCheckins={data.summary?.todayCheckins??0} missingCheckins={missingCheckins.length}
       supportCases={data.supportAvailable?waitingSupport.length:null} supportAvailable={data.supportAvailable}
-      metrics={data.metrics} selected={activePanel} onSelect={setActivePanel} onRefresh={()=>void load()}/>}
+      metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>void load()}/>}
     {(!isManager||activePanel==='gate')&&<div id="regional-panel-gate"><RegionalSystemSwitchGate /></div>}
     {isManager&&<>
       <section id="regional-panel-guide" data-regional-manager-daily-cycle="verify-direct-delegate-support-record" className={activePanel==='guide'?'rounded-2xl border border-amber-200/25 bg-gradient-to-br from-[#152531] to-[#0b1722] p-5 sm:p-6':'hidden'}>
@@ -153,7 +166,7 @@ export default function RegionalDailyWorkspace(){
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Tasks submitted for your decision</p><p className="mt-2 text-3xl font-bold">{pendingReviews.length}</p></div>
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Private support cases awaiting follow-up</p><p className="mt-2 text-3xl font-bold">{data.supportAvailable?waitingSupport.length:'Unavailable'}</p></div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={()=>setActivePanel('team')} className="min-h-11 rounded-lg border border-cyan-300/30 px-4 py-2 text-sm font-semibold text-cyan-100">Review team check-ins</button><button type="button" onClick={()=>setActivePanel('tasks')} className="min-h-11 rounded-lg border border-cyan-300/30 px-4 py-2 text-sm font-semibold text-cyan-100">Review submitted tasks</button><button type="button" onClick={()=>setActivePanel('support')} className="min-h-11 rounded-lg border border-cyan-300/30 px-4 py-2 text-sm font-semibold text-cyan-100">Handle support requests</button></div>
+        <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={()=>openPanel('team')} className="min-h-11 rounded-lg border border-cyan-300/30 px-4 py-2 text-sm font-semibold text-cyan-100">Review team check-ins</button><button type="button" onClick={()=>openPanel('tasks')} className="min-h-11 rounded-lg border border-cyan-300/30 px-4 py-2 text-sm font-semibold text-cyan-100">Review submitted tasks</button><button type="button" onClick={()=>setActivePanel('support')} className="min-h-11 rounded-lg border border-cyan-300/30 px-4 py-2 text-sm font-semibold text-cyan-100">Handle support requests</button></div>
         {missingCheckins.length>0&&<div className="mt-4 rounded-xl border border-amber-300/20 p-4"><h3 className="font-semibold text-amber-100">Contact and assist absent workers</h3><p className="mt-2 text-sm leading-6 text-slate-200">{missingCheckins.map(m=>m.name+' ('+m.position+')').join(' · ')}</p><p className="mt-2 text-xs text-slate-400">Missing a check-in is not proof of misconduct. Contact the person or their lead before interpreting the absence.</p></div>}
         {!data.supportAvailable&&<p role="alert" className="mt-4 text-sm text-amber-200">Work Support records are unavailable. No zero balance or absence of requests is assumed. Open the support workspace and retry.</p>}
       </section>

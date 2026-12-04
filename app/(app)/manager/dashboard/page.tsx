@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DistributionTeamWorkspace } from '@/components/distribution/team-workspace'
 import { EmploymentActions } from '@/components/employment/employment-actions'
+import { ManagerDesk, ManagerDeskAction } from '@/components/weave/manager-desk'
 import {visiblePoll} from '@/lib/visible-poll'
 
 export default function ManagerDashboardPage(){
@@ -161,7 +162,10 @@ export default function ManagerDashboardPage(){
   const employment=state.employment
   const statusLabel=employment.status==='probation'?'Probation':employment.status==='active'?'Active Distribution Manager':'Ended'
   return <main className="mx-auto max-w-6xl px-4 py-8 md:px-7 md:py-12" data-distribution-manager-lifestyle-room="true">
-    <header className="border-b border-white/10 pb-6"><div className="flex flex-wrap items-start justify-between gap-5"><div><div className="flex items-center gap-2 text-amber-300"><BriefcaseBusiness className="h-5 w-5"/><p className="text-[10px] font-black uppercase tracking-[.2em]">WEAVE Distribution Manager Lifestyle</p></div><h1 className="mt-2 text-3xl font-black text-white">{user?.name}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Distribution Manager carries outward company distribution while your original {String(employment.source_role||user?.role).toUpperCase()} identity, referral movement and base-role responsibilities remain intact.</p></div><div className="rounded-2xl border border-amber-300/20 bg-amber-300/[.05] px-4 py-3 text-right"><p className="text-[9px] font-black uppercase tracking-widest text-slate-500">Lifestyle standing</p><p className="mt-1 font-black text-amber-200">{statusLabel}</p><p className="mt-1 text-[9px] text-emerald-300">{agentFree?'Agent position access · no subscription':'Agentic-Bridger owned'}</p></div></div></header>
+    <ManagerDesk name={user?.name} position="Distribution Manager Workspace"
+      description="Start with your team, then assign work and review what came back."
+      signal={<><strong>{statusLabel}</strong><p>{agentFree?'Active Agent position access.':'Agentic-Bridger position access.'}</p><ManagerDeskAction href="#distribution-manager-workday">Open today’s work</ManagerDeskAction></>}/>
+
     <section id="distribution-manager-workday" data-distribution-manager-first-day="verified-actions" className="mt-5 scroll-mt-6 rounded-2xl border border-amber-300/25 bg-amber-300/[.04] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-black text-white">My distribution work today</h2><p className="mt-1 text-sm text-slate-300">Follow these four actions in order. Use real assignments and verified registrations.</p></div><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void load().catch(err=>setError(String(err)))}>Refresh work</Button></div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">

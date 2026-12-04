@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { ManagerDesk, ManagerDeskAction } from '@/components/weave/manager-desk'
 import {useCallback,useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 import {ClientFileFolder3D} from '@/components/system-switch/client-file-folder-3d'
@@ -32,6 +33,7 @@ export default function ProRegionalManagerWorkspace(){
  const {user,token,isInitialized}=useAuth()
  const [data,setData]=useState<ProData|null>(null)
  const [surface,setSurface]=useState<Surface>('command')
+ const [showModel,setShowModel]=useState(false)
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
@@ -82,7 +84,7 @@ export default function ProRegionalManagerWorkspace(){
   setSurface(next)
   const panel=next==='business'?'pro-customer-door':next==='builds'?'pro-file-folder-builds':
    next==='enterprise'?'pro-business-progress':'pro-work-today'
-  document.getElementById(panel)?.scrollIntoView({behavior:'smooth',block:'start'})
+  document.getElementById(panel)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})
  }
  const position=data?.position
  const world=data?.world
@@ -112,15 +114,18 @@ export default function ProRegionalManagerWorkspace(){
     <Link href="/weave/lifestyles/pro-regional-manager">Pro Manager application</Link>
     <Link href="/weave/lifestyles/regional-manager">Ordinary Regional Manager (different position)</Link>
    </nav>
-   <header className="space-y-3 rounded-2xl border border-sky-200/25 bg-[linear-gradient(125deg,#092842,#031121)] p-5 sm:p-8">
+   <ManagerDesk name={user.name} position="Pro Regional Manager" description="Your business has a workspace of its own. Start with today’s work, or go to your Customer Door.">
+    {data?.active&&world&&<ManagerDeskAction href="#pro-work-today">Open today’s work</ManagerDeskAction>}
+   </ManagerDesk>
+   <section aria-label="Pro File Folder and appointment details" className="space-y-3 rounded-2xl border border-sky-200/25 bg-[linear-gradient(125deg,#092842,#031121)] p-5 sm:p-8">
     <p className="text-xs uppercase tracking-widest text-sky-200">WEAVE of Presence · Pro File Folder</p>
-    <h1 className="text-3xl font-semibold md:text-4xl">Pro Regional Manager</h1>
+    <h2 className="text-xl font-semibold">Your Pro File Folder</h2>
     <p className="text-sm text-slate-300">{position?.department||''} · {position?.businessName||'Verified business'} · {position?.territory?.country||'Operating territory pending'}</p>
     <p className="max-w-3xl text-sm leading-6 text-slate-200">Your department determines your company work. Your Pro File Folder contains your separately owned business, construction systems, customer entrance and daily records. Your existing {user.role} account remains unchanged.</p>
     <p className="font-mono text-xs text-sky-100">Pro File Number: {position?.fileNumber||'Pending independent preparation'}</p>
     <p className="text-xs text-slate-200">Agreed monthly company salary: {Number(position?.agreedMonthlySalaryUSDT)>0?
        Number(position?.agreedMonthlySalaryUSDT).toLocaleString()+' USDT':'Administrations employment agreement pending'} · recorded separately from business earnings and activation.</p>
-   </header>
+   </section>
    {error&&<p role="alert" className="rounded-xl border border-rose-300/30 p-4 text-sm text-rose-100">{error}</p>}
    {notice&&<p role="status" className="rounded-xl border border-sky-300/25 p-4 text-sm text-sky-200">{notice}</p>}
    {!data?.active&&<section className="space-y-3 rounded-xl border border-amber-200/25 p-5">
@@ -138,14 +143,15 @@ export default function ProRegionalManagerWorkspace(){
        {label}<span className="mt-1 block text-xs font-normal text-slate-400">{surface===key?'Open':'Enter'}</span></button>)}
     </div>
     <section className="overflow-hidden rounded-2xl border border-sky-300/20" aria-label="Interactive 3D Pro File Folder">
-     <ClientFileFolder3D activeSurface={surface} onSurfaceChange={move}
+     <div className="p-3 bg-[#fffaf0] text-[#243849]"><ManagerDeskAction onClick={()=>setShowModel(value=>!value)}>{showModel?'Close 3D view':'Open 3D File Folder'}</ManagerDeskAction></div>
+     {showModel&&<ClientFileFolder3D activeSurface={surface} onSurfaceChange={move}
       activeBuilds={activeBuilds} liveSystems={liveSystems} premiumSound={false}
       fileFolderTier="pro" businessName={position?.businessName||'Pro File Folder'}
       presenceKey=""
       marketLevel={(world.systems||[]).some((s:any)=>s.status==='active'&&s.system_type==='marketplace_network')?3:
        (world.systems||[]).some((s:any)=>s.status==='active'&&s.system_type==='commerce_storefront')?2:
        (world.systems||[]).some((s:any)=>s.status==='active'&&s.system_type==='customer_door')?1:0}
-      onSystemEnter={()=>move('builds')} onBuildEnter={()=>move('builds')} onStudioEnter={()=>move('builds')}/>
+      onSystemEnter={()=>move('builds')} onBuildEnter={()=>move('builds')} onStudioEnter={()=>move('builds')}/>} 
     </section>
     <section id="pro-work-today" className="scroll-mt-24 space-y-4 rounded-2xl border border-sky-300/20 p-5">
      <div><p className="text-xs uppercase tracking-widest text-sky-200">Daily company operation · {position?.department}</p>

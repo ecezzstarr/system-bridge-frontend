@@ -1,0 +1,30 @@
+/* Desk texture, not a poster or an animation. Use existing work records. */
+.desk {
+  display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); align-items:center;
+  gap:clamp(.85rem,3vw,1.5rem); padding:clamp(1rem,3.8vw,2rem);
+  border:1px solid #cfbb96; border-radius:1rem; color:#243849;
+  background:radial-gradient(ellipse at 10% 0%,#fffefa,transparent 72%),
+    repeating-linear-gradient(122deg,#a180420d 0 1px,transparent 1px 11px),#f3ebd9;
+}
+.desk:not(:has(.signal)) {grid-template-columns:minmax(0,1fr)}
+.desk :is(p,h1) {margin:0}
+.main,.signal {min-inline-size:0;overflow-wrap:anywhere}
+.location {font-size:.8rem;font-weight:700;letter-spacing:.04em;color:#705023}
+.desk h1 {margin:.32rem 0 .55rem;font:600 clamp(1.65rem,4vw,2.85rem)/1.15 Georgia,serif;letter-spacing:-.025em}
+.greeting {font-weight:700}
+.description {max-inline-size:55ch;font-size:.95rem;color:#41566a}
+.signal {
+  padding:.9rem;border:1px solid #d8c8ab;border-radius:.8rem;background:#fffcf4;
+  display:grid;gap:.32rem;font-size:.9rem;
+}
+.signal strong {font-size:1rem}
+.links {display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin-block-start:.65rem}
+.action {
+  display:inline-flex;align-items:center;justify-content:center;justify-self:start;gap:.35rem;
+  min-block-size:44px;max-inline-size:100%;padding:.45rem .75rem;border:1px solid #284054;
+  border-radius:.6rem;background:#284054;color:#fffdf5;font-size:.9rem;font-weight:650;
+  text-align:center;overflow-wrap:anywhere;
+}
+.action:hover {background:#173044;color:#fffdf5;text-decoration:underline}
+.action:focus-visible {outline:2px solid #176789;outline-offset:3px}
+@media(max-width:40rem) {.desk{grid-template-columns:minmax(0,1fr)}}
