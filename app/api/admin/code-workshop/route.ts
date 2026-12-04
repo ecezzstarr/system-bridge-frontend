@@ -5,6 +5,7 @@ import {
  CODE_WORKSHOP_POLICY,isCodeWorkshopWritable,readWorkshopSource,workshopActivity,
  createWorkshopBranch,commitWorkshopFile,createWorkshopReview,workshopDraftBranches,
  proposeEightWorkshopEdit,assertEightWorkshopPull,discussEightWorkshop,
+ readEightWorkshopConversation,clearEightWorkshopConversation,discoverEightWorkshopSource,
 } from '@/lib/weave-code-workshop'
 
 export const runtime='nodejs'
@@ -18,6 +19,10 @@ export async function GET(request:NextRequest){
  try{
   const params=request.nextUrl.searchParams
   const kind=params.get('mode')||'file'
+  if(kind==='eight_conversation'){
+   const conversation=await readEightWorkshopConversation(userId)
+   return NextResponse.json({success:true,kind,...conversation,writingConfigured:isCodeWorkshopWritable()},{headers:noStore})
+  }
   if(kind==='activity'){
    const entries=await workshopActivity(userId)
    return NextResponse.json({success:true,kind,entries,policy:CODE_WORKSHOP_POLICY,
@@ -63,8 +68,12 @@ export async function POST(request:NextRequest){
     content:body.content,expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,
     message:String(body.message||''),confirmation:String(body.confirmation||''),
    })
+  }else if(body.action==='eight_clear'){
+   result=await clearEightWorkshopConversation(actorId,body.revision,body.confirmation)
+  }else if(body.action==='eight_discover'){
+   result=await discoverEightWorkshopSource({actorId,branch:String(body.branch||'main'),query:body.query})
   }else if(body.action==='eight_discuss'){
-   result=await discussEightWorkshop({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,message:body.message,history:body.history,allowProvider:body.allowProvider===true})
+   result=await discussEightWorkshop({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,message:body.message,revision:body.revision,allowProvider:body.allowProvider===true})
   }else if(body.action==='eight_propose'){
    result=await proposeEightWorkshopEdit({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,instruction:String(body.instruction||''),allowProvider:body.allowProvider===true})
   }else if(body.action==='eight_merge_review'){

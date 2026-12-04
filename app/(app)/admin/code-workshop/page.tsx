@@ -61,6 +61,9 @@ export default function CodeWorkshopPage(){
  const [eightMerged,setEightMerged]=useState('')
  const [dialogue,setDialogue]=useState<{role:'user'|'eight';content:string}[]>([])
  const [dialogueInput,setDialogueInput]=useState('')
+ const [dialogueRevision,setDialogueRevision]=useState<number|null>(null)
+ const [sourceSearch,setSourceSearch]=useState('')
+ const [sourceMatches,setSourceMatches]=useState<{branch:string;paths:string[];truncated:boolean}|null>(null)
  const [understood,setUnderstood]=useState<{instruction:string;path:string;branch:string;sha:string|null}|null>(null)
 
  const sourceReady=ready&&loadedSource?.path===file&&loadedSource?.branch===branch
@@ -69,7 +72,7 @@ export default function CodeWorkshopPage(){
   Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{}),
  }),[token])
 
- const query=useCallback(async(mode:'file'|'directory'|'activity'|'drafts',path?:string,ref?:string)=>{
+ const query=useCallback(async(mode:'file'|'directory'|'activity'|'drafts'|'eight_conversation',path?:string,ref?:string)=>{
   if(!token)throw Error('Administrator login is required')
   const qs=new URLSearchParams({mode,branch:ref||branch})
   if(path)qs.set('path',path)
@@ -109,11 +112,17 @@ export default function CodeWorkshopPage(){
   setDrafts(history.drafts||[])
  },[query])
 
+ const reloadConversation=useCallback(async()=>{
+  const data=await query('eight_conversation')
+  setDialogue(data.turns||[]);setDialogueRevision(data.revision);setUnderstood(null)
+ },[query])
+
  useEffect(()=>{
+  setDialogue([]);setDialogueRevision(null);setUnderstood(null);setEightConsent(false);setSourceMatches(null);setDialogueInput('')
   if(!isInitialized||!token||user?.role!=='admin')return
   void (async()=>{
    try{
-    await Promise.all([openFile(defaultPath,'main'),browse('app','main'),reloadActivity()])
+    await Promise.all([openFile(defaultPath,'main'),browse('app','main'),reloadActivity(),reloadConversation()])
    }catch{}
   })()
  // Initial load is deliberate; branch change is handled explicitly.
@@ -173,15 +182,33 @@ export default function CodeWorkshopPage(){
  }
  async function speakWithEight(){
   const message=dialogueInput.trim()
-  if(busy||!sourceReady||source!==baseline||!eightConsent||!message)return
+  if(busy||!sourceReady||source!==baseline||!eightConsent||!message||dialogueRevision===null)return
   setBusy(true);setError('');setUnderstood(null)
   try{
-   const result=await post('eight_discuss',{branch,path:file,expectedSha:sha,message,history:dialogue.slice(-8),allowProvider:true})
+   const result=await post('eight_discuss',{branch,path:file,expectedSha:sha,message,revision:dialogueRevision,allowProvider:true})
    if(result.path!==file||result.branch!==branch||result.sha!==sha)throw Error('Eight returned a different source context; read the file again')
-   setDialogue(previous=>[...previous,{role:'user' as const,content:message},{role:'eight' as const,content:result.message}].slice(-40))
+   setDialogue(result.turns);setDialogueRevision(result.revision)
    setDialogueInput('')
    if(typeof result.instruction==='string')setUnderstood({instruction:result.instruction,path:file,branch,sha})
   }catch(e){setError(e instanceof Error?e.message:'Eight conversation unavailable')}
+  finally{setBusy(false)}
+ }
+ async function newEightConversation(){
+  if(busy||dialogueRevision===null)return
+  if(!window.confirm('Clear your saved Eight workshop conversation on all devices?'))return
+  setBusy(true);setError('')
+  try{
+   const result=await post('eight_clear',{revision:dialogueRevision,confirmation:'NEW CONVERSATION'})
+   setDialogue(result.turns);setDialogueRevision(result.revision);setUnderstood(null);setDialogueInput('')
+  }catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation')}
+  finally{setBusy(false)}
+ }
+ async function findEightSource(){
+  const topic=sourceSearch.trim()||dialogueInput.trim()
+  if(busy||source!==baseline||topic.length<2)return
+  setBusy(true);setError('');setSourceMatches(null)
+  try{setSourceMatches(await post('eight_discover',{branch,query:topic}))}
+  catch(e){setError(e instanceof Error?e.message:'Source discovery unavailable')}
   finally{setBusy(false)}
  }
  async function askEightToCode(instruction=eightInstruction){
@@ -354,14 +381,23 @@ export default function CodeWorkshopPage(){
        <h3 className="text-sm font-bold text-amber-200">Eight · Principal development Flame</h3>
        <p className="text-xs text-slate-300">Eight leads platform coding. Read a source file, enter the instruction and approve provider access. From main, authorize CREATE DRAFT below to begin a new isolated task; existing drafts can be continued directly. Eight prepares the exact source proposal for review, not an automatic merge or deployment.</p>
        <div className="space-y-3 rounded-xl border border-amber-200/15 bg-[#061524] p-3" data-eight-workshop-conversation="live">
-        <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-bold text-amber-100">Speak with Eight</h4><button type="button" disabled={busy} onClick={()=>{setDialogue([]);setUnderstood(null);setDialogueInput('')}} className="text-xs text-slate-400 underline">New conversation</button></div>
-        <p className="text-xs leading-5 text-slate-400">Describe the outcome in ordinary language. Eight reads the selected source, discusses what you mean and forms a coding instruction when the work is understood. This conversation is scoped to the current workshop session.</p>
+        <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-bold text-amber-100">Speak with Eight</h4><button type="button" disabled={busy} onClick={()=>void newEightConversation()} className="text-xs text-slate-400 underline">New conversation</button></div>
+        <p className="text-xs leading-5 text-slate-400">Describe the outcome in ordinary language. Eight reads the selected source, discusses what you mean and forms a coding instruction when the work is understood. Your recent workshop conversation is saved to your Administrations account and restored across devices. Only the latest eight turns are shared with the configured model when you authorize it.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+         <span>{dialogueRevision===null?'Saved conversation not loaded':'Conversation restored · '+dialogue.length+' recent messages'}</span>
+         <button type="button" disabled={busy} onClick={()=>void reloadConversation().catch(e=>setError(e.message))} className="underline">Refresh conversation</button>
+        </div>
+        <div className="space-y-2 rounded-lg border border-sky-300/20 p-3">
+         <label className="block text-xs font-semibold text-sky-100">Find source for the movement</label>
+         <div className="flex gap-2"><input value={sourceSearch} maxLength={3000} onChange={e=>setSourceSearch(e.target.value)} placeholder="e.g. File Folder construction" aria-label="Source search" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#081929] p-2 text-xs"/><button type="button" disabled={busy||modified||(sourceSearch.trim()||dialogueInput.trim()).length<2} onClick={()=>void findEightSource()} className="rounded-lg border border-sky-300/30 px-3 text-xs text-sky-100 disabled:opacity-40">Find files</button></div>
+         {sourceMatches?.branch===branch&&<div className="space-y-1">{sourceMatches.paths.length===0?<p className="text-xs text-slate-400">No matching permitted source paths. Try a more specific term.</p>:sourceMatches.paths.map(path=><button key={path} type="button" disabled={busy||modified} onClick={()=>void openFile(path)} className="block w-full break-all rounded p-2 text-left font-mono text-xs text-sky-200 hover:bg-white/5">{path}</button>)}{sourceMatches.truncated&&<p className="text-xs text-amber-200">GitHub returned a partial source index.</p>}</div>}
+        </div>
         <div role="log" aria-live="polite" className="max-h-80 space-y-3 overflow-y-auto">
          {dialogue.map((turn,i)=><div key={i} className={'rounded-lg p-3 text-xs leading-6 whitespace-pre-wrap break-words '+(turn.role==='eight'?'bg-amber-200/[.08] text-amber-50':'bg-sky-300/[.08] text-slate-100')}><p className="mb-1 font-bold">{turn.role==='eight'?'Eight':'Administrations'}</p>{turn.content}</div>)}
         </div>
         <form className="space-y-2" onSubmit={e=>{e.preventDefault();void speakWithEight()}}>
          <textarea aria-label="Message to Eight" rows={3} maxLength={3000} value={dialogueInput} onChange={e=>setDialogueInput(e.target.value)} placeholder="Eight, I want this part of the company to work differently…" className="w-full rounded-lg border border-white/15 bg-[#081929] p-3 text-sm"/>
-         <button type="submit" disabled={busy||!sourceReady||modified||!eightConsent||!dialogueInput.trim()} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Send to Eight</button>
+         <button type="submit" disabled={busy||!sourceReady||modified||!eightConsent||dialogueRevision===null||!dialogueInput.trim()} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Send to Eight</button>
         </form>
         {understoodReady&&understood&&<div className="space-y-2 rounded-lg border border-emerald-300/25 p-3">
          <p className="text-xs font-bold text-emerald-200">Eight's understood task · review before authorizing</p>
