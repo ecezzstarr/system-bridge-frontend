@@ -15,6 +15,9 @@ import {FlameEventFoodStore} from '@/components/events/flame-event-food-store'
 export function PublicFlameEventMobile({carrierCode=null}:{carrierCode?:string|null}){
  const event=useActiveFlameEvent()
  const carrierHref=carrierCode?`/carrier/food/${encodeURIComponent(carrierCode)}?checkout=1`:null
+ if(event==='country-formation'||event==='pending')return <main className="min-h-svh bg-[#080e1c]" data-public-flame-preview-world data-company-event={event}>
+   <BurningRiverOfficialGateway carrierCode={carrierCode} artworkOnly/>
+ </main>
  return <main className="min-h-dvh bg-[#05182a] text-white" data-public-flame-preview-world
    data-company-loop-one-event={event==='burning-river'?'burning-river':undefined} data-company-event={event}>
    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/15 px-3 py-3">

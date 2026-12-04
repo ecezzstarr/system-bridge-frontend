@@ -1,5 +1,8 @@
 'use client'
 
+import type { ReactNode } from 'react'
+import {useActiveFlameEvent} from './use-active-flame-event'
+
 import { Riverfront } from './riverfront'
 
 import Link from 'next/link'
@@ -51,13 +54,18 @@ const ROLE_WORK_ENTRANCES: Record<EventRole, { label: string; detail: string; hr
 }
 
 export default function PositionEventWorld({
-  role,
+  role, children,
 }: {
   role: EventRole
+  children?: ReactNode
   context?: { label: string; value: string | number }[]
 }) {
   const switchHref = role === 'client' ? '/client/system-switch?view=shared' : '/system-switch'
   const departmentWorld = ROLE_DEPARTMENT_WORLD[role]
+  const event=useActiveFlameEvent()
+  if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true">
+    <BurningRiverOfficialGateway staff staffHref={switchHref} artworkOnly />
+  </section>
 
   return (
     <section
@@ -103,6 +111,7 @@ export default function PositionEventWorld({
         </nav>
         <Link href="/company-grounds" className="mx-4 my-2 inline-flex min-h-11 items-center text-sm font-semibold text-amber-100 underline">Explore Company Grounds</Link>
         <BurningRiverOfficialGateway staff staffHref={switchHref} />
+        {children}
       </div>
     </section>
   )

@@ -18,8 +18,9 @@ export default function ClientFlameEventPage() {
           { label: 'File Number', value: user.file_number || 'Open your File Folder' },
           { label: 'Movement', value: 'Burning River · Event ground' },
         ]}
-      />
-      <CompanyStaffWorkspaceEntry />
+      >
+        <CompanyStaffWorkspaceEntry />
+      </PositionEventWorld>
     </main>
   )
 }
