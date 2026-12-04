@@ -40,9 +40,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Loop 2 artwork-only Event Ground
-        run: node tests/loop-two-artwork-only.cjs
-
       - name: Shared company interface and role entry routes
         run: node tests/one-weave-interface.cjs
 
@@ -116,6 +113,7 @@ jobs:
           node tests/sunshine-notification-routing-regression.cjs
           node tests/regional-system-switch-gate-regression.cjs
           node tests/burning-river-company-time-continuity.cjs
+          node tests/loop-two-artwork-only.cjs
 
       - name: Sunshine PostgreSQL capital and credit contract
         env:
