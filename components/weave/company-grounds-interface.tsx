@@ -45,7 +45,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
         <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Weave of Presence Ltd · Online address'}</p>
         <h1>Company Grounds</h1>
         <p className={styles.intro}>Enter the live company grounds or go directly to your workspace.</p>
-        {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>
+        {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>}
         <div className={styles.find}>
           <Search aria-hidden size={21} strokeWidth={1.65}/>
           <label htmlFor={searchId} className="sr-only">Find a place in Weave</label>

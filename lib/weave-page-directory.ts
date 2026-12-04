@@ -20,6 +20,7 @@ for(const role of ['agent','bridger','client','admin'])for(const item of getRole
 const entrances:readonly (readonly [string,string,string])[]=[
   ['/flame','Flame','Enter Weave intelligence to understand the company, retrieve your interaction history, manage usage and perform supported workshop operations.'],
   ['/','The Company of Time','Give your work a place and your dreams a living form through the people, services and systems of Weave.'],
+  ['/company-grounds/interface','Company Grounds Preview','Review the official Company Grounds entrance and open the 3D buildings when ready.'],
   ['/company-grounds/3d','Company Grounds · Live 3D','Orbit the company buildings, select a department or public place, and follow its authorized entrance without losing the official homepage.'],
   ['/admin','Administrations · A Time','Return to your company responsibilities, decisions and working records.'],
   ['/agent/dashboard','Stability · Your Workplace','Serve customers, supply outlets and carry today’s work forward through your Agent systems.'],
