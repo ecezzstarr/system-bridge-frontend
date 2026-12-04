@@ -61,7 +61,7 @@ export function FlameTrainingWorkshop(){
    <button type="button" className={button} disabled={!state||busy||!file||!reviewed} onClick={()=>void run(async()=>{if(!file||file.size>1048576)throw Error('Choose a reviewed JSONL file up to 1 MiB.');await action({action:'import',confirmation:'IMPORT REVIEWED CORPUS',corpus:await file.text()});setFile(null);setReviewed(false)})}>Import reviewed corpus</button>
    <details className="rounded-lg border border-border p-3">
     <summary className="cursor-pointer font-medium text-sm">Operational curriculum · synthetic company scenarios</summary>
-    <p className="mt-2 text-xs text-muted-foreground">Review all 14 examples below. This pack replaces the selected corpus if imported; previous hash-addressed artifacts remain private. No personal conversations are included. This is a small training seed, not a general language model.</p>
+    <p className="mt-2 text-xs text-muted-foreground">Review all {FLAME_OPERATIONAL_CURRICULUM.length} examples below. This pack replaces the selected corpus if imported; previous hash-addressed artifacts remain private. No personal conversations are included. This is a small training seed, not a general language model.</p>
     <div className="mt-3 max-h-80 overflow-auto space-y-3">
      {FLAME_OPERATIONAL_CURRICULUM.map(row=><article key={row.source_id} className="border-b border-border pb-2 text-xs"><p className="font-semibold">{row.split} · {row.messages[0].content}</p><p className="mt-1">{row.messages[1].content}</p></article>)}
     </div>
