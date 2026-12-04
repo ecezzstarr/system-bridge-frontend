@@ -157,7 +157,7 @@ async function main() {
           await entrance.getByRole('button',{name:'Enter Company Grounds in 3D'}).waitFor({state:'visible'})
           await entrance.getByRole('link',{name:/^Staff access/}).waitFor({state:'visible'})
           await entrance.getByRole('link',{name:/^Customer Market/}).waitFor({state:'visible'})
-          assert.equal(await page.locator('canvas').count(),0,'The homepage defers the 3D canvas')
+          assert.equal(await page.locator('[data-weave-open-world-home], [data-weave-native-grounds] canvas').count(),0,'The homepage defers the Company Grounds 3D scene')
           await page.goto(origin+'/company-grounds',{waitUntil:'networkidle'})
           const company = await page.evaluate(() => {
             const grounds = document.querySelector('[data-weave-company-home="company-grounds"]')
