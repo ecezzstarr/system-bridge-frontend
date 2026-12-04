@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import PhoneRuntimeApproval from '@/components/admin/phone-runtime-approval'
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 import {PHONE_PREVIEW_HEALTH,phoneFlameStep,phoneStageCommands,
@@ -55,6 +56,7 @@ export default function PhoneSetupWorkshop(){
     <h1 className="mt-3 text-3xl font-black">Phone Setup Workshop</h1>
     <p className="mt-3 text-sm leading-6 text-slate-200">Ask Flame for the next step. This prepares a private preview on the phone. It does not switch the public site away from Oracle.</p>
    </header>
+   <PhoneRuntimeApproval token={token}/>
    <section className="space-y-4 rounded-3xl border border-white/15 bg-[#0c2032] p-5" aria-label="Native Flame phone guide">
     <h2 className="text-lg font-bold text-[#f2d5a4]">Flame · {prompts[step]}</h2>
     <div className="space-y-3 text-sm leading-6" aria-live="polite">
