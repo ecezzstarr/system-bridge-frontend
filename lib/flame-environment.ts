@@ -1,3 +1,4 @@
+import {PHONE_SETUP_ROUTE,phoneFlameStep} from '@/lib/weave-phone-setup'
 import {getWeaveSearchDirectory,isWeaveSearchRole,searchWeaveActions} from '@/lib/weave-action-search'
 
 export type FlameDirection={title:string;href:string;detail:string;requirements:string}
@@ -5,6 +6,7 @@ export type FlameMovement={kind:'navigation'|'inspection'|'execution';state:'rea
 const normalize=(v:string)=>v.trim().toLowerCase().replace(/[.!?]+$/,'')
 export function flameOperationIntent(message:string){
  const q=normalize(message).replace(/^(?:flame[, ]+)?(?:please\s+|could you\s+|can you\s+|would you\s+|i want you to\s+|i need you to\s+)*/,'').replace(/\s+please$/,'').trim()
+ if(phoneFlameStep(q)==='prepare'&&/\b(?:phone|setup)\b/.test(q))return {kind:'navigate',query:PHONE_SETUP_ROUTE,auto:true} as const
  // Imperative, bounded grammar. Questions about how to perform a task
  // must not be treated as authorization to execute it.
  if(/^(?:claim|get|collect) (?:me )?(?:my |today's |the |a )?(?:daily )?free prospect(?: for me| for today| today)?$/.test(q))return {kind:'claim_daily_prospect'} as const
@@ -32,6 +34,7 @@ export function flameDirections(role:string,paths:string[]):FlameDirection[]{
 }
 export function flameNavigate(role:string,query:string,auto:boolean):FlameMovement{
  if(!isWeaveSearchRole(role))return {kind:'navigation',state:'blocked',summary:'This account has no registered operational directory.',directions:[]}
+ if(query===PHONE_SETUP_ROUTE&&role!=='admin')return {kind:'navigation',state:'blocked',summary:'Phone setup is available only to appointed Administrations.',directions:[]}
  const entries=getWeaveSearchDirectory(role)
  const q=normalize(query)
  const exact=entries.filter(e=>normalize(e.title)===q||e.href===q)

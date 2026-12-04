@@ -2,6 +2,12 @@
 
 Flame Training can use a paired phone or laptop while Oracle serves customers. Platform hosting is a separate, manual switch. A phone running ChatGPT alone cannot accept either role.
 
+## Guided Android phone setup
+
+As an appointed administrator, say **Set up this phone** to Personal Flame or open **Phone Setup Workshop** from Server Formation. The guide runs without an external model. After a trusted build operator has built, checked and pinned a clean **linux/arm64** standalone Weave staging image, set `WEAVE_PHONE_STAGING_IMAGE` to its fully qualified immutable OCI reference (`registry/path@sha256:...`) and `WEAVE_PHONE_STAGING_SHA` to the corresponding full release SHA. The workshop does not mint this artifact or accept an arbitrary image from chat. Do not configure an image carrying production credentials.
+
+The guide gives the operator one local paste on first setup and a separate restart button. The launcher uses PRoot and binds the application to **127.0.0.1:3100** with an empty inherited environment. It does not mount a production environment, publish a port, request a DNS change, or turn the phone into the public host. The release and process health can be checked on that phone; database-backed readiness, training pairing, battery/uptime, and any gateway switch are separate checks. If the preview exits or is stopped, Oracle is unaffected.
+
 ## Prepare the Android training and development environment
 
 Install Termux from an official Termux distribution. In Termux run:
