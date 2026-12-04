@@ -278,7 +278,7 @@ export default function CompanyGrounds(){
         <Link href="/company-grounds/3d">Walk through Company Grounds in 3D</Link>
         <Link href="/system-switch/world">Explore Weave Open World in 3D</Link>
         <Link href="/food-store">Food Store</Link>
-        <Link href="/company-overview">Company services</Link>
+        <Link href="/company-overview">Company services and Reach requests</Link>
         <Link href="/reach-delivery">Reach and Delivery</Link>
         <Link href="/lifestyle">Lifestyle</Link>
         <Link href="/enterprise">Enterprise</Link>
@@ -287,7 +287,7 @@ export default function CompanyGrounds(){
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/system-store">System Store</Link>
-        <Link href="/download">Install the Weave app</Link>
+        <Link href="/download">Download the Weave app</Link>
       </nav>
     </dialog>
     <dialog ref={staffEntry} className={styles.directory} aria-label="Staff access">
