@@ -88,9 +88,9 @@ const curriculum={}
 vm.runInNewContext(ts.transpileModule(read('lib/flame-operational-curriculum.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:curriculum})
 assert.throws(()=>curriculum.approvedOperationalCurriculum(false))
 const approved=curriculum.approvedOperationalCurriculum(true).trim().split('\n').map(JSON.parse)
-assert.equal(approved.length,14)
-assert.equal(new Set(approved.map(r=>r.source_id)).size,14)
-assert.equal(approved.filter(r=>r.split==='validation').length,4)
+assert.equal(approved.length,20)
+assert.equal(new Set(approved.map(r=>r.source_id)).size,20)
+assert.equal(approved.filter(r=>r.split==='validation').length,6)
 for(const row of approved){
  assert.equal(row.approved,true)
  assert.equal(row.messages[0].role,'user')
