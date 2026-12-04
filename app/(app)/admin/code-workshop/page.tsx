@@ -63,10 +63,15 @@ export default function CodeWorkshopPage(){
  const [dialogueInput,setDialogueInput]=useState('')
  const [dialogueRevision,setDialogueRevision]=useState<number|null>(null)
  const [sourceSearch,setSourceSearch]=useState('')
+ const [batchPathsText,setBatchPathsText]=useState('')
+ const [batchInstruction,setBatchInstruction]=useState('')
+ const [batch,setBatch]=useState<{branch:string;head:string;summary:string;files:{path:string;expectedSha:string;before:string;content:string}[]}|null>(null)
+ const [batchReviewed,setBatchReviewed]=useState<string[]>([])
  const [sourceMatches,setSourceMatches]=useState<{branch:string;paths:string[];truncated:boolean}|null>(null)
  const [understood,setUnderstood]=useState<{instruction:string;path:string;branch:string;sha:string|null}|null>(null)
 
  const sourceReady=ready&&loadedSource?.path===file&&loadedSource?.branch===branch
+ const batchPending=batch!==null&&batch.branch===branch
  const print=(message:string)=>setOutput(current=>[...current.slice(-55),message])
  const headers=useCallback((json=false)=>({
   Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{}),
@@ -118,7 +123,7 @@ export default function CodeWorkshopPage(){
  },[query])
 
  useEffect(()=>{
-  setDialogue([]);setDialogueRevision(null);setUnderstood(null);setEightConsent(false);setSourceMatches(null);setDialogueInput('')
+  setDialogue([]);setDialogueRevision(null);setUnderstood(null);setEightConsent(false);setSourceMatches(null);setDialogueInput('');setBatch(null);setBatchReviewed([]);setBatchPathsText('');setBatchInstruction('')
   if(!isInitialized||!token||user?.role!=='admin')return
   void (async()=>{
    try{
@@ -138,7 +143,7 @@ export default function CodeWorkshopPage(){
   return body.result
  }
  async function createDraft(){
-  if(confirmation!=='CREATE DRAFT'||source!==baseline)return
+  if(confirmation!=='CREATE DRAFT'||source!==baseline||batchPending)return
   setBusy(true);setError('')
   try{
    const data=await post('create_branch',{confirmation})
@@ -153,7 +158,7 @@ export default function CodeWorkshopPage(){
   finally{setBusy(false)}
  }
  async function save(){
-  if(branch==='main'||confirmation!=='SAVE DRAFT'||!sourceReady)return
+  if(branch==='main'||confirmation!=='SAVE DRAFT'||!sourceReady||batchPending)return
   setBusy(true);setError('')
   try{
    const data=await post('save_file',{
@@ -167,7 +172,7 @@ export default function CodeWorkshopPage(){
   finally{setBusy(false)}
  }
  async function openReview(){
-  if(branch==='main'||confirmation!=='OPEN REVIEW'||source!==baseline)return
+  if(branch==='main'||confirmation!=='OPEN REVIEW'||source!==baseline||batchPending)return
   setBusy(true);setError('')
   try{
    const data=await post('open_review',{
@@ -211,8 +216,32 @@ export default function CodeWorkshopPage(){
   catch(e){setError(e instanceof Error?e.message:'Source discovery unavailable')}
   finally{setBusy(false)}
  }
+ async function prepareBatch(){
+  if(busy||branch==='main'||source!==baseline||!eightConsent||batchPending)return
+  const paths=batchPathsText.split('\n').map(p=>p.trim()).filter(Boolean)
+  if(paths.length<2||paths.length>4||new Set(paths).size!==paths.length||batchInstruction.trim().length<12)return
+  setBusy(true);setError('');setBatchReviewed([])
+  try{
+   const data=await post('eight_batch_propose',{branch,paths,instruction:batchInstruction,allowProvider:true})
+   setBatch(data);setConfirmation('');setCommitMessage('Eight: '+batchInstruction.trim().replace(/\s+/g,' ').slice(0,130))
+   print('EIGHT BATCH · '+data.files.length+' files · review every file before SAVE BATCH')
+  }catch(e){setError(e instanceof Error?e.message:'Coordinated proposal unavailable')}
+  finally{setBusy(false)}
+ }
+ async function saveBatch(){
+  if(busy||!batch||!batchPending||source!==baseline||confirmation!=='SAVE BATCH'||batch.files.some(f=>!batchReviewed.includes(f.path)))return
+  setBusy(true);setError('')
+  try{
+   const data=await post('eight_batch_save',{branch,head:batch.head,files:batch.files.map(({path,expectedSha,content})=>({path,expectedSha,content})),message:commitMessage,confirmation})
+   setBatch(null);setBatchReviewed([]);setConfirmation('');setCommitMessage('');setUnderstood(null)
+   setPrNumber(null);setPrHead('');setPrUrl('');setEightMerged('');setReviewChecksState([false,false,false,false])
+   print('SAVED BATCH · '+data.commit+' · '+data.paths.length+' files in one draft commit')
+   await openFile(file,branch);await reloadActivity()
+  }catch(e){setError(e instanceof Error?e.message:'Unable to save coordinated proposal')}
+  finally{setBusy(false)}
+ }
  async function askEightToCode(instruction=eightInstruction){
-  if(busy||!writeConfigured||!sourceReady||source!==baseline||!eightConsent||instruction.trim().length<12)return
+  if(busy||batchPending||!writeConfigured||!sourceReady||source!==baseline||!eightConsent||instruction.trim().length<12)return
   if(branch==='main'&&confirmation!=='CREATE DRAFT')return
   setBusy(true);setError('');setEightSummary('')
   let targetBranch=branch
@@ -238,7 +267,7 @@ export default function CodeWorkshopPage(){
   finally{setBusy(false);void reloadActivity().catch(()=>{})}
  }
  async function mergeWithEight(){
-  if(!prNumber||!prHead||source!==baseline||confirmation!=='MERGE #'+prNumber)return
+  if(!prNumber||!prHead||source!==baseline||batchPending||confirmation!=='MERGE #'+prNumber)return
   setBusy(true);setError('')
   try{
    const data=await post('eight_merge_review',{branch,number:prNumber,headSha:prHead,confirmation})
@@ -247,7 +276,7 @@ export default function CodeWorkshopPage(){
   finally{setBusy(false)}
  }
  async function resumeDraft(target:string,lastFile:string|null){
-  if(source!==baseline)throw Error('Save or discard your current source edits before changing branches.')
+  if(source!==baseline||batchPending)throw Error('Save or discard your current source edits and coordinated proposal before changing branches.')
   if(branch===target)return
   setBranch(target);setConfirmation('');setPrUrl('');setPrNumber(null);setPrHead('');setEightMerged('');setReviewChecksState([false,false,false,false])
   await Promise.all([openFile(lastFile||file,target),browse(directory,target)])
@@ -256,7 +285,7 @@ export default function CodeWorkshopPage(){
 
  async function loadFormation(draft:WeaveFormationDraft){
   if(branch==='main'||!writeConfigured)throw Error('Create a writable private GitHub draft first.')
-  if(source!==baseline)throw Error('Save or discard your current source changes before opening a formation.')
+  if(source!==baseline||batchPending)throw Error('Save or discard your current source changes before opening a formation.')
   const result:Source=await query('file',draft.path,branch)
   if(result.exists)throw Error('This workshop file already exists. Choose another formation name to protect existing work.')
   setFile(draft.path)
@@ -403,18 +432,44 @@ export default function CodeWorkshopPage(){
          <p className="text-xs font-bold text-emerald-200">Eight's understood task · review before authorizing</p>
          <p className="whitespace-pre-wrap break-words text-xs leading-5 text-slate-200">{understood.instruction}</p>
          {branch==='main'&&<p className="text-xs text-slate-400">Type CREATE DRAFT in the confirmation field below to authorize an isolated branch.</p>}
-         <button type="button" disabled={busy||!writeConfigured||!eightConsent||Boolean(dialogueInput.trim())||(branch==='main'&&confirmation!=='CREATE DRAFT')} onClick={()=>void askEightToCode(understood.instruction)} className="rounded-lg border border-emerald-300/35 px-3 py-2 text-xs font-bold text-emerald-100 disabled:opacity-40">Prepare understood change</button>
+         <button type="button" disabled={busy||batchPending||!writeConfigured||!eightConsent||Boolean(dialogueInput.trim())||(branch==='main'&&confirmation!=='CREATE DRAFT')} onClick={()=>void askEightToCode(understood.instruction)} className="rounded-lg border border-emerald-300/35 px-3 py-2 text-xs font-bold text-emerald-100 disabled:opacity-40">Prepare understood change</button>
         </div>}
        </div>
+       <section className="space-y-3 rounded-xl border border-sky-300/25 p-3" data-eight-coordinated-development="live">
+        <h4 className="text-sm font-bold text-sky-100">Coordinated system development</h4>
+        <p className="text-xs leading-5 text-slate-300">Select two to four existing permitted text files on one draft. Eight reads them together and prepares a coordinated patch. Review each file before saving one atomic commit. Combined source and proposal limits: 48 KiB each.</p>
+        {branch==='main'&&<p className="text-xs text-amber-200">Create a draft using CREATE DRAFT below before preparing a batch.</p>}
+        <label className="block text-xs">Source paths (one per line)
+         <textarea rows={4} maxLength={900} disabled={busy||batchPending} value={batchPathsText} onChange={e=>setBatchPathsText(e.target.value)} className="mt-1 w-full rounded-lg border border-white/15 bg-[#061524] p-2 font-mono text-xs"/>
+        </label>
+        <button type="button" disabled={busy||batchPending||!sourceReady} onClick={()=>setBatchPathsText(old=>[...new Set([...old.split('\n').map(p=>p.trim()).filter(Boolean),file])].slice(0,4).join('\n'))} className="text-xs text-sky-200 underline">Add selected file</button>
+        <label className="block text-xs">Intended system behavior
+         <textarea rows={3} maxLength={3000} disabled={busy||batchPending} value={batchInstruction} onChange={e=>setBatchInstruction(e.target.value)} className="mt-1 w-full rounded-lg border border-white/15 bg-[#061524] p-2 text-sm"/>
+        </label>
+        {understoodReady&&understood&&<button type="button" disabled={busy||batchPending} onClick={()=>setBatchInstruction(understood.instruction)} className="text-xs text-sky-200 underline">Use Eight's understood instruction</button>}
+        <button type="button" disabled={busy||modified||branch==='main'||!eightConsent||batchPending||batchInstruction.trim().length<12||batchPathsText.split('\n').filter(p=>p.trim()).length<2} onClick={()=>void prepareBatch()} className="rounded-lg bg-sky-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Prepare coordinated changes</button>
+        {batchPending&&batch&&<div className="space-y-3">
+         <p className="whitespace-pre-wrap break-words text-xs text-sky-100">{batch.summary}</p>
+         <p className="break-all font-mono text-[10px] text-slate-400">Exact draft head: {batch.head}</p>
+         {batch.files.map(f=><details key={f.path} className="rounded-lg border border-white/15 p-2">
+          <summary className="cursor-pointer break-all font-mono text-xs text-slate-200">{f.path}</summary>
+          <label className="mt-2 block text-xs text-slate-400">Original source<textarea readOnly rows={8} value={f.before} className="mt-1 w-full rounded bg-[#040f1c] p-2 font-mono text-xs"/></label>
+          <label className="mt-2 block text-xs text-slate-400">Proposed source<textarea readOnly rows={8} value={f.content} className="mt-1 w-full rounded bg-[#040f1c] p-2 font-mono text-xs"/></label>
+          <label className="mt-2 flex gap-2 text-xs"><input type="checkbox" disabled={busy} checked={batchReviewed.includes(f.path)} onChange={e=>setBatchReviewed(old=>e.target.checked?[...old,f.path]:old.filter(p=>p!==f.path))}/>I reviewed this change</label>
+         </details>)}
+         <p className="text-xs text-amber-100">Review every file, enter a commit reason and type SAVE BATCH in the confirmation field below. No tests have run.</p>
+         <div className="flex flex-wrap gap-3"><button type="button" disabled={busy||modified||!writeConfigured||confirmation!=='SAVE BATCH'||commitMessage.trim().length<12||batch.files.some(f=>!batchReviewed.includes(f.path))} onClick={()=>void saveBatch()} className="rounded-lg border border-emerald-300/35 px-3 py-2 text-xs font-bold text-emerald-100 disabled:opacity-40">Save reviewed batch</button><button type="button" disabled={busy} onClick={()=>{setBatch(null);setBatchReviewed([]);setConfirmation('')}} className="text-xs text-slate-400 underline">Discard proposal</button></div>
+        </div>}
+       </section>
        <details className="space-y-2"><summary className="cursor-pointer text-xs font-semibold text-slate-300">Direct coding instruction (optional)</summary>
        <textarea value={eightInstruction} onChange={e=>setEightInstruction(e.target.value)} rows={3} maxLength={3000} placeholder="Describe the work Eight should carry out in this file…" className="w-full rounded-lg border border-white/15 bg-[#061524] p-3 text-sm"/>
 
-       <button type="button" onClick={()=>void askEightToCode()} disabled={busy||!writeConfigured||!sourceReady||modified||!eightConsent||eightInstruction.trim().length<12||(branch==='main'&&confirmation!=='CREATE DRAFT')} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{branch==='main'?'Start Eight coding task':'Ask Eight to code'}</button>
+       <button type="button" onClick={()=>void askEightToCode()} disabled={busy||batchPending||!writeConfigured||!sourceReady||modified||!eightConsent||eightInstruction.trim().length<12||(branch==='main'&&confirmation!=='CREATE DRAFT')} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{branch==='main'?'Start Eight coding task':'Ask Eight to code'}</button>
        </details>
        <label className="flex items-start gap-2 text-xs text-slate-300"><input type="checkbox" checked={eightConsent} disabled={busy} onChange={e=>{setEightConsent(e.target.checked);setUnderstood(null)}}/>Allow Eight's configured model provider to process the selected source, instruction and recent workshop conversation. Do not include confidential data or credentials.</label>
        {eightSummary&&<p className="whitespace-pre-wrap text-xs text-amber-100">{eightSummary}</p>}
       </div>
-      <textarea value={source} onChange={e=>setSource(e.target.value)} disabled={branch==='main'||busy||!sourceReady}
+      <textarea value={source} onChange={e=>setSource(e.target.value)} disabled={branch==='main'||busy||batchPending||!sourceReady}
        spellCheck={false} aria-label="GitHub source code editor" rows={21}
        className="mt-4 block min-h-[470px] w-full resize-y rounded-xl border border-sky-300/20 bg-[#040f1c] p-4 font-mono text-[12px] leading-6 text-sky-50 outline-none focus:border-sky-300/60 disabled:opacity-75"/>
       <div className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
@@ -452,10 +507,10 @@ export default function CodeWorkshopPage(){
         className="mt-2 w-full rounded-lg border border-white/20 bg-[#071625] p-3 font-mono text-sm"/>
       </label>
       <div className="flex flex-wrap gap-2">
-       <button type="button" onClick={()=>void createDraft()} disabled={busy||modified||confirmation!=='CREATE DRAFT'||!writeConfigured}
+       <button type="button" onClick={()=>void createDraft()} disabled={busy||modified||batchPending||confirmation!=='CREATE DRAFT'||!writeConfigured}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-200 px-4 text-sm font-bold text-[#102c45] disabled:opacity-35">
         <GitBranch size={16}/>Create draft</button>
-       <button type="button" onClick={()=>void save()} disabled={busy||branch==='main'||!writeConfigured||!sourceReady||!modified||confirmation!=='SAVE DRAFT'||commitMessage.trim().length<12}
+       <button type="button" onClick={()=>void save()} disabled={busy||branch==='main'||batchPending||!writeConfigured||!sourceReady||!modified||confirmation!=='SAVE DRAFT'||commitMessage.trim().length<12}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-300/35 px-4 text-sm font-bold text-sky-100 disabled:opacity-35">
         <Save size={16}/>Save draft commit</button>
       </div>
@@ -484,11 +539,11 @@ export default function CodeWorkshopPage(){
           className="mt-1 h-4 w-4 accent-sky-300"/>{label}</label>)}
        </div>
        <button type="button" onClick={()=>void openReview()}
-        disabled={busy||branch==='main'||!writeConfigured||modified||confirmation!=='OPEN REVIEW'||reviewTitle.trim().length<12||reviewSummary.trim().length<60||reviewChecksState.some(v=>!v)}
+        disabled={busy||branch==='main'||batchPending||!writeConfigured||modified||confirmation!=='OPEN REVIEW'||reviewTitle.trim().length<12||reviewSummary.trim().length<60||reviewChecksState.some(v=>!v)}
         className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-200 px-4 text-sm font-bold text-[#102c45] disabled:opacity-35">
         <GitPullRequest size={16}/>Create GitHub review PR</button>
        {prUrl&&<p className="mt-3 text-xs text-emerald-200">PR #{prNumber} created: <a href={prUrl} target="_blank" rel="noreferrer" className="underline">Review exact changes in GitHub</a></p>}
-       {prNumber&&prHead&&!eightMerged&&<div className="mt-4 rounded-xl border border-amber-300/25 p-3"><p className="text-xs text-slate-300">Eight can merge this exact reviewed PR after GitHub Production Check and required reviews pass. Type MERGE #{prNumber} in the confirmation field above.</p><p className="mt-2 break-all font-mono text-[10px] text-amber-100">{prHead}</p><button type="button" onClick={()=>void mergeWithEight()} disabled={busy||modified||confirmation!=='MERGE #'+prNumber} className="mt-2 rounded-lg border border-amber-300/40 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40">Merge with Eight</button></div>}
+       {prNumber&&prHead&&!eightMerged&&<div className="mt-4 rounded-xl border border-amber-300/25 p-3"><p className="text-xs text-slate-300">Eight can merge this exact reviewed PR after GitHub Production Check and required reviews pass. Type MERGE #{prNumber} in the confirmation field above.</p><p className="mt-2 break-all font-mono text-[10px] text-amber-100">{prHead}</p><button type="button" onClick={()=>void mergeWithEight()} disabled={busy||modified||batchPending||confirmation!=='MERGE #'+prNumber} className="mt-2 rounded-lg border border-amber-300/40 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40">Merge with Eight</button></div>}
        {eightMerged&&<p className="mt-3 break-all text-xs text-emerald-200">Merged: {eightMerged}. Administrations may deploy from Release Workshop only after the new main Production Check passes.</p>}
        <Link href="/admin/release-workshop" className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-sky-200 underline"><GitMerge size={15}/>Continue to GitHub merge and verified deployment <ArrowRight size={14}/></Link>
       </div>
