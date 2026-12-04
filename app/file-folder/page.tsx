@@ -263,16 +263,16 @@ export default function PublicFileFolderPurchasePage() {
         <section className="overflow-hidden rounded-[2rem] border border-orange-200/15 bg-[#0b0706]/92 shadow-[0_32px_110px_rgba(85,20,5,.18)]">
           <header className="grid gap-5 border-b border-white/10 px-5 py-6 md:grid-cols-[1fr_auto] md:items-end md:px-8">
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[.22em] text-orange-200">Public Client Crossing · File Folder</p>
-              <h1 className="mt-3 max-w-4xl text-3xl font-black tracking-tight sm:text-5xl">Purchase your File Folder. Enter WEAVE as a Client.</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-stone-400">Visitors do not need a Bridger link to become Clients. Choose a File Folder, pay securely in Naira through Paystack or keep using the existing TRX wallet method. Administrations verifies the payment and issues your File Number before the Client crossing opens.</p>
+              <p className="text-[9px] font-black uppercase tracking-[.22em] text-orange-200">Dream Lovely · File Folder</p>
+              <h1 className="mt-3 max-w-4xl text-3xl font-black tracking-tight sm:text-5xl">Choose your File Folder</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-stone-400">You don’t need a Bridger referral. Choose a File Folder and pay via Paystack in naira or with TRX. Administrations verifies your payment and issues the File Number you use to register as a Client.</p>
             </div>
             <div className="border-l border-white/10 pl-4">
-              <p className="text-[8px] font-black uppercase tracking-[.18em] text-white/35">Current state</p>
+              <p className="text-[8px] font-black uppercase tracking-[.18em] text-white/35">Application status</p>
               <p className="mt-1 text-sm font-black">
                 {purchase?.status === 'confirmed' ? 'File Number issued' : purchase?.status === 'rejected' ? 'Payment not verified' : purchase ? 'Administrations verification' : 'Ready to begin'}
               </p>
-              {purchase?.status === 'pending_admin_confirmation' && <p className="mt-2 inline-flex items-center gap-2 text-[9px] text-amber-200"><Radio className="h-3.5 w-3.5" /> {checking ? 'Checking decision…' : 'Waiting for Administrations'}</p>}
+              {purchase?.status === 'pending_admin_confirmation' && <p className="mt-2 inline-flex items-center gap-2 text-[9px] text-amber-200"><Radio className="h-3.5 w-3.5" /> {checking ? 'Checking status…' : 'Waiting for Administrations'}</p>}
             </div>
           </header>
 
