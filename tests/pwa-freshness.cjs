@@ -37,6 +37,8 @@ async function fetchRequest(path, mode) {
   }
   assert.equal(matched.length, 0, 'Screens, health, and runtime scripts cannot use cached responses')
   assert.equal(fetched.length, 4)
+  assert.equal(await fetchRequest('/weave-apps/weave-field-notes/index.html', 'navigate'), undefined, 'The core worker hands off first-party app navigation to its scoped worker')
+  assert.equal(fetched.length, 4)
   assert.equal((await fetchRequest('/weave-logo.svg', 'cors')).kind, 'cached-icon')
   let activation
   listeners.activate({ waitUntil: result => { activation = result } })
