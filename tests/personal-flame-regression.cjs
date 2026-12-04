@@ -2,7 +2,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const teaching={},f={}
 const transpile=path=>ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
 vm.runInNewContext(transpile('lib/flame-teaching.ts'),{exports:teaching})
-vm.runInNewContext(transpile('lib/personal-flame.ts'),{exports:f,require:name=>{if(name==='./flame-teaching')return teaching;throw Error('Unexpected import '+name)}})
+const presence={}
+vm.runInNewContext(transpile('lib/flame-presence.ts'),{exports:presence})
+vm.runInNewContext(transpile('lib/personal-flame.ts'),{exports:f,require:name=>{if(name==='./flame-teaching')return teaching;if(name==='./flame-presence')return presence;throw Error('Unexpected import '+name)}})
 assert.equal(f.PERSONAL_FLAME_OWNER,'WEAVE')
 assert.match(f.personalFlameNativeReply('What is presence?',[]),/attentive/)
 assert.equal(f.personalFlameNativeReply('What is the capital of France?',[]),null)
@@ -98,3 +100,36 @@ const coreScene=fs.readFileSync('components/flame-core-scene.tsx','utf8')
 assert(infrastructureCore.includes("dynamic(()=>import('./flame-core-scene')")&&infrastructureCore.includes('!compact&&'))
 assert(coreScene.includes('frameloop="demand"')&&coreScene.includes('FileFolderLuxuryMaterial')&&coreScene.includes('RenderBoundary'))
 assert(infrastructureCss.includes('.model{')&&infrastructureCss.includes('prefers-reduced-motion'))
+
+const presenceHistory=[]
+function reflectSay(content){
+ const reply=f.personalFlameNativeReply(content,presenceHistory,'client')
+ assert.equal(typeof reply,'string')
+ presenceHistory.push({role:'user',mode:'native',content},{role:'assistant',mode:'native',content:reply})
+ return reply
+}
+assert.match(reflectSay('Describe me'),/cannot know you from two words/)
+assert.match(reflectSay('reflect: I read a delivery notice'),/Reflection started/)
+assert.match(reflectSay('outcome: finished'),/not the next reflection step/)
+assert.match(reflectSay('understanding: I understood the date'),/Understanding recorded/)
+assert.match(reflectSay('next movement: confirm delivery with the customer'),/Chosen movement recorded/)
+assert.match(reflectSay('outcome: I received a reply'),/Observed outcome recorded/)
+assert.match(reflectSay('what i learned: read the instructions carefully'),/Learning recorded/)
+assert.match(reflectSay('describe me'),/I read a delivery notice/)
+assert.match(reflectSay('review my reflection'),/Self-reported; no external outcome is verified/)
+assert(!f.personalFlameNativeReply('describe me',[]).includes('delivery notice'))
+assert.equal(f.personalFlameNativeReply('transfer money',presenceHistory,'client'),null)
+assert.match(reflectSay('practice: reading'),/Which day is delivery/)
+assert.match(reflectSay('answer: Monday'),/Not quite/)
+assert.match(reflectSay('answer: Friday'),/Correct/)
+assert.match(reflectSay('practice: arithmetic'),/400/)
+assert.match(reflectSay('answer: 500'),/Correct/)
+assert.match(reflectSay('practice: evidence'),/settled payment/)
+assert.match(reflectSay('answer: no'),/Correct/)
+assert.match(f.personalFlameNativeReply('answer: no',[]),/Start a practice exercise/)
+assert(!JSON.stringify(f.personalFlameModelContext(presenceHistory,'public question')).includes('delivery notice'))
+const lessonHistory=[{role:'user',mode:'native',content:'What is Weave?'},{role:'assistant',mode:'native',content:f.personalFlameNativeReply('What is Weave?',[])}]
+assert.match(f.personalFlameNativeReply('continue',lessonHistory),/departments are connected/)
+assert.match(f.personalFlameNativeReply('yes',lessonHistory),/departments are connected/)
+assert.match(f.personalFlameNativeReply('do it',lessonHistory),/Specify the operation/)
+console.log('Presence reflection, learning and bounded continuation regression passed')

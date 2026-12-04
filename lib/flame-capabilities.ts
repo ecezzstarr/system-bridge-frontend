@@ -6,6 +6,9 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
  if(!roles.includes(role))return {modelStatus:'Weave One is not active in operational conversation',actions:[]}
  const actions:FlameCapability[]=[
  {id:'find',title:'Find a workshop',detail:'Describe the work you want to do; see registered environments.',available:true,command:'find ',compose:true},
+ {id:'reflection',title:'Reflect on an experience',detail:'Develop your own understanding of an event and its outcome. Private account conversation; not a workshop action.',available:true,command:'reflect: ',compose:true},
+ {id:'practice',title:'Learn through practice',detail:'Try short reading, arithmetic and operational evidence exercises at your own pace.',available:true,command:'practice'},
+ {id:'describe',title:'Describe me',detail:'Revisit the experience you chose to record, without inferred identity or feelings.',available:true,command:'describe me'},
  {id:'teach',title:'Understand Weave',detail:'Learn about departments, positions and participation.',available:true,command:'What is Weave?'},
  {id:'web',title:'Public research',detail:'Search a public topic; source excerpts need verification.',available:webConfigured,command:'web search: ',compose:true},
  {id:'creative',title:'Creative Production',detail:'Create original images and content using configured providers.',available:creative.image||creative.text,href:'/image-workshop/production'},

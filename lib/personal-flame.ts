@@ -4,11 +4,14 @@ export const PERSONAL_FLAME_DAILY_MODEL_LIMIT = 20
 export const PERSONAL_FLAME_MAX_MESSAGE = 4000
 import type {FlameMovement} from '@/lib/flame-environment'
 import { flameTeachingReply } from './flame-teaching'
+import { presenceReflectionReply,presencePracticeReply } from './flame-presence'
 export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement }
 
 export function personalFlameNativeReply(message: string, history: readonly PersonalFlameMessage[], role?:string): string | null {
   const input = message.trim()
   const command = input.toLowerCase().replace(/[.!?]+$/, '')
+  const presence=presenceReflectionReply(input,history)??presencePracticeReply(input,history)
+  if(presence!==null)return presence
   const lastNative=history.filter(m=>m.role==='assistant'&&m.mode==='native').slice(-1)[0]
   const lastInstruction=history.filter(m=>m.role==='user'&&m.mode==='native').slice(-1)[0]
   const roles:Record<string,string>={
@@ -25,6 +28,11 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   if(/^(how are you|are you there|are you online)$/.test(command))return 'I am available in Weave. I can follow supported directions and check the recorded outcome.'
   if(/^(what (did (i|we) (ask|discuss|say)|were we doing)|remind me what we were doing|where did we stop)$/.test(command))
     return lastInstruction?'Your last native instruction was: '+lastInstruction.content.slice(0,1000)+'. Tell me how you want to continue.':'There is no earlier native instruction in this conversation yet.'
+  // A known teaching turn may continue as explanation, not execution.
+  if(/^(?:continue|go on|yes|yes please)$/.test(command)){
+    const lesson=flameTeachingReply(input,history)
+    if(lesson!==null)return lesson
+  }
   if(/^(what (should i do|do i do|comes) next|what next|next step|continue|go on)$/.test(command)){
     const d=lastNative?.movement?.directions||[]
     if(d.length)return 'Our last movement was '+lastNative!.movement!.summary+' Next: '+d.map(x=>x.title+' — '+x.detail).join('; ')+'. Tell me which environment to open.'
@@ -34,7 +42,7 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   if(/^(what is my (role|position|work)|what (is|are) my (duties|responsibilities)|what should i be doing)$/.test(command))
     return role&&roles[role]?roles[role]+' Say find my work to explore your registered workshops.':'Your position needs to be established by Weave.'
   if (['help','what can you do','who are you'].includes(command))
-    return 'I am Personal Flame, an intelligence belonging to WEAVE, available for your own interaction. Ask about presence or interaction in motion, use reflect for a reflection exercise, write note: followed by a thought, or type my notes to revisit recent notes. For current public information, say web search: followed by a public topic; only that topic goes to the configured search index. Do not include confidential details. Native conversation is available without a model. External assistance, if explicitly enabled, is optional. Say open followed by the exact workshop name, or find followed by the work you need. I can inspect supported records and perform explicitly requested native operations within your position. You retain decisions and authorization.'
+    return 'I am Personal Flame, an intelligence belonging to WEAVE, available for your own interaction. Ask about presence or interaction in motion, use reflect: followed by an event for guided reflection, or practice for a practical learning exercise, write note: followed by a thought, or type my notes to revisit recent notes. For current public information, say web search: followed by a public topic; only that topic goes to the configured search index. Do not include confidential details. Native conversation is available without a model. External assistance, if explicitly enabled, is optional. Say open followed by the exact workshop name, or find followed by the work you need. I can inspect supported records and perform explicitly requested native operations within your position. You retain decisions and authorization.'
   if (['presence','what is presence','explain presence'].includes(command))
     return 'In the Weave philosophy, presence is being attentive to oneself, others and the environment in which interaction happens. It is a way of understanding participation, not an ability to read minds or control another person. Consider what you are noticing now, what you know, what remains uncertain and what you choose to do next.'
   if (['interaction in motion','what is interaction in motion'].includes(command))
