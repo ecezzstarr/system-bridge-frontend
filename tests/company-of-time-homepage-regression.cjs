@@ -151,7 +151,7 @@ assert.ok(grounds.includes('if(user&&user.role!==door.role)'), 'Department restr
 for(const href of ['/register','/file-folder-preview','/system-switch/world']) assert.ok(grounds.includes(href), href+' accessible')
 assert.ok(groundsCss.includes('transform:perspective(1600px)'), 'Image camera has perspective')
 assert.ok(groundsCss.includes('prefers-reduced-motion:reduce'), 'Accessible reduced-motion fallback exists')
-assert.ok(groundsCss.includes('width:min(100%,133.333dvh)'), 'Full image fits the viewport')
+assert.ok(groundsCss.includes('width:min(100%,133.333svh)'), 'Full image fits the viewport')
 for(const name of ['mobileHeader','mobileIntroduction','mobileExplore','groundEntrances','desktopFooter']) assert.ok(!grounds.includes('styles.'+name), 'No duplicate introduction: '+name)
 
 assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/images/weave-official-hybrid-home.jpg'))).digest('hex'), 'bbe2056bba2e56dc35479160d9aad03ad2527504a5dbafaf9c34f324167d082b', 'Approved homepage must stay byte-for-byte identical to the user upload')
