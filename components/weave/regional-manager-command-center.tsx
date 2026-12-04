@@ -1,5 +1,7 @@
 'use client'
 import Link from 'next/link'
+import { ManagerDesk, ManagerDeskAction } from '@/components/weave/manager-desk'
+import { regionalDeskSignal } from '@/lib/weave-manager-desk'
 import {ArrowRight, BarChart3, BookOpen, CalendarCheck2, CheckCircle2, ClipboardCheck, ClipboardList, Headphones, LayoutDashboard, Megaphone, PackageCheck, RefreshCw, ShieldCheck, Sun, Users, Wallet, AlertCircle, GraduationCap, Network, Sparkles, Clock3} from 'lucide-react'
 
 export type RegionalPanel='overview'|'guide'|'team'|'tasks'|'support'|'attention'|'reports'|'gate'
@@ -8,6 +10,7 @@ type Task={status:string;assigned_user_id:string}
 type RegionalSummary={todayCheckins:number;tasksOpen:number;tasksCompleted:number;awaitingTaskReviews:number;needsHelp:number;outstandingSystemSwitchSupport:number|null;outstandingNgnSupport:number|null}
 type RegionalMetrics={prospectPurchases:{available:boolean;packages?:number};confirmedFileFolders:{available:boolean;folders?:number};fulfilledFood:{available:boolean;orders?:number}}
 type Props={
+ managerName?:string|null;
  team:Member[];tasks:Task[];summary:RegionalSummary|null;todayCheckins:number;missingCheckins:number;
  supportCases:number|null;supportAvailable:boolean;metrics:RegionalMetrics|null;
  selected:RegionalPanel;onSelect:(value:RegionalPanel)=>void;onRefresh:()=>void
@@ -17,8 +20,10 @@ const item='flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-
 const action='inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#b5c8e2] bg-gradient-to-b from-white to-[#eaf3fc] px-4 py-2 text-xs font-bold text-[#122957] shadow-sm hover:border-[#6f9bcf] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600'
 const number=(value:number)=>Number(value||0).toLocaleString('en-NG')
 
-export function RegionalManagerCommandCenter({team,tasks,summary,todayCheckins,missingCheckins,supportCases,supportAvailable,metrics,selected,onSelect,onRefresh}:Props){
+export function RegionalManagerCommandCenter({managerName,team,tasks,summary,todayCheckins,missingCheckins,supportCases,supportAvailable,metrics,selected,onSelect,onRefresh}:Props){
  const reviewCount=summary?.awaitingTaskReviews??0
+ const next=regionalDeskSignal({teamCount:team.length,missingCheckins,pendingReviews:reviewCount,
+  supportCases:supportAvailable?supportCases:null,needsHelp:summary?.needsHelp??0})
  const reports=[
   {name:'My Team',value:number(team.length),detail:'Verified assigned staff',icon:Users,tint:'text-blue-700',panel:'team' as RegionalPanel},
   {name:'Check-ins Today',value:number(todayCheckins)+' / '+number(team.length),detail:team.length?number(Math.round(todayCheckins/team.length*100))+'% recorded':'No assigned staff',icon:CalendarCheck2,tint:'text-emerald-700',panel:'attention' as RegionalPanel},
@@ -43,47 +48,43 @@ export function RegionalManagerCommandCenter({team,tasks,summary,todayCheckins,m
   {name:'Training',icon:GraduationCap,panel:'guide' as RegionalPanel},
   {name:'Resources',icon:BookOpen,href:'/weave/lifestyles/work'},
  ]
+ const toolNav=()=>(<nav aria-label="Regional Manager tools" className="grid grid-cols-2 gap-1 lg:grid-cols-1">
+     {menu.map(x=>{
+      const Icon=x.icon
+      const active=selected===x.panel&&!x.href
+      return x.href?<Link key={x.name} href={x.href} className={item+' whitespace-normal text-[#18365d]'}><Icon size={19}/><span>{x.name}</span></Link>:
+      <button key={x.name} type="button" onClick={()=>go(x.panel!)} aria-current={active?'page':undefined}
+       className={item+' whitespace-normal '+(active?'bg-[#073d7c] text-white shadow-md hover:bg-[#073d7c]':'text-[#18365d]')}>
+       <Icon size={19}/><span>{x.name}</span>
+      </button>
+     })}
+    </nav>)
  return <section id="regional-manager-command-center" data-regional-manager-command-center="first-day-ready" className="overflow-hidden rounded-[26px] border border-[#bed2ea] bg-[#f5f9ff] text-[#102956] shadow-[0_24px_80px_rgba(0,36,86,.16)]">
   <div className="grid lg:grid-cols-[210px_minmax(0,1fr)]">
-   <aside className="border-b border-[#d1ddef] bg-gradient-to-b from-white to-[#e8f2ff] p-3 lg:border-b-0 lg:border-r lg:p-4">
+   <aside className="hidden lg:block border-b border-[#d1ddef] bg-gradient-to-b from-white to-[#e8f2ff] p-3 lg:border-b-0 lg:border-r lg:p-4">
     <Link href="/weave/lifestyles/work" className="mb-4 hidden text-center lg:block">
      <span className="block text-3xl font-bold tracking-[.15em] text-[#123b7e]">WEAVE</span>
      <span className="block text-xs tracking-[.28em] text-[#1d427f]">OF PRESENCE</span>
      <span className="mt-2 block text-[10px] text-[#657a9c]">System Switch · Bridge of Radiance</span>
     </Link>
-    <nav aria-label="Regional Manager tools" className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
-     {menu.map(x=>{
-      const Icon=x.icon
-      const active=selected===x.panel&&!x.href
-      return x.href?<Link key={x.name} href={x.href} className={item+' whitespace-nowrap text-[#18365d]'}><Icon size={19}/><span>{x.name}</span></Link>:
-      <button key={x.name} type="button" onClick={()=>go(x.panel!)} aria-current={active?'page':undefined}
-       className={item+' whitespace-nowrap '+(active?'bg-[#073d7c] text-white shadow-md hover:bg-[#073d7c]':'text-[#18365d]')}>
-       <Icon size={19}/><span>{x.name}</span>
-      </button>
-     })}
-    </nav>
+{toolNav()}
     <Link href="/event" className="mt-6 hidden rounded-2xl border border-amber-300/50 bg-gradient-to-br from-[#042d67] via-[#07448b] to-[#197dba] p-4 text-center text-white shadow-lg lg:block">
      <span className="block text-2xl text-amber-200">✦</span><span className="block font-bold">Flame Event</span>
-     <span className="block text-sm">Loop 1 · Burning River</span>
+     <span className="block text-sm">Company Event Ground</span>
     </Link>
    </aside>
    <div className="min-w-0">
-    <div className="relative overflow-hidden bg-gradient-to-r from-[#062d63] via-[#0b4f8e] to-[#338ac0] p-5 text-white sm:px-7 sm:py-6">
-     <div aria-hidden="true" className="pointer-events-none absolute -right-7 top-0 h-40 w-64 rounded-full bg-sky-200/20 blur-3xl"/>
-     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[60%] bg-right bg-no-repeat opacity-30" style={{backgroundImage:"url('/weave/loader-company-world.svg')",backgroundSize:'auto 160%'}}/>
-     <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-[9%] h-12 w-56 rounded-t-[75%] border-x-4 border-t-4 border-amber-200/35 bg-white/10"/>
-     <div className="relative flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-[11px] font-bold uppercase tracking-[.22em] text-amber-200">WEAVE · A Time · Company of Time</p>
-       <h1 className="mt-1 font-serif text-2xl font-bold leading-tight sm:text-4xl">Regional Manager Workspace</h1>
-       <p className="mt-2 text-sm text-sky-50">Lead people · Ensure participation · Remove obstacles · Grow livelihoods</p></div>
-      <div className="flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-3 py-2 text-xs font-semibold"><ShieldCheck size={16}/> Verified records · 20s refresh</div>
-     </div>
-    </div>
-    <div className="space-y-5 p-3 sm:p-5">
-     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-lg font-bold">Welcome, Regional Manager</p><p className="text-xs text-[#536b8a]">Your region · Your assigned team · Your daily command</p></div>
+    <div className="p-3 sm:p-5">
+     <ManagerDesk name={managerName} position="Regional Manager Workspace" description="Check on your team, make decisions on submitted work, and help people keep moving."
+      signal={<><strong>{next.title}</strong><p>{next.detail}</p><ManagerDeskAction onClick={()=>go(next.panel)}>{next.action}</ManagerDeskAction></>}>
       <button type="button" onClick={onRefresh} className={action}><RefreshCw size={15}/> Refresh records</button>
-     </div>
+     </ManagerDesk>
+     <details className="mt-3 rounded-xl border border-[#cfbb96] bg-[#fffaf0] px-3 lg:hidden">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Workspace tools</summary>
+      {toolNav()}
+     </details>
+    </div>
+    {selected==='overview'&&<div className="space-y-5 px-3 pb-4 sm:px-5">
      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
       {reports.map(r=>{const Icon=r.icon;return <button key={r.name} onClick={()=>go(r.panel)} className={shell+' min-w-0 p-3 text-left transition hover:border-[#77a6dc] sm:p-4'}>
        <div className="flex items-center gap-2"><Icon size={22} className={r.tint}/><span className="text-xs font-bold sm:text-sm">{r.name}</span></div>
@@ -126,7 +127,7 @@ export function RegionalManagerCommandCenter({team,tasks,summary,todayCheckins,m
      </div>
      
      <p className="flex items-start gap-2 rounded-xl bg-[#fdf5e5] p-3 text-[11px] leading-5 text-[#715929]"><ShieldCheck size={16} className="shrink-0"/> Regional Managers direct verified work and request authorized support. Administrations retains appointment, payment verification and payroll authority. Sunshine is a livelihood mechanism, not a department.</p>
-    </div>
+    </div>}
    </div>
   </div>
  </section>
