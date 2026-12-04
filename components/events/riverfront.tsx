@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { RiverPanorama } from './river-panorama'
 import type { EventRole } from '@/lib/weave-event'
 import styles from './riverfront.module.css'
+import {activeFlameEventName,useActiveFlameEvent} from './use-active-flame-event'
 
 const halls = {
   bridger: { name: 'Hope', work: 'Bridgers reach new prospects through Social Studio and Prospect Market. With consent, Bridge AI helps a prospect explore a File Folder. Once employed, a Bridger amplifies the Client’s business and directs buyers to their Customer Door.' },
@@ -13,18 +14,21 @@ const halls = {
 } satisfies Record<EventRole, {name:string; work:string}>
 
 export function Riverfront({role, children}:{role?:EventRole; children:ReactNode}) {
-  return <section className={styles.riverfront} aria-label="Burning River event grounds">
+  const event=useActiveFlameEvent()
+  const name=activeFlameEventName[event]
+  return <section className={styles.riverfront} aria-label={name+' event grounds'}>
     <header className={styles.heading}>
-      <p>Flame Event · Company Loop 1</p>
-      <h1>Burning River</h1>
-      <span>Hosted by Sunshine: Mechanized Wealth</span>
+      <p>{event==='country-formation'?'Country Event · Company Loop 2':event==='burning-river'?'Flame Event · Company Loop 1':event==='self-upliftment'?'Individual Event · Company Loop 3':'Weave · Flame Event'}</p>
+      <h1>{name}</h1>
+      {event==='country-formation'&&<span>Hosted by Rain and Dance</span>}
+      {event==='burning-river'&&<span>Hosted by Sunshine: Mechanized Wealth</span>}
     </header>
-    <RiverPanorama />
+    {event==='burning-river'&&<RiverPanorama />}
     <div className={styles.detail}>
       {role && <div>
         <h2>{halls[role].name}</h2>
         <p>{halls[role].work}</p>
-        {role === 'bridger' && <p><strong>Individual event target</strong> · 70,000 USDT in verified File Folder sales across all tiers.</p>}
+        {role === 'bridger' && event==='burning-river' && <p><strong>Individual event target</strong> · 70,000 USDT in verified File Folder sales across all tiers.</p>}
       </div>}
       {children}
     </div>

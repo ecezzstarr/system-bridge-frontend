@@ -70,6 +70,12 @@ export function isOneNigerianLoopActive(now:Date = new Date()):boolean {
   return time >= Date.parse(ONE_NIGERIAN_LOOP.startsAt) && time <= Date.parse(ONE_NIGERIAN_LOOP.endsAt)
 }
 
+/** The event gateway shares the published WAT schedule; it never reuses expired art for Loop 3. */
+export function getFlameEventGround(now:Date = new Date()) {
+  if (hasCompanyLoopThreeStarted(now)) return 'self-upliftment'
+  return isOneNigerianLoopActive(now) ? 'country-formation' : 'burning-river'
+}
+
 /** Nigeria's day, not the user's device timezone, controls daily reading. */
 export function oneNigerianDayKey(now:Date):string {
   const parts = new Intl.DateTimeFormat('en-GB', {
