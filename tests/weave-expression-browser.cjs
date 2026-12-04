@@ -155,8 +155,11 @@ async function main() {
         if (route === '/') {
           const entrance=page.locator('[data-weave-native-grounds]')
           await entrance.getByRole('button',{name:'Enter Company Grounds in 3D'}).waitFor({state:'visible'})
-          await entrance.getByRole('link',{name:/^Staff access/}).waitFor({state:'visible'})
-          await entrance.getByRole('link',{name:'Customer Market Visit',exact:true}).waitFor({state:'visible'})
+          const startingLinks = entrance.locator('section[aria-label="Start here"]')
+          await startingLinks.getByRole('link',{name:/^Staff access/}).waitFor({state:'visible'})
+          const marketLink = startingLinks.locator('a[href="/market"]')
+          await marketLink.waitFor({state:'visible'})
+          assert.match(await marketLink.innerText(), /Customer Market/)
           assert.equal(await page.locator('[data-weave-open-world-home], [data-weave-native-grounds] canvas').count(),0,'The homepage defers the Company Grounds 3D scene')
           await page.goto(origin+'/company-grounds',{waitUntil:'networkidle'})
           const company = await page.evaluate(() => {
