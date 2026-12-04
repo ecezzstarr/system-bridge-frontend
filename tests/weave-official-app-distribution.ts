@@ -9,13 +9,24 @@ assert.equal(getWeaveOfficialApp('weave'), undefined)
 assert.equal(getWeaveOfficialApp('com.weave.phone.runtime'), undefined)
 assert.equal(new Set(WEAVE_OFFICIAL_APPS.map(a=>a.slug)).size, 2)
 
+// Read the exact inline nodes emitted by our fixture renderer; this is not HTML sanitization.
+function fixtureInlineCode(html: string, tag: 'script' | 'style') {
+  const open = '<' + tag + '>'
+  const close = '</' + tag + '>'
+  const start = html.indexOf(open)
+  assert.notEqual(start, -1, 'Expected the renderer to emit an inline ' + tag)
+  const end = html.indexOf(close, start + open.length)
+  assert.notEqual(end, -1, 'Expected the inline ' + tag + ' to close')
+  return html.slice(start + open.length, end)
+}
+
 for (const app of WEAVE_OFFICIAL_APPS) {
   const html = renderOfficialWeaveApp(app)
   const file = renderOfficialWeaveApp(app, false)
   assert.match(html, /rel="manifest"/)
   assert.doesNotMatch(file, /rel="manifest"/)
-  const script = html.match(/<script>([\s\S]+)<\/script>/)?.[1]
-  const style = html.match(/<style>([\s\S]+)<\/style>/)?.[1]
+  const script = fixtureInlineCode(html, 'script')
+  const style = fixtureInlineCode(html, 'style')
   assert.ok(script && style)
   new Script(script)
   const csp = officialWeaveAppCsp()
@@ -73,7 +84,7 @@ function openApp(app: typeof WEAVE_OFFICIAL_APPS[number]) {
     if (!nodes.has(id)) nodes.set(id,new TestNode())
     return nodes.get(id)!
   }
-  const script = renderOfficialWeaveApp(app).match(/<script>([\s\S]+)<\/script>/)![1]
+  const script = fixtureInlineCode(renderOfficialWeaveApp(app), 'script')
   new Script(script).runInNewContext({
     location: { protocol:'file:' },
     document: { body:{dataset:{app:app.slug,mode:app.mode}}, getElementById:get,
