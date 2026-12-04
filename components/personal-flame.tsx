@@ -31,6 +31,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     setDestination(href);router.push(href)
   }
   const [messages,setMessages]=useState<PersonalFlameMessage[]>([])
+  const [taskNotice,setTaskNotice]=useState<{owner:string;text:string}|null>(null)
   const owner=user?.id?flameHandoffOwner(user.id,user.role||''):''
   const [input,setInput]=useState(()=>getFlameDraft(owner))
   function updateInput(value:string){setInput(value);setFlameDraft(owner,value)}
@@ -77,11 +78,14 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     return()=>{active=false;window.removeEventListener('weave:flame-workshop-confirmed',refresh);window.removeEventListener('weave:flame-draft-restored',restored)}
   },[owner])
   const conversationScroll=useRef<HTMLDivElement>(null)
-  useEffect(()=>{const el=conversationScroll.current;if(el)el.scrollTop=el.scrollHeight},[messages,pendingMessage,section])
+  useEffect(()=>{const el=conversationScroll.current;if(el)el.scrollTop=el.scrollHeight},[messages,pendingMessage,section,taskNotice])
   async function execute(value:string){
     try{
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:crypto.randomUUID()})})
       const b=await r.json();if(!r.ok){if(r.status===402){setUsageRequired(true);updateInput(value);return}throw Error(b.error)}
+      if(typeof b.taskResult==='string'){
+        setTaskNotice({owner,text:b.taskResult});setUsageRequired(false);setConnected(true);updateInput('');return
+      }
       setUsageRequired(false);setConnected(true);if(b.capabilities)setCapabilities(b.capabilities);setMessages(b.messages||[]);updateInput('');setMovement(b.movement||null)
       if(b.movement?.state==='verified')window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
       if(b.movement?.kind==='navigation'&&b.movement.navigate)navigate(b.movement.navigate)
@@ -90,7 +94,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   }
   async function send(value:string){
     if(busy||executionRef.current||!value.trim())return
-    executionRef.current=true;setBusy(true);setError('');setMovement(null);updateInput(value);setPendingMessage(value.trim())
+    executionRef.current=true;setBusy(true);setError('');setMovement(null);setTaskNotice(null);updateInput(value);setPendingMessage(value.trim())
     setPreview(null);setStage('Checking instruction and authorized workshop')
     try{
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,previewOnly:true})})
@@ -111,9 +115,9 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     setPreview(null);updateInput('');navigate(handoff.href)
   }
   async function clear(){
-    if(busy||!window.confirm('Clear all Personal Flame conversation records and notes from WEAVE? This does not clear external provider records or backups.'))return
+    if(busy||!window.confirm('Clear all Personal Flame conversation records and notes from WEAVE? This does not clear your tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
-    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setMovement(null);setDestination('');updateInput('')}
+    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
     finally{setBusy(false)}
   }
@@ -149,6 +153,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
       <div ref={conversationScroll} className="min-h-[24dvh] max-h-[48dvh] flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:max-h-[62dvh] sm:px-8" aria-live="polite">
         {!messages.length&&!pendingMessage&&!busy&&<div className="mx-auto max-w-lg py-5"><h3 className="text-xl font-semibold tracking-tight">What shall we work on?</h3><p className="mt-2 text-sm text-muted-foreground">Speak naturally, or choose a direction.</p><div className="mt-4 flex flex-wrap gap-2">{[roleAction,{label:'Find my work',value:'find my work'}].map(v=><button key={v.value} type="button" onClick={()=>void send(v.value)} className="rounded-lg border border-border px-3 py-2 text-sm">{v.label}</button>)}</div></div>}
         <div className="mx-auto max-w-3xl space-y-6">{messages.map((m,i)=><article key={i} className={m.role==='user'?'ml-auto max-w-[88%] rounded-2xl bg-muted px-4 py-3':'mr-auto w-full max-w-[95%] py-2'}><p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Flame{m.mode==='model'?' · Model-assisted':''}</>}</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>{m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button><p className="mt-1 text-xs text-muted-foreground">{d.detail}</p><p className="text-xs text-muted-foreground">{d.requirements}</p></div>)}</div>}</article>)}</div>
+        {owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Flame · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
         {pendingMessage&&<article className="ml-auto mt-3 max-w-[88%] rounded-2xl bg-muted px-4 py-3 text-sm whitespace-pre-wrap break-words"><p className="mb-1 text-xs text-muted-foreground">You · processing</p>{pendingMessage}</article>}
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
         <div ref={end}/>
