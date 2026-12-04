@@ -65,7 +65,7 @@ export default function CodeWorkshopPage(){
  const [sourceSearch,setSourceSearch]=useState('')
  const [batchPathsText,setBatchPathsText]=useState('')
  const [batchInstruction,setBatchInstruction]=useState('')
- const [batch,setBatch]=useState<{branch:string;head:string;summary:string;files:{path:string;expectedSha:string;before:string;content:string}[]}|null>(null)
+ const [batch,setBatch]=useState<{branch:string;head:string;reviewProof:string;expiresAt:number;summary:string;files:{path:string;expectedSha:string;before:string;content:string}[]}|null>(null)
  const [batchReviewed,setBatchReviewed]=useState<string[]>([])
  const [sourceMatches,setSourceMatches]=useState<{branch:string;paths:string[];truncated:boolean}|null>(null)
  const [understood,setUnderstood]=useState<{instruction:string;path:string;branch:string;sha:string|null}|null>(null)
@@ -232,7 +232,7 @@ export default function CodeWorkshopPage(){
   if(busy||!batch||!batchPending||source!==baseline||confirmation!=='SAVE BATCH'||batch.files.some(f=>!batchReviewed.includes(f.path)))return
   setBusy(true);setError('')
   try{
-   const data=await post('eight_batch_save',{branch,head:batch.head,files:batch.files.map(({path,expectedSha,content})=>({path,expectedSha,content})),message:commitMessage,confirmation})
+   const data=await post('eight_batch_save',{branch,head:batch.head,files:batch.files.map(({path,expectedSha,content})=>({path,expectedSha,content})),reviewProof:batch.reviewProof,reviewedPaths:batchReviewed,message:commitMessage,confirmation})
    setBatch(null);setBatchReviewed([]);setConfirmation('');setCommitMessage('');setUnderstood(null)
    setPrNumber(null);setPrHead('');setPrUrl('');setEightMerged('');setReviewChecksState([false,false,false,false])
    print('SAVED BATCH · '+data.commit+' · '+data.paths.length+' files in one draft commit')
@@ -457,7 +457,7 @@ export default function CodeWorkshopPage(){
           <label className="mt-2 block text-xs text-slate-400">Proposed source<textarea readOnly rows={8} value={f.content} className="mt-1 w-full rounded bg-[#040f1c] p-2 font-mono text-xs"/></label>
           <label className="mt-2 flex gap-2 text-xs"><input type="checkbox" disabled={busy} checked={batchReviewed.includes(f.path)} onChange={e=>setBatchReviewed(old=>e.target.checked?[...old,f.path]:old.filter(p=>p!==f.path))}/>I reviewed this change</label>
          </details>)}
-         <p className="text-xs text-amber-100">Review every file, enter a commit reason and type SAVE BATCH in the confirmation field below. No tests have run.</p>
+         <p className="text-xs text-amber-100">Review every file, enter a commit reason and type SAVE BATCH in the confirmation field below. This proposal expires at {new Date(batch.expiresAt).toLocaleTimeString()}. No tests have run.</p>
          <div className="flex flex-wrap gap-3"><button type="button" disabled={busy||modified||!writeConfigured||confirmation!=='SAVE BATCH'||commitMessage.trim().length<12||batch.files.some(f=>!batchReviewed.includes(f.path))} onClick={()=>void saveBatch()} className="rounded-lg border border-emerald-300/35 px-3 py-2 text-xs font-bold text-emerald-100 disabled:opacity-40">Save reviewed batch</button><button type="button" disabled={busy} onClick={()=>{setBatch(null);setBatchReviewed([]);setConfirmation('')}} className="text-xs text-slate-400 underline">Discard proposal</button></div>
         </div>}
        </section>

@@ -35,5 +35,35 @@ const batchSave=source.slice(source.indexOf('export async function commitEightWo
 assert(batchSave.includes('snapshot.head!==input.head')&&batchSave.includes('f.expectedSha!==original.sha')&&batchSave.includes('force:false')&&batchSave.includes("confirmation!=='SAVE BATCH'"))
 assert(batchSave.includes('parents:[snapshot.head]')&&batchSave.includes('base_tree:snapshot.tree')&&batchSave.includes('safeCodePath')===false)
 assert(source.includes('raw.map(safeCodePath)')&&source.includes("['100644','100755'].includes(entry.mode)"))
+assert(batchProposal.includes('issueBatchReviewProof({actorId:input.actorId,branch,head:snapshot.head,files})'))
+assert(batchSave.indexOf('verifyBatchReviewProof(')>0&&batchSave.indexOf('verifyBatchReviewProof(')<batchSave.indexOf('await batchHead('))
+assert(batchSave.includes('!reviewedPaths.includes(path)'))
+assert(api.includes('reviewProof:body.reviewProof,reviewedPaths:body.reviewedPaths'))
+assert(ui.includes('reviewProof:batch.reviewProof,reviewedPaths:batchReviewed'))
+const review={}
+const helper=source.slice(source.indexOf('const BATCH_LIMIT='),source.indexOf('function batchPaths('))
+const crypto=require('node:crypto')
+vm.runInNewContext(ts.transpileModule(helper+'\nexports.issue=issueBatchReviewProof;exports.verify=verifyBatchReviewProof;',
+ {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+ exports:review,Buffer,createHmac:crypto.createHmac,timingSafeEqual:crypto.timingSafeEqual,
+ credential:()=> 'isolated unit-test credential',REPO:'test/repository',validOwner:id=>id.toLowerCase(),
+})
+const at=1700000000000
+const scope={actorId:'actor-a',branch:'own-draft',head:'a'.repeat(40),files:[
+ {path:'lib/a.ts',expectedSha:'1'.repeat(40),content:'export const text = "Flame ✨"'},
+ {path:'lib/b.ts',expectedSha:'2'.repeat(40),content:'export const count = 3'},
+]}
+const {expiresAt,reviewProof}=review.issue(scope,at)
+assert.equal(expiresAt-at,30*60*1000)
+assert.doesNotThrow(()=>review.verify(scope,reviewProof,expiresAt-1))
+assert.throws(()=>review.verify(scope,reviewProof,expiresAt),/expired/)
+assert.throws(()=>review.verify(scope,undefined,at),/valid Eight batch/)
+for(const mismatchedScope of [
+ {...scope,actorId:'actor-b'},{...scope,branch:'different-draft'},{...scope,head:'b'.repeat(40)},
+ {...scope,files:[{...scope.files[0],content:'different'},scope.files[1]]},
+ {...scope,files:[scope.files[0],{...scope.files[1],expectedSha:'3'.repeat(40)}]},
+ {...scope,files:[scope.files[0],{...scope.files[1],path:'lib/c.ts'}]},
+ {...scope,files:[...scope.files].reverse()},
+])assert.throws(()=>review.verify(mismatchedScope,reviewProof,at),/do not match/)
 assert(!api.includes('requestReleaseJob'))
 console.log('Eight Code Workshop proposal and reviewed merge contract passed')
