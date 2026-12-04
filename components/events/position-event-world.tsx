@@ -77,25 +77,25 @@ export default function PositionEventWorld({
         <nav
           aria-label="Department work and System Switch"
           data-flame-event-staff-flow="role-directed"
-          className="grid gap-2 border-b border-amber-300/15 bg-[#061323]/90 px-3 py-3 sm:grid-cols-2 sm:px-5 lg:grid-cols-5"
+          className="weave-work-entrances"
         >
           {ROLE_WORK_ENTRANCES[role].map(action => (
             <Link
               key={action.href}
               href={action.href}
-              className="flex min-h-16 items-center justify-between gap-2 rounded-xl border border-sky-200/15 bg-white/[.035] px-3 py-2 transition hover:border-amber-200/40 hover:bg-white/[.075]"
+              className="weave-work-door"
             >
               <span className="min-w-0">
-                <span className="block text-xs font-bold text-white">{action.label}</span>
-                <span className="mt-1 block text-[10px] leading-4 text-sky-100/65">{action.detail}</span>
+                <span className="weave-door-title">{action.label}</span>
+                <span className="weave-door-detail">{action.detail}</span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-amber-200" />
+              <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
           ))}
           <Link
             href={switchHref}
             data-flame-event-system-switch-entry="true"
-            className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-amber-300/45 bg-amber-300/10 px-3 py-2 text-xs font-bold text-amber-100 transition hover:bg-amber-300/20"
+            className="weave-work-door"
           >
             System Switch · Bridge of Radiance
             <Orbit className="h-5 w-5 shrink-0" />
