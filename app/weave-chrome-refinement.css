@@ -37,3 +37,73 @@ html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-locati
 html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-position-avatar] > span:first-child > span {
  color:#382e23!important;
 }
+
+/* Shared navigation surfaces on both sides of the event-to-department crossing. */
+:root {
+  --weave-door-paper: #fffdf8;
+  --weave-door-ink: #382e23;
+  --weave-door-gold: #845b24;
+  --weave-door-line: #d6c39d;
+  --weave-door-selected: #f3e8d2;
+}
+
+.weave-company-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  gap: .55rem;
+  margin-inline-end: .25rem;
+  border-inline-end: 1px solid var(--weave-door-line);
+  padding-inline-end: .35rem;
+  text-decoration: none;
+}
+.weave-company-home img { border-radius: 50%; }
+.weave-company-home span { display: none; }
+@media (min-width: 75rem) {
+  .weave-company-home span { display: inline; font: 600 1rem/1.2 var(--weave-font-display, Georgia, serif); }
+  .weave-company-home { padding-inline-end: 1rem; margin-inline-end: .75rem; }
+}
+
+.weave-work-entrances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .5rem;
+  padding: .85rem clamp(.8rem, 3vw, 2rem);
+  background: #f8f3e9;
+  border-block: 1px solid var(--weave-door-line);
+}
+a.weave-work-door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 44px;
+  padding: .7rem .85rem;
+  border: 1px solid var(--weave-door-line);
+  border-radius: .75rem;
+  background: var(--weave-door-paper);
+  color: var(--weave-door-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.weave-door-title { display: block; font-weight: 600; line-height: 1.3; }
+.weave-door-detail, .weave-work-door small { font-size: .8rem; line-height: 1.4; color: #655643; }
+.weave-door-detail { display: block; margin-top: .2rem; }
+.weave-work-door svg { color: var(--weave-door-gold); }
+a.weave-work-door:is(:hover, :focus-visible),
+a.weave-work-door[data-flame-event-system-switch-entry] {
+  border-color: var(--weave-door-gold);
+  background: var(--weave-door-selected);
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[aria-pressed="true"] {
+  background: var(--weave-door-selected);
+  box-shadow: inset 0 -3px var(--weave-door-gold);
+}
+.weave-company-home:focus-visible, a.weave-work-door:focus-visible,
+[data-weave-flame-tabs] button:focus-visible {
+  outline: 2px solid var(--weave-door-gold);
+  outline-offset: 2px;
+}
