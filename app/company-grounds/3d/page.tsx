@@ -3,7 +3,7 @@ import { resources, resourceUrl } from '@/lib/environment-downloads'
 
 import Link from 'next/link'
 import {Suspense, useCallback, useState, useEffect, type ReactNode} from 'react'
-import {useRouter} from 'next/navigation'
+import {usePathname,useRouter} from 'next/navigation'
 import {Canvas, type ThreeEvent} from '@react-three/fiber'
 import {OrbitControls, useAnimations, useGLTF} from '@react-three/drei'
 import {Flame, ArrowLeft, Menu, X, RotateCcw} from 'lucide-react'
@@ -39,14 +39,14 @@ function identifyPlace(name:string):PlaceId|null{
   return null
 }
 
-function ThreeCampus({onSelect,onHover,onReady}:{onSelect:(place:PlaceId)=>void;onHover:(place:PlaceId|null)=>void;onReady:()=>void}){
+function ThreeCampus({onSelect,onHover,onReady,lightweight}:{lightweight:boolean;onSelect:(place:PlaceId)=>void;onHover:(place:PlaceId|null)=>void;onReady:()=>void}){
   const model=useGLTF(resourceUrl(resources.grounds))
   const {actions}=useAnimations(model.animations,model.scene)
   useEffect(()=>{onReady()},[onReady])
   useEffect(()=>{
     const media=window.matchMedia('(prefers-reduced-motion: reduce)')
     const synchronize=()=>{
-      const pause=media.matches||document.hidden
+      const pause=lightweight||media.matches||document.hidden
       for(const action of Object.values(actions)){
         if(!action)continue
         if(pause)action.stop()
@@ -61,7 +61,7 @@ function ThreeCampus({onSelect,onHover,onReady}:{onSelect:(place:PlaceId)=>void;
       document.removeEventListener('visibilitychange',synchronize)
       for(const action of Object.values(actions))action?.stop()
     }
-  },[actions])
+  },[actions,lightweight])
   const click=(e:ThreeEvent<MouseEvent>)=>{
     const place=identifyPlace(e.object.name)
     if(place){e.stopPropagation();onSelect(place)}
@@ -82,6 +82,8 @@ function Fallback({children}:{children:ReactNode}){
 
 export default function CompanyGrounds3D(){
   const router=useRouter()
+  const pathname=usePathname()
+  const homepage=pathname==='/'||pathname==='/company-grounds/interface'
   const {user,isInitialized}=useAuth()
   const [selected,setSelected]=useState<PlaceId|null>(null)
   const [hovered,setHovered]=useState<PlaceId|null>(null)
@@ -115,11 +117,11 @@ export default function CompanyGrounds3D(){
     router.push(resolvePath(place))
   }
 
-  return <main data-weave-grounds-live-model="true" className="relative h-[100dvh] w-full overflow-hidden bg-[#0b2340] text-[#fff8e8]">
+  return <main data-weave-grounds-live-model="true" className="relative h-[100svh] w-full overflow-hidden bg-[#0b2340] text-[#fff8e8]">
     <h1 className="sr-only">Weave of Presence · Interactive 3D Company Grounds</h1>
     <div className="absolute inset-0" role="application" aria-label="Interactive 3D Weave Company Grounds. Drag to orbit and pinch to zoom. Select a building, then enter through its route.">
-      <Canvas dpr={[1,1.5]} camera={{position:[5,143,221],fov:43,near:.5,far:650}}
-        frameloop="always" gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}
+      <Canvas dpr={homepage?1:[1,1.5]} camera={{position:[5,143,221],fov:43,near:.5,far:650}}
+        frameloop={homepage?'demand':'always'} gl={{antialias:!homepage,alpha:false,powerPreference:homepage?'default':'high-performance'}}
         onPointerMissed={()=>setSelected(null)}
         style={{cursor:hovered?'pointer':'grab'}}>
         <color attach="background" args={['#8fb5c5']}/>
@@ -127,7 +129,7 @@ export default function CompanyGrounds3D(){
         <hemisphereLight args={['#d7f0ff','#b69c68',.8]}/>
         <directionalLight position={[-90,125,70]} intensity={.95} color="#fff2d5"/>
         <Suspense fallback={null}>
-          <ThreeCampus onSelect={setSelected} onHover={setHovered} onReady={sceneReady}/>
+          <ThreeCampus lightweight={homepage} onSelect={setSelected} onHover={setHovered} onReady={sceneReady}/>
         </Suspense>
         <OrbitControls target={[0,8,0]} minDistance={55} maxDistance={355}
           minPolarAngle={.15} maxPolarAngle={Math.PI/2.04} enableDamping dampingFactor={.08}
@@ -136,15 +138,15 @@ export default function CompanyGrounds3D(){
     </div>
     {!loaded&&<Fallback>
       <div className="flex flex-col items-center gap-3 px-6">
-        <img src="/images/weave-company-grounds-3d-preview.png" alt="3D Company Grounds aerial preview"
-          className="max-h-[48dvh] max-w-full rounded-xl object-contain"/>
+        {!homepage&&<img src="/images/weave-company-grounds-3d-preview.png" alt="3D Company Grounds aerial preview"
+          className="max-h-[48dvh] max-w-full rounded-xl object-contain"/>}
         <p className="text-sm">Preparing the interactive Company Grounds…</p>
       </div>
     </Fallback>}
     <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-gradient-to-b from-[#051323e8] via-[#051323a9] to-transparent p-3 sm:p-5">
-      <Link href="/" className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dfc38b70] bg-[#061b30b8] px-4 text-sm text-[#fff5de]">
+      {!homepage?<Link href="/" className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dfc38b70] bg-[#061b30b8] px-4 text-sm text-[#fff5de]">
         <ArrowLeft size={17} aria-hidden="true"/> Official homepage
-      </Link>
+      </Link>:<span aria-hidden="true"/>}
       <span className="mt-2 hidden text-center text-sm tracking-[.14em] text-[#faecd0] sm:block">WEAVE · COMPANY GROUNDS · 3D</span>
       <button type="button" onClick={()=>setDirectory(true)} aria-label="Open 3D company directory"
         className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dfc38b70] bg-[#061b30b8] px-4 text-sm">
@@ -191,6 +193,9 @@ export default function CompanyGrounds3D(){
           <Link href="/register" className="underline">Join Weave</Link>
           <Link href="/file-folder-preview" className="underline">File Folder previews</Link>
           <Link href="/system-switch/world" className="underline">Weave Open World</Link>
+          <Link href="/system-switch/world/company-domain" prefetch={false} className="underline">Published company buildings</Link>
+          <Link href="/system-store" prefetch={false} className="underline">System Store</Link>
+          <Link href="/client/login" prefetch={false} className="underline">Client sign-in</Link>
         </div>
       </section>
     </div>}

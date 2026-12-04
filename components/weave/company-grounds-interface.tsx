@@ -18,7 +18,7 @@ function DirectoryLink({ item, simple }: { item: GroundsLink; simple?: boolean }
   </Link>
 }
 
-export function CompanyGroundsInterface() {
+export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   const {user,isInitialized}=useAuth()
   const {links,department}=companyGroundsDirectory(isInitialized?user?.role:undefined)
   const [query,setQuery]=useState('')
@@ -43,8 +43,9 @@ export function CompanyGroundsInterface() {
     <div className={styles.room}>
       <div className={styles.center}>
         <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Company Grounds'}</p>
-        <h1>Where would you like to go?</h1>
-        <p className={styles.intro}>Find your workspace, explore File Folders, or see what’s happening in Weave.</p>
+        <h1>Company Grounds</h1>
+        <p className={styles.intro}>Enter the live company grounds or go directly to your workspace.</p>
+        {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>
         <div className={styles.find}>
           <Search aria-hidden size={21} strokeWidth={1.65}/>
           <label htmlFor={searchId} className="sr-only">Find a place in Weave</label>

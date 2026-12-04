@@ -1,4 +1,4 @@
-import { CompanyGroundsInterface } from '@/components/weave/company-grounds-interface'
+import { CompanyOpenWorldLaunch } from '@/components/weave/company-open-world-launch'
 
 export const metadata = { title:'Company Grounds | Weave of Presence', robots:{index:false,follow:false} }
 

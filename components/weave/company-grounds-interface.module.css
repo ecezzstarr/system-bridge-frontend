@@ -155,3 +155,22 @@
   .room { align-items:start; padding:1.25rem 1rem 2rem }
   .center { padding-block:clamp(1rem,5vh,2.5rem) }
 }
+
+.enterWorld {
+  display:inline-flex;align-items:center;gap:.6rem;min-block-size:48px;
+  margin:0 0 1rem;padding:.65rem .9rem;border:1px solid #15263a;border-radius:.7rem;
+  background:#15263a;color:#fff7e4;text-align:start;
+}
+.enterWorld:hover {background:#28405a}
+.worldStage {position:relative;min-height:100vh;min-height:100svh;background:#0b2340;color:#fff8e8}
+.worldControls {
+  position:absolute;inset-block-start:.75rem;inset-inline-start:.75rem;z-index:20;
+  display:flex;flex-wrap:wrap;gap:.35rem;max-inline-size:calc(100% - 7rem);
+}
+.worldControls :is(button,a) {
+  display:inline-flex;align-items:center;min-height:44px;padding:.4rem .7rem;
+  border:1px solid #dfc38b90;border-radius:.75rem;background:#061b30;color:#fff5de;
+  font-size:.875rem;text-align:start;
+}
+.worldControls :is(button,a):focus-visible {outline:2px solid #dfc38b;outline-offset:3px}
+.worldStatus {padding:6rem 1.25rem 1.25rem;text-align:center}

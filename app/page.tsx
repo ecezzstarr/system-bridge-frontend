@@ -1,5 +1,5 @@
 import CompanyGrounds from './company-grounds/page'
-import { CompanyGroundsInterface } from '@/components/weave/company-grounds-interface'
+import { CompanyOpenWorldLaunch } from '@/components/weave/company-open-world-launch'
 
 /** The Company Grounds is the one public entrance; former editorial content lives at /company-overview. */
 export default function Home() {
