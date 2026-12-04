@@ -6,6 +6,7 @@ import {
  createWorkshopBranch,commitWorkshopFile,createWorkshopReview,workshopDraftBranches,
  proposeEightWorkshopEdit,assertEightWorkshopPull,discussEightWorkshop,
  readEightWorkshopConversation,clearEightWorkshopConversation,discoverEightWorkshopSource,
+ proposeEightWorkshopBatch,commitEightWorkshopBatch,
 } from '@/lib/weave-code-workshop'
 
 export const runtime='nodejs'
@@ -76,6 +77,10 @@ export async function POST(request:NextRequest){
    result=await discussEightWorkshop({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,message:body.message,revision:body.revision,allowProvider:body.allowProvider===true})
   }else if(body.action==='eight_propose'){
    result=await proposeEightWorkshopEdit({actorId,branch:String(body.branch||''),path:String(body.path||''),expectedSha:typeof body.expectedSha==='string'?body.expectedSha:null,instruction:String(body.instruction||''),allowProvider:body.allowProvider===true})
+  }else if(body.action==='eight_batch_propose'){
+   result=await proposeEightWorkshopBatch({actorId,branch:String(body.branch||''),paths:body.paths,instruction:body.instruction,allowProvider:body.allowProvider===true})
+  }else if(body.action==='eight_batch_save'){
+   result=await commitEightWorkshopBatch({actorId,branch:String(body.branch||''),head:body.head,files:body.files,message:body.message,confirmation:body.confirmation})
   }else if(body.action==='eight_merge_review'){
    const number=Number(body.number),headSha=String(body.headSha||'')
    await assertEightWorkshopPull(actorId,String(body.branch||''),number,headSha)
