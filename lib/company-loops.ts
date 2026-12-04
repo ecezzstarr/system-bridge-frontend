@@ -47,7 +47,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
     SELECT
       2,
       'Country Formation',
-      'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.',
+      'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–February 28, 2027 (West Africa Time).',
       'Scheduled',
       'all',
       'Agents operate Stability; Bridgers carry Hope; Clients build and operate their File Folder worlds; Administration organizes and verifies movement.',
@@ -69,7 +69,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
             'Company Loop 2 — Flame Event: One Nigerian operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.',
             'Company Loop 2 — Flame Event: One Nigerian operates from January 1 through May 1, 2027, with WEAVE taking on a green–white–green national environment.',
             'Company Loop 2 — Country Event: One Nigeria operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.'
-          ) THEN 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.'
+          ) THEN 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–February 28, 2027 (West Africa Time).'
           ELSE purpose
         END,
         updated_at = NOW()
@@ -79,9 +79,12 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
   // Reconcile the previous generated Country Formation schedule only.
   await sql`
     UPDATE company_loops
-    SET purpose = 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.', updated_at = NOW()
+    SET purpose = 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–February 28, 2027 (West Africa Time).', updated_at = NOW()
     WHERE loop_number = 2 AND title = 'Country Formation'
-      AND purpose = 'Company Loop 2 — Country Event: Country Formation operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.'
+      AND purpose IN (
+        'Company Loop 2 — Country Event: Country Formation operates January 1–11, 2027, with WEAVE taking on a green–white–green national environment.',
+        'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, operates December 1, 2026–January 11, 2027 (West Africa Time), with WEAVE taking on a green–white–green national environment.'
+      )
   `
 
   // Company Loop 3 — Self Upliftment — retains its own individual event identity.
@@ -93,7 +96,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
     SELECT
       3,
       'Self Upliftment',
-      'Company Loop 3 — Individual Event: Self Upliftment. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
+      'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
       'Scheduled',
       'all',
       'This individual event has its own meaning and must not inherit the Country Formation scroll or green–white–green theme.',
@@ -112,7 +115,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
             'Company Loop 3 — Individual Event: From my God will lead me to my God is. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
             'Company Loop 3 — Individual Event: Company Loop 3. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
             ''
-          ) THEN 'Company Loop 3 — Individual Event: Self Upliftment. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
+          ) THEN 'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
           ELSE purpose
         END,
         boundaries = CASE
@@ -123,6 +126,14 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
         updated_at = NOW()
     WHERE loop_number = 3 AND title IN ('Company Loop 3','From my God will lead me to my God is')
       AND status = 'published'
+  `
+
+  // Reconcile only the previously generated Loop 3 purpose; preserve authored records.
+  await sql`
+    UPDATE company_loops
+    SET purpose = 'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.', updated_at = NOW()
+    WHERE loop_number = 3 AND title = 'Self Upliftment'
+      AND purpose = 'Company Loop 3 — Individual Event: Self Upliftment. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
   `
 
   await sql`

@@ -60,7 +60,7 @@ export function FlameEventRoleAtmosphere({
         >
           <span className="inline-flex min-w-0 items-center gap-2">
             {loopThree?<span className="inline-flex h-4 w-4 items-center justify-center rounded border border-white/30 text-[9px]" aria-hidden="true">3</span>:<Waves className="h-3 w-3 shrink-0 text-sky-200/70"/>}
-            <span className="min-w-0">{loopThree?"Self Upliftment · Company Loop 3 · Individual Event · Started January 12, 2027":"Burning River · Flame Event Live · The River that Burns"}</span>
+            <span className="min-w-0">{loopThree?"Self Upliftment · Company Loop 3 · Individual Event · Started March 1, 2027":"Burning River · Flame Event Live · The River that Burns"}</span>
             {!loopThree&&<Flame className="h-3 w-3 shrink-0 text-orange-200/80"/>}
           </span>
           {!riverView && <span className="hidden shrink-0 text-white/30 sm:inline">
