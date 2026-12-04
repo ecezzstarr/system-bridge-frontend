@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto'
+import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
 import {askEight} from '@/lib/eight-engine'
 import {applyEightSourceEdits} from '@/lib/eight-workshop-patch'
 import {getPool} from '@/lib/db'
@@ -369,6 +369,32 @@ export async function proposeEightWorkshopEdit(input:{
  return {path,branch,sha:current?.sha||null,content,summary:String(response.message||'Eight source proposal').slice(0,1000),notice:'Uncommitted proposal; review and save before opening a PR. No tests have run.'}
 }
 const BATCH_LIMIT=48*1024
+const BATCH_REVIEW_TTL=30*60*1000
+type BatchReviewFile={path:string;expectedSha:string;content:string}
+type BatchReviewScope={actorId:string;branch:string;head:string;files:BatchReviewFile[]}
+function batchReviewMac(scope:BatchReviewScope,expiresAt:number){
+ const secret=credential(true)
+ if(!secret)throw Error('Batch review is unavailable without the private workshop write credential')
+ // Derive a purpose-specific key from the existing server-only credential.
+ const key=createHmac('sha256',secret).update('weave:eight:batch-review:key:v1').digest()
+ return createHmac('sha256',key).update(JSON.stringify([
+  REPO,validOwner(scope.actorId),scope.branch,scope.head,expiresAt,
+  scope.files.map(f=>[f.path,f.expectedSha,f.content]),
+ ])).digest()
+}
+function issueBatchReviewProof(scope:BatchReviewScope,now=Date.now()){
+ const expiresAt=now+BATCH_REVIEW_TTL
+ return {expiresAt,reviewProof:expiresAt+'.'+batchReviewMac(scope,expiresAt).toString('hex')}
+}
+function verifyBatchReviewProof(scope:BatchReviewScope,proof:unknown,now=Date.now()){
+ const parsed=typeof proof==='string'&&proof.length<=81?/^(\d{1,16})\.([a-f0-9]{64})$/.exec(proof):null
+ if(!parsed)throw Error('Prepare and review a valid Eight batch before saving')
+ const expiresAt=Number(parsed[1])
+ if(!Number.isSafeInteger(expiresAt)||expiresAt<=now||expiresAt-now>BATCH_REVIEW_TTL)
+  throw Error('Eight batch review expired or is invalid; prepare a new proposal')
+ if(!timingSafeEqual(batchReviewMac(scope,expiresAt),Buffer.from(parsed[2],'hex')))
+  throw Error('Submitted files do not match the reviewed Eight proposal; prepare a new proposal')
+}
 function batchPaths(raw:unknown):string[]{
  if(!Array.isArray(raw)||raw.length<2||raw.length>4||raw.some(p=>typeof p!=='string'))throw Error('Select two to four source files')
  const paths=raw.map(safeCodePath)
@@ -417,16 +443,26 @@ export async function proposeEightWorkshopBatch(input:{actorId:string;branch:str
  })
  if(files.reduce((n,f)=>n+Buffer.byteLength(f.content,'utf8'),0)>BATCH_LIMIT)throw Error('Combined proposal exceeds 48 KiB')
  if((await batchHead(branch)).head!==snapshot.head)throw Error('Draft changed during generation; prepare a fresh proposal')
- return {branch,head:snapshot.head,files,summary:String(response.message||'Eight coordinated source proposal').slice(0,1500),notice:'Uncommitted proposal. No tests have run.'}
+ const review=issueBatchReviewProof({actorId:input.actorId,branch,head:snapshot.head,files})
+ return {branch,head:snapshot.head,files,...review,summary:String(response.message||'Eight coordinated source proposal').slice(0,1500),notice:'Uncommitted proposal. No tests have run.'}
 }
 /** Save reviewed files in one Git commit. A non-force ref update rejects concurrent head movement. */
-export async function commitEightWorkshopBatch(input:{actorId:string;branch:string;head:unknown;files:unknown;message:unknown;confirmation:unknown}){
+export async function commitEightWorkshopBatch(input:{actorId:string;branch:string;head:unknown;files:unknown;reviewProof:unknown;reviewedPaths:unknown;message:unknown;confirmation:unknown}){
  const branch=draftFor(input.actorId,input.branch)
  if(input.confirmation!=='SAVE BATCH')throw Error('Type SAVE BATCH to authorize the reviewed files')
  if(typeof input.head!=='string'||!sha.test(input.head))throw Error('Exact reviewed draft head required')
- if(!Array.isArray(input.files))throw Error('Reviewed source files required')
- const reviewed=input.files
- const paths=batchPaths(reviewed.map(f=>f?.path))
+ if(!Array.isArray(input.files)||input.files.length<2||input.files.length>4)throw Error('Reviewed source files required')
+ const paths=batchPaths(input.files.map(f=>f?.path))
+ const reviewed:BatchReviewFile[]=input.files.map((file,index)=>{
+  if(typeof file?.expectedSha!=='string'||!sha.test(file.expectedSha)||typeof file?.content!=='string')
+   throw Error('Valid reviewed source files required')
+  return {path:paths[index],expectedSha:file.expectedSha,content:file.content}
+ })
+ if(reviewed.reduce((n,f)=>n+Buffer.byteLength(f.content,'utf8'),0)>BATCH_LIMIT)throw Error('Combined proposal exceeds 48 KiB')
+ const reviewedPaths=input.reviewedPaths
+ if(!Array.isArray(reviewedPaths)||reviewedPaths.length!==paths.length||paths.some(path=>!reviewedPaths.includes(path)))
+  throw Error('Review and acknowledge every file in the Eight proposal')
+ verifyBatchReviewProof({actorId:input.actorId,branch,head:input.head,files:reviewed},input.reviewProof)
  const title=message(input.message)
  const snapshot=await batchHead(branch)
  if(snapshot.head!==input.head)throw Error('Draft changed since review; regenerate the proposal')
@@ -437,7 +473,6 @@ export async function commitEightWorkshopBatch(input:{actorId:string;branch:stri
   inspectContent(f.content)
   return {path:original.path,mode:original.mode,type:'blob',content:f.content}
  })
- if(entries.reduce((n,f)=>n+Buffer.byteLength(f.content,'utf8'),0)>BATCH_LIMIT)throw Error('Combined proposal exceeds 48 KiB')
  await ensureAudit()
  const tree=await github('/git/trees',{method:'POST',write:true,body:{base_tree:snapshot.tree,tree:entries}})
  if(!sha.test(String(tree?.sha||'')))throw Error('GitHub did not confirm the source tree')
