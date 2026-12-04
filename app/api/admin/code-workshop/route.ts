@@ -80,7 +80,7 @@ export async function POST(request:NextRequest){
   }else if(body.action==='eight_batch_propose'){
    result=await proposeEightWorkshopBatch({actorId,branch:String(body.branch||''),paths:body.paths,instruction:body.instruction,allowProvider:body.allowProvider===true})
   }else if(body.action==='eight_batch_save'){
-   result=await commitEightWorkshopBatch({actorId,branch:String(body.branch||''),head:body.head,files:body.files,message:body.message,confirmation:body.confirmation})
+   result=await commitEightWorkshopBatch({actorId,branch:String(body.branch||''),head:body.head,files:body.files,reviewProof:body.reviewProof,reviewedPaths:body.reviewedPaths,message:body.message,confirmation:body.confirmation})
   }else if(body.action==='eight_merge_review'){
    const number=Number(body.number),headSha=String(body.headSha||'')
    await assertEightWorkshopPull(actorId,String(body.branch||''),number,headSha)
