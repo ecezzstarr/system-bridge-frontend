@@ -1,11 +1,11 @@
 'use client'
 
-import { Riverfront } from './riverfront'
+import type { ReactNode } from 'react'
 
 import Link from 'next/link'
-import { ArrowRight, Orbit } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import type { EventRole } from '@/lib/weave-event'
-import { FlameEventRiverField } from '@/components/events/flame-event-river-field'
+
 import { BurningRiverOfficialGateway } from '@/components/events/burning-river-official-gateway'
 
 /**
@@ -52,58 +52,32 @@ const ROLE_WORK_ENTRANCES: Record<EventRole, { label: string; detail: string; hr
 
 export default function PositionEventWorld({
   role,
+  children,
 }: {
   role: EventRole
+  children?: ReactNode
   context?: { label: string; value: string | number }[]
 }) {
   const switchHref = role === 'client' ? '/client/system-switch?view=shared' : '/system-switch'
   const departmentWorld = ROLE_DEPARTMENT_WORLD[role]
 
   return (
-    <section
-      className="weave-operating-environment relative isolate w-full min-h-[85svh] overflow-hidden bg-[#06101c] text-white"
-      data-loop-one-environment="burning-river"
-      data-weave-environment="flame-event-loop-one"
-      data-flame-event-compact-entrance="true"
-    >
-      <FlameEventRiverField />
-      <div className="relative z-10">
-        <Riverfront role={role}>
-          <Link href={departmentWorld.href} data-flame-event-department-world={role}
-            data-flame-event-own-world-entry={role} aria-label={'Enter '+departmentWorld.label}>
-            Enter {departmentWorld.department} <ArrowRight size={18} aria-hidden="true"/>
-          </Link>
-        </Riverfront>
-        <nav
-          aria-label="Department work and System Switch"
-          data-flame-event-staff-flow="role-directed"
-          className="weave-work-entrances"
-        >
-          {ROLE_WORK_ENTRANCES[role].map(action => (
-            <Link
-              key={action.href}
-              href={action.href}
-              className="weave-work-door"
-            >
-              <span className="min-w-0">
-                <span className="weave-door-title">{action.label}</span>
-                <span className="weave-door-detail">{action.detail}</span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
-          ))}
-          <Link
-            href={switchHref}
-            data-flame-event-system-switch-entry="true"
-            className="weave-work-door"
-          >
-            System Switch · Bridge of Radiance
-            <Orbit className="h-5 w-5 shrink-0" />
-          </Link>
+    <section className="relative isolate w-full" data-flame-event-compact-entrance="true">
+      <BurningRiverOfficialGateway staff staffHref={switchHref} />
+      <details className="absolute right-2 top-2 z-20 max-w-[calc(100%-1rem)] text-white">
+        <summary aria-label="Department navigation" title="Department navigation"
+          className="ml-auto grid h-11 w-11 cursor-pointer list-none place-items-center rounded-full bg-slate-950/85 focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+          <Menu aria-hidden="true" size={20}/>
+        </summary>
+        <nav aria-label="Department navigation" data-flame-event-staff-flow="role-directed"
+          className="mt-1 grid max-h-[65svh] overflow-y-auto rounded-lg bg-slate-950 p-2 text-sm shadow-lg [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:px-3 [&_a:hover]:underline">
+          <Link href={departmentWorld.href} data-flame-event-own-world-entry={role}>{departmentWorld.department}</Link>
+          {ROLE_WORK_ENTRANCES[role].map(action => <Link key={action.href} href={action.href}>{action.label}</Link>)}
+          <Link href={switchHref} data-flame-event-system-switch-entry="true">System Switch</Link>
+          <Link href="/company-grounds">Company Grounds</Link>
+          {children}
         </nav>
-        <Link href="/company-grounds" className="mx-4 my-2 inline-flex min-h-11 items-center text-sm font-semibold text-amber-100 underline">Explore Company Grounds</Link>
-        <BurningRiverOfficialGateway staff staffHref={switchHref} />
-      </div>
+      </details>
     </section>
   )
 }
