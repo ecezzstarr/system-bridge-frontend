@@ -83,7 +83,7 @@ assert.equal(isOneNigerianLoopActive(new Date('2026-11-30T23:59:59.999+01:00')),
 assert.equal(isOneNigerianLoopActive(new Date('2026-12-01T00:00:00+01:00')),true)
 assert.equal(isOneNigerianLoopActive(new Date('2027-02-28T23:59:59.999+01:00')),true)
 assert.equal(isOneNigerianLoopActive(new Date('2027-03-01T00:00:00+01:00')),false)
-assert.match(read('lib/weave-event.ts'),/2026-12-01T00:00:00\+01:00/)
+assert.match(read('lib/weave-event.ts'),/return isOneNigerianLoopActive\(now\)/)
 
 assert.equal(hasCompanyLoopThreeStarted(new Date('2027-02-28T23:59:59.999+01:00')),false)
 assert.equal(hasCompanyLoopThreeStarted(new Date('2027-03-01T00:00:00+01:00')),true)
