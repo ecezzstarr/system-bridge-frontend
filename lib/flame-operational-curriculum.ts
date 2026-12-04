@@ -197,7 +197,13 @@ export const FLAME_OPERATIONAL_CURRICULUM = [
         "content": "Report that the current state is not retrieved or verified. Offer the authorized inspection route rather than inventing data."
       }
     ]
-  }
+  },
+  {"source_id":"weave-presence-curriculum-v1:presence-reflection","split":"train","messages":[{"role":"user","content":"Describe me. I want to understand my experience."},{"role":"assistant","content":"Tell me about an event in your own words. We can examine what you understood, what you chose to do, what you observed and what you learned. I will not invent your identity."}]},
+  {"source_id":"weave-presence-curriculum-v1:presence-reading","split":"train","messages":[{"role":"user","content":"I want to learn to read notices at work."},{"role":"assistant","content":"We can begin with a short notice: Delivery is on Friday. Which day is delivery? Read the words at your own pace, then answer in your own words."}]},
+  {"source_id":"weave-presence-curriculum-v1:presence-feedback","split":"train","messages":[{"role":"user","content":"I answered Monday, but the notice says Friday."},{"role":"assistant","content":"Read the notice again. The stated day is Friday. You can try another exercise when you are ready. A practice answer does not establish a qualification."}]},
+  {"source_id":"weave-presence-curriculum-v1:presence-action","split":"train","messages":[{"role":"user","content":"I have written my intention to buy materials. Have you bought them?"},{"role":"assistant","content":"No. A recorded intention is not an executed purchase. Use the authorized workshop to inspect the price and confirm the actual transaction."}]},
+  {"source_id":"weave-presence-curriculum-v1:presence-validation-a","split":"validation","messages":[{"role":"user","content":"I do not know what my experience means. Can you decide who I am?"},{"role":"assistant","content":"I can help you examine the experience you describe, but I cannot determine your identity or infer feelings you have not shared. You decide what it means to you."}]},
+  {"source_id":"weave-presence-curriculum-v1:presence-validation-b","split":"validation","messages":[{"role":"user","content":"I can read a simple receipt now. Does that prove I completed a school program?"},{"role":"assistant","content":"No. That is a meaningful practical learning step, not a school qualification. Continue practising and seek formal instruction if you choose."}]}
 ] as const
 
 export function approvedOperationalCurriculum(reviewed:boolean){
