@@ -72,18 +72,20 @@ async function checkHomepageEntrances(browser) {
     })
     const page = await context.newPage()
     await page.goto(origin)
-    if (role === 'client') {
-      await page.getByRole('link', {name:'Login as Client', exact:true}).click()
-    } else {
-      await page.getByRole('button', {name:'Register or login as staff'}).click()
-      await page.getByRole('link', {name:'Login as staff', exact:true}).click()
-    }
+    await page.locator('[data-weave-native-grounds]').waitFor({state:'visible'})
+    assert.equal(await page.locator('[data-weave-open-world-home="live"]').count(),0,'Sign-in does not require starting the scene')
+    await page.getByRole('link',{name:role==='client'?/^Client access/:/^Staff access/}).click()
     const form = page.locator('form')
     await form.locator('input').first().fill(role === 'client' ? 'FF-123456' : user.email)
     await form.locator('input[type=password]').fill('presentation-fixture')
     await form.locator('button[type=submit]').click()
     await page.waitForURL(origin + (role === 'client' ? '/client/event' : '/event'))
     await page.goto(origin)
+    const own = role==='client'?'Dream Lovely':'Hope'
+    const link = page.getByRole('link',{name:new RegExp('^'+own)})
+    await link.waitFor({state:'visible'})
+    assert.equal(await link.getAttribute('href'),role==='client'?'/client/dashboard':'/bridger/dashboard')
+    await page.goto(origin+'/company-grounds')
     const scene = page.locator('#grounds-panorama')
     if (role === 'client') {
       await scene.getByRole('button', {name:'Library access'}).click()
@@ -151,6 +153,12 @@ async function main() {
         assert.ok(state.loaded.some(font => font.includes('Weave Cormorant')), 'Display font actually loaded')
         assert.deepEqual(errors, [], `${route} runtime errors`)
         if (route === '/') {
+          const entrance=page.locator('[data-weave-native-grounds]')
+          await entrance.getByRole('button',{name:'Enter Company Grounds in 3D'}).waitFor({state:'visible'})
+          await entrance.getByRole('link',{name:/^Staff access/}).waitFor({state:'visible'})
+          await entrance.getByRole('link',{name:/^Customer Market/}).waitFor({state:'visible'})
+          assert.equal(await page.locator('canvas').count(),0,'The homepage defers the 3D canvas')
+          await page.goto(origin+'/company-grounds',{waitUntil:'networkidle'})
           const company = await page.evaluate(() => {
             const grounds = document.querySelector('[data-weave-company-home="company-grounds"]')
             const panorama = grounds?.querySelector('img[src="/images/weave-company-file-folder.webp"]')
@@ -163,7 +171,7 @@ async function main() {
               services: Boolean(grounds?.querySelector('a[href="/company-overview"]')),
             }
           })
-          assert.ok(company.grounds && company.imageLoaded, 'The published company illustration must lead the homepage')
+          assert.ok(company.grounds && company.imageLoaded, 'The old panorama remains available as the recovery entrance')
           assert.equal(company.original, false, 'The former WEAVE homepage must not appear underneath the Company Grounds')
           assert.ok(company.registration && company.client && company.services, 'Mobile company gates and public services remain reachable')
           const scene = page.locator('#grounds-panorama')
@@ -182,8 +190,7 @@ async function main() {
             }, [x, y])
             assert.equal(hit, label, 'Printed control opens its matching entrance')
           }
-          await scene.getByRole('link', {name:'Home', exact:true}).click()
-          assert.equal(await scene.getAttribute('data-travelling'), 'false')
+          assert.equal(await scene.getByRole('link', {name:'Home', exact:true}).getAttribute('href'),'/')
           await scene.getByRole('button', {name:'Register or login as staff'}).click()
           const staff = page.getByRole('dialog', {name:'Staff access'})
           assert.equal(await staff.getByRole('link', {name:'Register as staff'}).getAttribute('href'), '/register')
