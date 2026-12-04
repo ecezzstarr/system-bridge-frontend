@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth-provider'
 import { companyGroundsDirectory, findCompanyGroundsLinks, type GroundsLink } from '@/lib/weave-company-grounds-directory'
 import styles from './company-grounds-interface.module.css'
 
-const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, events:Sparkles, store:Boxes, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
+const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, events:Sparkles, store:Boxes, market:Boxes, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
 
 function DirectoryLink({ item, simple }: { item: GroundsLink; simple?: boolean }) {
   const Icon = icons[item.id as keyof typeof icons] ?? ArrowRight
@@ -26,7 +26,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   const resultsId=useId()
   const searching=Boolean(query.trim())
   const shown=searching?findCompanyGroundsLinks(links,query):links.slice(0,4)
-  const rail=links.filter(item=>['flame','events','store','help','install','world','company'].includes(item.id))
+  const rail=links.filter(item=>['flame','events','market','store','help','install','world','company'].includes(item.id))
   return <main className={styles.shell} data-weave-company-home="company-grounds" data-weave-native-grounds>
     <aside className={styles.rail}>
       <Link href="/" prefetch={false} className={styles.brand} aria-label="Weave of Presence Ltd home">
@@ -42,7 +42,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
     </aside>
     <div className={styles.room}>
       <div className={styles.center}>
-        <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Company Grounds'}</p>
+        <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Weave of Presence Ltd · Online address'}</p>
         <h1>Company Grounds</h1>
         <p className={styles.intro}>Enter the live company grounds or go directly to your workspace.</p>
         {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>

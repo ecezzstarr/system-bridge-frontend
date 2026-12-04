@@ -4,5 +4,5 @@ export const metadata = { title:'Company Grounds | Weave of Presence', robots:{i
 
 // Native design preview; no user, session, or deployment settings are changed.
 export default function CompanyGroundsInterfacePreview() {
-  return <CompanyGroundsInterface/>
+  return <CompanyOpenWorldLaunch/>
 }

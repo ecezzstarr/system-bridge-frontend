@@ -25,6 +25,7 @@ export function companyGroundsDirectory(role?: string | null) {
   const links: GroundsLink[] = [
     ...sessionHome,
     { id:'file', title:'File Folders', description:'Explore what you can build as a Client.', href:'/file-folder-preview', keywords:'business enterprise customer door preview' },
+    { id:'market', title:'Customer Market', description:'Visit Customer Doors that are open for business.', href:'/market', keywords:'customer door baker shop order buyer business' },
     { id:'events', title:'Event Ground', description:'See what’s happening in Weave.', href:department ? role==='client' ? '/client/event' : '/event' : '/flame-event', keywords:'flame event burning river country formation' },
     { id:'store', title:'System Store', description:'Find apps and systems distributed through Weave.', href:'/system-store', keywords:'install download apps systems' },
     { id:'help', title:'Support', description:'Find help for the work you’re doing.', href:'/support', keywords:'help contact' },
