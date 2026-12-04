@@ -1,3 +1,5 @@
+import { flameTaskCommand } from '@/lib/flame-task-command'
+import { handleFlameTask } from '@/lib/flame-task-records'
 import {flameCapabilities} from '@/lib/flame-capabilities'
 import {creativeAvailability} from '@/lib/weave-creative-production'
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
@@ -51,6 +53,11 @@ export async function POST(request:NextRequest){
     const body=await request.json().catch(()=>null)
     const message=typeof body?.message==='string'?body.message.trim():''
     if(!message||message.length>PERSONAL_FLAME_MAX_MESSAGE)return reply({error:'Enter a message of up to 4,000 characters.'},400)
+    const task = flameTaskCommand(message)
+    if (task) {
+      if (body?.previewOnly === true) return reply({movement:null})
+      return reply({taskResult:await handleFlameTask(user.id,task),movement:null})
+    }
     await ensureSchema()
     const previous=await history(user.id)
     const priorMovement=previous[previous.length-1]?.movement
