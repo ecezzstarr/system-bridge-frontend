@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
         content.addView(text("A Time · Phone setup rehearsal", 16));
         content.addView(text("Android ABI: " + String.join(", ", Build.SUPPORTED_ABIS)
             + "\nAvailable app storage: " + new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes() / 1_048_576 + " MiB", 15));
-        content.addView(text("Administrations approves in Weave. You start it here. This first profile only runs an on-device health rehearsal; it does not run the Weave server or use customer data.", 16));
+        content.addView(text("Administrations approves in Weave. You start it here. This profile reports only whether its local health rehearsal passed. It does not run the Weave server or use customer data.", 16));
         request = button(content, "Request Administrations approval", view -> requestApproval());
         start = button(content, "Verify and start", view -> accept());
         stop = button(content, "Stop local rehearsal", view -> {
@@ -60,6 +60,13 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(content);
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            }
+            return insets;
+        });
         setContentView(scroll);
     }
 
@@ -104,7 +111,7 @@ public final class MainActivity extends Activity {
         io.submit(() -> {
             boolean approved = false;
             try {
-                JSONObject response = read(SITE + "/api/system/phone-runtime", "{\"proof\":\"" + secret + "\"}");
+                JSONObject response = read(SITE + "/api/system/phone-runtime", "{\"action\":\"accept\",\"proof\":\"" + secret + "\"}");
                 approved = LocalHealth.PROFILE.equals(response.optString("profile"))
                     && response.has("productionApproved") && !response.optBoolean("productionApproved", true);
             } catch (Exception ignored) {}
@@ -116,7 +123,7 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 proof = null;
-                if (!foreground || session != foregroundVersion) { done("Approval consumed while away. Request a new approval to start locally."); return; }
+                if (!foreground || session != foregroundVersion) { report(secret, false); done("Approval consumed while away. Request a new approval to start locally."); return; }
                 try {
                     int port = runtime.start();
                     io.submit(() -> {
@@ -125,15 +132,26 @@ public final class MainActivity extends Activity {
                             if (isDestroyed()) return;
                             if (!foreground || session != foregroundVersion || !healthy) {
                                 runtime.stop();
+                                report(secret, false);
                                 done("Local rehearsal did not complete. Nothing was deployed.");
                             } else {
                                 stop.setEnabled(true);
+                                report(secret, true);
                                 done("Local health rehearsal passed. Keep this screen open to keep it running.");
                             }
                         });
                     });
-                } catch (Exception ignored) { done("Unable to start the local rehearsal."); }
+                } catch (Exception ignored) { report(secret, false); done("Unable to start the local rehearsal."); }
             });
+        });
+    }
+
+    private void report(String secret, boolean passed) {
+        io.submit(() -> {
+            String result = passed ? "healthy" : "not_completed";
+            try {
+                read(SITE + "/api/system/phone-runtime", "{\"action\":\"report\",\"proof\":\"" + secret + "\",\"result\":\"" + result + "\"}");
+            } catch (Exception ignored) { /* The workshop will not show a receipt if none arrived. */ }
         });
     }
 

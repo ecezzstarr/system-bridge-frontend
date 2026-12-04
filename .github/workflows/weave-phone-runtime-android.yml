@@ -28,10 +28,12 @@ jobs:
           gradle-version: '8.9'
           cache-read-only: true
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platforms;android-35 build-tools;34.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Compile Android app and check lint
         working-directory: android/phone-runtime
         run: |
-          sdkmanager "platforms;android-35" "build-tools;34.0.0"
           gradle --no-daemon :app:lintDebug :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:

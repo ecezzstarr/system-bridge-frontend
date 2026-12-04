@@ -13,7 +13,7 @@ function ensure(){
    request_sha256 char(64) PRIMARY KEY, approved_by uuid NOT NULL REFERENCES users(id),
    approved_at timestamptz NOT NULL DEFAULT now(),
    expires_at timestamptz NOT NULL DEFAULT now()+interval '10 minutes',
-   consumed_at timestamptz
+   consumed_at timestamptz, result text CHECK(result IN ('healthy','not_completed')), reported_at timestamptz
  )`.catch(error=>{initialized=undefined;throw error})
  return initialized
 }
@@ -39,4 +39,24 @@ export async function acceptPhoneRuntime(proof:unknown){
        ELSE (SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=true)=1 END))
    RETURNING a.request_sha256`
  return rows.length===1?{profile:PHONE_RUNTIME_PROFILE,productionApproved:false}:null
+}
+
+export async function reportPhoneRuntime(proof:unknown,result:unknown){
+ if(!phoneRuntimeHex(proof)||(result!=='healthy'&&result!=='not_completed'))return false
+ const sha=createHash('sha256').update(Buffer.from(proof,'hex')).digest('hex')
+ await ensure()
+ const rows=await sql`UPDATE weave_phone_runtime_approvals SET result=${result},reported_at=now()
+   WHERE request_sha256=${sha} AND consumed_at IS NOT NULL AND reported_at IS NULL AND expires_at>now()
+   RETURNING request_sha256`
+ return rows.length===1
+}
+
+export async function phoneRuntimeStatus(actor:string,request:unknown){
+ if(!phoneRuntimeHex(request))return null
+ await ensure()
+ const [row]=await sql`SELECT CASE WHEN result IS NOT NULL THEN result
+   WHEN expires_at<=now() THEN 'expired' WHEN consumed_at IS NOT NULL THEN 'accepted'
+   ELSE 'approved' END AS state FROM weave_phone_runtime_approvals
+   WHERE request_sha256=${request} AND approved_by=${actor}::uuid`
+ return row?.state??null
 }
