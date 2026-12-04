@@ -40,6 +40,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Weave-owned source and staged release evidence rehearsal
+        run: |
+          python3 tests/weave-source-vault.py -v
+          node --test tests/weave-native-rehearsal.test.mjs
+
       - name: Company-owned Flame and personal interaction regression
         run: |
           node tests/company-flame-regression.cjs

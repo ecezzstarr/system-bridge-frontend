@@ -40,3 +40,36 @@ Run the isolated Git rehearsal with `python3 tests/weave-source-vault.py -v`. No
 | Stay online | Rehearse on a separate candidate service. Validate readiness privately, switch traffic only after it's healthy, verify public health and exact release identity, and restore the previous digest if it fails. Use backward-compatible migrations; rolling back the app does not roll back data. Keep an independent recovery procedure if the app or workshop is down. |
 
 Before any live cutover, block GitHub access in a staging rehearsal and prove all five gates from Eight’s draft through restore and rollback. Keep GitHub as a secondary mirror until Administrations explicitly changes the source of truth. Weave’s existing [Native Formation Workshop](weave-native-formation-publishing.md) is the separate path for publishing supported pages and systems as data while the service remains online.
+
+
+## Staging evidence rehearsal
+
+The protected **Release Workshop** shows an appointed operator the signed rehearsal result, and Eight recognizes **check native release rehearsal** without an external model. These are read-only surfaces. The current GitHub production merge and release gates remain separate and unchanged.
+
+The local fixture exercises the real Git vault, a detached draft, separate Ed25519 review/build/staging attestations, an exact archive and byte digest, and an in-process simulation of health verification and rollback. This is not an application/container deployment or an automated Eight source edit. Reproduce it with:
+
+~~~bash
+python3 tests/weave-source-vault.py -v
+node --test tests/weave-native-rehearsal.test.mjs
+~~~
+
+### Host evidence contract
+
+The staging evidence envelope is JSON with keys **review**, **build**, and **stage**. Each item has a base64url **payload** containing the exact UTF-8 JSON bytes and a base64url **signature** for those bytes. Use three independently held Ed25519 signing keys, one per role. Every signed payload contains **purpose** equal to **weave-native-rehearsal/v1**, **repo** equal to **ecezzstarr/system-bridge-frontend**, **kind** equal to its role, and **at** as UTC Unix seconds. Match all values to the independently pinned checkout:
+
+| Role | Additional signed fields |
+| --- | --- |
+| Review | **base**, **commit**, and **tree** are full Git hashes for the approved patch. Approval is issued by the appointed reviewer after inspecting the exact source delta. |
+| Build | **commit**, **tree**, **reviewSha256** of the decoded review payload, **artifactSha256** of the immutable artifact, **recipeSha256** of the approved independent build recipe, and **checks** equal to ["tests","artifact"] after both pass. |
+| Stage | **commit**, **artifactSha256**, **buildSha256** of the decoded build payload, and **result** equal to **healthy** or **rolled_back** after staging verifies the appropriate health outcome. |
+
+The publisher does not issue these attestations. A trusted staging operator can validate and atomically publish the result after the distinct roles produce their attestations:
+
+~~~bash
+node selfhost/weave-native-evidence.mjs \
+  "$ABS_TRUST_JSON" "$ABS_SIGNED_ENVELOPE" "$ABS_IMMUTABLE_ARTIFACT" "$ABS_PUBLISHED_EVIDENCE"
+~~~
+
+The trust JSON contains **review**, **build**, **stage** as PEM public keys, plus **expectedCommit** and **expectedRecipe** as independently selected pins. The app takes the same pins from private server settings: **WEAVE_NATIVE_REHEARSAL_SHA**, **WEAVE_NATIVE_REHEARSAL_RECIPE_SHA256**, and **WEAVE_NATIVE_REVIEW_PUBLIC_KEY**, **WEAVE_NATIVE_BUILD_PUBLIC_KEY**, **WEAVE_NATIVE_STAGE_PUBLIC_KEY**. Set **WEAVE_NATIVE_REHEARSAL_EVIDENCE** to the absolute path of the published evidence mounted read-only in the app. Give the app only the public keys and the read-only evidence file. Keep the artifact and output directory on a controlled staging host; do not change them between the identity check and use. A missing, invalid, stale or incorrectly pinned record is displayed as unverified, never as deployable. Rehearsal evidence is fresh for 24 hours.
+
+A real staging rehearsal still requires a Weave-controlled host with Docker, a protected write-enabled Git service for Eight's draft branches, an isolated build runner and a staging release worker. Also replace the Development Foundry's GitHub Actions OIDC pulse with an independently authenticated Weave scheduler before calling the development lane GitHub-independent. Do not intermix rehearsal keys or files with the production path.

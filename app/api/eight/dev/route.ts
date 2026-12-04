@@ -8,6 +8,7 @@ import { EIGHT_SYSTEM_PROMPT } from '@/lib/eight-constants'
 import { safePublicWebRead } from '@/lib/eight-web'
 import {personalFlameNativeReply,nativeFlameClarification,type PersonalFlameMessage} from '@/lib/personal-flame'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
+import {readNativeRehearsalStatus} from '@/lib/weave-native-rehearsal-status'
 import { readContinuityEvidence, readContinuitySource, publicResearchTopic, discoverResearch } from '@/lib/flame-institutional-intelligence'
 
 const vertexAI = new VertexAI({
@@ -210,6 +211,11 @@ export async function GET(request: NextRequest) {
 async function nativeEight(command:string,actorId:string,history:PersonalFlameMessage[]):Promise<string>{
  const q=command.trim()
  try{
+  if(/^(?:please )?(?:check|show|inspect) (?:the )?(?:native|weave-owned) (?:release )?rehearsal[.!?]*$/i.test(q)){
+   const status=await readNativeRehearsalStatus()
+   if(status.state!=='verified')return 'No verified Weave-owned staging rehearsal is available. Open /admin/release-workshop for its status. Production authority has not changed.'
+   return 'Weave-owned staging rehearsal: '+status.rehearsal+'\nSource: '+status.commit+'\nArtifact: '+status.artifactSha256+'\nChecked: '+status.checkedAt+'\nThis is staging evidence, not production approval. See /admin/release-workshop.'
+  }
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}
   const topic=publicResearchTopic(q)
@@ -228,7 +234,7 @@ async function nativeEight(command:string,actorId:string,history:PersonalFlameMe
    return 'Canonical GitHub evidence (not necessarily the deployed release):\n'+JSON.stringify(r,null,2).slice(0,18000)
   }
   if(/^(?:help|what can you do|who are you)[.!?]*$/i.test(q))
-   return 'I am Eight, the Administrations expression of Weave Flame. Without a model I can inspect release evidence, read permitted canonical source, list directories and discover public research. Try check production status, read source lib/company-flame.ts, list directory lib, web search: a public topic, or research: a public topic. Source edits and deployment retain independent workshop authorization. Prefix a request with advanced: only if you intentionally want external model assistance for broader analysis or code synthesis.'
+   return 'I am Eight, the Administrations expression of Weave Flame. Without a model I can inspect release evidence, read permitted canonical source, list directories and discover public research. Try check production status, check native release rehearsal, read source lib/company-flame.ts, list directory lib, web search: a public topic, or research: a public topic. Source edits and deployment retain independent workshop authorization. Prefix a request with advanced: only if you intentionally want external model assistance for broader analysis or code synthesis.'
   return personalFlameNativeReply(q,history,'admin')??nativeFlameClarification(q,'admin')
  }catch{return 'The native operation could not verify the requested evidence. Inspect the original workshop before acting; no change was confirmed.'}
 }
