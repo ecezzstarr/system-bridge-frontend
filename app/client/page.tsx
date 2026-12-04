@@ -12,7 +12,7 @@ export default function ClientHomePage() {
 
   return <section className="weave-company-page weave-company-page--reading" data-weave-company-ui="page" aria-label="Dream Lovely client access">
     <nav className="weave-company-inline-nav" aria-label="Company navigation">
-      <CompanyAction href="/company-grounds">Company Grounds</CompanyAction>
+      <CompanyAction href="/">Company Grounds</CompanyAction>
     </nav>
     <CompanyPageIntro area="Dream Lovely · Client access" title="Your File Folder"
       description="Sign in to use your File Folder, or register with a File Number issued by Weave.">

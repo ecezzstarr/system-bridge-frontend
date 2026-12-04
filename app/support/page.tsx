@@ -22,7 +22,7 @@ export default function SupportPage() {
     <nav className="weave-company-actions" aria-label="Support information">
       <CompanyAction href="/privacy">Privacy</CompanyAction>
       <CompanyAction href="/terms">Terms</CompanyAction>
-      <CompanyAction href="/company-grounds">Company Grounds</CompanyAction>
+      <CompanyAction href="/">Company Grounds</CompanyAction>
     </nav>
   </main>
 }

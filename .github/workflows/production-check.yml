@@ -40,6 +40,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Native Company Grounds directory and launch boundaries
+        run: npx --no-install tsx tests/native-company-grounds.ts
+
       - name: Shared company interface and role entry routes
         run: node tests/one-weave-interface.cjs
 
