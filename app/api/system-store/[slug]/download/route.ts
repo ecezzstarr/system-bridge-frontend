@@ -1,3 +1,6 @@
+import { WEAVE_FIRST_PARTY_SYSTEM } from '@/lib/weave-first-party-system'
+import { getWeaveOfficialApp } from '@/lib/weave-official-apps'
+import { renderOfficialWeaveApp } from '@/lib/weave-official-app-assets'
 import { NextRequest, NextResponse } from 'next/server'
 import { Readable } from 'node:stream'
 import { getFileFolderDb } from '@/lib/client-file-folder'
@@ -9,6 +12,14 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request:NextRequest,{params}:{params:Promise<{slug:string}>}){
   const {slug}=await params
+  const official = getWeaveOfficialApp(slug)
+  if (official) return new Response(renderOfficialWeaveApp(official, false), { headers: {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': 'attachment; filename="' + official.slug + '-' + official.version + '.html"',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  } })
+  if (slug === WEAVE_FIRST_PARTY_SYSTEM.publicSlug) return new Response(null, { status: 302, headers: { Location: '/download', 'Cache-Control': 'no-store' } })
   const sql=getFileFolderDb()
   await ensureWeaveSystemStoreSchema(sql)
   const [row]=await sql`

@@ -1,3 +1,4 @@
+import { getWeaveOfficialApp, WEAVE_OFFICIAL_APP_ICON, WEAVE_OFFICIAL_APP_PUBLISHER, weaveOfficialAppEntry, type WeaveOfficialApp } from '@/lib/weave-official-apps'
 import Link from 'next/link'
 import { ArrowLeft, Boxes, Download, ExternalLink, Radio, ShieldCheck, Store } from 'lucide-react'
 import { notFound } from 'next/navigation'
@@ -11,6 +12,9 @@ export const dynamic='force-dynamic'
 export default async function SystemStoreDetailPage({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params
   if(slug===WEAVE_FIRST_PARTY_SYSTEM.publicSlug)return <OfficialWeaveRelease/>
+
+  const app=getWeaveOfficialApp(slug)
+  if(app)return <OfficialWeaveApp app={app}/>
 
   const sql=getFileFolderDb()
   await ensureWeaveSystemStoreSchema(sql)
@@ -86,3 +90,23 @@ function OfficialWeaveRelease(){
 }
 
 function Info({label,value}:{label:string,value:any}){return <div><dt className="text-[9px] uppercase tracking-wider text-slate-600">{label}</dt><dd className="mt-1 text-sm font-black text-slate-200">{String(value??'—')}</dd></div>}
+
+function OfficialWeaveApp({app}:{app:WeaveOfficialApp}){
+  return <main className="min-h-screen bg-[#030610] px-5 py-8 text-white md:px-8" data-weave-official-app={app.slug}>
+    <div className="mx-auto max-w-4xl">
+      <Link href="/system-store" className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-300"><ArrowLeft className="h-4 w-4"/>System Store</Link>
+      <section className="mt-4 rounded-[2rem] border border-amber-200/25 bg-[#101824] p-6 md:p-10">
+        <img src={WEAVE_OFFICIAL_APP_ICON} alt="" className="h-16 w-16 rounded-2xl"/>
+        <p className="mt-4 text-xs font-bold uppercase tracking-[.16em] text-amber-200">Official Weave App · Free · v{app.version}</p>
+        <h1 className="mt-2 text-4xl font-black sm:text-5xl">{app.name}</h1>
+        <p className="mt-4 text-base leading-7 text-slate-300">{app.summary}</p>
+        <p className="mt-2 text-sm text-slate-400">Publisher: {WEAVE_OFFICIAL_APP_PUBLISHER}, Weave of Presence Ltd.</p>
+        <div className="mt-6 flex flex-wrap gap-3 text-sm">
+          <a href={weaveOfficialAppEntry(app)} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-amber-100 px-5 font-bold text-[#10203a]"><ExternalLink className="h-4 w-4"/>Open / install app</a>
+          <a href={'/api/system-store/'+app.slug+'/download'} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 px-5"><Download className="h-4 w-4"/>Download offline copy (.html)</a>
+        </div>
+        <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-300">Use the installed web app to keep entries in one browser profile and work offline after the first online visit. The standalone HTML copy opens in a browser without an account, but file storage varies by device. Export a JSON backup before clearing browser data or moving devices; the backup is readable but cannot be imported in this version.</p>
+      </section>
+    </div>
+  </main>
+}

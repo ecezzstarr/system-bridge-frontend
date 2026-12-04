@@ -1,9 +1,14 @@
+import { WEAVE_FIRST_PARTY_SYSTEM } from '@/lib/weave-first-party-system'
+import { getWeaveOfficialApp, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
 import { NextRequest, NextResponse } from 'next/server'
 import { getFileFolderDb } from '@/lib/client-file-folder'
 import { ensureWeaveSystemStoreSchema, isSafeStoreDeliveryUrl } from '@/lib/weave-system-store'
 
 export async function GET(request:NextRequest,{params}:{params:Promise<{slug:string}>}){
   const {slug}=await params
+  const official = getWeaveOfficialApp(slug)
+  if (official) return new Response(null, { status: 302, headers: { Location: weaveOfficialAppEntry(official), 'Cache-Control': 'no-store' } })
+  if (slug === WEAVE_FIRST_PARTY_SYSTEM.publicSlug) return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } })
   const sql=getFileFolderDb()
   await ensureWeaveSystemStoreSchema(sql)
   const [row]=await sql`

@@ -17,7 +17,7 @@ const context = {
   },
   caches: {
     open: async () => ({ addAll: async () => {} }),
-    keys: async () => ['weave-v4', 'weave-v5', 'weave-v6'],
+    keys: async () => ['weave-v4', 'weave-v5', 'weave-v6', 'weave-v7', 'weave-official-app:weave-field-notes:1', 'weave-resources-v1', 'unrelated-cache'],
     delete: async name => { deleted.push(name) },
     match: async request => { matched.push(request.url); return cached },
   },
@@ -37,11 +37,13 @@ async function fetchRequest(path, mode) {
   }
   assert.equal(matched.length, 0, 'Screens, health, and runtime scripts cannot use cached responses')
   assert.equal(fetched.length, 4)
+  assert.equal(await fetchRequest('/weave-apps/weave-field-notes/index.html', 'navigate'), undefined, 'The core worker hands off first-party app navigation to its scoped worker')
+  assert.equal(fetched.length, 4)
   assert.equal((await fetchRequest('/weave-logo.svg', 'cors')).kind, 'cached-icon')
   let activation
   listeners.activate({ waitUntil: result => { activation = result } })
   await activation
-  assert.deepEqual(deleted, ['weave-v4', 'weave-v5'])
+  assert.deepEqual(deleted, ['weave-v4', 'weave-v5', 'weave-v6'])
   assert.equal(claimed, true)
   console.log('PASS: active release serves app screens/API/scripts; old WEAVE caches are removed on activation')
 })().catch(error => { console.error(error); process.exitCode = 1 })

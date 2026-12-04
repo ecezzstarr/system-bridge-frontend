@@ -1,3 +1,4 @@
+import { WEAVE_OFFICIAL_APPS, WEAVE_OFFICIAL_APP_ICON, WEAVE_OFFICIAL_APP_PUBLISHER, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
 import { NextRequest, NextResponse } from 'next/server'
 import { getFileFolderDb } from '@/lib/client-file-folder'
 import { getWeaveFirstPartyVersion, WEAVE_FIRST_PARTY_SYSTEM } from '@/lib/weave-first-party-system'
@@ -6,13 +7,14 @@ import { ensureWeaveSystemStoreSchema } from '@/lib/weave-system-store'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  const sql = getFileFolderDb()
-  await ensureWeaveSystemStoreSchema(sql)
   const q = String(request.nextUrl.searchParams.get('q') || '').trim().toLowerCase().slice(0,120)
   const category = String(request.nextUrl.searchParams.get('category') || '').trim().slice(0,80)
   const packageType = String(request.nextUrl.searchParams.get('type') || '').trim().slice(0,40)
 
-  const systems = await sql`
+  const systems = await (async () => {
+    const sql = getFileFolderDb()
+    await ensureWeaveSystemStoreSchema(sql)
+    return await sql`
     SELECT
       p.weave_system_id,p.public_slug,p.system_name,p.summary,p.category,p.icon_url,p.price,p.currency,
       p.distribution_scope,p.download_count,p.open_count,p.approved_at,
@@ -32,6 +34,11 @@ export async function GET(request: NextRequest) {
     ORDER BY p.approved_at DESC NULLS LAST,p.created_at DESC
     LIMIT 240
   `
+
+  })().catch(error => {
+    console.error('[System Store] Client catalogue unavailable', error)
+    return null
+  })
 
   const officialSearch=`${WEAVE_FIRST_PARTY_SYSTEM.systemName} ${WEAVE_FIRST_PARTY_SYSTEM.shortName} ${WEAVE_FIRST_PARTY_SYSTEM.summary} ${WEAVE_FIRST_PARTY_SYSTEM.category} ${WEAVE_FIRST_PARTY_SYSTEM.packageType}`.toLowerCase()
   const includeOfficial=(!q||officialSearch.includes(q))&&(!category||category===WEAVE_FIRST_PARTY_SYSTEM.category)&&(!packageType||packageType===WEAVE_FIRST_PARTY_SYSTEM.packageType)
@@ -66,5 +73,17 @@ export async function GET(request: NextRequest) {
     install_url:`/system-store/${WEAVE_FIRST_PARTY_SYSTEM.publicSlug}`,
   }]:[]
 
-  return NextResponse.json({ systems:[...official,...systems] }, { headers: { 'Cache-Control':'public, max-age=60, stale-while-revalidate=300' } })
+  const firstPartyApps=WEAVE_OFFICIAL_APPS.filter(app=>
+    (!q||`${app.name} ${app.summary} Productivity pwa`.toLowerCase().includes(q))&&
+    (!category||category==='Productivity')&&(!packageType||packageType==='pwa')
+  ).map(app=>({
+    weave_system_id:app.slug, public_slug:app.slug, system_name:app.name, summary:app.summary, category:'Productivity',
+    icon_url:WEAVE_OFFICIAL_APP_ICON, price:0, currency:'NGN', distribution_scope:'official', package_type:'pwa',
+    version_id:app.slug+':'+app.version, version_name:app.version, version_code:app.release, package_name:app.name+' PWA',
+    entry_url:weaveOfficialAppEntry(app), install_url:'/system-store/'+app.slug, download_url:'/api/system-store/'+app.slug+'/download',
+    publisher_name:WEAVE_OFFICIAL_APP_PUBLISHER, publisher_business:'WEAVE', first_party:true,
+  }))
+  return NextResponse.json({ systems:[...official,...firstPartyApps,...(systems??[])], client_catalog_available:systems!==null }, {
+    headers: { 'Cache-Control': systems===null?'no-store':'public, max-age=60, stale-while-revalidate=300' },
+  })
 }

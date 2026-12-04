@@ -43,6 +43,11 @@ jobs:
       - name: Shared company interface and role entry routes
         run: node tests/one-weave-interface.cjs
 
+      - name: Official independent Web app distribution
+        run: |
+          npx --no-install tsx tests/weave-official-app-distribution.ts
+          node tests/pwa-freshness.cjs
+
       - name: Company-owned Flame and personal interaction regression
         run: |
           node tests/company-flame-regression.cjs

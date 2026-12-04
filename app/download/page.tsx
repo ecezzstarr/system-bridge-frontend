@@ -36,10 +36,10 @@ export default function DownloadWeavePage() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-200/20 bg-cyan-300 text-slate-950">
               <Download className="h-6 w-6" />
             </div>
-            <p className="mt-5 text-[9px] font-black uppercase tracking-[.2em] text-cyan-200">Official WEAVE Application</p>
+            <p className="mt-5 text-[9px] font-black uppercase tracking-[.2em] text-cyan-200">WEAVE System Store · Official Company App</p>
             <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight sm:text-5xl">Your company workplace, close at hand.</h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              This is the official installable WEAVE web application. It uses the live WEAVE release, so users continue receiving the current system without downloading a new APK after every deployment.
+              Install Weave of Presence directly from Weave. The company app opens from your home screen and stays connected to the live release. You don’t need a separate APK for updates.
             </p>
 
             <div className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-4 sm:p-5" data-weave-install-control>
@@ -51,6 +51,9 @@ export default function DownloadWeavePage() {
           </div>
         </section>
 
+        <div className="mt-4">
+          <Link href="/system-store" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-amber-200/25 px-4 text-sm font-bold text-amber-100">Browse official Weave apps and Client systems <ArrowRight className="h-4 w-4" /></Link>
+        </div>
         <section className="mt-4 grid gap-3 sm:grid-cols-3" aria-label="WEAVE installation steps">
           {steps.map((step, index) => (
             <article key={step.title} className="rounded-2xl border border-white/10 bg-white/[.025] p-4">
@@ -94,7 +97,7 @@ export default function DownloadWeavePage() {
           </Link>
         </div>
       </div>
-    <EnvironmentDownloads />
-    </main>
+      <EnvironmentDownloads />
+  </main>
   )
 }
