@@ -2,6 +2,7 @@
 
 import { useUsdValue } from '@/components/usd-value'
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Search, Wallet, Settings, LogOut, Radio, Sparkles, MessageCircle, Flame } from "lucide-react"
 
@@ -183,6 +184,10 @@ export function AppHeader({ user }: AppHeaderProps) {
       className="weave-header relative z-40 mx-2 mt-2 mb-1 flex min-h-12 shrink-0 min-w-0 items-center rounded-full border border-border bg-background px-2 sm:mx-3 sm:px-3 md:mx-5 md:px-4"
       data-weave-world-header="top"
     >
+      <Link href="/company-grounds" className="weave-company-home" aria-label="Weave of Presence Ltd · Company Grounds">
+        <img src="/icon.svg" alt="" width={32} height={32} />
+        <span>Weave of Presence Ltd</span>
+      </Link>
       <div
         className="flex w-full min-w-0 items-center gap-1 md:hidden"
         data-weave-phone-order="presence-interaction-value-signal"
