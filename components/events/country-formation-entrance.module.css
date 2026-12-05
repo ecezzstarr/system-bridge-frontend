@@ -2,8 +2,10 @@
 .shell.shell {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
-  min-block-size: min(40rem, calc(100svh - 4rem));
+  min-block-size: calc(100svh - 4rem);
 }
+
+.shell.public { min-block-size: 100svh; }
 
 .shell .primary {
   padding-inline: .85rem;

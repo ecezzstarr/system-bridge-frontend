@@ -17,7 +17,7 @@ export function CountryFormationEntrance({
     { id:'customer', href:world+'#domains', label:'Customer Doors', Icon:Store },
   ]
   return (
-    <section className={styles.shell + ' ' + entrance.shell} data-loop-two-event-design aria-labelledby="country-formation-title">
+    <section className={styles.shell + ' ' + entrance.shell + (workspaceHref ? '' : ' ' + entrance.public)} data-loop-two-event-design aria-labelledby="country-formation-title">
       <div className={styles.room + ' ' + entrance.room}>
         <div className={styles.center + ' ' + entrance.center}>
           <p className={styles.location}>{pending ? 'Weave of Presence Ltd' : 'Weave of Presence Ltd · Company Loop 2'}</p>
