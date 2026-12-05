@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import {useActiveFlameEvent} from './use-active-flame-event'
 
 import { Riverfront } from './riverfront'
+import { CountryFormationEntrance } from './country-formation-entrance'
 
 import Link from 'next/link'
 import { ArrowRight, Orbit } from 'lucide-react'
@@ -62,11 +63,11 @@ export default function PositionEventWorld({
 }) {
   const switchHref = role === 'client' ? '/client/system-switch?view=shared' : '/system-switch'
   const departmentWorld = ROLE_DEPARTMENT_WORLD[role]
-  // The printed entrance is the direct work route, not the shared world crossing.
+  // Keep the role workspace separate from the shared world crossing.
   const workspaceHref = role === 'admin' ? '/admin/control-center' : departmentWorld.href
   const event=useActiveFlameEvent()
-  if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true" data-loop-two-workspace-entry={role}>
-    <BurningRiverOfficialGateway staff staffHref={workspaceHref} staffLabel="Open your workspace" artworkOnly />
+  if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true">
+    <CountryFormationEntrance workspaceHref={workspaceHref} pending={event==='pending'} />
   </section>
 
   return (

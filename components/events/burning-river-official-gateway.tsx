@@ -42,12 +42,11 @@ const posters={
 }
 
 export function BurningRiverOfficialGateway({
- staff=false,carrierCode=null,staffHref='/system-switch',staffLabel,artworkOnly=false,
-}:{staff?:boolean;carrierCode?:string|null;staffHref?:string;staffLabel?:string;artworkOnly?:boolean}){
+ staff=false,carrierCode=null,staffHref='/system-switch',artworkOnly=false,
+}:{staff?:boolean;carrierCode?:string|null;staffHref?:string;artworkOnly?:boolean}){
  const worldHref=carrierCode?'/system-switch/world?carrier='+encodeURIComponent(carrierCode):'/system-switch/world'
  const customerHref=worldHref+'#domains'
  const staffEntrance=staff?staffHref:'/login'
- const staffEntranceLabel=staffLabel??(staff?'Staff entrance: cross System Switch Gate':'Staff entrance: sign in')
  const event=useActiveFlameEvent()
  const poster=event==='burning-river'||event==='country-formation'?posters[event]:null
  const label=event==='country-formation'?'Enter Country Formation':event==='burning-river'?'Enter Burning River':'Enter Weave Open World'
@@ -71,8 +70,8 @@ export function BurningRiverOfficialGateway({
          aria-label={label} title={label}
          data-enter-burning-river="true" data-enter-country-formation={countryEntry} data-gateway-image-entrance="river"/>
        <Link href={staffEntrance} className={hotspotBase} style={poster.hotspots.staff}
-         aria-label={staffEntranceLabel}
-         title={staffLabel??"Staff Entrance"} data-gateway-image-entrance="staff"/>
+         aria-label={staff?'Staff entrance: cross System Switch Gate':'Staff entrance: sign in'}
+         title="Staff Entrance" data-gateway-image-entrance="staff"/>
        <Link href={worldHref} className={hotspotBase} style={poster.hotspots.visitor}
          aria-label="Visitor Entrance" title="Visitor Entrance"
          data-gateway-image-entrance="visitor"/>
@@ -83,7 +82,7 @@ export function BurningRiverOfficialGateway({
      <nav aria-label="Event gateway entrances" className="grid gap-3 bg-[#0d1726] p-5 text-center text-sm font-semibold"
        data-gateway-fallback="true">
        <Link href={worldHref} data-enter-burning-river="true" data-enter-country-formation={countryEntry} className="rounded-lg border border-amber-200 p-4">{label}</Link>
-       <Link href={staffEntrance} className="rounded-lg border border-amber-200/40 p-4">{staffLabel??'Staff Entrance'}</Link>
+       <Link href={staffEntrance} className="rounded-lg border border-amber-200/40 p-4">Staff Entrance</Link>
        <Link href={worldHref} className="rounded-lg border border-sky-200/40 p-4">Visitor Entrance</Link>
        <Link href={customerHref} className="rounded-lg border border-emerald-200/40 p-4">Customer Door</Link>
      </nav>}

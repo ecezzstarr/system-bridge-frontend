@@ -123,20 +123,21 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     const page = await context.newPage()
     await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
     await page.goto(origin + arrival)
-    const poster = page.locator('[data-country-artwork-only="true"][data-company-event-gateway="country-formation"]')
-    const picture = poster.locator('img[data-flame-approved-image]')
-    await picture.waitFor({state:'visible'})
-    await picture.evaluate(img => img.decode())
-    for (const [door, expected] of Object.entries({river:'/system-switch/world',staff:destination,visitor:'/system-switch/world',customer:'/system-switch/world#domains'})) {
-      const hotspot = poster.locator('[data-gateway-image-entrance="'+door+'"]')
-      assert.equal(await hotspot.getAttribute('href'),expected,role+' '+door)
-      await hotspot.scrollIntoViewIfNeeded()
-      assert.equal(await hotspot.evaluate(link => {
-        const r=link.getBoundingClientRect()
-        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===link
+    const entrance = page.locator('[data-loop-two-event-design]')
+    await entrance.getByRole('heading',{name:'Country Formation',exact:true}).waitFor({state:'visible'})
+    assert.equal(await entrance.locator('img, canvas, video').count(),0,'Loop 2 is an interface, not a poster or 3D scene')
+    for (const [door, expected] of Object.entries({workspace:destination,event:'/system-switch/world',customer:'/system-switch/world#domains'})) {
+      const link = entrance.locator('[data-country-event-entrance="'+door+'"]')
+      assert.equal(await link.getAttribute('href'),expected,role+' '+door)
+      await link.scrollIntoViewIfNeeded()
+      assert.equal(await link.evaluate(element => {
+        const r=element.getBoundingClientRect()
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===element
       }),true,role+' '+door+' must not be blocked by app overlays')
     }
-    await poster.locator('[data-gateway-image-entrance="staff"]').tap()
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,role+' event horizontal overflow')
+    const work = entrance.locator('[data-country-event-entrance="workspace"]')
+    await work.tap()
     await page.waitForURL(new URL(destination,origin).href)
     const rendered = {
       visitor:'form input[type="password"]',admin:'[data-admin-regional-operations]',
@@ -145,7 +146,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     await page.locator(rendered[role]).first().waitFor({state:'visible'})
     await context.close()
   }
-  console.log('PASS: Loop 2 mobile workspace access for all positions; all four printed entrances unobstructed')
+  console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
 }
 
 async function main() {

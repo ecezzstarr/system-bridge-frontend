@@ -1,6 +1,7 @@
 'use client'
 
 import { Riverfront } from './riverfront'
+import { CountryFormationEntrance } from './country-formation-entrance'
 import {activeFlameEventName,useActiveFlameEvent} from './use-active-flame-event'
 
 import Link from 'next/link'
@@ -15,8 +16,8 @@ import {FlameEventFoodStore} from '@/components/events/flame-event-food-store'
 export function PublicFlameEventMobile({carrierCode=null}:{carrierCode?:string|null}){
  const event=useActiveFlameEvent()
  const carrierHref=carrierCode?`/carrier/food/${encodeURIComponent(carrierCode)}?checkout=1`:null
- if(event==='country-formation'||event==='pending')return <main className="min-h-svh bg-[#080e1c]" data-public-flame-preview-world data-company-event={event}>
-   <BurningRiverOfficialGateway carrierCode={carrierCode} artworkOnly/>
+ if(event==='country-formation'||event==='pending')return <main data-public-flame-preview-world data-company-event={event}>
+   <CountryFormationEntrance carrierCode={carrierCode} pending={event==='pending'} />
  </main>
  return <main className="min-h-dvh bg-[#05182a] text-white" data-public-flame-preview-world
    data-company-loop-one-event={event==='burning-river'?'burning-river':undefined} data-company-event={event}>

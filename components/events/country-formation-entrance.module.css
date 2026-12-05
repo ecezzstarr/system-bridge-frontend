@@ -1,0 +1,42 @@
+/* Match the public Company Grounds without changing its layout or navigation. */
+.shell.shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  min-block-size: min(40rem, calc(100svh - 4rem));
+}
+
+.shell .primary {
+  padding-inline: .85rem;
+  background: var(--midnight);
+  color: #fff8e3;
+  border-radius: .55rem;
+}
+
+.shell .primary:hover {
+  background: #28405a;
+}
+
+/* Parallel paths join at a single crossing in the Country Formation floor. */
+.shell .room {
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, #fffdf5 0 23%, transparent 67%),
+              linear-gradient(145deg, #e4edf0 0%, #f7f1e2 56%, #e6ddc7 100%);
+}
+
+.room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 95%, #b3905029 0, transparent 44%),
+    repeating-radial-gradient(ellipse at 50% 95%, transparent 0 2.25rem, #8c6c3c19 2.25rem calc(2.25rem + 1px), transparent calc(2.25rem + 1px) 3.5rem),
+    repeating-conic-gradient(from 0deg at 50% 95%, #8c6c3c1e 0deg .22deg, transparent .22deg 18deg);
+  mask-image: linear-gradient(transparent 6%, #000 60%);
+}
+
+.room .center {
+  background: radial-gradient(ellipse at 50% 53%, #fffdf5ed 12%, #fffdf5ca 58%, transparent 76%);
+}
