@@ -102,13 +102,61 @@ async function checkHomepageEntrances(browser) {
   console.log('PASS: staff and Client event arrival, department access and Client Library')
 }
 
+async function checkLoopTwoWorkspaceDoors(browser) {
+  const arrivals = [
+    ['visitor', '/flame-event', '/login'],
+    ['admin', '/event', '/admin/control-center'],
+    ['agent', '/event', '/agent/dashboard'],
+    ['bridger', '/event', '/bridger/dashboard'],
+    ['client', '/client/event', '/client/dashboard'],
+  ]
+  for (const [role, arrival, destination] of arrivals) {
+    const context = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true, reducedMotion:'reduce'})
+    const user = {id:'11111111-1111-4111-8111-111111111111', role, name:'Presentation fixture', email:'fixture@example.invalid'}
+    if (role !== 'visitor') await context.addInitScript(user => {
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user', JSON.stringify(user))
+    },user)
+    await context.route('**/api/**', route => route.fulfill({
+      json:{success:true, active:false, items:[], sessionValid:true, needsAcceptance:false},
+    }))
+    const page = await context.newPage()
+    await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
+    await page.goto(origin + arrival)
+    const entrance = page.locator('[data-loop-two-event-design]')
+    await entrance.getByRole('heading',{name:'Country Formation',exact:true}).waitFor({state:'visible'})
+    assert.equal(await entrance.locator('img, canvas, video').count(),0,'Loop 2 is an interface, not a poster or 3D scene')
+    for (const [door, expected] of Object.entries({workspace:destination,event:'/system-switch/world',customer:'/system-switch/world#domains'})) {
+      const link = entrance.locator('[data-country-event-entrance="'+door+'"]')
+      assert.equal(await link.getAttribute('href'),expected,role+' '+door)
+      await link.scrollIntoViewIfNeeded()
+      assert.equal(await link.evaluate(element => {
+        const r=element.getBoundingClientRect()
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===element
+      }),true,role+' '+door+' must not be blocked by app overlays')
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,role+' event horizontal overflow')
+    const work = entrance.locator('[data-country-event-entrance="workspace"]')
+    await work.tap()
+    await page.waitForURL(new URL(destination,origin).href)
+    const rendered = {
+      visitor:'form input[type="password"]',admin:'[data-admin-regional-operations]',
+      agent:'[data-agent-workplace]',bridger:'[data-bridger-workplace]',client:'[data-department="dream-lovely"]',
+    }
+    await page.locator(rendered[role]).first().waitFor({state:'visible'})
+    await context.close()
+  }
+  console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
+}
+
 async function main() {
   fs.mkdirSync(output, { recursive: true })
-  const browser = await chromium.launch()
+  const browser = await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE ? {executablePath:process.env.WEAVE_BROWSER_EXECUTABLE} : {})
   const results = []
   try {
     await checkLoaders(browser)
     await checkHomepageEntrances(browser)
+    await checkLoopTwoWorkspaceDoors(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
       await context.route('**/api/**', route => route.fulfill({
