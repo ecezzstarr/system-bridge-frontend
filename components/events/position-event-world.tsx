@@ -62,9 +62,11 @@ export default function PositionEventWorld({
 }) {
   const switchHref = role === 'client' ? '/client/system-switch?view=shared' : '/system-switch'
   const departmentWorld = ROLE_DEPARTMENT_WORLD[role]
+  // The printed entrance is the direct work route, not the shared world crossing.
+  const workspaceHref = role === 'admin' ? '/admin/control-center' : departmentWorld.href
   const event=useActiveFlameEvent()
-  if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true">
-    <BurningRiverOfficialGateway staff staffHref={switchHref} artworkOnly />
+  if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true" data-loop-two-workspace-entry={role}>
+    <BurningRiverOfficialGateway staff staffHref={workspaceHref} staffLabel="Open your workspace" artworkOnly />
   </section>
 
   return (

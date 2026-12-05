@@ -110,3 +110,9 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[ar
 
 /* The artwork supplies Loop 2's copy; do not stack an event announcement above it. */
 html:has([data-country-artwork-only="true"]) [data-company-arrival-ad="non-blocking"] {display:none}
+
+/* Keep the signed-in poster controls clear; Flame remains in the app header. */
+:is(.weave-app-shell, .weave-client-shell):has([data-loop-two-workspace-entry] [data-country-artwork-only="true"])
+  :is([data-flame-workshop-console="inline"], [data-weave-guide-bubble], [data-weave-announcement="inline"]) {
+  display: none;
+}
