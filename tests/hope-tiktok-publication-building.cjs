@@ -20,6 +20,9 @@ const mocked={
  '@/lib/admin-workplace-catalog':{ADMIN_SPACES:[]},
  '@/lib/weave-action-search':{getWeaveSearchDirectory:()=>[
   {title:'Social Presence',href:'/distribution-studio',department:'Shared WEAVE',access:'available'},
+  {title:'Legacy desk',href:'/bridger/functions',department:'Hope'},
+  {title:'Social channel',href:'/distribution-studio?channel=tiktok',department:'Hope'},
+  {title:'Email Outreach',href:'/bridger/email-outreach',department:'Hope'},
   {title:'My Prospects',href:'/bridger/my-prospects',department:'Hope'}
  ]},
  '@/lib/weave-page-directory':{weavePageCopyForPath:()=>null},
@@ -34,6 +37,9 @@ vm.runInNewContext(code,{exports:resultExports,require:key=>{
 }})
 const href='/distribution-studio'
 const hope=resultExports.departmentBuildings('hope',[href,'/bridger/my-prospects'])
+const paths=[href,'/bridger/my-prospects','/bridger/functions','/bridger/clients','/bridger/bridge-radiance','/bridger/email-outreach','/bridger/presence']
+const functions=resultExports.departmentBuildings('hope',paths).map(door=>door.href)
+assert.deepEqual(Array.from(functions).sort(),[href,'/bridger/my-prospects','/bridger/email-outreach'].sort())
 assert.equal(hope.filter(x=>x.href===href).length,1)
 assert.equal(hope.filter(x=>x.href.startsWith(href+'?')).length,0)
 assert.equal(hope.find(x=>x.href===href).title,'Social Studio')
