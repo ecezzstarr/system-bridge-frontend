@@ -39,11 +39,40 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
     { href: '/admin/loop-workshop', name: 'Loop Workshop', action: 'Manage the company’s events and department responsibilities.' },
   ],
 }
+// Shared tools remain discoverable through company search. Hope lists the
+// actual desks used for Bridger work, without linking to other directories.
+const hopeWorkrooms = new Map<string, string>([
+  ['/weave/lifestyles/regional-manager/hope-outreach', 'Outreach'],
+  ['/bridger/email-outreach', 'Outreach'],
+  ['/bridger/river-call-outreach', 'Outreach'],
+  ['/communications', 'Conversations'],
+  ['/bridger/ai-video-call', 'Conversations'],
+  ['/bridger/numbers', 'Conversations'],
+  ['/bridger/video-studio', 'Publication tools'],
+  ['/video-ad-studio', 'Publication tools'],
+  ['/bridger/working-manual', 'Guidance and support'],
+  ['/bridger/crossing-notebook', 'Guidance and support'],
+  ['/weave/lifestyles/support', 'Guidance and support'],
+  ['/flame', 'Guidance and support'],
+  ['/bridger/flame-of-hope', 'Rewards'],
+])
 const entryOnly = /\/(dashboard|login|register|access-recovery|pro-verification)$/
 
 export function departmentBuildings(department: NativeDepartment, pages: readonly string[]): DepartmentBuilding[] {
   const role = WEAVE_NATIVE_DEPARTMENTS[department].role
   const pageSet = new Set(pages)
+  if (department === 'hope') {
+    const directory = new Map(getWeaveSearchDirectory(role).map(item => [item.href, item]))
+    const buildings: DepartmentBuilding[] = []
+    for (const step of firstWorkshops.hope) {
+      if (pageSet.has(step.href)) buildings.push({ title: step.name, href: step.href, area: 'Daily work', access: directory.get(step.href)?.access })
+    }
+    for (const [href, area] of hopeWorkrooms) {
+      const item = directory.get(href)
+      if (item && pageSet.has(href)) buildings.push({ title: item.title, href, area, access: item.access })
+    }
+    return buildings
+  }
   // The former Work Desks are catalogs feeding the same building entrances.
   // Keep original product imagery attached to its real workstation; never
   // introduce a second navigation tree or new transaction storage.
@@ -58,8 +87,8 @@ export function departmentBuildings(department: NativeDepartment, pages: readonl
   for (const item of getWeaveSearchDirectory(role)) {
     const path = item.href.split(/[?#]/)[0]
     if (!pageSet.has(path) || entryOnly.test(path) || path === '/' + role) continue
-    const href=department==='hope'&&path==='/distribution-studio'?path:item.href
-    doors.set(href, { title: department==='hope'&&path==='/distribution-studio'?'Social Studio':item.title, href, area: item.department, access: item.access, officialImage:officialImageByHref.get(path) })
+    const href=item.href
+    doors.set(href, { title: item.title, href, area: item.department, access: item.access, officialImage:officialImageByHref.get(path) })
   }
   for (const lifestyle of Object.values(WEAVE_LIFESTYLE_CATALOG)) {
     const roles: readonly string[] = lifestyle.roles
