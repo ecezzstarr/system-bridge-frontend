@@ -3,9 +3,8 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, CircleUserRound, Globe2, Route, Share2, Sparkles } from 'lucide-react'
+import { ArrowRight, CircleUserRound, Globe2, Share2 } from 'lucide-react'
 import { useAuth } from '@/lib/auth-provider'
-import { getRoleDistricts } from '@/lib/weave-role-districts'
 import { FLAME_EVENT_INTRO } from '@/lib/weave-event'
 import { placeThroughSystemSwitch } from '@/lib/system-switch-role-place'
 import { useEnvironmentOrganizer } from '@/components/world/environment-organizer-provider'
@@ -53,7 +52,7 @@ function homeFor(role?:string|null){
 export function RolePresenceEnvironment({role}:{role:PresenceRole}){
   const {user,isInitialized,isLoading}=useAuth()
   const router=useRouter()
-  const {isVisible,orderFor}=useEnvironmentOrganizer()
+  const {isVisible}=useEnvironmentOrganizer()
   const copy=COPY[role]
   const hasReferralMovement=role==='agent'||role==='bridger'
 
@@ -71,17 +70,7 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
     </div>
   }
 
-  const districts=role==='bridger'?[]:getRoleDistricts(role)
-    .filter(district=>district.key!=='presence')
-    .map(district=>({
-      ...district,
-      places:district.places
-        .map(place=>placeThroughSystemSwitch(role,place))
-        .filter(place=>isVisible(place.href))
-        .sort((a,b)=>orderFor(a.href)-orderFor(b.href)),
-    }))
-    .filter(district=>district.places.length>0)
-
+  const eventHref=role==='client'?'/client/event':'/event'
   return <main className="relative min-h-[calc(100svh-7rem)] overflow-x-clip sm:min-h-[calc(100dvh-7rem)]" data-role-presence={role}>
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(56,189,248,.09),transparent_24%),radial-gradient(circle_at_50%_72%,rgba(16,185,129,.05),transparent_34%)]"/>
     <div className="pointer-events-none absolute left-1/2 top-[18%] h-[68%] w-px -translate-x-1/2 bg-gradient-to-b from-sky-300/0 via-sky-300/20 to-emerald-300/0"/>
@@ -105,9 +94,10 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
 
       <div className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-3">
         <Link href={copy.worldHref} data-presence-output={'Open '+role+' WEAVE world'} className="inline-flex items-center gap-2 border-y border-sky-200/15 px-4 py-3 text-[10px] font-black uppercase tracking-[.12em] text-sky-100 transition hover:border-sky-200/35">
-          <Globe2 className="h-4 w-4"/>{role==='bridger'?'Open Hope work desk':'Open WEAVE World'}<ArrowRight className="h-3.5 w-3.5"/>
+          <Globe2 className="h-4 w-4"/>{role==='bridger'?'Open Hope work desk':role==='agent'?'Open Stability work desk':'Open Dream Lovely work desk'}<ArrowRight className="h-3.5 w-3.5"/>
         </Link>
-        {hasReferralMovement&&<Link href="/referrals" data-presence-output="Open Referral Movement" className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/[.06] px-4 py-3 text-[10px] font-black uppercase tracking-[.12em] text-emerald-100 transition hover:bg-emerald-400/[.1]">
+        {role!=='bridger'&&isVisible(eventHref)&&<Link href={eventHref} className="inline-flex min-h-11 items-center px-3 text-sm underline">Company event</Link>}
+        {hasReferralMovement&&isVisible('/referrals')&&<Link href="/referrals" data-presence-output="Open Referral Movement" className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/[.06] px-4 py-3 text-[10px] font-black uppercase tracking-[.12em] text-emerald-100 transition hover:bg-emerald-400/[.1]">
           <Share2 className="h-4 w-4"/>Referral Movement · ₦500<ArrowRight className="h-3.5 w-3.5"/>
         </Link>}
       </div>
@@ -119,39 +109,7 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
         </div>
       </section>}
 
-      {districts.length>0&&<section className="mx-auto mt-12 max-w-5xl" aria-label={role+' movement districts'}>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2"><Route className="h-4 w-4 text-amber-300"/><p className="text-[9px] font-black uppercase tracking-[.18em] text-amber-300">Movement from Presence</p></div>
-          <p className="text-[8px] font-black uppercase tracking-[.14em] text-slate-600">{districts.length} districts</p>
-        </div>
 
-        <div className="divide-y divide-white/[.07]">
-          {districts.map((district,index)=><section key={district.key} className="relative grid gap-3 py-5 md:grid-cols-[180px_minmax(0,1fr)]" data-presence-district={district.key}>
-            <div className="border-l-2 pl-4" style={{borderColor:district.accent+'55'}}>
-              <p className="text-[8px] font-black uppercase tracking-[.18em] text-slate-500">District {String(index+1).padStart(2,'0')}</p>
-              <h2 className="mt-1 text-lg font-black text-white">{district.name}</h2>
-              <p className="mt-1 text-[9px] font-black uppercase tracking-[.12em] text-sky-300">{district.subtitle}</p>
-              <p className="mt-2 text-[10px] leading-4 text-slate-500">{district.purpose}</p>
-            </div>
-            <div className="relative">
-              <div className="pointer-events-none absolute left-[11px] top-3 bottom-3 w-px bg-gradient-to-b from-sky-300/25 via-white/10 to-transparent"/>
-              {district.places.map((place)=><Link key={place.href} href={place.href} data-presence-station={place.label} className="group relative grid grid-cols-[24px_minmax(0,1fr)_20px] items-center gap-3 py-3 pl-0 pr-1">
-                <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full border border-sky-200/20 bg-[#07111a]"><span className="h-1.5 w-1.5 rounded-full bg-sky-200"/></span>
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2"><span className="text-sm font-black text-white">{place.label}</span>{place.daily&&<span className="text-[7px] font-black uppercase tracking-[.12em] text-emerald-300">Daily</span>}</span>
-                  <span className="mt-1 block text-[10px] leading-4 text-slate-500">{place.detail}</span>
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-600 transition group-hover:translate-x-1 group-hover:text-sky-200"/>
-              </Link>)}
-            </div>
-          </section>)}
-        </div>
-      </section>}
-
-      {districts.length>0&&<footer className="mx-auto mt-8 flex max-w-5xl items-center gap-3 border-t border-white/10 pt-4 text-[9px] text-slate-600">
-        <Sparkles className="h-3.5 w-3.5 text-sky-300"/>
-        Presence is orientation. Districts organize movement. Places perform the work.
-      </footer>}
     </section>
   </main>
 }
