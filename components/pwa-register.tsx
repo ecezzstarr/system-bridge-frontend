@@ -51,15 +51,12 @@ export function PWARegister() {
 
     const registerWorker = () => {
       if (!('serviceWorker' in navigator) || window.location.hostname === 'localhost') return
-      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(
-        (registration) => {
-          console.log('Service Worker registered with scope:', registration.scope)
-          void registration.update()
-        },
-        (err) => {
-          console.log('Service Worker registration failed:', err)
-        }
-      )
+      // Installation is optional on restricted Android WebViews. A missing
+      // registration or a rejected update must not throw across every page.
+      void Promise.resolve()
+        .then(() => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }))
+        .then(registration => { if (registration) return registration.update() })
+        .catch(() => { /* Keep browsing when the service worker is unavailable. */ })
     }
 
     if (document.readyState === 'complete') registerWorker()

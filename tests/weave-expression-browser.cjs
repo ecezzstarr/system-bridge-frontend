@@ -55,7 +55,7 @@ async function checkLoaders(browser) {
 }
 
 async function checkSlowShieldStartup(browser) {
-  const context = await browser.newContext({viewport:{width:360,height:640},reducedMotion:'reduce'})
+  const context = await browser.newContext({viewport:{width:360,height:640},reducedMotion:'reduce',serviceWorkers:'block'})
   // Model a privacy-restricted WebView and an operating-boundary request
   // that is still pending after the user has started using the front door.
   await context.addInitScript(() => {
@@ -118,7 +118,7 @@ async function checkHomepageEntrances(browser) {
     const user = {id:'11111111-1111-4111-8111-111111111111', role, name:'Presentation fixture', email:'fixture@example.invalid'}
     await context.route('**/api/**', route => {
       const path = new URL(route.request().url()).pathname
-      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false}
+      const data = {success:true, active:false, items:[], sessionValid:true, needsAcceptance:false}
       if (['/api/auth/login', '/api/client/weave-login'].includes(path)) Object.assign(data, {user, token:'presentation-fixture'})
       if (path === '/api/events/flame') data.event = {...FLAME_EVENT, effectiveStatus:'active'}
       if (path === '/api/client/file-folder-entry') data.active = true
