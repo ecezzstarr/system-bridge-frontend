@@ -60,33 +60,31 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+// Some Android WebViews and privacy modes reject storage access. Keep the
+// current in-memory session usable and always finish initialization.
 function saveToken(token: string) {
-  if (typeof window !== 'undefined') localStorage.setItem(TOKEN_KEY, token)
+  try { if (typeof window !== 'undefined') localStorage.setItem(TOKEN_KEY, token) } catch {}
 }
 
 function saveUser(user: User) {
-  if (typeof window !== 'undefined') localStorage.setItem(USER_KEY, JSON.stringify(user))
+  try { if (typeof window !== 'undefined') localStorage.setItem(USER_KEY, JSON.stringify(user)) } catch {}
 }
 
 function getToken(): string | null {
-  return typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null
+  try { return typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null } catch { return null }
 }
 
 function getUser(): User | null {
-  if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem(USER_KEY)
-    if (stored) {
-      try { return JSON.parse(stored) } catch { return null }
-    }
-  }
-  return null
+  try {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem(USER_KEY) : null
+    return stored ? JSON.parse(stored) : null
+  } catch { return null }
 }
 
 function clearAuth() {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(USER_KEY)
-  }
+  if (typeof window === 'undefined') return
+  try { localStorage.removeItem(TOKEN_KEY) } catch {}
+  try { localStorage.removeItem(USER_KEY) } catch {}
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
