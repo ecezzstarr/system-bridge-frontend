@@ -90,11 +90,14 @@ export function DepartmentEntryTicketGate({
   department,
   onCodeReady,
   onBack,
+  prioritizeLoan = false,
 }: {
   department: Department
   onCodeReady: (code: string, applicant?: { name: string; email: string }) => void
   onBack: () => void
+  prioritizeLoan?: boolean
 }) {
+  const [loanFirst, setLoanFirst] = useState(prioritizeLoan)
   const [entered, setEntered] = useState(false)
   const [entering, setEntering] = useState(false)
   const [musicTitle, setMusicTitle] = useState('WEAVE Live Broadcast')
@@ -258,14 +261,14 @@ export function DepartmentEntryTicketGate({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [department])
 
-  const enterDepartment = async () => {
+  const enterDepartment = async (intent: 'ticket' | 'loan' = 'ticket') => {
+    setLoanFirst(intent === 'loan')
     setEntering(true)
     setError('')
     try {
       // Music accompanies Department Entry but cannot veto a registration.
       // Audio is often blocked in browser WebViews, background tabs and muted phones.
-      void startRequiredMusic().catch(() => {})
-      const offerActive = await refreshPromotion()
+      if (intent === 'ticket') void startRequiredMusic().catch(() => {})
       const saved = persistedTicket()
       if (saved) {
         const existing = await loadTicket(saved)
@@ -274,6 +277,7 @@ export function DepartmentEntryTicketGate({
           // even if the Saturday promotion starts during human review.
           let loanResume = false
           try { loanResume = localStorage.getItem(loanStorageKey) === saved } catch {}
+          const offerActive = intent === 'ticket' && await refreshPromotion()
           if (existing.reconciliationCreditNgn != null || loanResume || !offerActive || existing.status !== 'PRESENTED' || existing.priceFlameCoin === 0) {
             setEntered(true)
             return
@@ -378,14 +382,17 @@ export function DepartmentEntryTicketGate({
         </p>
         {error && <p className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-xs font-bold text-red-300">{error}</p>}
 
-        <Button
-          type="button"
-          onClick={enterDepartment}
-          disabled={entering}
-          className="h-12 w-full bg-cyan-600 font-black uppercase tracking-widest hover:bg-cyan-500"
-        >
-          {entering ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Volume2 className="mr-2 h-4 w-4" /> Open Entry Ticket</>}
-        </Button>
+        <div className="grid gap-2">
+          <Button type="button" onClick={() => void enterDepartment('loan')} disabled={entering}
+            className="min-h-12 w-full bg-cyan-600 font-semibold hover:bg-cyan-500">
+            {entering && loanFirst ? <Loader2 aria-label="Opening loan support" className="h-5 w-5 animate-spin" /> : 'Open Entry Loan Support'}
+          </Button>
+          <p className="text-xs text-slate-400">Apply or check an existing request. This does not start a payment.</p>
+          <Button type="button" variant="outline" onClick={() => void enterDepartment('ticket')} disabled={entering}
+            className="min-h-11 w-full border-slate-600">
+            {entering && !loanFirst ? <Loader2 aria-label="Opening ticket" className="h-5 w-5 animate-spin" /> : 'Open Entry Ticket'}
+          </Button>
+        </div>
         <Button type="button" variant="ghost" onClick={onBack} className="w-full text-slate-500">
           <ArrowLeft className="mr-2 h-3 w-3" /> Select Different Role
         </Button>
@@ -409,6 +416,14 @@ export function DepartmentEntryTicketGate({
 
   return (
     <div className="space-y-5">
+      {!freeTicket && !reconciled && <DepartmentEntryLoanSupport key={ticket.id} accessToken={accessToken}
+        ticketStatus={ticket.status} ticketValue={ticket.loanPrincipal ?? ticket.priceFlameCoin}
+        ticketPriceUsd={ticket.priceUsd} ticketAmountNgn={ticket.amountNgn} initiallyOpen={loanFirst}
+        onLoanRequested={saveLoanResume} onApplicantConfirmed={setLoanApplicant}
+        onCodeIssued={code => {
+          if (code) { setTicket(prev => prev ? { ...prev, status:'CODE_ISSUED', departmentalCode:code } : prev); setError('') }
+          else void refreshTicket()
+        }} />}
       <div className="flex items-center justify-between rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-4 py-3">
         <div className="flex items-center gap-3">
           <Volume2 className="h-4 w-4 text-cyan-300" />
@@ -474,15 +489,6 @@ export function DepartmentEntryTicketGate({
       </div>
 
       <DepartmentEntryDocumentation department={department} />
-
-      {!freeTicket && !reconciled && <DepartmentEntryLoanSupport key={ticket.id} accessToken={accessToken}
-        ticketStatus={ticket.status} ticketValue={ticket.loanPrincipal ?? ticket.priceFlameCoin}
-        ticketPriceUsd={ticket.priceUsd} ticketAmountNgn={ticket.amountNgn}
-        onLoanRequested={saveLoanResume} onApplicantConfirmed={setLoanApplicant}
-        onCodeIssued={code => {
-          if (code) { setTicket(prev => prev ? { ...prev, status:'CODE_ISSUED', departmentalCode:code } : prev); setError('') }
-          else void refreshTicket()
-        }} />}
 
       {ticket.status === 'PRESENTED' && !freeTicket && (
         <div className="space-y-3 rounded-2xl border border-white/10 bg-slate-950/60 p-5">

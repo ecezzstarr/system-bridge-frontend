@@ -149,6 +149,38 @@ async function checkLoopTwoWorkspaceDoors(browser) {
   console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
 }
 
+async function checkPublicEntryLoan(browser) {
+  for (const role of ['agent','bridger']) {
+    const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    const calls=[]
+    await context.route('**/api/**', route => {
+      const pathname = new URL(route.request().url()).pathname
+      const method=route.request().method()
+      calls.push(method+' '+pathname)
+      const payload = {success:true,active:false,items:[]}
+      if (pathname === '/api/department-entry/ticket') Object.assign(payload, {
+        accessToken:'presentation-fixture',
+        ticket:{id:'fixture-'+role,ticketNumber:'ENTRY-FIXTURE',department:role.toUpperCase(),status:'PRESENTED',
+          priceFlameCoin:12.5,loanPrincipal:12.5,priceUsd:5,amountNgn:7000,usdNgnRate:1400,trxNgnRate:560},
+      })
+      if(pathname === '/api/department-entry/loan-support') Object.assign(payload,{request:null})
+      return route.fulfill({json:payload})
+    })
+    const page=await context.newPage()
+    await page.goto(origin+'/register?role='+role+'&entry=loan')
+    await page.getByRole('button',{name:'Open Entry Loan Support',exact:true}).tap()
+    const loan=page.locator('#entry-loan-form')
+    await loan.getByLabel('Full name').waitFor({state:'visible'})
+    assert.ok(await loan.getByRole('checkbox').isVisible(),role+' applicant can review and consent to the loan')
+    assert.equal(await loan.getByRole('checkbox').evaluate(el=>el.checked),false,'consent must not be preselected')
+    assert.ok(calls.includes('POST /api/department-entry/ticket'))
+    assert.equal(calls.some(call=>/POST .*paystack/.test(call)),false,'opening loan support must not start checkout')
+    assert.equal(calls.includes('POST /api/department-entry/loan-support'),false,'opening the form must not submit it')
+    await context.close()
+  }
+  console.log('PASS: public mobile Agent and Bridger loan form opens without checkout or auto-submission')
+}
+
 async function main() {
   fs.mkdirSync(output, { recursive: true })
   const browser = await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE ? {executablePath:process.env.WEAVE_BROWSER_EXECUTABLE} : {})
@@ -157,6 +189,7 @@ async function main() {
     await checkLoaders(browser)
     await checkHomepageEntrances(browser)
     await checkLoopTwoWorkspaceDoors(browser)
+    await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
       await context.route('**/api/**', route => route.fulfill({
