@@ -319,6 +319,99 @@ async function checkEchoWorkspaces(browser) {
   console.log('PASS: one in-place Echo conversation in all four workspaces, with an explicitly confirmed Bridger claim')
 }
 
+async function checkEchoWalletConversation(browser) {
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
+  const writes=[]
+  let paid=false
+  let queued=false
+  let speechPosts=0
+  const time='2026-12-06T12:00:00Z'
+  const id='11111111-1111-4111-8111-111111111111'
+  const plan={id:'fixture-plan',name:'Starter fixture',usdCents:100,units:20,description:'Mobile fixture'}
+  const subscription={exempt:false,units:0,used:0,reserved:0,costs:{native_reply:1,model_reply:2,workshop_operation:1,creative_image:1,creative_text:1},plans:[plan]}
+  await context.addInitScript(id=>{
+    localStorage.setItem('ssb_auth_token','presentation-fixture')
+    localStorage.setItem('ssb_auth_user',JSON.stringify({id,role:'bridger',name:'Wallet fixture'}))
+  },id)
+  await context.route('**/api/**',route=>{
+    const request=route.request(),url=new URL(request.url()),method=request.method()
+    if(url.pathname==='/api/personal-flame'){
+      if(method==='POST')speechPosts++
+      return method==='POST'?route.fulfill({status:402,json:{error:'Prepaid usage required'}}):route.fulfill({json:{messages:[]}})
+    }
+    if(url.pathname==='/api/wallet/balance')return route.fulfill({json:{success:true,flameCoinBalance:100,recordedAt:time}})
+    if(url.pathname==='/api/rate/flame-coin-ngn')return route.fulfill({json:{rate:100,platformFeePercent:5}})
+    if(url.pathname==='/api/deposit/paystack'&&method==='POST'){
+      writes.push(['deposit',request.postDataJSON()])
+      return route.fulfill({json:{success:true,status:'pending',depositId:id,reference:'ECHO-FIXTURE',amountNgn:1.25,paymentLink:'https://checkout.paystack.com/echo-fixture'}})
+    }
+    if(url.pathname==='/api/wallet/withdraw/opay'&&method==='POST'){
+      writes.push(['withdraw',request.postDataJSON()]);queued=true
+      return route.fulfill({json:{success:true,reference:'WD-FIXTURE',amountNgn:950,platformFeePercent:5}})
+    }
+    if(url.pathname==='/api/wallet/history'){
+      const kind=url.searchParams.get('kind')
+      const entries=kind==='withdrawal'?(queued?[{id,status:'pending',method:'opay',amount_trx:10,created_at:time,updated_at:time}]:[]):
+        writes.some(w=>w[0]==='deposit')?[{id,status:paid?'approved':'pending',method:'paystack',amount_trx:1,created_at:time,updated_at:time,credit_count:paid?1:0,verified_at:paid?time:null}]:[]
+      return route.fulfill({json:{success:true,entries,nextCursor:null,readAt:time}})
+    }
+    if(url.pathname==='/api/flame-subscription'){
+      if(method==='POST'){
+        writes.push(['usage',request.postDataJSON()])
+        return route.fulfill({json:{purchase:{id:'usage-fixture',plan_id:plan.id,units:20,usd_cents:100,amount_trx:2},subscription:{...subscription,units:20},walletBalance:98}})
+      }
+      return route.fulfill({json:{subscription,walletBalance:100,quotes:[{planId:plan.id,name:plan.name,units:20,usdCents:100,usdPerTrx:0.5,amountTrx:2}]}})
+    }
+    return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+  })
+  try{
+    const page=await context.newPage()
+    await page.goto(origin+'/bridger/dashboard',{waitUntil:'domcontentloaded'})
+    const echo=page.locator('[data-weave-echo-workspace="inline"]')
+    await echo.getByRole('button',{name:'Talk to Echo'}).tap()
+    const say=async text=>{
+      await echo.getByRole('textbox',{name:'Message Echo'}).fill(text)
+      await echo.getByRole('button',{name:'Send message'}).tap()
+    }
+    await say('I want to deposit')
+    await echo.getByRole('textbox',{name:'Amount (NGN)'}).fill('1.25')
+    await echo.getByRole('button',{name:'Review deposit'}).tap()
+    assert.equal(writes.length,0,'review cannot begin checkout')
+    await echo.getByRole('button',{name:'Create Paystack checkout'}).tap()
+    await echo.getByText('Awaiting Paystack verification',{exact:false}).first().waitFor()
+    assert.equal(await echo.getByRole('link',{name:'Open secure Paystack checkout'}).getAttribute('href'),'https://checkout.paystack.com/echo-fixture')
+    assert.deepEqual(writes[0],['deposit',{amount:1.25}])
+    paid=true
+    await echo.getByRole('button',{name:'Refresh',exact:true}).tap()
+    await echo.getByText('Paystack verified · wallet credited',{exact:false}).first().waitFor()
+
+    await say('Withdraw to my account')
+    await echo.getByLabel('Withdrawal amount (System Switch)').fill('10')
+    await echo.getByLabel('Bank name').fill('Fixture bank')
+    await echo.getByLabel('Account number').fill('0123456789')
+    await echo.getByLabel('Account name').fill('Fixture owner')
+    await echo.getByRole('button',{name:'Review withdrawal',exact:true}).tap()
+    await echo.locator('[data-wallet-withdraw-review]').waitFor()
+    assert.equal(writes.length,1,'withdrawal review does not submit a payout')
+    await echo.getByRole('button',{name:'Confirm withdrawal request'}).tap()
+    await echo.getByText('Pending Administrations review; payment has not been sent.',{exact:false}).waitFor()
+    await echo.getByRole('button',{name:'Check wallet status'}).tap()
+    await echo.getByText('Awaiting approval',{exact:false}).first().waitFor()
+
+    await say('Top up my prepaid usage')
+    await echo.getByRole('button',{name:'Select Starter fixture'}).tap()
+    assert.equal(writes.length,2,'selecting prepaid usage only opens a review')
+    await echo.getByRole('button',{name:'Confirm purchase'}).tap()
+    await echo.getByText('20 units credited',{exact:true}).waitFor()
+    assert.equal(writes[2][0],'usage')
+    assert.equal(writes[2][1].confirmation,'BUY FLAME USAGE')
+    assert.ok(writes[2][1].requestId)
+    assert.equal(speechPosts,0,'wallet operation and payout details must not hit the metered chat API')
+    assert.equal(new URL(page.url()).pathname,'/bridger/dashboard')
+    console.log('PASS: Echo deposit verification, reviewed pending withdrawal and prepaid receipt in one workspace')
+  } finally {await context.close()}
+}
+
 async function checkPublicEntryLoan(browser) {
   for (const role of ['agent','bridger']) {
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
@@ -362,6 +455,7 @@ async function main() {
     await checkWorkspaceRecovery(browser)
     await checkInsideEachDepartment(browser)
     await checkEchoWorkspaces(browser)
+    await checkEchoWalletConversation(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })

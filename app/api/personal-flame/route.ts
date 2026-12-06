@@ -1,3 +1,4 @@
+import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
 import { flameTaskCommand } from '@/lib/flame-task-command'
 import { handleFlameTask } from '@/lib/flame-task-records'
 import {flameCapabilities} from '@/lib/flame-capabilities'
@@ -53,6 +54,11 @@ export async function POST(request:NextRequest){
     const body=await request.json().catch(()=>null)
     const message=typeof body?.message==='string'?body.message.trim():''
     if(!message||message.length>PERSONAL_FLAME_MAX_MESSAGE)return reply({error:'Enter a message of up to 4,000 characters.'},400)
+    // The local workspace routes this to an authorized private form rather
+    // than saving or forwarding financial instructions and credentials as chat.
+    if(echoWalletSecretMention(message)||echoWalletTool(message))
+      return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
     const task = flameTaskCommand(message)
     if (task) {
       if (body?.previewOnly === true) return reply({movement:null})

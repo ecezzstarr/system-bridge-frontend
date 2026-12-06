@@ -7,6 +7,8 @@ import {FlameModelPilot} from '@/components/flame-model-pilot'
 import {usePathname,useRouter} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
 import {flameOperationIntent,type FlameMovement} from '@/lib/flame-environment'
+import {echoWalletTool,echoWalletSecretMention,type EchoWalletTool} from '@/lib/echo-wallet-intent'
+import {EchoWalletWorkspace} from '@/components/echo-wallet-workspace'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import {flameHandoffOwner,prepareHandoff,getFlameDraft,setFlameDraft} from '@/lib/flame-workshop-handoff'
 import { getClientToken } from '@/lib/client-auth'
@@ -29,6 +31,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const router=useRouter()
   const pathname=usePathname()
   const {user}=useAuth()
+  const [walletTool,setWalletTool]=useState<Exclude<EchoWalletTool,'usage'>|null>(null)
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
   const [movement,setMovement]=useState<FlameMovement|null>(null)
   const [destination,setDestination]=useState('')
@@ -41,7 +44,16 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const [taskNotice,setTaskNotice]=useState<{owner:string;text:string}|null>(null)
   const owner=user?.id?flameHandoffOwner(user.id,user.role||''):''
   const [input,setInput]=useState(()=>getFlameDraft(owner))
-  function updateInput(value:string){setInput(value);setFlameDraft(owner,value)}
+  function updateInput(value:string){
+    setInput(value)
+    if(echoWalletTool(value)||echoWalletSecretMention(value))setFlameDraft(owner,'')
+    else setFlameDraft(owner,value)
+  }
+  function openWalletTool(tool:EchoWalletTool){
+    setError('')
+    if(tool==='usage'){setWalletTool(null);setSection('usage');return}
+    setSection('conversation');setWalletTool(tool)
+  }
   const [learningTopic,setLearningTopic]=useState('')
   useEffect(()=>{
     if(compact||pathname!=='/flame')return
@@ -100,7 +112,14 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     finally{setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;notifyFlameUsage()}
   }
   async function send(value:string){
-    if(busy||executionRef.current||!value.trim())return
+    if(!value.trim())return
+    const tool=echoWalletTool(value)
+    if(tool){updateInput('');openWalletTool(tool);return}
+    if(echoWalletSecretMention(value)){
+      setError('Use the protected wallet form. Do not enter a password, card number, PIN, or one-time code in chat.')
+      updateInput('');return
+    }
+    if(busy||executionRef.current)return
     executionRef.current=true;setBusy(true);setError('');setMovement(null);setTaskNotice(null);updateInput(value);setPendingMessage(value.trim())
     setPreview(null);setStage('Checking instruction and authorized workshop')
     try{
@@ -176,7 +195,13 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
         <div ref={end}/>
       </div>
+      {walletTool&&<EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/>}
       <footer className="shrink-0 border-t border-border px-4 pb-4 pt-3 sm:px-8">
+        <div className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-2" aria-label="Wallet and prepaid usage">
+          {user?.role&&['agent','bridger','admin','client'].includes(user.role)&&([{id:'deposit',label:'Deposit'},{id:'withdraw',label:'Withdraw'},{id:'history',label:'Wallet status'}] as const).map(({id,label})=><button key={id} type="button" onClick={()=>openWalletTool(id)} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">{label}</button>)}
+          <button type="button" onClick={()=>openWalletTool('usage')} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">Prepaid usage</button>
+        </div>
+
         <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Echo" disabled={busy} value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Message Echo…" className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
         <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{user?.role==='admin'?'Company access':'Usage metered'}</span><label className="flex items-center gap-2"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label></div>
         {advanced&&<p className="mx-auto mt-2 max-w-3xl text-xs text-muted-foreground">Your current message and recent model-assisted turns may be sent to configured external model providers. Native notes are not automatically included. Avoid passwords and confidential information.</p>}
@@ -185,7 +210,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     {section==='activity'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Movement and operations</h3><p className="mt-2 text-sm text-muted-foreground">Results from registered workshops. An opened route alone is not proof of a completed operation.</p>{destination&&<p className="mt-3 break-all text-sm">Requested environment: {destination}</p>}{movement&&<div className="mt-4 rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Current movement · {movement.state}</p><p className="mt-2 text-sm">{movement.summary}</p>{movement.directions.map(d=><button key={d.href} type="button" disabled={busy} onClick={()=>navigate(d.href)} className="mt-3 block text-left text-sm underline disabled:opacity-40">{d.title} — {d.detail}</button>)}</div>}<div className="mt-6 space-y-3">{[...activity].reverse().map((m,i)=><article key={i} className="rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">{m.movement?.kind} · {m.movement?.state}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.content}</p></article>)}</div>{!activity.length&&!movement&&<p className="mt-5 text-sm text-muted-foreground">No workshop movements in the retrieved conversation.</p>}</div>}
     {section==='words'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Conversation notes</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear history</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}
     {section==='model'&&user?.role==='admin'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><FlameModelPilot/></div>}
-    {section==='usage'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">Echo usage</h3><button type="button" onClick={()=>setSection('conversation')} className="rounded-lg border border-border px-3 py-2 text-sm">Return to conversation</button></div><p className="mt-2 text-sm text-muted-foreground">Manage prepaid access and view actual remaining units.</p><div className="mt-3"><FlameSubscriptionPanel onPurchased={()=>{setUsageRequired(false);setError('');setSection('conversation')}}/></div></div>}
+    {section==='usage'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">Echo usage</h3><button type="button" onClick={()=>setSection('conversation')} className="rounded-lg border border-border px-3 py-2 text-sm">Return to conversation</button></div><p className="mt-2 text-sm text-muted-foreground">Manage prepaid access and view actual remaining units.</p><div className="mt-3"><FlameSubscriptionPanel onFund={()=>openWalletTool('deposit')} onPurchased={()=>{setUsageRequired(false);setError('')}}/></div></div>}
   </section>
 }
 

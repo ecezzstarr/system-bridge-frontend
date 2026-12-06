@@ -42,8 +42,8 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
     </details>
   </article>
 }
-export function WalletActivityHistory({refreshVersion=0,onRefresh}:{refreshVersion?:number;onRefresh?:()=>void}){
-  const [kind,setKind]=useState<WalletHistoryKind>('deposit')
+export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='deposit'}:{refreshVersion?:number;onRefresh?:()=>void;initialKind?:WalletHistoryKind}){
+  const [kind,setKind]=useState<WalletHistoryKind>(initialKind)
   const [draft,setDraft]=useState('')
   const [search,setSearch]=useState('')
   const [trail,setTrail]=useState<(string|null)[]>([null])
@@ -65,13 +65,17 @@ export function WalletActivityHistory({refreshVersion=0,onRefresh}:{refreshVersi
         const data=await response.json()
         if(!response.ok||!data.success||!Array.isArray(data.entries))throw Error(data.error||'Unable to load wallet history.')
         if(live&&!signal.aborted){setPage({key,entries:data.entries,nextCursor:data.nextCursor||null,readAt:data.readAt});setError('')}
-      }catch(e){if(live&&!signal.aborted){setError(e instanceof Error?e.message:'Wallet history unavailable.');setErrorKey(key)}}
+      }catch(e){if(live&&!document.hidden){setError(signal.aborted?'Wallet history took too long. Refresh to try again.':e instanceof Error?e.message:'Wallet history unavailable.');setErrorKey(key)}}
+    }
+    // Only the newest page follows live activity. Older pages remain stable.
+    if(!cursor){
+      const stop=visiblePoll(load,20000)
+      return()=>{live=false;stop()}
     }
     const controller=new AbortController()
-    void load(controller.signal)
-    // Only the newest page follows live activity. Older pages remain stable.
-    const stop=!cursor?visiblePoll(load,20000,false):undefined
-    return()=>{live=false;controller.abort();stop?.()}
+    const timeout=window.setTimeout(()=>controller.abort(),10000)
+    void load(controller.signal).finally(()=>window.clearTimeout(timeout))
+    return()=>{live=false;window.clearTimeout(timeout);controller.abort()}
   },[kind,search,cursor,key,refresh,refreshVersion])
   function choose(next:WalletHistoryKind){setKind(next);setTrail([null]);setSearch('');setDraft('')}
   return <section data-client-tron-deposits data-wallet-activity-history="true" className="mt-6 min-w-0 rounded-2xl border border-border bg-background p-3 text-foreground sm:p-5">
