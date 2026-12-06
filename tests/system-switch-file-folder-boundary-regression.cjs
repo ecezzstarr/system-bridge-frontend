@@ -29,7 +29,7 @@ assert.ok(retiredSupport.includes("RetiredPrivateFileFolderSupportRoute")&&retir
 assert.ok(worldBoundary.includes("path.startsWith('/client/system-switch')")&&worldBoundary.includes("path.startsWith('/system-switch')")&&worldBoundary.includes("return 'file-folder'"),'Both Client and staff System Switch trees are classified as File Folder world')
 assert.ok(worldSurface.includes('weaveWorldBoundaryForPath(pathname)'),'Visual runtime uses the System Switch File Folder boundary classifier')
 assert.ok(rolePlace.includes('return place'),'Flame Event remains an independent place, never automatically rewritten as System Switch')
-assert.ok(roleDistrict.includes('placeThroughSystemSwitch')&&rolePresence.includes('placeThroughSystemSwitch'),'Role districts and Presence retain the real Flame Event links')
+assert.ok(roleDistrict.includes('placeThroughSystemSwitch')&&rolePresence.includes('href={eventHref}'),'Role districts and Presence retain the real Flame Event links')
 assert.ok(staffArrival.includes('data-system-switch-crossed="false"')&&clientArrival.includes('data-system-switch-crossed="false"'),'Shared event arrival cannot claim that a private File Folder crossing occurred')
 
 console.log('Four roles land in Flame Event; System Switch remains an intentional guarded crossing into the File Folder boundary')
