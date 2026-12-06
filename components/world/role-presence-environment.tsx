@@ -71,7 +71,7 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
     </div>
   }
 
-  const districts=getRoleDistricts(role)
+  const districts=role==='bridger'?[]:getRoleDistricts(role)
     .filter(district=>district.key!=='presence')
     .map(district=>({
       ...district,
@@ -105,7 +105,7 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
 
       <div className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-3">
         <Link href={copy.worldHref} data-presence-output={'Open '+role+' WEAVE world'} className="inline-flex items-center gap-2 border-y border-sky-200/15 px-4 py-3 text-[10px] font-black uppercase tracking-[.12em] text-sky-100 transition hover:border-sky-200/35">
-          <Globe2 className="h-4 w-4"/>Open WEAVE World<ArrowRight className="h-3.5 w-3.5"/>
+          <Globe2 className="h-4 w-4"/>{role==='bridger'?'Open Hope work desk':'Open WEAVE World'}<ArrowRight className="h-3.5 w-3.5"/>
         </Link>
         {hasReferralMovement&&<Link href="/referrals" data-presence-output="Open Referral Movement" className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/[.06] px-4 py-3 text-[10px] font-black uppercase tracking-[.12em] text-emerald-100 transition hover:bg-emerald-400/[.1]">
           <Share2 className="h-4 w-4"/>Referral Movement · ₦500<ArrowRight className="h-3.5 w-3.5"/>
@@ -119,7 +119,7 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
         </div>
       </section>}
 
-      <section className="mx-auto mt-12 max-w-5xl" aria-label={role+' movement districts'}>
+      {districts.length>0&&<section className="mx-auto mt-12 max-w-5xl" aria-label={role+' movement districts'}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div className="flex items-center gap-2"><Route className="h-4 w-4 text-amber-300"/><p className="text-[9px] font-black uppercase tracking-[.18em] text-amber-300">Movement from Presence</p></div>
           <p className="text-[8px] font-black uppercase tracking-[.14em] text-slate-600">{districts.length} districts</p>
@@ -146,12 +146,12 @@ export function RolePresenceEnvironment({role}:{role:PresenceRole}){
             </div>
           </section>)}
         </div>
-      </section>
+      </section>}
 
-      <footer className="mx-auto mt-8 flex max-w-5xl items-center gap-3 border-t border-white/10 pt-4 text-[9px] text-slate-600">
+      {districts.length>0&&<footer className="mx-auto mt-8 flex max-w-5xl items-center gap-3 border-t border-white/10 pt-4 text-[9px] text-slate-600">
         <Sparkles className="h-3.5 w-3.5 text-sky-300"/>
         Presence is orientation. Districts organize movement. Places perform the work.
-      </footer>
+      </footer>}
     </section>
   </main>
 }

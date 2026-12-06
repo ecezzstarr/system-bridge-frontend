@@ -275,6 +275,7 @@ function entriesFor(role:WeaveSearchRole):SearchEntry[]{
   )
   const unique=new Map<string,SearchEntry>()
   for(const e of entries){
+    if(role==='bridger' && ['/bridger/functions','/bridger/bridge-radiance','/bridger/clients'].includes(e.href.split(/[?#]/)[0]))continue
     if(!safeHref(e.href)||!canAccessEnvironmentRoute(e.href,role))continue
     // Keep the original role-specific operating description before generic names.
     if(!unique.has(e.href))unique.set(e.href,e)

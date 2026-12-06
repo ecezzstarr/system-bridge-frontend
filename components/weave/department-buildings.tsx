@@ -71,7 +71,7 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   !first.some(item=>item.href===door.href)&&
   !livePlots.some(plot=>door.href===`/weave-modules/${department}/${encodeURIComponent(plot.slug)}`))
  const other=visible.filter(door=>!first.some(item=>item.href===door.href)&&
-  !newDoors.some(item=>item.href===door.href))
+  !published.some(item=>item.href===door.href))
   .sort((a,b)=>a.area.localeCompare(b.area)||a.title.localeCompare(b.title)||a.href.localeCompare(b.href))
  const groups=new Map<string,DepartmentBuilding[]>()
  for(const door of other){
@@ -120,7 +120,7 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   </nav>}
   {other.length>0&&<details key={query.trim()?'search':'browse'} open={query.trim()?true:undefined}
    className={styles.directory} data-original-workstation-directory={department}>
-   <summary>All other workshops ({other.length})</summary>
+   <summary>{department==='hope'?'More Hope functions':'All other workshops'} ({other.length})</summary>
    {Array.from(groups,([area,entries])=><section key={area} className={styles.roomGroup}>
     <h3>{area}</h3>
     <ul className={styles.rooms}>{entries.map(door=><li key={door.href}>
