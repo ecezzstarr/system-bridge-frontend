@@ -578,7 +578,7 @@ const sharedRoleDistrictSource=read('components/world/role-district-environment.
 assert.ok(agentPresenceEnvironmentSource.includes('RolePresenceEnvironment role="agent"'),'Agent Presence uses the shared Presence environment')
 assert.ok(bridgerPresenceEnvironmentSource.includes('RolePresenceEnvironment role="bridger"'),'Bridger Presence uses the shared Presence environment')
 assert.ok(clientPresenceEnvironmentSource.includes('RolePresenceEnvironment role="client"'),'Client Presence uses the shared Presence environment')
-assert.ok(sharedRolePresenceSource.includes('Presence is orientation. Districts organize movement. Places perform the work.'),'Presence establishes the role before movement')
+assert.ok(sharedRolePresenceSource.includes('{copy.detail}')&&sharedRolePresenceSource.includes('href={copy.worldHref}')&&!sharedRolePresenceSource.includes('getRoleDistricts('),'Presence establishes the role before movement')
 assert.ok(sharedRoleDistrictSource.includes('Places inside this district'),'Districts contain places instead of exposing every place in the open world')
 
 const dailyAwarenessSource = read('components/world/weave-dashboard-world.tsx')
