@@ -21,9 +21,9 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
     admin:'A Time: maintain continuity, verify records and authorize company development.',
     legion:'Legion: carry out the work assigned within your Client employment.'
   }
-  if(/^(hello|hi|hey|good (morning|afternoon|evening))( flame)?$/.test(command))
+  if(/^(hello|hi|hey|good (morning|afternoon|evening))( (?:echo|flame))?$/.test(command))
     return 'Hello. I am here'+(role==='bridger'?' in Hope':role==='agent'?' in Stability':role==='client'?' in Dream Lovely':role==='admin'?' in A Time':'')+'. What would you like to talk about?'
-  if(/^(?:(?:i am|i'm) )?(?:just )?(?:testing|checking)(?: you| flame| this)?$/.test(command))return 'Of course. You can ask me about Weave, or try a supported workshop instruction. I can handle those directly; wider conversation is still limited while Weave One is being developed.'
+  if(/^(?:(?:i am|i'm) )?(?:just )?(?:testing|checking)(?: you| flame| echo| this)?$/.test(command))return 'Of course. You can ask me about Weave, or try a supported workshop instruction. I can handle those directly; wider conversation is still limited while Weave One is being developed.'
   if(/^(thank(s| you)|okay|ok|alright|understood)$/.test(command))return 'Understood. What would you like to continue with?'
   if(/^(how are you|are you there|are you online)$/.test(command))return 'I am available in Weave. I can follow supported directions and check the recorded outcome.'
   if(/^(what (did (i|we) (ask|discuss|say)|were we doing)|remind me what we were doing|where did we stop)$/.test(command))
@@ -42,7 +42,13 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   if(/^(what is my (role|position|work)|what (is|are) my (duties|responsibilities)|what should i be doing)$/.test(command))
     return role&&roles[role]?roles[role]+' Say find my work to explore your registered workshops.':'Your position needs to be established by Weave.'
   if (['help','what can you do','who are you'].includes(command))
-    return 'I am Personal Flame, an intelligence belonging to WEAVE, available for your own interaction. Ask about presence or interaction in motion, use reflect: followed by an event for guided reflection, or practice for a practical learning exercise, write note: followed by a thought, or type my notes to revisit recent notes. For current public information, say web search: followed by a public topic; only that topic goes to the configured search index. Do not include confidential details. Native conversation is available without a model. External assistance, if explicitly enabled, is optional. Say open followed by the exact workshop name, or find followed by the work you need. I can inspect supported records and perform explicitly requested native operations within your position. You retain decisions and authorization.'
+    return 'I am Echo, your workspace intelligence in WEAVE, available for your own interaction. Ask about presence or interaction in motion, use reflect: followed by an event for guided reflection, or practice for a practical learning exercise, write note: followed by a thought, or type my notes to revisit recent notes. For current public information, say web search: followed by a public topic; only that topic goes to the configured search index. Do not include confidential details. Native conversation is available without a model. External assistance, if explicitly enabled, is optional. Say open followed by the exact workshop name, or find followed by the work you need. I can inspect supported records and perform explicitly requested native operations within your position. You retain decisions and authorization.'
+  // These native templates are draft text in the private conversation.
+  // They never claim that an outreach message or a social post was sent.
+  if(role==='bridger'&&/^draft (?:my |a |the )?first (?:outreach )?message$/.test(command))
+    return 'First message draft · Not sent\n\nHi [name], I enjoyed talking with you about your shop. What do customers usually ask before they place an order? If there’s a part of that process you’d like to make easier, I’d be happy to show you an example.\n\nReplace the name and opening with something true about your previous interaction.'
+  if(role==='bridger'&&/^(?:draft|prepare) (?:my |a |the )?tiktok (?:post|script)$/.test(command))
+    return 'TikTok draft · Not published\n\nOpening: “What do customers ask before they visit your shop?”\nShow one real product and a common customer question. Then show how a Weave File Folder could help customers check what the shop offers. Close with: “What would you put at your Customer Door?”\n\nUse footage you have permission to share. Nothing has been published.'
   if (['presence','what is presence','explain presence'].includes(command))
     return 'In the Weave philosophy, presence is being attentive to oneself, others and the environment in which interaction happens. It is a way of understanding participation, not an ability to read minds or control another person. Consider what you are noticing now, what you know, what remains uncertain and what you choose to do next.'
   if (['interaction in motion','what is interaction in motion'].includes(command))

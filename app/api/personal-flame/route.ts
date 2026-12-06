@@ -43,8 +43,8 @@ export async function GET(request:NextRequest){
   if(!user)return reply({error:'Active WEAVE login required.'},401)
   try{
     await ensureSchema()
-    return reply({identity:{name:'Personal Flame',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages:await history(user.id)})
-  }catch{return reply({error:'Personal Flame records are temporarily unavailable.'},503)}
+    return reply({identity:{name:'Echo',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages:await history(user.id)})
+  }catch{return reply({error:'Echo conversation records are temporarily unavailable.'},503)}
 }
 export async function POST(request:NextRequest){
   const user=await getAuthUser(request)
@@ -63,7 +63,7 @@ export async function POST(request:NextRequest){
     const priorMovement=previous[previous.length-1]?.movement
     const operationMessage=flameFollowupDirection(user.role,message,priorMovement)??message
     if(body?.previewOnly===true)return reply({movement:await runFlameEnvironment(request,user.role,operationMessage,true)})
-    if(/^\s*(?:what can (?:you|flame) do|show (?:my |your )?capabilities|help)[.!?]*$/i.test(message)){
+    if(/^\s*(?:what can (?:you|flame|echo) do|show (?:my |your )?capabilities|help)[.!?]*$/i.test(message)){
       const capabilities=flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))
       const response='Here are the functions available to your position. Select a task in the capability panel; each original workshop retains its access rules. Weave One is still in evaluation.\n'+capabilities.actions.map(a=>a.title+' — '+a.detail).join('\n')
       await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
@@ -107,7 +107,7 @@ export async function POST(request:NextRequest){
     if(webQuery!==null)return await withFlameUsage(user.id,user.role,'workshop_operation',async()=>{try{return await operation()}catch(error){return reply({error:error instanceof Error?error.message:'Web search unavailable.'},503)}})
     if(intent?.kind==='navigate')return await operation()
     return await withFlameUsage(user.id,user.role,intent?'workshop_operation':(native!==null||body?.allowExternal!==true)?'native_reply':'model_reply',operation,b=>b.movement?.state!=='blocked')
-  }catch{return reply({error:'Personal Flame could not complete this interaction.'},503)}
+  }catch{return reply({error:'Echo could not complete this interaction.'},503)}
 }
 export async function DELETE(request:NextRequest){
   const user=await getAuthUser(request)

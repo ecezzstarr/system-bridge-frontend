@@ -40,7 +40,7 @@ export function FlameWorkshopHandoff(){
       if(response.status===402){
         setFlameDraft(owner,pending.message)
         window.dispatchEvent(new Event('weave:flame-draft-restored'))
-        finishHandoff(pending.id,'Usage units required. The instruction is saved in this tab; continue with Flame to refill and review it again.',true)
+        finishHandoff(pending.id,'Usage units required. The instruction is saved in this tab; continue with Echo to refill and review it again.',true)
         return
       }
       if(!response.ok||data.movement?.state!=='verified'){
@@ -53,8 +53,8 @@ export function FlameWorkshopHandoff(){
       finishHandoff(pending.id,'The result could not be verified. Check the original records before retrying.',true)
     }finally{notifyFlameUsage()}
   }
-  return <aside aria-label="Requested Flame operation" className="mx-3 my-3 rounded-xl border border-border bg-background/95 p-3 text-sm sm:mx-6" data-flame-workshop-handoff={item.state}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Flame · Workshop</span><Link href="/flame" className="text-xs underline underline-offset-4">Return to Flame</Link></div>
+  return <aside aria-label="Requested Echo operation" className="mx-3 my-3 rounded-xl border border-border bg-background/95 p-3 text-sm sm:mx-6" data-flame-workshop-handoff={item.state}>
+    <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Echo · Workshop</span><Link href="/flame" className="text-xs underline underline-offset-4">Return to Echo</Link></div>
     <p className="mt-1 break-words text-muted-foreground" role="status">{item.state==='running'?'Checking the original workshop…':item.result||item.message}</p>
     {item.state==='ready'&&<p className="mt-1 text-xs text-muted-foreground">Nothing has been submitted. The original workshop verifies access and applicable charges.</p>}
     <div className="mt-2 flex flex-wrap gap-2">

@@ -196,7 +196,7 @@ export default function EchoPage() {
       </section>
 
       <header className="border-b border-white/10 px-5 py-6 md:px-7">
-        <h1 className="text-2xl font-bold text-white">Echo</h1>
+        <h1 className="text-2xl font-bold text-white">Echo Insights</h1>
         <p className="text-sm text-slate-400 mt-2 leading-relaxed">
           Echo provides immediate private, role-specific direction from your verified WEAVE position and available activity. 
           It keeps activity connected to the next relevant operating system. No monthly waiting period is required.

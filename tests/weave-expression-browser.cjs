@@ -265,6 +265,60 @@ async function checkInsideEachDepartment(browser) {
   console.log('PASS: Hope, Stability, Dream Lovely and A Time retry an internal workroom read on phones')
 }
 
+async function checkEchoWorkspaces(browser) {
+  for(const [role,department] of [['bridger','Hope'],['agent','Stability'],['client','Dream Lovely'],['admin','A Time']]){
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    try {
+      await context.addInitScript(role=>{
+        localStorage.setItem('ssb_auth_token','presentation-fixture')
+        localStorage.setItem('ssb_auth_user',JSON.stringify({id:'11111111-1111-4111-8111-111111111111',role,name:'Echo fixture'}))
+      },role)
+      let loads=0
+      let executions=0
+      const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
+      await context.route('**/api/**',route=>{
+        const request=route.request()
+        if(new URL(request.url()).pathname==='/api/personal-flame'){
+          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[]}})}
+          const body=request.postDataJSON()
+          if(body.previewOnly)return route.fulfill({json:{movement:operation}})
+          executions++
+          const movement={...operation,state:'verified'}
+          return route.fulfill({json:{movement,messages:[{role:'assistant',content:'Prospect claimed. No message was sent.',movement}]}})
+        }
+        return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+      })
+      const page=await context.newPage()
+      const path='/'+role+'/dashboard'
+      await page.goto(origin+path,{waitUntil:'domcontentloaded'})
+      const surface=page.locator('[data-weave-echo-workspace="inline"]')
+      await surface.getByRole('button',{name:'Talk to Echo',exact:true}).waitFor()
+      assert.equal(loads,0,department+' must not load chat before it is requested')
+      const shortcut=page.getByRole('button',{name:'Open Echo workspace',exact:true})
+      if(await shortcut.first().isVisible())await shortcut.first().tap()
+      else await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
+      const composer=surface.getByRole('textbox',{name:'Message Echo',exact:true})
+      await composer.waitFor()
+      await surface.getByText(department,{exact:false}).first().waitFor()
+      assert.equal(new URL(page.url()).pathname,path)
+      assert.equal(loads,1)
+      assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
+      if(role==='bridger'){
+        await composer.fill('claim my daily free prospect')
+        await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        const confirm=surface.getByRole('button',{name:'Confirm free prospect claim',exact:true})
+        await confirm.waitFor()
+        assert.equal(executions,0)
+        await confirm.tap()
+        await surface.getByText('Prospect claimed. No message was sent.').waitFor()
+        assert.equal(executions,1)
+        assert.equal(new URL(page.url()).pathname,path)
+      }
+    } finally {await context.close()}
+  }
+  console.log('PASS: one in-place Echo conversation in all four workspaces, with an explicitly confirmed Bridger claim')
+}
+
 async function checkPublicEntryLoan(browser) {
   for (const role of ['agent','bridger']) {
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
@@ -307,6 +361,7 @@ async function main() {
     await checkLoopTwoWorkspaceDoors(browser)
     await checkWorkspaceRecovery(browser)
     await checkInsideEachDepartment(browser)
+    await checkEchoWorkspaces(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
