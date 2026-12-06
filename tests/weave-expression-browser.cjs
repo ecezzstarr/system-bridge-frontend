@@ -54,13 +54,71 @@ async function checkLoaders(browser) {
   console.log('PASS: direct entry at 360×640 across all roles, four File Folder tiers and Flame Event')
 }
 
+async function checkSlowShieldStartup(browser) {
+  const context = await browser.newContext({viewport:{width:360,height:640},reducedMotion:'reduce',serviceWorkers:'block'})
+  // Model a privacy-restricted WebView and an operating-boundary request
+  // that is still pending after the user has started using the front door.
+  await context.addInitScript(() => {
+    const get = Storage.prototype.getItem
+    Storage.prototype.getItem = function (key) {
+      if (key === 'ssb_auth_token' || key === 'ssb_auth_user') throw new DOMException('Storage disabled','SecurityError')
+      return get.call(this,key)
+    }
+  })
+  let finishCheck
+  const pendingCheck = new Promise(resolve => { finishCheck = resolve })
+  let pendingRequests = 0
+  let response = {status:200,json:{success:true,active:true,title:'Maintenance fixture'}}
+  await context.route('**/api/**', async route => {
+    if (new URL(route.request().url()).pathname !== '/api/divine-shield/status') {
+      return route.fulfill({json:{success:true,items:[]}})
+    }
+    pendingRequests++
+    await pendingCheck
+    return route.fulfill(response).catch(() => {})
+  })
+  try {
+    const page = await context.newPage()
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.goto(origin, {waitUntil:'domcontentloaded'})
+    await page.getByRole('heading',{name:'Company Grounds',exact:true}).waitFor({timeout:5000})
+    const search=page.getByRole('searchbox',{name:'Find a place in Weave'})
+    await search.fill('support')
+    assert.equal(await search.inputValue(),'support')
+    assert.equal(await page.locator('[data-weave-open-world-home="live"]').count(),0)
+    await page.goto(origin+'/login',{waitUntil:'domcontentloaded'})
+    const email = page.locator('form input').first()
+    await email.fill('fixture@example.invalid',{timeout:5000})
+    finishCheck()
+    await page.getByText(/Divine Shield is raised. You can still sign in/).waitFor()
+    assert.equal(await email.inputValue(),'fixture@example.invalid','Maintenance notice must not reset sign-in')
+    assert.ok(pendingRequests>=1,'Storage denial must not prevent the operating status request')
+
+    await page.goto(origin+'/agent/dashboard',{waitUntil:'domcontentloaded'})
+    await page.getByRole('heading',{name:'Maintenance fixture'}).waitFor()
+    response={status:503,json:{active:false}}
+    await page.goto(origin+'/agent/dashboard',{waitUntil:'domcontentloaded'})
+    await page.getByRole('button',{name:'Retry connection'}).waitFor()
+    assert.equal(await page.getByRole('link',{name:'Back to Company Grounds'}).getAttribute('href'),'/')
+    response={status:200,json:{success:true,active:true,title:'Retry completed fixture'}}
+    await page.getByRole('button',{name:'Retry connection'}).click()
+    await page.getByRole('heading',{name:'Retry completed fixture'}).waitFor()
+    assert.deepEqual(errors,[],'Startup should not throw when local storage is denied')
+  } finally {
+    finishCheck()
+    await context.close()
+  }
+  console.log('PASS: phone front doors work during a delayed Shield check; workspaces stay guarded and retry is actionable')
+}
+
 async function checkHomepageEntrances(browser) {
   for (const role of ['bridger', 'client']) {
     const context = await browser.newContext({reducedMotion:'reduce'})
     const user = {id:'11111111-1111-4111-8111-111111111111', role, name:'Presentation fixture', email:'fixture@example.invalid'}
     await context.route('**/api/**', route => {
       const path = new URL(route.request().url()).pathname
-      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false}
+      const data = {success:true, active:false, items:[], sessionValid:true, needsAcceptance:false}
       if (['/api/auth/login', '/api/client/weave-login'].includes(path)) Object.assign(data, {user, token:'presentation-fixture'})
       if (path === '/api/events/flame') data.event = {...FLAME_EVENT, effectiveStatus:'active'}
       if (path === '/api/client/file-folder-entry') data.active = true
@@ -186,6 +244,7 @@ async function main() {
   const browser = await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE ? {executablePath:process.env.WEAVE_BROWSER_EXECUTABLE} : {})
   const results = []
   try {
+    await checkSlowShieldStartup(browser)
     await checkLoaders(browser)
     await checkHomepageEntrances(browser)
     await checkLoopTwoWorkspaceDoors(browser)

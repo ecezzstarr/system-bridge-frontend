@@ -92,6 +92,9 @@ export function InteractionMotionField({
   const budget=useAdaptiveRuntime()
   const onscreen=useOnscreen(canvasRef,config.world.enabled)
   const reduceMotion=budget.reducedMotion||budget.level===0
+  // Keep the same backdrop on phones and constrained devices without
+  // painting the whole screen behind routine work on every frame.
+  const animate=!reduceMotion&&(!quiet||budget.level===2)
   const [impulse,setImpulse]=useState({flame:0,river:0,heat:0})
   const impulseTimer=useRef<number|null>(null)
   const world=config.world
@@ -174,7 +177,7 @@ export function InteractionMotionField({
 
       const bands=budget.level===2?7:budget.level===1?2:1
       for(let band=0;band<bands;band++){
-        const p=band/(bands-1)
+        const p=band/Math.max(1,bands-1)
         const y=baseY+p*height*.22
         const amplitude=(10+band*4)*dpr
         const offset=(t*.00022*speed+band*.21)%1
@@ -327,11 +330,11 @@ export function InteractionMotionField({
         paint(time)
         last=time
       }
-      if(!reduceMotion)frame=requestAnimationFrame(render)
+      if(animate)frame=requestAnimationFrame(render)
     }
     resize()
     frame=requestAnimationFrame(render)
-    const observer=new ResizeObserver(()=>{resize();if(reduceMotion)paint(0)})
+    const observer=new ResizeObserver(()=>{resize();if(!animate)paint(0)})
     observer.observe(canvas)
 
     return()=>{
@@ -340,6 +343,7 @@ export function InteractionMotionField({
       window.clearTimeout(frame)
     }
   },[
+    animate,
     budget,
     onscreen,
     config.palette.ember,

@@ -1,7 +1,7 @@
 'use client'
 import { visiblePoll } from '@/lib/visible-poll'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Shield, Loader2 } from 'lucide-react'
@@ -10,6 +10,8 @@ import { WeaveLogo } from '@/components/weave-logo'
 
 type ShieldState={
   checked:boolean
+  session:string|null
+  unavailable:boolean
   active:boolean
   administrationBypass:boolean
   title:string
@@ -18,16 +20,23 @@ type ShieldState={
 
 const DEFAULT_STATE:ShieldState={
   checked:false,
+  session:null,
+  unavailable:false,
   active:false,
   administrationBypass:false,
   title:'WEAVE is under maintenance',
   message:'The system is being refined. Participation will reopen when Administrations releases the Divine Shield.',
 }
 
+// Only public directory and sign-in screens can render before status is known.
+const PUBLIC_FRONT_DOORS=new Set(['/','/company-grounds','/company-grounds/interface'])
+const SIGN_IN_DOORS=new Set(['/login','/client/login','/client-login','/forgot-password','/reset-password'])
+
 export function DivineShieldGate({children}:{children:ReactNode}){
   const {token,isInitialized}=useAuth()
   const pathname=usePathname() || '/'
   const [state,setState]=useState<ShieldState>(DEFAULT_STATE)
+  const [retry,setRetry]=useState(0)
   const [adminEntrance,setAdminEntrance]=useState(false)
 
   useEffect(()=>{
@@ -46,23 +55,26 @@ export function DivineShieldGate({children}:{children:ReactNode}){
           cache:'no-store',signal,
           headers:token?{Authorization:`Bearer ${token}`}:{},
         })
+        if(!response.ok) throw new Error('Shield status unavailable')
         const body=await response.json()
-        if(!alive||signal.aborted) return
-
-        const active=Boolean(body?.active)
-        const administrationBypass=Boolean(body?.administrationBypass)
-
+        if(!alive) return
+        if(signal.aborted) throw new Error('Shield check interrupted')
+        if(typeof body?.active!=='boolean') throw new Error('Invalid Shield state')
         setState({
           checked:true,
-          active,
-          administrationBypass,
-          title:body?.title || DEFAULT_STATE.title,
-          message:body?.message || DEFAULT_STATE.message,
+          session:token,
+          unavailable:body.success===false,
+          active:body.active,
+          administrationBypass:body.administrationBypass===true,
+          title:body.title || DEFAULT_STATE.title,
+          message:body.message || DEFAULT_STATE.message,
         })
       }catch{
-        // A failed status request must never expose a protected workroom by accident.
+        // An interrupted check never opens a new protected session.
         if(alive&&!document.hidden) setState(prev=>({
-          ...prev,checked:true,active:prev.checked ? prev.active : true,
+          ...prev,checked:true,session:token,unavailable:true,
+          active:prev.checked&&prev.session===token ? prev.active : true,
+          administrationBypass:false,
           title:'WEAVE is verifying its connection',
           message:'Your session is preserved. Departmental work resumes after the connection and Administrations checks are verified.',
         }))
@@ -74,21 +86,34 @@ export function DivineShieldGate({children}:{children:ReactNode}){
       alive=false
       stop()
     }
-  },[isInitialized,token])
+  },[isInitialized,token,retry])
 
-  if(!isInitialized || !state.checked){
-    return <div className="relative z-10 flex min-h-screen items-center justify-center bg-[#020815]/92"><Loader2 className="h-7 w-7 animate-spin text-sky-300" aria-label="Opening WEAVE" /></div>
+  const checked=isInitialized&&state.checked&&state.session===token
+  const loginEntrance=SIGN_IN_DOORS.has(pathname)
+  const frontDoor=PUBLIC_FRONT_DOORS.has(pathname)||loginEntrance
+
+  if(frontDoor){
+    // Render the approach immediately. The protected destination still verifies
+    // the latest session and Shield state and all mutations are guarded server-side.
+    return <>
+      {checked&&state.active&&!state.administrationBypass&&(
+        <div role="status" aria-live="polite" className="relative z-[61] border-b border-amber-300/40 bg-[#352b15] px-4 py-3 text-center text-sm font-semibold text-amber-100">
+          <Shield className="mr-2 inline h-4 w-4" aria-hidden="true" />
+          {state.unavailable
+            ?'Checking the connection. You can still use this entrance; departmental work may need to wait.'
+            :'Divine Shield is raised. You can still sign in; departmental work is temporarily paused.'}
+        </div>
+      )}
+      <Fragment key="entrance">{children}</Fragment>
+    </>
   }
 
-  const loginEntrance = ['/login','/client/login','/client-login','/forgot-password','/reset-password'].includes(pathname)
-  if(state.active && !state.administrationBypass && loginEntrance){
-    return <>
-      <div role="status" aria-live="polite" className="relative z-[61] border-b border-amber-300/40 bg-[#352b15] px-4 py-3 text-center text-sm font-semibold text-amber-100">
-        <Shield className="mr-2 inline h-4 w-4" aria-hidden="true" />
-        Divine Shield is raised. Sign in normally; your session will stay in place while Administrations verifies the release. Departmental work is temporarily paused.
-      </div>
-      {children}
-    </>
+  if(!checked){
+    return <div role="status" className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-4 bg-[#020815]/92 text-white">
+      <Loader2 className="h-7 w-7 animate-spin text-sky-300" aria-hidden="true"/>
+      <p>Checking your connection to Weave…</p>
+      <Link href="/" prefetch={false} className="underline">Back to Company Grounds</Link>
+    </div>
   }
 
   if(state.active && !state.administrationBypass && !adminEntrance){
@@ -106,6 +131,10 @@ export function DivineShieldGate({children}:{children:ReactNode}){
           <div className="mt-7 rounded-2xl border border-white/10 bg-black/20 p-4 text-xs leading-6 text-slate-500">
             Your WEAVE session stays active. Your File Folder, work records and account remain preserved. Administrations is verifying the release; your department resumes automatically when the Shield is released.
           </div>
+          {state.unavailable&&<div className="mt-5 flex flex-wrap justify-center gap-4 text-sm">
+            <button type="button" className="font-semibold text-sky-200 underline" onClick={()=>setRetry(value=>value+1)}>Retry connection</button>
+            <Link href="/" prefetch={false} className="underline">Back to Company Grounds</Link>
+          </div>}
           <Link href="/login?portal=admin" className="mt-5 inline-flex rounded-full border border-sky-300/15 px-4 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-slate-500 transition hover:text-sky-200">Administrations access</Link>
         </section>
       </main>
