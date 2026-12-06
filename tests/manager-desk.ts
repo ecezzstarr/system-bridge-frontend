@@ -11,7 +11,7 @@ assert.equal(regionalDeskSignal({...input,teamCount:0}).title,'Your team isn’t
 assert.equal(regionalDeskSignal(input).action,'View team')
 const regional=readFileSync('app/(app)/weave/lifestyles/regional-manager/workspace/page.tsx','utf8')
 assert.ok(regional.includes('requestedPanel=useRef(false)')&&regional.includes('onSelect={openPanel}'))
-assert.ok(regional.includes('prefers-reduced-motion: reduce')&&regional.includes('visiblePoll(()=>load(),20000)'))
+assert.ok(regional.includes('prefers-reduced-motion: reduce')&&regional.includes('visiblePoll(load,20000)')&&regional.includes("cache:'no-store',signal"))
 const pro=readFileSync('app/(app)/weave/lifestyles/pro-regional-manager/workspace/page.tsx','utf8')
 assert.ok(pro.includes('showModel,setShowModel]=useState(false)')&&pro.includes('showModel&&<ClientFileFolder3D'))
 assert.ok(pro.includes('pro-work-today')&&pro.includes('pro-customer-door'))
