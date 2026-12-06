@@ -63,3 +63,13 @@ assert.match(read('components/admin/department-entry-loan-requests-panel.tsx'), 
 assert.match(read('components/admin/department-entry-loan-requests-panel.tsx'), /Decline request/)
 assert.match(read('components/admin/department-entry-loan-requests-panel.tsx'), /unavailable/)
 console.log('PASS: Administrations or Regional Manager approval atomically releases a one-time code with negative wallet debt, not paid revenue')
+
+const publicLoanGate = require('node:fs').readFileSync('components/department-entry-ticket-gate.tsx','utf8')
+const publicRegister = require('node:fs').readFileSync('app/(auth)/register/page.tsx','utf8')
+const publicLoanForm = require('node:fs').readFileSync('components/department-entry-loan-support.tsx','utf8')
+const entryAssert = require('node:assert/strict')
+entryAssert.ok(publicRegister.includes("prioritizeLoan={searchParams.get('entry') === 'loan'}"))
+entryAssert.ok(publicLoanGate.includes("enterDepartment('loan')"))
+entryAssert.ok(publicLoanGate.indexOf('<DepartmentEntryLoanSupport') < publicLoanGate.indexOf('WEAVE Payment Center'))
+entryAssert.ok(publicLoanForm.includes('data-entry-loan-payment-review'))
+console.log('PASS: direct public loan entrance, upfront amount consent, and pending payment guidance')

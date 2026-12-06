@@ -9,18 +9,19 @@ import { Input } from '@/components/ui/input'
 type LoanRequest = { status: string; admin_note?: string | null; applicant_name?: string; applicant_email?: string }
 
 export function DepartmentEntryLoanSupport({
-  accessToken, ticketStatus, ticketValue, ticketPriceUsd, ticketAmountNgn, onCodeIssued, onLoanRequested, onApplicantConfirmed,
+  accessToken, ticketStatus, ticketValue, ticketPriceUsd, ticketAmountNgn, initiallyOpen = false, onCodeIssued, onLoanRequested, onApplicantConfirmed,
 }: {
   accessToken: string
   ticketStatus: string
   ticketValue: number
   ticketPriceUsd?: number | null
   ticketAmountNgn: number
+  initiallyOpen?: boolean
   onCodeIssued: (code?: string) => void
   onLoanRequested: () => void
   onApplicantConfirmed: (applicant: { name: string; email: string }) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initiallyOpen)
   const [busy, setBusy] = useState(false)
   const [request, setRequest] = useState<LoanRequest | null>(null)
   const [error, setError] = useState('')
@@ -112,7 +113,14 @@ export function DepartmentEntryLoanSupport({
     }
   }
 
-  if (!canApply && !request) return null
+  if (!canApply && !request) {
+    if (ticketStatus !== 'PAYMENT_PENDING' && ticketStatus !== 'VERIFYING') return null
+    return <section className="space-y-2 rounded-xl border border-amber-300/30 p-4 text-sm text-amber-100" data-entry-loan-payment-review>
+      <p>Payment verification is pending for this ticket. Do not pay again or start another ticket while it is being checked.</p>
+      {error && <p role="alert">{error}</p>}
+      <button type="button" onClick={() => void refresh()} className="min-h-11 font-semibold underline underline-offset-4">Check loan status</button>
+    </section>
+  }
 
   return (
     <section data-entry-loan-support="true" className="rounded-xl border border-sky-300/20 bg-sky-300/[0.04] p-4">

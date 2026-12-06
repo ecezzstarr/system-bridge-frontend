@@ -86,7 +86,7 @@ function RegisterContent() {
         name: sameRole ? String(draft.name || '') : '',
         gender: sameRole && ['male','female'].includes(draft.gender) ? draft.gender : '',
       }))
-      if (!new URLSearchParams(window.location.hash.slice(1)).has('entry-reconciliation') && sameRole && ['notice','terms','guide','details'].includes(draft.step) && draft.departmentalCode) {
+      if (searchParams.get('entry') !== 'loan' && !new URLSearchParams(window.location.hash.slice(1)).has('entry-reconciliation') && sameRole && ['notice','terms','guide','details'].includes(draft.step) && draft.departmentalCode) {
         setStep(draft.step)
       } else if (desiredRole) {
         setStep('dept-gate')
@@ -286,6 +286,7 @@ function RegisterContent() {
         <CardContent>
           <DepartmentEntryTicketGate
             department={formData.role.toUpperCase() as 'AGENT' | 'BRIDGER'}
+            prioritizeLoan={searchParams.get('entry') === 'loan'}
             onCodeReady={(code, applicant) => {
               if (applicant?.email) {
                 const approved = { name: applicant.name.trim(), email: applicant.email.trim().toLowerCase() }
