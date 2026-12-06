@@ -2,7 +2,8 @@
 import Link from 'next/link'
 import { DistributionPayrollReview } from '@/components/weave/distribution-payroll-review'
 import {useAuth} from '@/lib/auth-provider'
-import {useCallback,useEffect,useState} from 'react'
+import {useEffect,useState} from 'react'
+import {visiblePoll} from '@/lib/visible-poll'
 
 type Person={user_id:string;name:string}
 type Manager={manager_id:string;name:string;source_role:string;region:string;current_direction:string|null;direction_at:string|null;staff:number;direct:number;assistants:number;
@@ -24,29 +25,33 @@ export default function AdminRegionalOperations(){
   const {user,token,isInitialized}=useAuth()
   const [report,setReport]=useState<Report|null>(null)
   const [loading,setLoading]=useState(true)
+  const [refresh,setRefresh]=useState(0)
   const [working,setWorking]=useState(false)
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
   const [regionId,setRegionId]=useState('')
   const [position,setPosition]=useState('bridger')
   const [staffId,setStaffId]=useState('')
-  const load=useCallback(async()=>{
-    if(!token)return
-    try{
-      const r=await fetch('/api/admin/regional-operations',
-        {headers:{Authorization:'Bearer '+token},cache:'no-store'})
-      const d=await r.json()
-      if(!r.ok)throw new Error(d.error||'Regional report unavailable')
-      setReport(d);setError('')
-    }catch(e){setError(e instanceof Error?e.message:'Unable to load regional operations')}
-    finally{setLoading(false)}
-  },[token])
   useEffect(()=>{
     if(!isInitialized||!token||user?.role!=='admin')return
-    void load()
-    const id=setInterval(()=>void load(),20000)
-    return ()=>clearInterval(id)
-  },[isInitialized,user?.role,token,load])
+    let disposed=false
+    const load=async(signal:AbortSignal)=>{
+      try{
+        const r=await fetch('/api/admin/regional-operations',
+          {headers:{Authorization:'Bearer '+token},cache:'no-store',signal})
+        const d=await r.json()
+        if(!r.ok)throw new Error(d.error||'Regional report unavailable')
+        if(!disposed&&!signal.aborted){setReport(d);setError('')}
+      }catch(e){
+        if(!disposed&&!document.hidden)setError(signal.aborted
+          ?'Regional records did not respond in time. Retry to check again.'
+          :e instanceof Error?e.message:'Unable to load regional operations')
+      }finally{if(!disposed&&(!signal.aborted||!document.hidden))setLoading(false)}
+    }
+    const stop=visiblePoll(load,20000)
+    return ()=>{disposed=true;stop()}
+  },[isInitialized,user?.role,token,refresh])
+  const refreshReport=()=>{setLoading(true);setRefresh(value=>value+1)}
   const mutate=async(action:string,memberId:string,kind:string,managerId:string)=>{
     if(!token)return
     setWorking(true);setError('');setMessage('')
@@ -63,13 +68,17 @@ export default function AdminRegionalOperations(){
       const res=await r.json()
       if(!r.ok)throw new Error(res.error||'Assignment not saved')
       setMessage('Regional team authorization updated.')
-      await load()
+      setRefresh(value=>value+1)
     }catch(e){setError(e instanceof Error?e.message:'Assignment failed')}
     finally{setWorking(false)}
   }
-  if(!isInitialized||loading)return <main className="p-6 text-slate-200">Reading Administrations regional operations…</main>
-  if(user?.role!=='admin')return <main className="p-6 text-slate-200">Administrations access only.</main>
-  if(!report)return <main className="p-6 text-rose-200">{error||'Regional records unavailable'}</main>
+  if(isInitialized&&(user?.role!=='admin'||!token))return <main className="p-6 text-slate-200">Administrations access only.</main>
+  if(!isInitialized||(loading&&!report))return <main role="status" className="p-6 text-slate-200">Reading Administrations regional operations…</main>
+  if(!report)return <main className="p-6 text-rose-200">
+    <Link href="/admin/control-center" prefetch={false} className="text-cyan-200">← Administrations Control Center</Link>
+    <p role="alert" className="mt-4">{error||'Regional records unavailable'}</p>
+    <button type="button" onClick={refreshReport} className="mt-2 min-h-11 rounded-lg border border-white/20 px-3">Retry regional records</button>
+  </main>
   const candidates=position==='bridger'?report.candidates.bridgers:
     position==='agent'?report.candidates.agents:
     position==='distribution'?report.candidates.distributionManagers:
@@ -95,7 +104,10 @@ export default function AdminRegionalOperations(){
       </div>
     </header>
     {!report.supportAvailable&&<p role="alert" className="rounded-xl border border-amber-300/25 p-4 text-sm text-amber-100">Regional Work Support balances cannot be verified right now. Existing cases and repayments have not been assumed to be zero. Open Manager Support and retry.</p>}
-    {error&&<p role="alert" className="border border-rose-300/35 p-3 text-sm text-rose-200">{error}</p>}
+    {error&&<div className="border border-rose-300/35 p-3 text-sm text-rose-200">
+      <p role="alert">{error}</p>
+      <button type="button" onClick={refreshReport} disabled={loading} className="mt-2 min-h-11 rounded-lg border border-white/20 px-3">Retry regional records</button>
+    </div>}
     {message&&<p role="status" className="border border-cyan-300/25 p-3 text-sm text-cyan-100">{message}</p>}
     <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
       {Object.entries(counts).map(([key,v])=><div key={key} className="rounded-lg border border-white/15 bg-slate-950/70 p-3">

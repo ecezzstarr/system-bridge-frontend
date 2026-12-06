@@ -218,6 +218,53 @@ async function checkWorkspaceRecovery(browser) {
   console.log('PASS: signed-in Agent and Bridger workspace retry, lightweight status, and exclusive-role routing')
 }
 
+async function checkInsideEachDepartment(browser) {
+  // Signed-in phone routes. Force a read error, retry successfully, and never
+  // send an actual order, publication, payment, or release request.
+  const cases=[
+    ['bridger','/bridger/my-prospects','/api/bridger/prospects','Retry my records','No prospects assigned yet.',{success:true,prospects:[]}],
+    ['agent','/agent/distribution','/api/agent/distribution','Retry stock and outlet records',null,{success:true,stock:[],outlets:[],placements:[],summary:{}}],
+    ['client','/client/staff-workspace','/api/client/staff-workspace','Retry workspace check','This workspace is reserved for Clients with an Administrations-approved employee offer.',{employed:false}],
+    ['admin','/admin/release-workshop','/api/admin/release-workshop','Retry release status',null,{success:true,activeRelease:null,healthyReleases:[],jobs:[]}],
+  ]
+  for(const [role,entry,endpoint,retryText,afterText,payload] of cases){
+    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    try {
+      await ctx.addInitScript(role=>{
+        localStorage.setItem('ssb_auth_token','presentation-fixture')
+        localStorage.setItem('ssb_auth_user',JSON.stringify({
+          id:'11111111-1111-4111-8111-111111111111',role,name:'Workspace fixture',email:'fixture@example.invalid',
+        }))
+      },role)
+      let success=false
+      await ctx.route('**/api/**',route=>{
+        const url=new URL(route.request().url())
+        if(url.pathname===endpoint)return route.fulfill(success?{json:payload}:{status:503,json:{success:false,error:'Records temporarily unavailable'}})
+        if(url.pathname==='/api/admin/work-github-release')return route.fulfill({status:503,json:{success:false}})
+        return route.fulfill({json:{
+          success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,
+          employment:{active:false},orders:[],doors:[],placements:[],outlets:[],
+        }})
+      })
+      const page=await ctx.newPage()
+      const errors=[]
+      page.on('pageerror',error=>errors.push(error.message))
+      await page.goto(origin+entry,{waitUntil:'domcontentloaded'})
+      const retry=page.getByRole('button',{name:retryText,exact:true})
+      await retry.waitFor()
+      success=true
+      const response=page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.ok())
+      await retry.tap()
+      await response
+      await retry.waitFor({state:'hidden'})
+      if(afterText)await page.getByText(afterText,{exact:false}).first().waitFor()
+      assert.equal(new URL(page.url()).pathname,entry)
+      assert.deepEqual(errors,[],role+' workroom must not crash on a failed read')
+    } finally{await ctx.close()}
+  }
+  console.log('PASS: Hope, Stability, Dream Lovely and A Time retry an internal workroom read on phones')
+}
+
 async function checkPublicEntryLoan(browser) {
   for (const role of ['agent','bridger']) {
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
@@ -259,6 +306,7 @@ async function main() {
     await checkHomepageEntrances(browser)
     await checkLoopTwoWorkspaceDoors(browser)
     await checkWorkspaceRecovery(browser)
+    await checkInsideEachDepartment(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })

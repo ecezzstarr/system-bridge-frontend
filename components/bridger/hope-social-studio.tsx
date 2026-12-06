@@ -1,7 +1,8 @@
 'use client'
 import Link from 'next/link'
 import HopePublicationLibrary from '@/components/bridger/hope-publication-library'
-import {useCallback,useEffect,useState} from 'react'
+import {useEffect,useState} from 'react'
+import {visiblePoll} from '@/lib/visible-poll'
 import {useAuth} from '@/lib/auth-provider'
 import {hopeSearchTerms,hopeNextAction,hopeWorkDirection,type ProspectSituation} from '@/lib/hope-social-work-guide'
 import {HOPE_OUTREACH_CHANNELS,HOPE_POST_CHANNELS,type HopePostChannel} from '@/lib/hope-outreach-channels'
@@ -34,20 +35,28 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
  const [agreed,setAgreed]=useState(false)
  const [caption,setCaption]=useState('')
  const [copyMessage,setCopyMessage]=useState('')
- const load=useCallback(async()=>{
+ const [refresh,setRefresh]=useState(0)
+ useEffect(()=>{
   if(!token)return
-  try{
-   const response=await fetch('/api/regional-manager/hope-outreach',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
-   const result=await response.json()
-   if(!response.ok||!result.success||result.mode!=='member')throw new Error(result.error||'Your active Hope regional assignment is required.')
-   setData(result);setError('')
-  }catch(e){setData(null);setError(e instanceof Error?e.message:'Work records unavailable')}
- },[token])
- useEffect(()=>{void load();if(!token)return;const timer=setInterval(()=>void load(),20000);return()=>clearInterval(timer)},[load,token])
+  let disposed=false
+  const load=async(signal:AbortSignal)=>{
+   try{
+    const response=await fetch('/api/regional-manager/hope-outreach',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal})
+    const result=await response.json()
+    if(disposed||signal.aborted)return
+    if(!response.ok||!result.success||result.mode!=='member'||!Array.isArray(result.reports))throw new Error(result.error||'Your active Hope regional assignment is required.')
+    setData(result);setError('')
+   }catch(e){
+    if(!disposed&&!document.hidden)setError(signal.aborted?'Work records took too long to load.':e instanceof Error?e.message:'Work records unavailable')
+   }
+  }
+  const stop=visiblePoll(load,20000)
+  return ()=>{disposed=true;stop()}
+ },[token,refresh])
  const report=data?.reports[0]
  const post=report?.posts[channel]
  const due=report?.socialProspects.filter(item=>!item.completed_at&&item.follow_up_on<=(data?.day||'')).length||0
- const ready=Boolean(report&&data?.mode==='member')
+ const ready=Boolean(report&&data?.mode==='member'&&!error)
  const direction=hopeWorkDirection(report?{assigned:true,target:report.plan?post?.target||0:0,reviewed:post?.total||0,pending:post?.pending||0,due}:null)
  const send=async(payload:Record<string,unknown>)=>{
   if(!token||!ready||busy)return false
@@ -56,7 +65,7 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
    const response=await fetch('/api/regional-manager/hope-outreach',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)})
    const result=await response.json()
    if(!response.ok||!result.success)throw new Error(result.error||'Unable to record work')
-   await load();setMessage(payload.action==='submit_post'?'Publication submitted for Regional Manager review.':'Agreed prospect follow-up recorded.')
+   setRefresh(value=>value+1);setMessage(payload.action==='submit_post'?'Publication submitted for Regional Manager review.':'Agreed prospect follow-up recorded.')
    return true
   }catch(e){setMessage(e instanceof Error?e.message:'Unable to record work');return false}
   finally{setBusy(false)}
@@ -79,7 +88,7 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
    <p role="status" className="text-base leading-7 text-cyan-100">{direction}</p>
    {error&&<p role="alert" className="text-sm text-amber-200">{error} You can still use the guidance below.</p>}
    {report&&<p className="text-sm text-slate-200">Publication: {data?.sources.publishing?post?.total??0:'Unavailable'} reviewed/provider-confirmed · {post?.pending??0} pending · target {report.plan?post?.target??0:'Not assigned'} · {due} agreed follow-ups due.</p>}
-   <button type="button" className={link} onClick={()=>void load()}>Refresh work record</button>
+   <button type="button" className={link} onClick={()=>setRefresh(value=>value+1)}>Refresh work record</button>
   </section>
   <HopePublicationLibrary onCaption={setCaption}/>
   <section className={panel} id="publication">

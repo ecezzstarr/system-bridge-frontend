@@ -6,6 +6,7 @@ import {useRouter} from 'next/navigation'
 import {Activity,ArrowLeft,CloudUpload,History,RefreshCw,RotateCcw,ShieldCheck,Server} from 'lucide-react'
 import {toast} from 'sonner'
 import {useAuth} from '@/lib/auth-provider'
+import {visiblePoll} from '@/lib/visible-poll'
 import WorkGithubOracleFlow,{type WorkMainCandidate} from '@/components/admin/work-github-oracle-flow'
 
 type Job={
@@ -25,31 +26,37 @@ export default function SovereignReleaseWorkshop(){
   const [githubMain,setGithubMain]=useState<WorkMainCandidate|null>(null)
   const [mode,setMode]=useState<'deploy_latest'|'rollback'>('deploy_latest')
   const [loading,setLoading]=useState(true)
+  const [refresh,setRefresh]=useState(0)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const headers=()=>({'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})})
   useEffect(()=>{if(isInitialized&&user?.role!=='admin')router.replace('/dashboard')},[isInitialized,user?.role,router])
-  const refresh=async(silent=false)=>{
-    if(!silent)setLoading(true)
-    try{
-      const response=await fetch('/api/admin/release-workshop',{headers:headers(),cache:'no-store'})
-      const data:Snapshot=await response.json()
-      if(!response.ok||!data.success)throw Error(data.error||'Release state unavailable')
-      setState(data)
-      const rollbackReleases=data.healthyReleases.filter(sha=>sha!==data.activeRelease?.toLowerCase())
-      setSelected(previous=>rollbackReleases.includes(previous)?previous:rollbackReleases[0]||'')
-      setError('')
-    }catch(err:any){if(!silent)setError(err.message||'Release state unavailable')}
-    finally{if(!silent)setLoading(false)}
-  }
-  useEffect(()=>{if(user?.role==='admin')void refresh()},[user?.id,token])
   useEffect(()=>{
     if(user?.role!=='admin')return
-    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refresh(true)},12000)
-    return ()=>window.clearInterval(timer)
-  },[user?.id,token])
+    let disposed=false
+    const stop=visiblePoll(async signal=>{
+      try{
+        const response=await fetch('/api/admin/release-workshop',{headers:headers(),cache:'no-store',signal})
+        const data:Snapshot=await response.json()
+        if(!response.ok||!data.success)throw Error(data.error||'Release state unavailable')
+        if(disposed||signal.aborted)return
+        setState(data)
+        const rollbackReleases=data.healthyReleases.filter(sha=>sha!==data.activeRelease?.toLowerCase())
+        setSelected(previous=>rollbackReleases.includes(previous)?previous:rollbackReleases[0]||'')
+        setError('')
+      }catch(err){
+        if(!disposed&&!document.hidden)setError(signal.aborted?'The release records did not respond. Retry to check again.':
+          err instanceof Error?err.message:'Release state unavailable')
+      }finally{if(!disposed&&(!signal.aborted||!document.hidden))setLoading(false)}
+    },12000)
+    return ()=>{disposed=true;stop()}
+  },[user?.id,user?.role,token,refresh])
+  const refreshRelease=()=>{
+    setLoading(true)
+    setRefresh(value=>value+1)
+  }
   const submit=async()=>{
-    if(!state||busy)return
+    if(!state||busy||loading||error)return
     const phrase=mode==='rollback'?'ROLL BACK':'DEPLOY'
     if(confirmation!==phrase){
       toast.error(`Enter ${phrase} exactly to confirm`)
@@ -79,12 +86,12 @@ export default function SovereignReleaseWorkshop(){
       if(!res.ok)throw Error(body.error||'Release request not accepted')
       setConfirmation('')
       toast.success('Request queued. No release has been deployed yet.')
-      await refresh(true)
+      refreshRelease()
     }catch(err:any){toast.error(err.message||'Unable to submit release request')}
     finally{setBusy(false)}
   }
   const cancel=async(id:string)=>{
-    if(busy||!window.confirm('Cancel this queued request before the host claims it? Running deployments cannot be cancelled.'))return
+    if(busy||loading||error||!window.confirm('Cancel this queued request before the host claims it? Running deployments cannot be cancelled.'))return
     setBusy(true)
     try{
       const response=await fetch('/api/admin/release-workshop',{
@@ -95,7 +102,7 @@ export default function SovereignReleaseWorkshop(){
       const body=await response.json()
       if(!response.ok)throw Error(body.error||'Unable to cancel this request')
       toast.success('Unclaimed release request cancelled')
-      await refresh(true)
+      refreshRelease()
     }catch(err:any){toast.error(err.message||'Cancellation rejected')}
     finally{setBusy(false)}
   }
@@ -112,7 +119,10 @@ export default function SovereignReleaseWorkshop(){
       <Link href="/admin/code-workshop" className="mt-3 mr-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">Company Code Workshop · Write source →</Link>
       <Link href="/admin/file-folder-world-releases" className="mt-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">File Folder Update Engine · All four tiers →</Link>
     </header>
-    {error&&<p role="alert" className="mt-4 rounded-xl border border-red-300/20 bg-red-400/10 p-4 text-sm text-red-200">{error}</p>}
+    {error&&<div className="mt-4 rounded-xl border border-red-300/20 bg-red-400/10 p-4 text-sm text-red-200">
+      <p role="alert">{error}</p>
+      <button type="button" onClick={refreshRelease} disabled={loading} className="mt-2 min-h-11 rounded-lg border border-white/20 px-3 font-bold">Retry release status</button>
+    </div>}
     {loading&&!state?<p className="py-12 text-sm text-slate-300">Reading the current release authority…</p>:state&&<>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><Server className="h-5 w-5 text-sky-300"/><p className="mt-3 text-xs text-slate-400">Active reported release</p><p className="mt-1 break-all font-mono text-sm font-black">{abbreviated(state.activeRelease)}</p></div>
@@ -139,19 +149,19 @@ export default function SovereignReleaseWorkshop(){
         <label className="mt-5 block text-xs font-semibold text-slate-200">Type {mode==='rollback'?'ROLL BACK':'DEPLOY'} to authorize this request
           <input value={confirmation} onChange={event=>setConfirmation(event.target.value)} placeholder={mode==='rollback'?'ROLL BACK':'DEPLOY'} autoCapitalize="characters" autoComplete="off" className="mt-2 block w-full rounded-lg border border-white/20 bg-[#09131e] p-3 text-sm font-black text-white"/>
         </label>
-        <button disabled={Boolean(inProgress)||busy||confirmation!==(mode==='rollback'?'ROLL BACK':'DEPLOY')||(mode==='rollback'&&!selected)||(mode==='deploy_latest'&&githubMain?.check.state!=='passed')} onClick={()=>void submit()} className="mt-4 min-h-12 w-full rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{busy?'Submitting request…':inProgress?'Release already in progress':mode==='rollback'?'Request verified rollback':'Request verified deployment'}</button>
+        <button disabled={Boolean(inProgress)||busy||loading||Boolean(error)||confirmation!==(mode==='rollback'?'ROLL BACK':'DEPLOY')||(mode==='rollback'&&!selected)||(mode==='deploy_latest'&&githubMain?.check.state!=='passed')} onClick={()=>void submit()} className="mt-4 min-h-12 w-full rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{busy?'Submitting request…':inProgress?'Release already in progress':mode==='rollback'?'Request verified rollback':'Request verified deployment'}</button>
         {!state.workerOnline&&<p role="status" className="mt-3 rounded-xl border border-amber-300/25 bg-amber-400/[.06] p-3 text-xs leading-5 text-amber-100">No host worker heartbeat within the last minute. A new request can be queued, but it will not deploy until the separate WEAVE release worker is installed and connected.</p>}
         <p className="mt-3 text-[11px] leading-5 text-slate-400">A queued request is not proof of deployment. Successful health verification and an updated Sovereign + Flame Record are required. Configured host: {state.hostProvider} · {state.serverKey}.</p>
       </section>
       <section className="mt-5 rounded-2xl border border-white/10 bg-black/25 p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black">Release operation history</h2><button onClick={()=>void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-bold"><RefreshCw className="h-4 w-4"/>Refresh</button></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black">Release operation history</h2><button onClick={refreshRelease} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-bold"><RefreshCw className="h-4 w-4"/>Refresh</button></div>
         <div className="mt-4 space-y-3">
           {state.jobs.length===0?<p className="text-sm text-slate-400">No Administrations deployment requests yet. Earlier host deployment events remain in Sovereign + Flame Record.</p>:state.jobs.map(job=><article key={job.id} className="rounded-xl border border-white/10 bg-white/[.025] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-bold uppercase text-orange-200">{job.action==='rollback'?'Rollback':'Deploy'} · {job.status.replaceAll('_',' ')}</p><p className="text-xs text-slate-400">{date(job.requested_at)}</p></div>
             <p className="mt-2 break-all font-mono text-xs text-white">{job.resolved_sha||job.target_sha||'Exact GitHub commit pending'}</p>
             {job.previous_sha&&<p className="mt-1 break-all font-mono text-[10px] text-slate-400">Previous: {job.previous_sha}</p>}
             {job.verification&&<p className="mt-2 text-xs leading-5 text-slate-300">{job.verification}</p>}
-            {job.status==='queued'&&<button type="button" disabled={busy} onClick={()=>void cancel(job.id)} className="mt-3 rounded-lg border border-amber-300/30 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40">Cancel queued request</button>}
+            {job.status==='queued'&&<button type="button" disabled={busy||loading||Boolean(error)} onClick={()=>void cancel(job.id)} className="mt-3 rounded-lg border border-amber-300/30 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40">Cancel queued request</button>}
             {job.status==='running'&&<p className="mt-2 text-xs text-amber-200">Host executing or verifying. Do not submit another release.</p>}
           </article>)}
         </div>

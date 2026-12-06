@@ -2,22 +2,19 @@
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
+import {visiblePoll} from '@/lib/visible-poll'
 type Status={fileNumber:string;tier:string;status:string;notice:string}
 export default function ProFolderUpgradeReminder(){
  const {token,user}=useAuth()
  const [upgrade,setUpgrade]=useState<Status|null>(null)
  useEffect(()=>{
   if(!token||user?.role!=='client')return
-  let active=true
-  const load=async()=>{
-   try{const res=await fetch('/api/client/folder-upgrade',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+  return visiblePoll(async signal=>{
+   try{const res=await fetch('/api/client/folder-upgrade',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal})
     if(!res.ok)return
-    const body=await res.json();if(active)setUpgrade(body.upgrade||null)
+    const body=await res.json();if(!signal.aborted)setUpgrade(body.upgrade||null)
    }catch{}
-  }
-  void load()
-  const interval=window.setInterval(()=>{if(document.visibilityState==='visible')void load()},30000)
-  return()=>{active=false;window.clearInterval(interval)}
+  },30000)
  },[token,user?.role])
  if(!upgrade||upgrade.status==='active')return null
  return <section className="mx-auto max-w-6xl px-4 pb-6 text-white" data-weave-client-pro-reminder="true">

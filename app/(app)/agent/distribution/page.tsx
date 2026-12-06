@@ -53,6 +53,7 @@ export default function AgentDistributionPage(){
   const addressInput=useRef<HTMLInputElement>(null)
   const phoneInput=useRef<HTMLInputElement>(null)
   const orderInFlight=useRef(false)
+  const recordRead=useRef<AbortController|null>(null)
 
   useEffect(()=>{
     if(typeof window==='undefined')return
@@ -64,27 +65,59 @@ export default function AgentDistributionPage(){
 
   const load=async()=>{
     if(!token||!isAgent)return
+    recordRead.current?.abort()
+    const controller=new AbortController()
+    recordRead.current=controller
+    const stop=window.setTimeout(()=>controller.abort(),10000)
     setWorking(current=>current||'load')
     setLoadError('')
     try{
-      const [distributionResponse,ordersResponse]=await Promise.all([
-        fetch('/api/agent/distribution',{headers:{Authorization:`Bearer ${token}`},cache:'no-store'}),
-        fetch('/api/agility/stock?scope=distribution',{headers:{Authorization:`Bearer ${token}`},cache:'no-store'}),
-      ])
-      const distribution=await distributionResponse.json().catch(()=>({}))
-      const orderData=await ordersResponse.json().catch(()=>({}))
-      if(!distributionResponse.ok||!distribution.success)throw new Error(distribution.error||'Unable to load distribution route')
-      setData(distribution)
-      setHasLoaded(true)
-      if(ordersResponse.ok&&orderData.success){
-        setOrders(orderData.orders||[])
-      }else{
-        setLoadError(String(orderData.error||'Stock order history is unavailable. Refresh before confirming delivery or placing another order.'))
+      // Keep the deadline active through response-body parsing. Separate
+      // results let valid outlet records display when only orders time out.
+      const read=async(url:string)=>{
+        const response=await fetch(url,{
+          headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal,
+        })
+        return {ok:response.ok,body:await response.json()}
       }
-    }catch(error){setLoadError(error instanceof Error?error.message:'Unable to load Agent distribution')}
-    finally{setWorking(current=>current==='load'?null:current)}
+      const [distribution,history]=await Promise.allSettled([
+        read('/api/agent/distribution'),
+        read('/api/agility/stock?scope=distribution'),
+      ])
+      if(recordRead.current!==controller)return
+      const route=distribution.status==='fulfilled'&&distribution.value.ok?distribution.value.body:null
+      if(!route?.success||!Array.isArray(route.stock)||!Array.isArray(route.outlets)||!Array.isArray(route.placements)
+        ||!route.summary||typeof route.summary!=='object'){
+        const problem=distribution.status==='fulfilled'?distribution.value.body?.error:null
+        setLoadError((typeof problem==='string'&&problem)||(controller.signal.aborted
+          ?'Stock and outlet records did not respond. Retry to check again.'
+          :'Unable to load stock and outlet records.'))
+        return
+      }
+      setData(route)
+      setHasLoaded(true)
+      const orderData=history.status==='fulfilled'&&history.value.ok?history.value.body:null
+      if(orderData?.success&&Array.isArray(orderData.orders)){
+        setOrders(orderData.orders)
+      }else{
+        const problem=history.status==='fulfilled'?history.value.body?.error:null
+        setLoadError((typeof problem==='string'&&problem)||'Stock order history is unavailable. Refresh before confirming delivery or placing another order.')
+      }
+    }finally{
+      window.clearTimeout(stop)
+      if(recordRead.current===controller){
+        recordRead.current=null
+        setWorking(current=>current==='load'?null:current)
+      }
+    }
   }
-  useEffect(()=>{void load()},[token,isAgent])
+  useEffect(()=>{
+    void load()
+    return ()=>{
+      recordRead.current?.abort()
+      recordRead.current=null
+    }
+  },[token,isAgent])
 
   const buyFromWeave=async(product:AgilityVariant)=>{
     if(orderInFlight.current)return

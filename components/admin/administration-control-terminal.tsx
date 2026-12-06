@@ -309,55 +309,67 @@ type ManagedAccount={
 
 function UserManagementSection() {
   const {token}=useAuth()
-  const [users,setUsers]=useState<ManagedAccount[]>([])
+  const [directory,setDirectory]=useState<{
+    token:string|null; key:string; users:ManagedAccount[]; total:number; hasMore:boolean; warnings:string[]
+  }|null>(null)
   const [agents,setAgents]=useState<any[]>([])
   const [filter,setFilter]=useState<'all'|'unassigned'>('all')
   const [search,setSearch]=useState('')
-  const [total,setTotal]=useState(0)
-  const [hasMore,setHasMore]=useState(false)
   const [loading,setLoading]=useState(true)
   const [loadingMore,setLoadingMore]=useState(false)
-  const [loadError,setLoadError]=useState('')
-  const [warnings,setWarnings]=useState<string[]>([])
+  const [directoryError,setDirectoryError]=useState<{key:string;token:string|null;message:string}|null>(null)
   const [statusMsg,setStatusMsg]=useState<{type:'success'|'error';text:string}|null>(null)
   const [actingOn,setActingOn]=useState<string|null>(null)
+  const [refresh,setRefresh]=useState(0)
   const requestSequence=useRef(0)
+  const directoryRequest=useRef<AbortController|null>(null)
+  const query=search.trim()
+  const key=new URLSearchParams({filter,q:query}).toString()
+  const current=directory?.key===key&&directory.token===token?directory:null
+  const {users=[],total=0,hasMore=false,warnings=[]}=current||{}
+  const loadError=directoryError?.key===key&&directoryError.token===token?directoryError.message:''
+  const displayLoading=loading||(!current&&!loadError)
 
   const loadUsers=async(offset=0)=>{
     const seq=++requestSequence.current
-    if(offset===0){
-      setLoading(true)
-      setLoadError('')
-      setUsers([])
-      setTotal(0)
-      setHasMore(false)
-    } else setLoadingMore(true)
+    directoryRequest.current?.abort()
+    const controller=new AbortController()
+    directoryRequest.current=controller
+    const deadline=setTimeout(()=>controller.abort(),10000)
+    setLoading(offset===0)
+    setLoadingMore(offset!==0)
+    setDirectoryError(null)
     try{
       if(!token)throw new Error('Administrations session unavailable. Sign in again.')
-      const params=new URLSearchParams({filter,q:search.trim(),offset:String(offset)})
+      const params=new URLSearchParams(key)
+      params.set('offset',String(offset))
       const response=await fetch('/api/admin/users?'+params.toString(),{
-        headers:{Authorization:'Bearer '+token},cache:'no-store',
+        headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal,
       })
-      const payload=await response.json().catch(()=>null)
+      const payload=await response.json()
       if(!response.ok||!payload?.success||!Array.isArray(payload.users)){
         throw new Error(payload?.error||'Unable to retrieve registered users (HTTP '+response.status+').')
       }
       if(seq!==requestSequence.current)return
-      setUsers(previous=>{
-        if(offset===0)return payload.users
-        const existing=new Set(previous.map(user=>user.id))
-        return [...previous,...payload.users.filter((user:ManagedAccount)=>!existing.has(user.id))]
+      if(controller.signal.aborted)throw new Error('Directory request timed out')
+      setDirectory(previous=>{
+        const existing=offset>0&&previous?.key===key&&previous.token===token?previous.users:[]
+        const seen=new Set(existing.map(user=>user.id))
+        return {
+          key,token,users:[...existing,...payload.users.filter((user:ManagedAccount)=>!seen.has(user.id))],
+          total:Number(payload.total)||0,hasMore:Boolean(payload.hasMore),
+          warnings:Array.isArray(payload.warnings)?payload.warnings:[],
+        }
       })
-      setTotal(Number(payload.total)||0)
-      setHasMore(Boolean(payload.hasMore))
-      setWarnings(Array.isArray(payload.warnings)?payload.warnings:[])
-      setLoadError('')
     }catch(error){
       if(seq===requestSequence.current){
-        setLoadError(error instanceof Error?error.message:'Registered users are temporarily unavailable.')
+        setDirectoryError({key,token,message:controller.signal.aborted?'The directory did not respond in time. Retry to check again.':
+          error instanceof Error?error.message:'Registered users are temporarily unavailable.'})
       }
     }finally{
+      clearTimeout(deadline)
       if(seq===requestSequence.current){
+        directoryRequest.current=null
         setLoading(false)
         setLoadingMore(false)
       }
@@ -365,21 +377,23 @@ function UserManagementSection() {
   }
 
   useEffect(()=>{
-    const timer=setTimeout(()=>{void loadUsers(0)},search.trim()?250:0)
-    return ()=>{clearTimeout(timer);requestSequence.current++}
-  },[filter,search,token])
+    const timer=setTimeout(()=>{void loadUsers(0)},query?250:0)
+    return ()=>{clearTimeout(timer);requestSequence.current++;directoryRequest.current?.abort()}
+  },[key,token,refresh])
 
-  const loadAgents=async()=>{
+  useEffect(()=>{
+    setAgents([])
     if(!token)return
-    try{
-      const response=await fetch('/api/users?role=agent',{
-        headers:{Authorization:'Bearer '+token},cache:'no-store',
-      })
+    const controller=new AbortController()
+    const deadline=setTimeout(()=>controller.abort(),10000)
+    void fetch('/api/users?role=agent',{
+      headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal,
+    }).then(async response=>{
       const payload=await response.json()
-      if(response.ok&&Array.isArray(payload.users))setAgents(payload.users)
-    }catch(error){console.error('[Administrations] Agent assignment choices unavailable:',error)}
-  }
-  useEffect(()=>{void loadAgents()},[token])
+      if(!controller.signal.aborted&&response.ok&&Array.isArray(payload.users))setAgents(payload.users)
+    }).catch(()=>{}).finally(()=>clearTimeout(deadline))
+    return ()=>{clearTimeout(deadline);controller.abort()}
+  },[token,refresh])
 
   const submitChange=async(
     userId:string,request:()=>Promise<Response>,successFallback:string,
@@ -391,8 +405,7 @@ function UserManagementSection() {
       const body=await response.json().catch(()=>null)
       if(!response.ok||!body?.success)throw new Error(body?.error||'Account update failed.')
       setStatusMsg({type:'success',text:body.message||successFallback})
-      await loadUsers(0)
-      await loadAgents()
+      setRefresh(value=>value+1)
     }catch(error){
       setStatusMsg({type:'error',text:error instanceof Error?error.message:'Account update failed.'})
     }finally{setActingOn(null)}
@@ -431,7 +444,7 @@ function UserManagementSection() {
       <div>
         <h3 className="font-bold text-white">Registered users</h3>
         <p className="mt-1 text-xs text-slate-400">
-          {loading?'Loading directory…':'Showing '+users.length+' of '+total+' matching accounts'}
+          {displayLoading&&!current?'Loading directory…':'Showing '+users.length+' of '+total+' matching accounts'}
           {' · '}Agents, Bridgers, Clients and Administrations
         </p>
       </div>
@@ -449,7 +462,7 @@ function UserManagementSection() {
           Needs assignment
         </button>
         <button type="button" onClick={()=>void loadUsers(0)}
-          disabled={loading||loadingMore}
+          disabled={displayLoading||loadingMore}
           className="rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
           Refresh users
         </button>
@@ -479,7 +492,8 @@ function UserManagementSection() {
         Retry user directory
       </button>
     </div>}
-    {loading?<p role="status" className="py-8 text-center text-sm text-slate-300">Loading registered accounts…</p>
+    {loading&&current&&<p role="status" className="text-xs text-slate-300">Refreshing registered accounts…</p>}
+    {displayLoading&&!current?<p role="status" className="py-8 text-center text-sm text-slate-300">Loading registered accounts…</p>
       :!loadError&&users.length===0
         ?<p className="py-8 text-center text-sm text-slate-300">
           No accounts match these filters. Try All Users or clear the search.
@@ -508,7 +522,7 @@ function UserManagementSection() {
                     ?<span className="text-slate-300">{account.role==='admin'?'Administrations (protected)':account.departmental_code||account.role}</span>
                     :<select value={account.departmental_code||''}
                       onChange={event=>assignDepartment(account.id,event.target.value)}
-                      disabled={actingOn===account.id}
+                      disabled={loading||Boolean(loadError)||actingOn===account.id}
                       className="rounded border border-slate-700 bg-slate-800 px-2 py-2 text-white">
                       <option value="">No department</option>
                       <option value="HOPE">Bridger · Hope</option>
@@ -520,7 +534,7 @@ function UserManagementSection() {
                   {(account.role==='bridger'||account.departmental_code==='HOPE')&&account.is_active
                     ?<select value={account.assigned_agent_id||''}
                       onChange={event=>assignBridgerToAgent(account.id,event.target.value)}
-                      disabled={actingOn===account.id}
+                      disabled={loading||Boolean(loadError)||actingOn===account.id}
                       className="rounded border border-slate-700 bg-slate-800 px-2 py-2 text-white">
                       <option value="">No Agent assigned</option>
                       {agents.map(agent=><option key={agent.id} value={agent.id}>
@@ -545,13 +559,13 @@ function UserManagementSection() {
                 <td className="space-x-3 whitespace-nowrap px-2 py-3">
                   {account.role==='admin'?<span className="text-[10px] text-slate-400">Protected</span>:
                     account.is_active?<>
-                      <button type="button" disabled={actingOn===account.id}
+                      <button type="button" disabled={loading||Boolean(loadError)||actingOn===account.id}
                         onClick={()=>{if(window.confirm('Remove departmental role for '+account.email+'?'))assignDepartment(account.id,'')}}
                         className="text-[10px] text-amber-200 disabled:opacity-50">Remove role</button>
-                      <button type="button" disabled={actingOn===account.id}
+                      <button type="button" disabled={loading||Boolean(loadError)||actingOn===account.id}
                         onClick={()=>deactivateAccount(account)}
                         className="text-[10px] text-red-300 disabled:opacity-50">Deactivate</button>
-                    </>:<button type="button" disabled={actingOn===account.id}
+                    </>:<button type="button" disabled={loading||Boolean(loadError)||actingOn===account.id}
                       onClick={()=>reactivateAccount(account)}
                       className="text-[10px] text-emerald-200 disabled:opacity-50">Reactivate</button>}
                 </td>

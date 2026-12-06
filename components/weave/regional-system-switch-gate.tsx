@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import {visiblePoll} from '@/lib/visible-poll'
 import {useAuth} from '@/lib/auth-provider'
-import {useCallback,useEffect,useState} from 'react'
+import {useEffect,useState} from 'react'
 
 type Signal={
   id:string;department:string;title:string;available:boolean
@@ -29,24 +30,28 @@ export function RegionalSystemSwitchGate({compact=false}:{compact?:boolean}){
   const [direction,setDirection]=useState('')
   const [nextAction,setNextAction]=useState('')
   const [message,setMessage]=useState('')
-  const load=useCallback(async()=>{
-    if(!token)return
-    try{
-      const response=await fetch('/api/regional-manager/gate',{
-        headers:{Authorization:'Bearer '+token},cache:'no-store'})
-      if(response.status===403){setData(null);setError('');return}
-      const body=await response.json()
-      if(!response.ok||!body?.success)throw new Error(body?.error||'Regional presence unavailable')
-      setData(body);setError('')
-    }catch(e){setError(e instanceof Error?e.message:'Unable to read regional presence')}
-  },[token])
-
+  const [refresh,setRefresh]=useState(0)
   useEffect(()=>{
     if(!isInitialized||!token||!['bridger','agent'].includes(user?.role||''))return
-    void load()
-    const interval=setInterval(()=>void load(),20000)
-    return ()=>clearInterval(interval)
-  },[token,isInitialized,user?.role,load])
+    let disposed=false
+    const load=async(signal:AbortSignal)=>{
+      try{
+        const response=await fetch('/api/regional-manager/gate',{
+          headers:{Authorization:'Bearer '+token},cache:'no-store',signal})
+        if(disposed||signal.aborted)return
+        if(response.status===403){setData(null);setError('');return}
+        const body=await response.json()
+        if(disposed||signal.aborted)return
+        if(!response.ok||!body?.success||!body.gate||!Array.isArray(body.signals)||!Array.isArray(body.directions))
+          throw new Error(body?.error||'Regional presence unavailable')
+        setData(body);setError('')
+      }catch(e){
+        if(!disposed&&!document.hidden)setError(signal.aborted?'Regional presence took too long to load.':e instanceof Error?e.message:'Unable to read regional presence')
+      }
+    }
+    const stop=visiblePoll(load,20000)
+    return ()=>{disposed=true;stop()}
+  },[token,isInitialized,user?.role,refresh])
 
   const publish=async()=>{
     if(!token)return
@@ -61,12 +66,13 @@ export function RegionalSystemSwitchGate({compact=false}:{compact?:boolean}){
       if(!response.ok)throw new Error(body.error||'Regional direction not saved')
       setDirection('');setNextAction('')
       setMessage('Your region can now read this company direction.')
-      await load()
+      setRefresh(value=>value+1)
     }catch(e){setError(e instanceof Error?e.message:'Unable to publish regional direction')}
     finally{setSaving(false)}
   }
-  if(!data)return error&&!compact?
-    <p role="status" className="text-xs text-amber-200">{error}</p>:null
+  if(!data)return error ? <div className="text-xs text-amber-200" role="status">
+    {error} <button type="button" className="ml-2 min-h-11 underline" onClick={()=>setRefresh(value=>value+1)}>Retry regional activity</button>
+  </div> : null
 
   const active=data.signals.filter(item=>item.available&&Number(item.count)>0)
     .sort((a,b)=>new Date(b.lastAt||0).getTime()-new Date(a.lastAt||0).getTime())

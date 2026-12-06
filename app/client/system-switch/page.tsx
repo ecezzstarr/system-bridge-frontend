@@ -11,6 +11,7 @@ import {NativeDepartmentRail} from '@/components/weave/native-department-rail'
 import { FileFolderEnvironmentLoader } from '@/components/system-switch/file-folder-environment-loader'
 import { getClientToken, getClientUser } from '@/lib/client-auth'
 import { WEAVE_WRITING } from '@/lib/weave-writing'
+import { visiblePoll } from '@/lib/visible-poll'
 import './file-folder-phone.css'
 
 export default function ClientSystemSwitchPage() {
@@ -35,6 +36,8 @@ export default function ClientSystemSwitchPage() {
 
   useEffect(() => {
     const controller=new AbortController()
+    let mounted=true
+    let revealTimer:number|undefined
     const timeout=window.setTimeout(()=>controller.abort(),20000)
     const localClient = getClientUser()
     const token = getClientToken()
@@ -51,6 +54,7 @@ export default function ClientSystemSwitchPage() {
       try {
         const entryResponse = await fetch('/api/client/file-folder-entry', { headers, cache: 'no-store', signal:controller.signal })
         const entryBody = await entryResponse.json()
+        if(!mounted)return
         if (!entryResponse.ok) throw new Error(entryBody.error || 'Unable to resolve File Folder entry')
 
         setEntry(entryBody)
@@ -59,6 +63,7 @@ export default function ClientSystemSwitchPage() {
 
         const response = await fetch('/api/client/system-switch', { headers, cache: 'no-store', signal:controller.signal })
         const body = await response.json()
+        if(!mounted)return
         if (!response.ok) {
           if (body.gate) {
             setEntry({
@@ -82,6 +87,7 @@ export default function ClientSystemSwitchPage() {
         setPrivateWorkshop(new URLSearchParams(window.location.search).get('view')!=='shared')
         setData(body)
       } catch (err) {
+        if(!mounted)return
         if(controller.signal.aborted){
           setError('The File Folder took too long to form. Refresh or return to the Client World and enter again.')
         }else{
@@ -89,14 +95,18 @@ export default function ClientSystemSwitchPage() {
         }
       } finally {
         window.clearTimeout(timeout)
-        const remainingBoot=Math.max(0,2200-(Date.now()-bootStartedAt))
-        if(remainingBoot>0)await new Promise(resolve=>window.setTimeout(resolve,remainingBoot))
-        setLoading(false)
+        if(mounted){
+          const remainingBoot=Math.max(0,2200-(Date.now()-bootStartedAt))
+          if(remainingBoot>0)revealTimer=window.setTimeout(()=>setLoading(false),remainingBoot)
+          else setLoading(false)
+        }
       }
     }
 
     void load()
     return()=>{
+      mounted=false
+      window.clearTimeout(revealTimer)
       window.clearTimeout(timeout)
       controller.abort()
     }
@@ -106,28 +116,23 @@ export default function ClientSystemSwitchPage() {
   // Keep the Client's current 3D/working state; update only the release settings.
   useEffect(()=>{
     if(!data?.verified)return
-    let mounted=true
-    const synchronize=async()=>{
-      if(document.visibilityState!=='visible')return
+    const synchronize=async(signal:AbortSignal)=>{
       const token=getClientToken()
       if(!token)return
       try{
         const response=await fetch('/api/client/file-folder-release',{
-          headers:{Authorization:'Bearer '+token},cache:'no-store',
+          headers:{Authorization:'Bearer '+token},cache:'no-store',signal,
         })
         if(!response.ok)return
         const release=await response.json()
-        if(!mounted||!release.success)return
+        if(signal.aborted||!release.success)return
         setData((previous:any)=>{
           if(!previous || Number(previous.file_folder_world_release?.version)===Number(release.version))return previous
           return {...previous,file_folder_world_release:{version:release.version,config:release.config}}
         })
       }catch{}
     }
-    const timer=window.setInterval(()=>{void synchronize()},45000)
-    const onVisible=()=>{void synchronize()}
-    document.addEventListener('visibilitychange',onVisible)
-    return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVisible)}
+    return visiblePoll(synchronize,45000,false)
   },[Boolean(data?.verified)])
 
   if (loading) return <div className="relative" data-client-loading-with-open-world-return="true">
