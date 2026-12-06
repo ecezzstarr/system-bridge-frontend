@@ -32,3 +32,37 @@ assert.ok(oldLegionRoute.includes('Manual Legion creation is closed'),'Legacy ma
 assert.ok(appLayout.includes("router.replace('/weave/lifestyles/legion')")&&appLayout.includes('data-legion-exclusive'),'Protected app runtime locks an accepted Legion into the Client employment environment')
 
 console.log('Legion Lifestyle keeps free Agent eligibility, permanent Agentic-Bridger ownership, Client recruitment and exclusive employment')
+
+async function checkLightweightPosition(){
+  const ts=require('typescript')
+  const routes={}
+  let identity=null
+  let marketplaceCalls=0
+  const forbidden=()=>{marketplaceCalls++;throw Error('A position check must not load marketplace data')}
+  const deps={
+    'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},
+    '@/lib/auth-api':{getAuthUser:async()=>identity},
+    '@/lib/db':{sql:forbidden},
+    '@/lib/weave-lifestyle':{getLifestyleAccess:forbidden},
+    '@/lib/legion-employment':{ensureLegionEmploymentSchema:forbidden,getActiveLegionEmployment:forbidden},
+  }
+  const source=ts.transpileModule(legionApi,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+  new Function('exports','require',source)(routes,key=>deps[key]||{})
+  const req={nextUrl:new URL('https://weave.example/api/weave/lifestyles/legion?scope=position')}
+  assert.equal((await routes.GET(req)).status,401)
+  identity={role:'client'}
+  assert.equal((await routes.GET(req)).status,403)
+  for(const role of ['agent','bridger']){
+    identity={role}
+    const response=await routes.GET(req)
+    assert.deepEqual(await response.json(),{success:true,employment:{active:false}})
+    assert.equal(response.headers.get('cache-control'),'private, no-store')
+  }
+  identity={role:'legion',baseRole:'bridger'}
+  assert.equal((await routes.GET(req)).status,503,'Unknown employment must not open normal work')
+  identity={role:'legion',baseRole:'bridger',legionId:'fixture'}
+  assert.deepEqual(await (await routes.GET(req)).json(),{success:true,employment:{active:true}})
+  assert.equal(marketplaceCalls,0)
+  console.log('PASS: workspace position status is session-scoped, fail-closed and independent of marketplace reads')
+}
+checkLightweightPosition().catch(error=>{console.error(error);process.exitCode=1})

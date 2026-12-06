@@ -34,6 +34,7 @@ async function checkLoaders(browser) {
     },entry)
     await context.route('**/api/**',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({
       success:true,active:false,sessionValid:true,items:[],needsAcceptance:false,
+      employment:{active:false},
       event:{...FLAME_EVENT,status:entry.flame?'active':'planned',effectiveStatus:entry.flame?'active':'planned',autoStart:false},
       runtime:{config:{loading:{bootMinMs:12000,transitMinMs:2000,autoAdvanceMs:3000,lessons:LEGACY_LOADER_LESSONS}}},
     })}))
@@ -60,7 +61,7 @@ async function checkHomepageEntrances(browser) {
     const user = {id:'11111111-1111-4111-8111-111111111111', role, name:'Presentation fixture', email:'fixture@example.invalid'}
     await context.route('**/api/**', route => {
       const path = new URL(route.request().url()).pathname
-      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false}
+      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}}
       if (['/api/auth/login', '/api/client/weave-login'].includes(path)) Object.assign(data, {user, token:'presentation-fixture'})
       if (path === '/api/events/flame') data.event = {...FLAME_EVENT, effectiveStatus:'active'}
       if (path === '/api/client/file-folder-entry') data.active = true
@@ -118,7 +119,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       localStorage.setItem('ssb_auth_user', JSON.stringify(user))
     },user)
     await context.route('**/api/**', route => route.fulfill({
-      json:{success:true, active:false, items:[], sessionValid:true, needsAcceptance:false},
+      json:{success:true, active:false, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}},
     }))
     const page = await context.newPage()
     await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
@@ -147,6 +148,49 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     await context.close()
   }
   console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
+}
+
+async function checkWorkspaceRecovery(browser) {
+  for (const role of ['agent','bridger']) {
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    await context.addInitScript(role=>{
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user',JSON.stringify({
+        id:'11111111-1111-4111-8111-111111111111',role,name:'Workspace fixture',email:'fixture@example.invalid',
+      }))
+    },role)
+    const positionPath='/api/weave/lifestyles/legion'
+    let requests=0, catalogRequests=0, exclusive=false, allowPosition=false
+    await context.route('**/api/**', async route=>{
+      const url=new URL(route.request().url())
+      if(url.pathname===positionPath&&url.searchParams.get('scope')==='position'){
+        requests++
+        if(!allowPosition)return route.fulfill({status:503,json:{success:false}})
+        return route.fulfill({json:{success:true,employment:{active:exclusive}}})
+      }
+      if(url.pathname===positionPath)catalogRequests++
+      return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:exclusive}}})
+    })
+    try {
+      const page=await context.newPage()
+      const dashboard='[data-'+role+'-workplace]'
+      await page.goto(origin+'/'+role+'/dashboard',{waitUntil:'domcontentloaded'})
+      const retry=page.getByRole('button',{name:'Retry workspace check'})
+      await retry.waitFor()
+      assert.equal(await page.locator(dashboard).count(),0,'Unknown position must not open protected work')
+      allowPosition=true
+      await retry.tap()
+      await page.locator(dashboard).waitFor()
+      assert.equal(requests,2,'one position request and one explicit retry')
+      assert.equal(catalogRequests,0,'dashboard never downloads the Legion marketplace')
+
+      exclusive=true
+      await page.evaluate(()=>window.dispatchEvent(new Event('weave:legion-position-changed')))
+      await page.waitForURL(origin+'/weave/lifestyles/legion')
+      assert.equal(await page.locator(dashboard).count(),0,'exclusive Legion remains redirected to its own work')
+    } finally { await context.close() }
+  }
+  console.log('PASS: signed-in Agent and Bridger workspace retry, lightweight status, and exclusive-role routing')
 }
 
 async function checkPublicEntryLoan(browser) {
@@ -189,6 +233,7 @@ async function main() {
     await checkLoaders(browser)
     await checkHomepageEntrances(browser)
     await checkLoopTwoWorkspaceDoors(browser)
+    await checkWorkspaceRecovery(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })

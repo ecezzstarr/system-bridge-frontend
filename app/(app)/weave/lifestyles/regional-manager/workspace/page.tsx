@@ -3,7 +3,7 @@ import { UsdValue } from '@/components/usd-value'
 import { DistributionEntryBonusDesk } from '@/components/weave/distribution-entry-bonus-desk'
 import Link from 'next/link'
 import {useAuth} from '@/lib/auth-provider'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {RegionalSystemSwitchGate} from '@/components/weave/regional-system-switch-gate'
 import {RegionalManagerCommandCenter,type RegionalPanel} from '@/components/weave/regional-manager-command-center'
 import {RegionalEntryLoanDesk} from '@/components/weave/regional-entry-loan-desk'
@@ -35,6 +35,7 @@ export default function RegionalDailyWorkspace(){
   const [working,setWorking]=useState(false)
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
+  const [refresh,setRefresh]=useState(0)
   const [activePanel,setActivePanel]=useState<RegionalPanel>('overview')
   const requestedPanel=useRef(false)
   const openPanel=(panel:RegionalPanel)=>{
@@ -60,21 +61,25 @@ export default function RegionalDailyWorkspace(){
   const [workStatus,setWorkStatus]=useState('working')
   const [summary,setSummary]=useState('')
   const [notes,setNotes]=useState<Record<string,string>>({})
-  const load=useCallback(async()=>{
-    if(!token)return
-    try{
-      const r=await fetch('/api/regional-manager/workspace',
-        {headers:{Authorization:'Bearer '+token},cache:'no-store'})
-      const body=await r.json()
-      if(!r.ok)throw new Error(body.error||'Unable to read regional records')
-      setData(body);setError('')
-    }catch(e){setError(e instanceof Error?e.message:'Regional workspace unavailable')}
-    finally{setLoading(false)}
-  },[token])
   useEffect(()=>{
     if(!isInitialized||!token||!['agent','bridger'].includes(user?.role||''))return
-    return visiblePoll(()=>load(),20000)
-  },[isInitialized,token,user?.role,load])
+    let disposed=false
+    const load=async(signal:AbortSignal)=>{
+      try{
+        const r=await fetch('/api/regional-manager/workspace',
+          {headers:{Authorization:'Bearer '+token},cache:'no-store',signal})
+        const body=await r.json()
+        if(!r.ok)throw new Error(body.error||'Unable to read regional records')
+        if(!disposed&&!signal.aborted){setData(body);setError('')}
+      }catch(e){
+        if(!disposed&&!document.hidden)setError(signal.aborted
+          ?'The workspace records did not respond. Retry to check again.'
+          :e instanceof Error?e.message:'Regional workspace unavailable')
+      }finally{if(!disposed&&(!signal.aborted||!document.hidden))setLoading(false)}
+    }
+    const stop=visiblePoll(load,20000)
+    return ()=>{disposed=true;stop()}
+  },[isInitialized,token,user?.role,refresh])
   const send=async(body:Record<string,unknown>)=>{
     if(!token)return
     setWorking(true);setError('');setMessage('')
@@ -88,14 +93,17 @@ export default function RegionalDailyWorkspace(){
       if(body.action==='assign'){setTitle('');setInstructions('');setTarget('')}
       if(body.action==='check_in')setSummary('')
       if(typeof body.taskId==='string'||typeof body.memberId==='string')setNotes({})
-      await load()
+      setRefresh(value=>value+1)
     }catch(e){setError(e instanceof Error?e.message:'Unable to record work')}
     finally{setWorking(false)}
   }
   if(!isInitialized||loading)return <main className="p-6 text-slate-200">Reading your Regional Manager working records…</main>
   if(!data)return <main className="mx-auto max-w-3xl p-6 text-slate-100">
     <Link href="/weave/lifestyles/regional-manager" className="text-cyan-200">← Regional Manager position</Link>
-    <p className="mt-5 text-sm text-rose-200">{error||'No active regional assignment'}</p>
+    <p role="status" className="mt-5 text-sm text-rose-200">{error||'No active regional assignment'}</p>
+    {error&&<button type="button" className="mt-3 min-h-11 rounded-lg border px-4" onClick={()=>{
+      setError('');setLoading(true);setRefresh(value=>value+1)
+    }}>Retry regional workspace</button>}
   </main>
   const isManager=data.mode==='manager'
   const direct=data.team.filter(x=>x.level==='direct')
