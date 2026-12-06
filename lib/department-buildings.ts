@@ -1,7 +1,6 @@
-import { WEAVE_LIFESTYLE_CATALOG } from '@/lib/weave-lifestyle-catalog'
 import { AGENT_SPACES } from '@/lib/agent-workplace-catalog'
 import { ADMIN_SPACES } from '@/lib/admin-workplace-catalog'
-import { getWeaveSearchDirectory } from '@/lib/weave-action-search'
+import { departmentRedirectTarget, getWeaveSearchDirectory } from '@/lib/weave-action-search'
 import { weavePageCopyForPath } from '@/lib/weave-page-directory'
 import { WEAVE_NATIVE_DEPARTMENTS, type NativeDepartment } from '@/lib/weave-native-blueprint'
 
@@ -56,7 +55,29 @@ const hopeWorkrooms = new Map<string, string>([
   ['/flame', 'Guidance and support'],
   ['/bridger/flame-of-hope', 'Rewards'],
 ])
-const entryOnly = /\/(dashboard|login|register|access-recovery|pro-verification)$/
+const sharedWorkrooms: Record<Exclude<NativeDepartment,'hope'>, readonly string[]> = {
+  stability: ['/weave/carrier/food','/weave/lifestyles/support','/communications','/communications?tab=bridgers','/flame'],
+  'dream-lovely': ['/wallet/deposit-withdraw','/ledger','/receipts','/system-store','/enterprise/legions-notebook','/echo','/flame'],
+  administrations: ['/communications','/communications?tab=clients','/company/formation','/weave/lifestyles/support','/authority/workshops','/flame'],
+}
+// These functions already have direct links inside the named primary workshop.
+export const nestedWorkshopDoors: Partial<Record<NativeDepartment,{parent:string; paths:ReadonlySet<string>}>> = {
+  stability: {parent:'/agent/work', paths:new Set(['/agent/cakes','/agent/creative','/weave/carrier/food'])},
+  administrations: {parent:'/admin/control-center', paths:new Set([
+    '/admin/regional-operations',
+    '/admin/notification-health',
+    '/admin/company-movement',
+    '/admin/food-distribution-employment',
+    '/weave/lifestyles/support',
+    '/admin/regional-manager-applications',
+    '/admin/pro-regional-manager-activations',
+    '/admin/pro-regional-manager-applications',
+    '/admin/code-workshop',
+    '/admin/company-active-wallet',
+    '/admin/pro-file-number-verifications',
+  ])},
+}
+const accountPages = new Set(['/client/staff-workspace','/client/pro-activation','/client/presence','/agent/presence'])
 
 export function departmentBuildings(department: NativeDepartment, pages: readonly string[]): DepartmentBuilding[] {
   const role = WEAVE_NATIVE_DEPARTMENTS[department].role
@@ -84,24 +105,27 @@ export function departmentBuildings(department: NativeDepartment, pages: readonl
   )
   const doors = new Map<string, DepartmentBuilding>()
   if(pageSet.has('/flame')) doors.set('/flame',{title:'Flame',href:'/flame',area:'Shared WEAVE intelligence'})
+  const starters = firstWorkshops[department]
+  const shared = new Set(sharedWorkrooms[department])
+  const prefix = '/' + role + '/'
+  function belongs(href:string) {
+    const path = href.split(/[?#]/)[0]
+    if (!pageSet.has(path) || departmentRedirectTarget(path) || accountPages.has(path)) return false
+    if (starters.some(step => step.href === href) || shared.has(href)) return true
+    return href === path && path.startsWith(prefix) && !/\/(dashboard|login|register)$/.test(path)
+  }
   for (const item of getWeaveSearchDirectory(role)) {
-    const path = item.href.split(/[?#]/)[0]
-    if (!pageSet.has(path) || entryOnly.test(path) || path === '/' + role) continue
-    const href=item.href
-    doors.set(href, { title: item.title, href, area: item.department, access: item.access, officialImage:officialImageByHref.get(path) })
+    if (!belongs(item.href)) continue
+    doors.set(item.href, { title:item.title, href:item.href, area:item.department, access:item.access, officialImage:officialImageByHref.get(item.href) })
   }
-  for (const lifestyle of Object.values(WEAVE_LIFESTYLE_CATALOG)) {
-    const roles: readonly string[] = lifestyle.roles
-    if (roles.includes(role) && pageSet.has(lifestyle.route) && !doors.has(lifestyle.route)) {
-      const entrance = '/weave/lifestyles#entrance-' + lifestyle.route.split('/').filter(Boolean).join('-')
-      doors.set(lifestyle.route, { title: lifestyle.label, href: entrance, area: 'Lifestyle', access: 'lifestyle' })
-    }
-  }
+  // Preserve new role-owned tools, including administrative queues, before
+  // they receive a catalog entry. Never promote a legacy redirect to a door.
   for (const path of pages) {
-    if (!path.startsWith('/' + role + '/') || entryOnly.test(path) || doors.has(path)) continue
+    if (!belongs(path) || doors.has(path)) continue
+    const step = starters.find(item => item.href === path)
     const copy = weavePageCopyForPath(path)
-    const title = copy?.title ?? path.split('/').at(-1)!.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')
-    doors.set(path, { title, href: path, area: 'Department workshops' })
+    const title = step?.name ?? copy?.title ?? path.split('/').at(-1)!.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')
+    doors.set(path, { title, href:path, area:'Department workshops', officialImage:officialImageByHref.get(path) })
   }
   return [...doors.values()]
 }

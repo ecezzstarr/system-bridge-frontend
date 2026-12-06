@@ -233,6 +233,23 @@ const sharedPaths:SearchEntry[]=[
 function safeHref(href:string){
   return /^\/(?!\/)[a-zA-Z0-9_/#:.?=&-]*$/.test(href)
 }
+// These old pages still accept bookmarks. Directories link to their workstations.
+const departmentRedirects = new Map<string,string>([
+  ['/agent/store','/agent/distribution'], ['/agent/functions','/agent/dashboard'],
+  ['/agent/bridge-radiance','/communications?tab=bridgers'],
+  ['/client/deposit','/wallet/deposit-withdraw'], ['/client/withdraw','/wallet/deposit-withdraw'],
+  ['/client/admin-chat','/client/chat/admin'], ['/client/functions','/client/dashboard'],
+  ['/admin/hub','/communications'], ['/admin/functions','/admin/dashboard'],
+  ['/admin/client-messages','/communications?tab=clients'],
+  ['/admin/workshop','/district/administration'],
+  ['/admin/weave-trx-sales','/admin/weave-flame-coin-sales'],
+  ['/admin/carrier-food-payments','/admin/agility'],
+  ['/admin/client-folder-upgrades','/admin/pro-activations'],
+])
+export function departmentRedirectTarget(href:string){
+  return departmentRedirects.get(href.split(/[?#]/)[0])
+}
+
 function entriesFor(role:WeaveSearchRole):SearchEntry[]{
   if(role==='legion')return [
     {title:'My Legion Employment',href:'/weave/lifestyles/legion',description:'Check your exclusive approved Client assignment and working instructions.',department:roleLabels[role],access:'approval'},
@@ -276,9 +293,12 @@ function entriesFor(role:WeaveSearchRole):SearchEntry[]{
   const unique=new Map<string,SearchEntry>()
   for(const e of entries){
     if(role==='bridger' && ['/bridger/functions','/bridger/bridge-radiance','/bridger/clients'].includes(e.href.split(/[?#]/)[0]))continue
-    if(!safeHref(e.href)||!canAccessEnvironmentRoute(e.href,role))continue
+    const target=departmentRedirectTarget(e.href)
+    if(target && !target.includes('?tab='))continue
+    const href=target||e.href
+    if(!safeHref(href)||!canAccessEnvironmentRoute(href,role))continue
     // Keep the original role-specific operating description before generic names.
-    if(!unique.has(e.href))unique.set(e.href,e)
+    if(!unique.has(href))unique.set(href,target?{...e,href}:e)
   }
   return [...unique.values()]
 }

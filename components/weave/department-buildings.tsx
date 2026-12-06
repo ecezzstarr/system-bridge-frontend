@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic'
 import {workshopArt} from '@/lib/workshop-art'
 import {useMemo,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
-import {departmentBuildings,departmentNames,firstWorkshops,type DepartmentBuilding} from '@/lib/department-buildings'
+import {departmentBuildings,departmentNames,firstWorkshops,nestedWorkshopDoors,type DepartmentBuilding} from '@/lib/department-buildings'
 import {WEAVE_NATIVE_DEPARTMENTS,type NativeDepartment} from '@/lib/weave-native-blueprint'
 import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
 import {useDepartmentModules} from './native-department-rail'
@@ -70,8 +70,11 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
  const newDoors=published.filter(door=>visible.some(item=>item.href===door.href)&&
   !first.some(item=>item.href===door.href)&&
   !livePlots.some(plot=>door.href===`/weave-modules/${department}/${encodeURIComponent(plot.slug)}`))
+ const nested=nestedWorkshopDoors[department]
+ const nestedIsVisible=nested && first.some(item=>item.href===nested.parent)
  const other=visible.filter(door=>!first.some(item=>item.href===door.href)&&
-  !published.some(item=>item.href===door.href))
+  !published.some(item=>item.href===door.href)&&
+  (query.trim() || !nestedIsVisible || !nested.paths.has(door.href)))
   .sort((a,b)=>a.area.localeCompare(b.area)||a.title.localeCompare(b.title)||a.href.localeCompare(b.href))
  const groups=new Map<string,DepartmentBuilding[]>()
  for(const door of other){

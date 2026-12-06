@@ -588,7 +588,7 @@ assert.ok(!roleHas('admin','/admin/control-center#sweeps'),'No mock sweep entran
 assert.ok(agentPresenceSource.includes('RolePresenceEnvironment role="agent"'),'Agent Presence uses the shared Presence environment')
 assert.ok(bridgerPresenceSource.includes('RolePresenceEnvironment role="bridger"'),'Bridger Presence uses the shared Presence environment')
 assert.ok(clientPresenceSource.includes('RolePresenceEnvironment role="client"'),'Client Presence uses the shared Presence environment')
-assert.ok(rolePresenceEnvironmentSource.includes("data-role-presence={role}")&&rolePresenceEnvironmentSource.includes('Presence is orientation. Districts organize movement. Places perform the work.'),'Role Presence is one reusable environment with district organization')
+assert.ok(rolePresenceEnvironmentSource.includes("data-role-presence={role}")&&rolePresenceEnvironmentSource.includes('href={copy.worldHref}')&&!rolePresenceEnvironmentSource.includes('getRoleDistricts('),'Role Presence returns to one department desk without a nested directory')
 assert.ok(rolePresenceEnvironmentSource.includes('File Folder commissions')&&rolePresenceEnvironmentSource.includes('verified Client ownership'),'Role Presence explains actual Agent commissions and informed Bridger Client crossings')
 assert.ok(roleDistrictEnvironmentSource.includes('data-role-district={district.key}')&&roleDistrictEnvironmentSource.includes('Places inside this district'),'Role districts keep places inside the district instead of scattering functions across the world')
 assert.ok(agentFunctionsSource.includes("redirect('/agent/dashboard')"),'Legacy Agent Functions redirects into the canonical Agent World')
