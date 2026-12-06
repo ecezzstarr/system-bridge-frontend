@@ -1,6 +1,7 @@
 'use client'
 
 import {useEffect,useRef,useState} from 'react'
+import {visiblePoll} from '@/lib/visible-poll'
 import {ArrowUpRight,CheckCircle2,GitMerge,GitPullRequest,RefreshCw,ShieldCheck,Server} from 'lucide-react'
 import type {weaveWorkAreaFromReview} from '@/lib/weave-workshop-purpose'
 
@@ -24,6 +25,27 @@ const stateLabel=(value:WorkMainCandidate['check']['state'])=>({
   passed:'Passed',pending:'Running',failed:'Failed',missing:'No recent run',unavailable:'Unavailable',
 })[value]
 
+const fullSha=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{40}$/i.test(value)
+const githubUrl=(value:unknown):value is string=>typeof value==='string'&&/^https:\/\/github\.com\//i.test(value)
+const validCheck=(check:any,sha:string)=>Boolean(check&&typeof check.state==='string'&&
+  ['passed','pending','failed','missing','unavailable'].includes(check.state)&&fullSha(check.sha)&&
+  check.sha.toLowerCase()===sha.toLowerCase()&&(check.runUrl===null||githubUrl(check.runUrl)))
+function isReleaseBoard(value:any):value is Board{
+  return Boolean(value&&githubUrl(value.repositoryUrl)&&
+    typeof value.pullsAvailable==='boolean'&&typeof value.promotionConfigured==='boolean'&&
+    typeof value.mainCheckedAt==='string'&&typeof value.fetchedAt==='string'&&
+    Array.isArray(value.issues)&&value.issues.every((issue:unknown)=>typeof issue==='string')&&
+    (value.main===null||(fullSha(value.main?.sha)&&validCheck(value.main.check,value.main.sha)))&&
+    Array.isArray(value.pulls)&&value.pulls.every((pull:any)=>pull&&Number.isSafeInteger(pull.number)&&
+      typeof pull.title==='string'&&typeof pull.branch==='string'&&typeof pull.author==='string'&&
+      githubUrl(pull.url)&&typeof pull.draft==='boolean'&&typeof pull.mergeReady==='boolean'&&
+      fullSha(pull.headSha)&&validCheck(pull.check,pull.headSha)&&
+      (!pull.workArea||(typeof pull.workArea.label==='string'&&typeof pull.workArea.review==='string')))&&
+    Array.isArray(value.promotions)&&value.promotions.every((p:any)=>p&&
+      typeof p.id==='string'&&typeof p.pr_number==='number'&&typeof p.status==='string'&&
+      typeof p.created_at==='string'&&typeof p.head_sha==='string'&&(p.result_sha===null||typeof p.result_sha==='string')))
+}
+
 export default function WorkGithubOracleFlow({
   token,onMainChange,workerOnline,activeRelease,
 }:{
@@ -39,41 +61,44 @@ export default function WorkGithubOracleFlow({
   const [selectedPr,setSelectedPr]=useState<number|null>(null)
   const [mergePhrase,setMergePhrase]=useState('')
   const [notice,setNotice]=useState('')
-  const refreshVersion=useRef(0)
-
-  const refresh=async(silent=false,refreshMain=false)=>{
-    if(!token)return
-    const version=++refreshVersion.current
-    if(!silent)setLoading(true)
-    if(refreshMain)onMainChange(null)
-    try{
-      const response=await fetch('/api/admin/work-github-release'+(refreshMain?'?refresh=main':''),{
-        headers:{Authorization:'Bearer '+token},cache:'no-store',
-      })
-      const body=await response.json()
-      if(!response.ok||!body.success)throw new Error(body.error||'GitHub status unavailable')
-      if(version!==refreshVersion.current)return
-      const next:Board=body
-      setBoard(next)
-      setError('')
-      onMainChange(next.main)
-    }catch(reason){
-      if(version!==refreshVersion.current)return
-      setBoard(null)
-      setError(reason instanceof Error?reason.message:'GitHub status unavailable')
-      onMainChange(null) // fail closed: cannot authorize a release with stale CI evidence
-    }finally{if(version===refreshVersion.current)setLoading(false)}
+  const [refreshVersion,setRefreshVersion]=useState(0)
+  const refreshMainRequested=useRef(false)
+  const refresh=()=>{
+    refreshMainRequested.current=true
+    onMainChange(null)
+    setLoading(true)
+    setRefreshVersion(previous=>previous+1)
   }
   useEffect(()=>{
-    void refresh()
-    const timer=window.setInterval(()=>{
-      if(document.visibilityState==='visible')void refresh(true)
+    if(!token){setBoard(null);onMainChange(null);setLoading(false);return}
+    let disposed=false
+    const stop=visiblePoll(async signal=>{
+      const refreshMain=refreshMainRequested.current
+      refreshMainRequested.current=false
+      try{
+        const response=await fetch('/api/admin/work-github-release'+(refreshMain?'?refresh=main':''),{
+          headers:{Authorization:'Bearer '+token},cache:'no-store',signal,
+        })
+        const body=await response.json()
+        if(!response.ok||!body?.success)throw new Error(body?.error||'GitHub status unavailable')
+        if(!isReleaseBoard(body))throw new Error('GitHub returned an incomplete release report. Retry to verify the current checks.')
+        if(disposed||signal.aborted)return
+        setBoard(body)
+        setError('')
+        onMainChange(body.main)
+      }catch(reason){
+        if(disposed||document.hidden)return
+        setBoard(null)
+        onMainChange(null) // fail closed: cannot authorize a release with stale CI evidence
+        setError(signal.aborted?'GitHub status did not respond in time. Retry to verify the current checks.':
+          reason instanceof Error?reason.message:'GitHub status unavailable')
+      }finally{if(!disposed&&(!signal.aborted||!document.hidden))setLoading(false)}
     },20000)
-    return()=>{window.clearInterval(timer);refreshVersion.current++}
-  },[token])
+    return ()=>{disposed=true;stop()}
+  },[token,onMainChange,refreshVersion])
 
   const merge=async(pull:WorkPull)=>{
-    if(busy||!board?.promotionConfigured||!canRequestMerge(pull))return
+    if(busy||loading||!board?.promotionConfigured||!canRequestMerge(pull))return
     if(mergePhrase!=='MERGE #'+pull.number){setError('Type MERGE #'+pull.number+' exactly');return}
     if(!window.confirm('Merge PR #'+pull.number+' into GitHub main? Production will not deploy until new main checks pass and you separately authorize Oracle.'))return
     setBusy(true);setError('')
@@ -90,7 +115,7 @@ export default function WorkGithubOracleFlow({
       onMainChange(null)
       setNotice('GitHub accepted PR #'+pull.number+' into main. Await a new successful Production Check before authorizing Oracle.'+(body.result?.auditRecorded===false?' The WEAVE merge audit update needs reconciliation.':''))
       setMergePhrase('');setSelectedPr(null)
-      await refresh(true,true)
+      refresh()
     }catch(reason){setError(reason instanceof Error?reason.message:'GitHub merge refused')}
     finally{setBusy(false)}
   }
@@ -115,7 +140,7 @@ export default function WorkGithubOracleFlow({
           Successful production health, not the GitHub merge, closes the movement.
         </p>
       </div>
-      <button type="button" disabled={!token||loading||busy} onClick={()=>void refresh(false,true)}
+      <button type="button" disabled={!token||loading||busy} onClick={refresh}
         className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-black text-sky-100 disabled:opacity-50">
         <RefreshCw className={loading?'h-4 w-4 animate-spin':'h-4 w-4'}/> Refresh GitHub
       </button>
@@ -186,7 +211,7 @@ export default function WorkGithubOracleFlow({
                       className="mt-2 w-full max-w-sm rounded-lg border border-white/20 bg-[#0a1a25] px-3 py-3 text-xs text-white"
                       placeholder={'MERGE #'+pr.number}/>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" disabled={busy||mergePhrase!=='MERGE #'+pr.number}
+                      <button type="button" disabled={busy||loading||mergePhrase!=='MERGE #'+pr.number}
                         onClick={()=>void merge(pr)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-200 px-3 text-xs font-black text-[#0c1924] disabled:opacity-40"><GitMerge className="h-4 w-4"/> Authorize protected merge</button>
                       <button type="button" onClick={()=>{setSelectedPr(null);setMergePhrase('')}} className="px-3 text-xs text-slate-300">Cancel</button>
                     </div>

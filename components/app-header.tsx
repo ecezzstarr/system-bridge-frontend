@@ -1,5 +1,6 @@
 "use client"
 
+import {openEchoInWorkspace} from '@/lib/echo-workspace'
 import { useUsdValue } from '@/components/usd-value'
 
 import Link from "next/link"
@@ -30,7 +31,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const { user: authUser, logout } = useAuth()
   const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
   const [accountOpen, setAccountOpen] = useState(false)
-  const openPersonalFlame=()=>router.push('/flame')
+  const openEcho=()=>{if(!openEchoInWorkspace())router.push('/flame')}
   const [flameCoinBalance, setFlameCoinBalance] = useState<number | null>(null)
   const [carrierOpen, setCarrierOpen] = useState(false)
 
@@ -241,7 +242,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <Wallet className="h-4 w-4 text-cyan-300" />
         </Button>
 
-        {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Enter Flame building" className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
+        {authUser?.id&&<button type="button" onClick={openEcho} aria-label="Open Echo workspace" className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
         <div className="shrink-0" data-phone-chrome="signal">
           <NotificationBell position="phone" />
         </div>
@@ -300,7 +301,7 @@ export function AppHeader({ user }: AppHeaderProps) {
             {accountOpen && renderAccountMenu('right')}
           </div>
 
-          {authUser?.id&&<button type="button" onClick={openPersonalFlame} aria-label="Enter Flame building" className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>Flame</button>}
+          {authUser?.id&&<button type="button" onClick={openEcho} aria-label="Open Echo workspace" className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>Echo</button>}
           <NotificationBell position="desktop" />
         </div>
       </div>

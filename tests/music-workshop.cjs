@@ -47,7 +47,7 @@ assert.ok(editor.includes('The words in motion')&&editor.includes('ENVIRONMENT a
 assert.ok(page.includes('data-weave-music-studio')&&page.includes('access.built'),'Studio page is in Weave but its production is construction-gated')
 assert.ok(hosted.includes('href="/music-workshop"')&&hosted.includes("system.system_type==='music_studio'"),'Active File Folder system exposes the Music Studio entrance')
 assert.ok(legion.includes('href="/music-workshop"'),'Hired Legion has private workshop entrance')
-assert.ok(layout.includes("pathname !== '/music-workshop'"),'Exclusive Legion can enter Music Studio without reopening its general Agent/Bridger role')
+assert.ok(layout.split("\n").some(line=>line.includes(".includes(pathname)")&&line.includes("'/music-workshop'"))&&layout.includes("legionEmployment?.active && !allowedForLegion"),'Exclusive Legion can enter Music Studio without reopening its general Agent/Bridger role')
 console.log('Music Studio build, audio, visuals, access and privacy checks passed.')
 
 assert.ok(read('lib/client-file-folder-world.ts').includes('${item[5] !== false}'),'Catalog published flag must be a bound SQL parameter');

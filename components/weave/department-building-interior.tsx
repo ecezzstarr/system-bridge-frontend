@@ -54,7 +54,7 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
             <ol className="list-decimal space-y-1 pl-5">{(document?.steps||guide.steps).map(step=><li key={step}>{step}</li>)}</ol>
             <p className="text-muted-foreground">{document?.terms||'Review the current workshop’s permissions, applicable charges and conditions before confirming any operation. Check the recorded result.'}</p>
             <div className="flex flex-wrap gap-3">
-              <Link href={document?'/flame?learn='+encodeURIComponent(document.key):'/flame'} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium underline">Ask Flame</Link>
+              <Link href={document?'/flame?learn='+encodeURIComponent(document.key):'/flame'} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium underline">Ask Echo</Link>
               <Link href="/policies" className="inline-flex min-h-11 items-center px-2 underline">Company policies</Link>
             </div>
           </div>

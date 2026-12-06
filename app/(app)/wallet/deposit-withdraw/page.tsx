@@ -6,11 +6,17 @@ import { useAuth } from '@/lib/auth-provider'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, ArrowDownToLine, ArrowUpFromLine, Wallet, Copy, Check, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
-import { useState, useEffect } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { EchoWalletMode } from '@/lib/echo-wallet-ui'
 import { visiblePoll } from '@/lib/visible-poll'
 import { WalletActivityHistory } from '@/components/wallet-activity-history'
 
+type WithdrawalReview =
+  | {method:'opay';amount:number;bankName:string;accountNumber:string;accountName:string;estimate:number|null}
+  | {method:'tron';amount:number;address:string}
+
 export default function WalletDepositWithdrawPage() {
+  const embedded=useContext(EchoWalletMode)==='withdraw'
   const { user } = useAuth()
   const isOpayRole = user?.role === 'admin' || user?.role === 'agent' || user?.role === 'bridger'
   const [activeTab, setActiveTab] = useState<'deposit' | 'withdraw'>('deposit')
@@ -31,6 +37,11 @@ export default function WalletDepositWithdrawPage() {
   const [withdrawBankName, setWithdrawBankName] = useState('')
   const [withdrawAccountNumber, setWithdrawAccountNumber] = useState('')
   const [withdrawAccountName, setWithdrawAccountName] = useState('')
+  const [review,setReview]=useState<WithdrawalReview|null>(null)
+  const [withdrawalStatus,setWithdrawalStatus]=useState<'idle'|'error'|'pending'|'unknown'>('idle')
+  const [withdrawalMessage,setWithdrawalMessage]=useState('')
+  const [submittingWithdrawal,setSubmittingWithdrawal]=useState(false)
+  const withdrawalInFlight=useRef(false)
 
   // Determine the correct dashboard route based on user role
   const getTerminalRoute = () => {
@@ -69,7 +80,7 @@ export default function WalletDepositWithdrawPage() {
   }, [user?.id, isOpayRole])
 
   useEffect(() => {
-    if (!user || isOpayRole) return
+    if (embedded || !user || isOpayRole) return
     // Fetch only the Company TRX wallet and TRX peg; no NGN quote for Clients.
     fetch('/api/bridge/file-folder')
       .then(res => res.json())
@@ -78,38 +89,36 @@ export default function WalletDepositWithdrawPage() {
         setCompanyTrxWallet(data.companyTrxWallet || '')
       })
       .catch(() => {})
-  }, [user, isOpayRole])
+  }, [embedded,user,isOpayRole])
 
   // Keep both wallet balance and deposit status current while the page is visible.
   useEffect(() => {
     if (!user?.id) return
-    return visiblePoll(async () => {
-      await fetchBalance()
-    }, 20000, false)
+    return visiblePoll(signal => fetchBalance(signal), 20000, false)
   }, [user?.id, isOpayRole])
 
   // Paystack redirects back only after server-side verification is attempted.
   useEffect(() => {
-    if (!user) return
+    if (embedded || !user) return
     const paymentStatus = new URLSearchParams(window.location.search).get('deposit')
     if (paymentStatus === 'verified') {
-      setMessage('Payment verified by Paystack. Your wallet has been credited.')
+      setMessage('Checkout returned. Check your wallet history for verified payment and any recorded credit.')
       void fetchBalance()
       void fetchClientDeposits()
     } else if (paymentStatus === 'pending' || paymentStatus === 'verification_pending') {
       setMessage('Payment not yet confirmed. Your wallet will be credited only after Paystack verifies the payment.')
       void fetchClientDeposits()
     }
-  }, [user?.id])
+  }, [embedded,user?.id])
 
   const fetchClientDeposits = () => setHistoryVersion(v=>v+1)
 
-  const fetchBalance = async () => {
+  const fetchBalance = async (signal?:AbortSignal) => {
     if (!user) return
     try {
       const token = localStorage.getItem('ssb_auth_token')
       const response = await fetch('/api/wallet/balance', {
-        cache:'no-store',
+        cache:'no-store',signal:signal||AbortSignal.timeout(10000),
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       })
       const data = await response.json()
@@ -166,111 +175,105 @@ export default function WalletDepositWithdrawPage() {
     setTimeout(() => setMessage(''), 3000)
   }
 
-  const handleWithdraw = async () => {
-    if (!amount || parseFloat(amount) <= 0) {
-      setMessage('Please enter a valid amount')
-      return
-    }
+  const withdrawalEstimate=flameCoinRate!==null&&Number.isFinite(flameCoinRate)&&flameCoinRate>0&&
+    Number.isFinite(platformFeePercent)&&platformFeePercent>=0&&platformFeePercent<=100&&Number(amount)>=10
+      ?Number(amount)*flameCoinRate*(1-platformFeePercent/100):null
 
-    if (balance===null) {
-      setMessage('Live wallet balance is unavailable. Try refreshing before withdrawing.')
-      return
-    }
-    if (parseFloat(amount) > balance) {
-      setMessage('Insufficient balance')
-      return
-    }
-
-    if (!withdrawAddress) {
-      setMessage('Please enter a external wallet address')
-      return
-    }
-
-    setLoading(true)
-    setMessage('')
-    try {
-      const token = localStorage.getItem('ssb_auth_token')
-      const response = await fetch('/api/wallet/withdraw', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          amount: parseFloat(amount),
-          address: withdrawAddress,
-        }),
-      })
-
-      const data = await response.json()
-      if (data.success) {
-        setMessage(`Withdrawal of ${amount} TRX initiated! Processing time: 1-24 hours`)
-        setAmount('')
-        setWithdrawAddress('')
-        fetchBalance()
-        fetchClientDeposits()
-      } else {
-        setMessage(data.error || 'Withdrawal failed')
-      }
-    } catch (error) {
-      setMessage('Error processing withdrawal')
-    } finally {
-      setLoading(false)
+  const reviewWithdrawal=()=>{
+    if(withdrawalInFlight.current||withdrawalStatus==='unknown')return
+    setWithdrawalMessage('');setWithdrawalStatus('idle')
+    const requested=Number(amount)
+    const fail=(text:string)=>{setWithdrawalStatus('error');setWithdrawalMessage(text)}
+    if(!Number.isFinite(requested)||requested<10)return fail('Enter at least 10 System Switch.')
+    if(balance===null||requested>balance)return fail('The available wallet balance does not cover this amount.')
+    if(isOpayRole){
+      const bankName=withdrawBankName.trim(),accountNumber=withdrawAccountNumber.trim(),accountName=withdrawAccountName.trim()
+      if(!bankName||!accountNumber||!accountName)return fail('Enter all three bank details in this private form.')
+      setReview({method:'opay',amount:requested,bankName,accountNumber,accountName,estimate:withdrawalEstimate})
+    }else{
+      const address=withdrawAddress.trim()
+      if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address))return fail('Enter a validly formatted TRON wallet address.')
+      setReview({method:'tron',amount:requested,address})
     }
   }
 
-  const handleOpayWithdraw = async () => {
-    if (!amount || parseFloat(amount) <= 0) {
-      setMessage('Please enter a valid amount')
-      return
+  const confirmWithdrawal=async()=>{
+    if(!review||withdrawalInFlight.current||withdrawalStatus==='unknown')return
+    const reviewed=review
+    const token=localStorage.getItem('ssb_auth_token')
+    if(!token){setWithdrawalStatus('error');setWithdrawalMessage('Sign in again before submitting a withdrawal.');setReview(null);return}
+    withdrawalInFlight.current=true
+    setSubmittingWithdrawal(true)
+    const uncertain=()=>{
+      setWithdrawalStatus('unknown')
+      setWithdrawalMessage('The request outcome is unknown. Check withdrawal history before trying again. No automatic retry was made.')
+      setReview(null)
+      fetchClientDeposits()
     }
-    if (balance===null) {
-      setMessage('Live wallet balance is unavailable. Try refreshing before withdrawing.')
-      return
-    }
-    if (parseFloat(amount) > balance) {
-      setMessage('Insufficient balance')
-      return
-    }
-    if (!withdrawBankName || !withdrawAccountNumber || !withdrawAccountName) {
-      setMessage('Please fill in all bank details')
-      return
-    }
-    setLoading(true)
-    setMessage('')
-    try {
-      const token = localStorage.getItem('ssb_auth_token')
-      const response = await fetch('/api/wallet/withdraw/opay', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          amount: parseFloat(amount),
-          bankName: withdrawBankName,
-          accountNumber: withdrawAccountNumber,
-          accountName: withdrawAccountName,
-        }),
+    try{
+      const payload=reviewed.method==='opay'
+        ?{amount:reviewed.amount,bankName:reviewed.bankName,accountNumber:reviewed.accountNumber,accountName:reviewed.accountName}
+        :{amount:reviewed.amount,address:reviewed.address}
+      const endpoint=reviewed.method==='opay'?'/api/wallet/withdraw/opay':'/api/wallet/withdraw'
+      const response=await fetch(endpoint,{
+        method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify(payload),signal:AbortSignal.timeout(20000),
       })
-      const data = await response.json()
-      if (data.success) {
-        setMessage(data.message || `Withdrawal of ${amount} TRX initiated via OPay!`)
-        setAmount('')
-        setWithdrawBankName('')
-        setWithdrawAccountNumber('')
-        setWithdrawAccountName('')
-        fetchBalance()
-        fetchClientDeposits()
-      } else {
-        setMessage(data.error || 'Withdrawal failed')
+      if(response.status>=500){uncertain();return}
+      const data=await response.json()
+      if(!response.ok||data?.success!==true){
+        if(response.ok){uncertain();return}
+        setWithdrawalStatus('error')
+        setWithdrawalMessage(typeof data?.error==='string'?data.error:'The withdrawal request was not accepted.')
+        setReview(null);return
       }
-    } catch (error) {
-      setMessage('Error processing withdrawal')
-    } finally {
-      setLoading(false)
-    }
+      const reference=typeof data.reference==='string'&&/^[A-Za-z0-9_.:-]{1,120}$/.test(data.reference)?data.reference:''
+      setWithdrawalStatus('pending')
+      setWithdrawalMessage('Withdrawal request submitted. Pending Administrations review; payment has not been sent.'+(reference?' Reference: '+reference+'.':''))
+      setReview(null);setAmount('');setWithdrawAddress('');setWithdrawBankName('');setWithdrawAccountNumber('');setWithdrawAccountName('')
+      void fetchBalance();fetchClientDeposits()
+    }catch{uncertain()}
+    finally{withdrawalInFlight.current=false;setSubmittingWithdrawal(false)}
   }
+
+  const withdrawalFields='w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white'
+  const estimateText=(estimate:number|null)=>estimate===null?'Unavailable until submission.':'₦'+estimate.toLocaleString(undefined,{maximumFractionDigits:2})+' (estimate, not guaranteed)'
+  const withdrawalFace=<section className="rounded-xl border border-slate-700 bg-slate-900/80 p-4 text-white sm:p-6" aria-label="Private wallet withdrawal">
+    <h2 className="text-xl font-bold">{isOpayRole?'Withdraw via OPay (NGN)':'Withdraw TRX'}</h2>
+    <p className="mt-2 text-sm text-slate-300">Enter payout details here in the private wallet form, not in the conversation.</p>
+    {balanceError&&<p role="alert" className="mt-2 text-sm text-amber-200">{balanceError} <button type="button" onClick={()=>void fetchBalance()} className="underline">Retry wallet balance</button></p>}
+    {withdrawalMessage&&<p role="status" data-withdrawal-status={withdrawalStatus} className="mt-3 rounded-lg border border-slate-600 p-3 text-sm">{withdrawalMessage}</p>}
+    {withdrawalStatus==='unknown'?null:review?
+      <div data-wallet-withdraw-review="true" className="mt-4 grid gap-3 rounded-lg border border-amber-300/40 p-4">
+        <h3 className="font-semibold">Review withdrawal</h3>
+        <dl className="grid gap-2 text-sm">
+          <div><dt className="font-semibold">Amount</dt><dd>{review.amount.toLocaleString()} System Switch</dd></div>
+          {review.method==='opay'?<>
+            <div><dt className="font-semibold">Bank destination entered</dt><dd className="break-words">{review.bankName} · {review.accountNumber} · {review.accountName}</dd></div>
+            <div><dt className="font-semibold">Estimated payout</dt><dd>{estimateText(review.estimate)}{review.estimate!==null?' after the '+platformFeePercent+'% platform fee':''}</dd></div>
+          </>:<div><dt className="font-semibold">TRON destination entered</dt><dd className="break-all">{review.address}</dd></div>}
+        </dl>
+        <p className="text-sm text-slate-300">Check the destination yourself. Confirming submits a request for Administrations review, not a payment.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" disabled={submittingWithdrawal} onClick={()=>setReview(null)}>Edit withdrawal</Button>
+          <Button type="button" disabled={submittingWithdrawal} onClick={()=>void confirmWithdrawal()}>{submittingWithdrawal?'Submitting…':'Confirm withdrawal request'}</Button>
+        </div>
+      </div>:
+      <div className="mt-4 grid gap-4">
+        <label className="grid gap-2 text-sm font-semibold">Withdrawal amount (System Switch)
+          <input type="number" min={10} step="any" className={withdrawalFields} value={amount} onChange={event=>setAmount(event.target.value)}/>
+        </label>
+        <p className="text-sm text-slate-300">Wallet balance: {balanceLabel} System Switch · Minimum: 10.</p>
+        {isOpayRole?<>
+          <label className="grid gap-2 text-sm font-semibold">Bank name<input type="text" maxLength={120} className={withdrawalFields} value={withdrawBankName} onChange={event=>setWithdrawBankName(event.target.value)}/></label>
+          <label className="grid gap-2 text-sm font-semibold">Account number<input type="text" inputMode="numeric" maxLength={40} className={withdrawalFields} value={withdrawAccountNumber} onChange={event=>setWithdrawAccountNumber(event.target.value)}/></label>
+          <label className="grid gap-2 text-sm font-semibold">Account name<input type="text" maxLength={160} className={withdrawalFields} value={withdrawAccountName} onChange={event=>setWithdrawAccountName(event.target.value)}/></label>
+        </>:<label className="grid gap-2 text-sm font-semibold">TRON wallet address<input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={34} className={withdrawalFields} value={withdrawAddress} onChange={event=>setWithdrawAddress(event.target.value)}/></label>}
+        <Button type="button" onClick={reviewWithdrawal} disabled={balance===null}>Review withdrawal</Button>
+      </div>}
+  </section>
+
+  if(embedded)return <div data-echo-wallet-withdrawal="true">{withdrawalFace}</div>
 
   const quickAmounts = [10, 50, 100, 500, 1000]
 
@@ -420,136 +423,7 @@ export default function WalletDepositWithdrawPage() {
             </div>
           )}
 
-          {/* Withdraw Tab */}
-          {activeTab === 'withdraw' && (
-            <div className="group relative">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl opacity-20 blur"></div>
-              <div className="relative bg-slate-900/80 backdrop-blur-xl border border-slate-700 rounded-2xl p-8">
-                {isOpayRole ? (
-                  <>
-                    <h2 className="text-xl font-bold text-white mb-4">Withdraw via OPay (NGN)</h2>
-                    <p className="text-slate-400 text-sm mb-6">Cash out your TRX balance to your bank account via OPay.</p>
-
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-white mb-3">Amount (TRX)</label>
-                      <input
-                        type="number"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder="Enter TRX amount"
-                        className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                      <p className="text-slate-500 text-sm mt-2">Available: {balanceLabel} TRX</p>
-                      {amount && flameCoinRate && (
-                        <p className="text-xs text-orange-400 mt-2">
-                          You'll receive: <span className="font-bold">₦{(parseFloat(amount) * flameCoinRate * (1 - platformFeePercent / 100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                          {' '}(rate: 1 TRX = ₦{flameCoinRate.toFixed(2)}, {platformFeePercent}% fee)
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-white mb-3">Bank Name</label>
-                      <input
-                        type="text"
-                        value={withdrawBankName}
-                        onChange={(e) => setWithdrawBankName(e.target.value)}
-                        placeholder="e.g. OPay"
-                        className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                    </div>
-
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-white mb-3">Account Number</label>
-                      <input
-                        type="text"
-                        value={withdrawAccountNumber}
-                        onChange={(e) => setWithdrawAccountNumber(e.target.value)}
-                        placeholder="Enter account number"
-                        className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                    </div>
-
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-white mb-3">Account Name</label>
-                      <input
-                        type="text"
-                        value={withdrawAccountName}
-                        onChange={(e) => setWithdrawAccountName(e.target.value)}
-                        placeholder="Enter account name"
-                        className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                    </div>
-
-                    {message && (
-                      <div className={`p-3 rounded-lg mb-6 text-sm ${message.includes('initiated') ? 'bg-green-500/20 border border-green-500/50 text-green-300' : 'bg-red-500/20 border border-red-500/50 text-red-300'}`}>
-                        {message}
-                      </div>
-                    )}
-
-                    <Button
-                      onClick={handleOpayWithdraw}
-                      disabled={loading || balance===null || !amount || !withdrawBankName || !withdrawAccountNumber || !withdrawAccountName}
-                      className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white border-0 py-6 text-lg"
-                    >
-                      {loading ? 'Processing...' : 'Withdraw'}
-                    </Button>
-
-                    <p className="text-xs text-slate-500 text-center mt-4">
-                      Minimum withdrawal: 10 TRX - Processing time: 1-24 hours
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="text-xl font-bold text-white mb-4">Withdraw TRX</h2>
-                    <p className="text-slate-400 text-sm mb-6">Withdraw TRX to your external TRON wallet</p>
-
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-white mb-3">Amount (TRX)</label>
-                      <input
-                        type="number"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder="Enter TRX amount"
-                        className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                      <p className="text-slate-500 text-sm mt-2">Available: {balanceLabel} TRX</p>
-                    </div>
-
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-white mb-3">TRON Wallet Address</label>
-                      <input
-                        type="text"
-                        value={withdrawAddress}
-                        onChange={(e) => setWithdrawAddress(e.target.value)}
-                        placeholder="Enter your external wallet address (T...)"
-                        className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                    </div>
-
-                    {message && (
-                      <div className={`p-3 rounded-lg mb-6 text-sm ${message.includes('initiated') ? 'bg-green-500/20 border border-green-500/50 text-green-300' : 'bg-red-500/20 border border-red-500/50 text-red-300'}`}>
-                        {message}
-                      </div>
-                    )}
-
-                    <Button
-                      onClick={handleWithdraw}
-                      disabled={loading || balance===null || !amount || !withdrawAddress}
-                      className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white border-0 py-6 text-lg"
-                    >
-                      {loading ? 'Processing...' : 'Withdraw'}
-                    </Button>
-
-                    <p className="text-xs text-slate-500 text-center mt-4">
-                      Minimum withdrawal: 10 TRX - Processing time: 1-24 hours
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
+          {activeTab === 'withdraw' && withdrawalFace}
 
           <div data-client-tron-deposits="history"><WalletActivityHistory key={user.id} refreshVersion={historyVersion} onRefresh={()=>void fetchBalance()} /></div>
           </section>

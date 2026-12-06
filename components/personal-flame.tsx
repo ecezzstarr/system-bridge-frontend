@@ -1,16 +1,25 @@
 'use client'
-import { useEffect,useRef,useState } from 'react'
+import { useEffect,useId,useRef,useState } from 'react'
 import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUp,ArrowUpRight,FlaskConical,Play,Pause,Volume2 } from 'lucide-react'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import {FlameModelPilot} from '@/components/flame-model-pilot'
 import {usePathname,useRouter} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
-import type {FlameMovement} from '@/lib/flame-environment'
+import {flameOperationIntent,type FlameMovement} from '@/lib/flame-environment'
+import {echoWalletTool,echoWalletSecretMention,type EchoWalletTool} from '@/lib/echo-wallet-intent'
+import {EchoWalletWorkspace} from '@/components/echo-wallet-workspace'
+import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import {flameHandoffOwner,prepareHandoff,getFlameDraft,setFlameDraft} from '@/lib/flame-workshop-handoff'
 import { getClientToken } from '@/lib/client-auth'
 import type { FlameCapabilities } from '@/lib/flame-capabilities'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
+
+// Only the existing authenticated free-claim adapter may execute a write
+// directly here. All other mutations still go through the original workshop.
+function canConfirmInline(role:string|undefined,message:string){
+  return role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect'
+}
 
 function headers():Record<string,string>{
   const token=getClientToken()
@@ -22,6 +31,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const router=useRouter()
   const pathname=usePathname()
   const {user}=useAuth()
+  const [walletTool,setWalletTool]=useState<Exclude<EchoWalletTool,'usage'>|null>(null)
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
   const [movement,setMovement]=useState<FlameMovement|null>(null)
   const [destination,setDestination]=useState('')
@@ -34,7 +44,16 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const [taskNotice,setTaskNotice]=useState<{owner:string;text:string}|null>(null)
   const owner=user?.id?flameHandoffOwner(user.id,user.role||''):''
   const [input,setInput]=useState(()=>getFlameDraft(owner))
-  function updateInput(value:string){setInput(value);setFlameDraft(owner,value)}
+  function updateInput(value:string){
+    setInput(value)
+    if(echoWalletTool(value)||echoWalletSecretMention(value))setFlameDraft(owner,'')
+    else setFlameDraft(owner,value)
+  }
+  function openWalletTool(tool:EchoWalletTool){
+    setError('')
+    if(tool==='usage'){setWalletTool(null);setSection('usage');return}
+    setSection('conversation');setWalletTool(tool)
+  }
   const [learningTopic,setLearningTopic]=useState('')
   useEffect(()=>{
     if(compact||pathname!=='/flame')return
@@ -65,7 +84,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     },20000)
     fetch('/api/personal-flame',{headers:headers(),cache:'no-store',signal:controller.signal})
       .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(active&&!controller.signal.aborted){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setConnected(true)}})
-      .catch(e=>{if(active&&!controller.signal.aborted)setError(e.message||'Unable to open Personal Flame.')})
+      .catch(e=>{if(active&&!controller.signal.aborted)setError(e.message||'Unable to open Echo.')})
       .finally(()=>{window.clearTimeout(timer);if(active&&!controller.signal.aborted)setBusy(false)})
     return ()=>{active=false;window.clearTimeout(timer);controller.abort()}
   },[connectionAttempt])
@@ -93,13 +112,24 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     finally{setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;notifyFlameUsage()}
   }
   async function send(value:string){
-    if(busy||executionRef.current||!value.trim())return
+    if(!value.trim())return
+    const tool=echoWalletTool(value)
+    if(tool){updateInput('');openWalletTool(tool);return}
+    if(echoWalletSecretMention(value)){
+      setError('Use the protected wallet form. Do not enter a password, card number, PIN, or one-time code in chat.')
+      updateInput('');return
+    }
+    if(busy||executionRef.current)return
     executionRef.current=true;setBusy(true);setError('');setMovement(null);setTaskNotice(null);updateInput(value);setPendingMessage(value.trim())
     setPreview(null);setStage('Checking instruction and authorized workshop')
     try{
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,previewOnly:true})})
       const b=await r.json();if(!r.ok)throw Error(b.error||'Unable to preview instruction.')
-      if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&b.movement.navigate&&b.movement.navigate!==pathname))){
+      const nativeKind=flameOperationIntent(value)?.kind
+      const inlineRead=(user?.role==='bridger'&&nativeKind==='check_daily_prospect')||
+        (user?.role==='agent'&&nativeKind==='check_distribution')||
+        (user?.role==='client'&&nativeKind==='check_file_folder')
+      if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&!inlineRead&&b.movement.navigate&&b.movement.navigate!==pathname))){
         setPreview({message:value,movement:b.movement});setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;return
       }
       setStage(b.movement?.kind==='inspection'?'Inspecting original workshop records':'Preparing response')
@@ -110,12 +140,18 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     if(!preview||busy||executionRef.current)return
     const value=preview.message
     if(!user?.id)return
+    if(canConfirmInline(user.role,value)&&preview.movement.kind==='execution'&&preview.movement.state==='ready'){
+      executionRef.current=true;setBusy(true);setPreview(null);setError('')
+      setStage('Checking the workshop result');setPendingMessage(value.trim())
+      void execute(value)
+      return
+    }
     const handoff=prepareHandoff(flameHandoffOwner(user.id,user.role||''),value,preview.movement)
     if(!handoff){setError('Unable to prepare this workshop. No operation was submitted.');return}
     setPreview(null);updateInput('');navigate(handoff.href)
   }
   async function clear(){
-    if(busy||!window.confirm('Clear all Personal Flame conversation records and notes from WEAVE? This does not clear your tracked tasks, external provider records or backups.'))return
+    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
     try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
@@ -130,44 +166,51 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   ] as const
   const department=user?.role==='admin'?'A Time · Administrations':user?.role==='bridger'?'Hope · Bridger':user?.role==='agent'?'Stability · Agent':user?.role==='client'?'Dream Lovely · Client':'Personal presence'
   const roleAction=user?.role==='admin'?{label:'Inspect production',value:'check production status'}:user?.role==='bridger'?{label:'Check prospect',value:'check daily free prospect'}:user?.role==='agent'?{label:'Inspect distribution',value:'check distribution status'}:user?.role==='client'?{label:'Inspect File Folder',value:'check file folder status'}:{label:'Find my work',value:'find my work'}
+  const inlineClaim=Boolean(preview&&canConfirmInline(user?.role,preview.message)&&preview.movement.kind==='execution')
   const activity=messages.filter(m=>m.role==='assistant'&&m.movement)
-  return <section className={"mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground "+(compact?"min-h-0":"min-h-[65dvh]")} aria-label="Flame building workspace">
+  return <section className={"mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground "+(compact?"min-h-0":"min-h-[65dvh]")} aria-label="Echo workspace conversation">
     <header className="shrink-0 border-b border-border p-3 sm:p-4">
-      <FlameInfrastructureCore compact={compact} state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'} detail={busy?(stage||'Retrieving account interaction') : preview?'Review the original workshop before submitting an operation':department}/>
-      {!busy&&!connected&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-border px-3 text-sm font-medium" onClick={()=>setConnectionAttempt(n=>n+1)}>Retry Flame connection</button>}
+      <FlameInfrastructureCore compact={compact} identity="Echo" state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'} detail={busy?(stage||'Retrieving account interaction') : preview?'Review the original workshop before submitting an operation':department}/>
+      {!busy&&!connected&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-border px-3 text-sm font-medium" onClick={()=>setConnectionAttempt(n=>n+1)}>Retry Echo connection</button>}
     </header>
-    <nav data-weave-flame-tabs className={'grid shrink-0 gap-1 border-b border-border px-2 py-2 sm:px-6 '+(user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Flame workspace sections">
+    <nav data-weave-flame-tabs className={'grid shrink-0 gap-1 border-b border-border px-2 py-2 sm:px-6 '+(user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Echo workspace sections">
       {tabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={section===id} onClick={()=>setSection(id)} className={'flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium sm:flex-row sm:gap-2 sm:text-sm '+(section===id?'bg-muted text-foreground':'text-muted-foreground hover:bg-muted/50')}><Icon className="h-4 w-4 shrink-0"/><span>{label}</span></button>)}
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<>
       {!compact&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2">
-        <summary className="cursor-pointer text-sm font-medium">How to use Flame</summary>
-        <p className="mt-2 text-xs text-muted-foreground">Read the company's guidance, then ask Flame to explain or guide your next movement. Preparing a question does not submit it.</p><div className="mt-3 flex flex-wrap gap-2" aria-label="Personal learning and reflection"><button type="button" disabled={busy} onClick={()=>{updateInput('reflect: ');field.current?.focus()}} className="rounded-lg border border-border px-3 py-2 text-xs">Reflect on an experience</button><button type="button" disabled={busy} onClick={()=>void send('practice')} className="rounded-lg border border-border px-3 py-2 text-xs">Practise a skill</button><button type="button" disabled={busy} onClick={()=>void send('describe me')} className="rounded-lg border border-border px-3 py-2 text-xs">Describe me</button></div>
+        <summary className="cursor-pointer text-sm font-medium">How to use Echo</summary>
+        <p className="mt-2 text-xs text-muted-foreground">Read the company's guidance, then ask Echo to explain or guide your next movement. Preparing a question does not submit it.</p><div className="mt-3 flex flex-wrap gap-2" aria-label="Personal learning and reflection"><button type="button" disabled={busy} onClick={()=>{updateInput('reflect: ');field.current?.focus()}} className="rounded-lg border border-border px-3 py-2 text-xs">Reflect on an experience</button><button type="button" disabled={busy} onClick={()=>void send('practice')} className="rounded-lg border border-border px-3 py-2 text-xs">Practise a skill</button><button type="button" disabled={busy} onClick={()=>void send('describe me')} className="rounded-lg border border-border px-3 py-2 text-xs">Describe me</button></div>
         <div className="mt-2 flex flex-wrap gap-2">{WORKSHOP_DOCUMENTATION.map(doc=><button key={doc.key} type="button" disabled={busy} onClick={()=>{setLearningTopic(doc.key);updateInput('Explain '+doc.key);field.current?.focus()}} className={'rounded-lg border border-border px-3 py-2 text-xs '+(learningTopic===doc.key?'bg-muted font-semibold':'')}>{doc.title}</button>)}</div>
       </details>}
-      {!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Flame</button></div>}
+      {!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Echo</button></div>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
-      {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Flame operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{preview.movement.summary} No operation has been submitted. The original workshop checks authorization and applicable charges.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">Open workshop</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
-      {capabilities&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-medium">What Flame can do</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">{capabilities.actions.map(a=><button key={a.id} type="button" disabled={busy||!a.available} onClick={()=>a.href?navigate(a.href):a.compose?updateInput(a.command||''):void send(a.command||'')} className="rounded-lg border border-border p-3 text-left disabled:opacity-50"><span className="block text-sm font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span><span className="mt-1 block text-xs">{a.available?'Available to request':'Not configured'}</span></button>)}</div><p className="mt-2 text-xs text-muted-foreground">{capabilities.modelStatus}. Provider configuration is not proof of live service health.</p></details>}
+      {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Echo operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{inlineClaim?'This claims one free daily prospect without sending a message. Standard Echo usage may apply. Nothing has been claimed yet.':preview.movement.summary+' No operation has been submitted. The original workshop checks authorization and applicable charges.'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">{inlineClaim?'Confirm free prospect claim':'Open workshop'}</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
+      {capabilities&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-medium">What Echo can do</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">{capabilities.actions.map(a=><button key={a.id} type="button" disabled={busy||!a.available} onClick={()=>a.href?navigate(a.href):a.compose?updateInput(a.command||''):void send(a.command||'')} className="rounded-lg border border-border p-3 text-left disabled:opacity-50"><span className="block text-sm font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span><span className="mt-1 block text-xs">{a.available?'Available to request':'Not configured'}</span></button>)}</div><p className="mt-2 text-xs text-muted-foreground">{capabilities.modelStatus}. Provider configuration is not proof of live service health.</p></details>}
       <div ref={conversationScroll} className="min-h-[24dvh] max-h-[48dvh] flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:max-h-[62dvh] sm:px-8" aria-live="polite">
         {!messages.length&&!pendingMessage&&!busy&&<div className="mx-auto max-w-lg py-5"><h3 className="text-xl font-semibold tracking-tight">What shall we work on?</h3><p className="mt-2 text-sm text-muted-foreground">Speak naturally, or choose a direction.</p><div className="mt-4 flex flex-wrap gap-2">{[roleAction,{label:'Find my work',value:'find my work'}].map(v=><button key={v.value} type="button" onClick={()=>void send(v.value)} className="rounded-lg border border-border px-3 py-2 text-sm">{v.label}</button>)}</div></div>}
-        <div className="mx-auto max-w-3xl space-y-6">{messages.map((m,i)=><article key={i} className={m.role==='user'?'ml-auto max-w-[88%] rounded-2xl bg-muted px-4 py-3':'mr-auto w-full max-w-[95%] py-2'}><p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Flame{m.mode==='model'?' · Model-assisted':''}</>}</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>{m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button><p className="mt-1 text-xs text-muted-foreground">{d.detail}</p><p className="text-xs text-muted-foreground">{d.requirements}</p></div>)}</div>}</article>)}</div>
-        {owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Flame · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
+        <div className="mx-auto max-w-3xl space-y-6">{messages.map((m,i)=><article key={i} className={m.role==='user'?'ml-auto max-w-[88%] rounded-2xl bg-muted px-4 py-3':'mr-auto w-full max-w-[95%] py-2'}><p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>{m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button><p className="mt-1 text-xs text-muted-foreground">{d.detail}</p><p className="text-xs text-muted-foreground">{d.requirements}</p></div>)}</div>}</article>)}</div>
+        {owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Echo · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
         {pendingMessage&&<article className="ml-auto mt-3 max-w-[88%] rounded-2xl bg-muted px-4 py-3 text-sm whitespace-pre-wrap break-words"><p className="mb-1 text-xs text-muted-foreground">You · processing</p>{pendingMessage}</article>}
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
         <div ref={end}/>
       </div>
+      {walletTool&&<EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/>}
       <footer className="shrink-0 border-t border-border px-4 pb-4 pt-3 sm:px-8">
-        <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Flame" disabled={busy} value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Message Flame…" className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
+        <div className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-2" aria-label="Wallet and prepaid usage">
+          {user?.role&&['agent','bridger','admin','client'].includes(user.role)&&([{id:'deposit',label:'Deposit'},{id:'withdraw',label:'Withdraw'},{id:'history',label:'Wallet status'}] as const).map(({id,label})=><button key={id} type="button" onClick={()=>openWalletTool(id)} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">{label}</button>)}
+          <button type="button" onClick={()=>openWalletTool('usage')} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">Prepaid usage</button>
+        </div>
+
+        <form onSubmit={e=>{e.preventDefault();void send(input)}} className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-border bg-muted/30 p-2 focus-within:ring-2 focus-within:ring-amber-500/30"><textarea ref={field} aria-label="Message Echo" disabled={busy} value={input} onChange={e=>updateInput(e.target.value)} maxLength={4000} rows={2} placeholder="Message Echo…" className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-background p-2 text-base outline-none"/><button type="submit" aria-label="Send message" disabled={busy||!input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-slate-950 disabled:opacity-40"><ArrowUp className="h-5 w-5"/></button></form>
         <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{user?.role==='admin'?'Company access':'Usage metered'}</span><label className="flex items-center gap-2"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label></div>
         {advanced&&<p className="mx-auto mt-2 max-w-3xl text-xs text-muted-foreground">Your current message and recent model-assisted turns may be sent to configured external model providers. Native notes are not automatically included. Avoid passwords and confidential information.</p>}
       </footer>
     </>}
     {section==='activity'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Movement and operations</h3><p className="mt-2 text-sm text-muted-foreground">Results from registered workshops. An opened route alone is not proof of a completed operation.</p>{destination&&<p className="mt-3 break-all text-sm">Requested environment: {destination}</p>}{movement&&<div className="mt-4 rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Current movement · {movement.state}</p><p className="mt-2 text-sm">{movement.summary}</p>{movement.directions.map(d=><button key={d.href} type="button" disabled={busy} onClick={()=>navigate(d.href)} className="mt-3 block text-left text-sm underline disabled:opacity-40">{d.title} — {d.detail}</button>)}</div>}<div className="mt-6 space-y-3">{[...activity].reverse().map((m,i)=><article key={i} className="rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">{m.movement?.kind} · {m.movement?.state}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.content}</p></article>)}</div>{!activity.length&&!movement&&<p className="mt-5 text-sm text-muted-foreground">No workshop movements in the retrieved conversation.</p>}</div>}
-    {section==='words'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Flame Words</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear history</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}
+    {section==='words'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Conversation notes</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear history</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}
     {section==='model'&&user?.role==='admin'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><FlameModelPilot/></div>}
-    {section==='usage'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">Flame usage</h3><button type="button" onClick={()=>setSection('conversation')} className="rounded-lg border border-border px-3 py-2 text-sm">Return to conversation</button></div><p className="mt-2 text-sm text-muted-foreground">Manage prepaid access and view actual remaining units.</p><div className="mt-3"><FlameSubscriptionPanel onPurchased={()=>{setUsageRequired(false);setError('');setSection('conversation')}}/></div></div>}
+    {section==='usage'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">Echo usage</h3><button type="button" onClick={()=>setSection('conversation')} className="rounded-lg border border-border px-3 py-2 text-sm">Return to conversation</button></div><p className="mt-2 text-sm text-muted-foreground">Manage prepaid access and view actual remaining units.</p><div className="mt-3"><FlameSubscriptionPanel onFund={()=>openWalletTool('deposit')} onPurchased={()=>{setUsageRequired(false);setError('')}}/></div></div>}
   </section>
 }
 
@@ -201,14 +244,29 @@ function InlineLiveSound(){
 function FlameWorkshopConsoleAccount(){
  const [opened,setOpened]=useState(false)
  const [mounted,setMounted]=useState(false)
- const router=useRouter()
- return <section className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-3 md:mx-5" aria-label="Operate with Flame" data-flame-workshop-console="inline">
+ const [openRequest,setOpenRequest]=useState(0)
+ const panelId=useId()
+ const root=useRef<HTMLElement>(null)
+ const trigger=useRef<HTMLButtonElement>(null)
+ useEffect(()=>{
+  const show=()=>{setMounted(true);setOpened(true);setOpenRequest(value=>value+1)}
+  window.addEventListener(ECHO_WORKSPACE_OPEN,show)
+  return ()=>window.removeEventListener(ECHO_WORKSPACE_OPEN,show)
+ },[])
+ useEffect(()=>{
+  if(!opened||!openRequest)return
+  const frame=window.requestAnimationFrame(()=>{
+   root.current?.scrollIntoView({block:'nearest'})
+   trigger.current?.focus({preventScroll:true})
+  })
+  return ()=>window.cancelAnimationFrame(frame)
+ },[opened,openRequest])
+ return <section ref={root} className="mx-2 my-2 rounded-xl border border-border bg-background text-foreground sm:mx-3 md:mx-5" aria-label="Echo in your workspace" data-weave-echo-workspace="inline" data-flame-workshop-console="inline">
   <div className="flex min-w-0 flex-wrap items-center gap-2 px-2 py-1.5 sm:px-3">
-   <div className="hidden min-w-0 items-center gap-2 sm:flex sm:flex-1"><Flame className="h-4 w-4 shrink-0 text-primary"/><span className="text-sm font-medium">Operate with Flame</span></div>
-   <button type="button" aria-expanded={opened} onClick={()=>{setMounted(true);setOpened(v=>!v)}} className="min-h-11 flex-1 rounded-full border border-border bg-secondary px-2 py-2 text-xs font-semibold text-secondary-foreground sm:flex-none sm:px-4">{opened?'Minimize':'Continue with Flame'}</button>
-   <button type="button" onClick={()=>router.push('/flame')} className="min-h-11 px-1.5 py-2 text-xs font-medium text-foreground underline underline-offset-4 sm:px-3">Flame building</button>
+   <div className="flex min-w-0 flex-1 items-center gap-2"><MessageSquare className="h-4 w-4 shrink-0 text-primary" aria-hidden="true"/><span className="text-sm font-medium">Echo</span></div>
+   <button ref={trigger} type="button" aria-controls={panelId} aria-expanded={opened} onClick={()=>{setMounted(true);setOpened(v=>!v)}} className="min-h-11 rounded-full border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground sm:px-4">{opened?'Minimize Echo':'Talk to Echo'}</button>
    <InlineLiveSound/>
   </div>
-  {mounted&&<div hidden={!opened} className="px-2 pb-2"><PersonalFlame compact/></div>}
+  <div id={panelId} hidden={!opened} className="px-2 pb-2">{mounted&&<PersonalFlame compact/>}</div>
  </section>
 }

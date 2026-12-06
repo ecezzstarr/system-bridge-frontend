@@ -6,7 +6,9 @@ import { useEffect, useState } from 'react'
 
 import { AppHeader } from '@/components/app-header'
 import { AgentSmartGuide, BridgerSmartGuide, AdminSmartGuide } from '@/components/agent/agent-smart-guide'
-import { toast } from 'sonner'
+import Link from 'next/link'
+import { visiblePoll } from '@/lib/visible-poll'
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout'
 import { usePathname } from 'next/navigation'
 import { TermsAcceptanceModal } from '@/components/terms-acceptance-modal'
 import { Toaster } from '@/components/ui/sonner'
@@ -25,16 +27,25 @@ export default function AppLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { user, isLoading, isAuthenticated, isInitialized } = useAuth()
+  const { user, token, isLoading, isAuthenticated, isInitialized } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
   const [isRedirecting, setIsRedirecting] = useState(false)
-  const [legionEmployment, setLegionEmployment] = useState<any>(null)
-  const [legionChecked, setLegionChecked] = useState(false)
+  const [position, setPosition] = useState<{
+    userId:string; session:string|null; active:boolean|null
+  }|null>(null)
+  const [positionError, setPositionError] = useState(false)
+  const [positionRefresh, setPositionRefresh] = useState(0)
+  const checkPosition = isAuthenticated && Boolean(user?.id) && ['agent','bridger'].includes(user?.role || '')
+  const currentPosition = position && position.userId===user?.id && position.session===token ? position : null
+  const legionEmployment = checkPosition && currentPosition && currentPosition.active!==null ? currentPosition : null
+  const legionChecked = !checkPosition || legionEmployment!==null
   const routeAllowed = canAccessEnvironmentRoute(pathname, user?.role) && canEnterDepartmentPath(pathname, user?.role)
   const ownDashboard = user?.role === 'admin' ? '/admin/dashboard' : user?.role === 'agent' ? '/agent/dashboard' :
     user?.role === 'bridger' ? '/bridger/dashboard' : user?.role === 'client' ? '/client/dashboard' : '/dashboard'
   const legionEventRoute = pathname === '/event' || pathname === '/system-switch' || pathname === '/system-switch/flame-event'
+  const allowedForLegion = pathname==='/weave/lifestyles/legion' || pathname.startsWith('/weave/lifestyles/legion/') ||
+    legionEventRoute || ['/echo','/animation-workshop','/music-workshop','/flame'].includes(pathname)
   const restoringHope = user?.role === 'bridger' || pathname.startsWith('/bridger') || pathname === '/weave/market/prospects'
 
   useEffect(() => {
@@ -50,36 +61,49 @@ export default function AppLayout({
     }
   }, [isInitialized, isLoading, isAuthenticated, isRedirecting, router])
 
-  // Legion is an exclusive Client employment Lifestyle. The underlying account
-  // remains Agent/Bridger, but once accepted the person no longer operates that
-  // normal position until the Legion employment ends.
+  // A single bounded, visible-tab status stream for this authenticated
+  // account. Internal navigation must not re-fetch the Legion marketplace.
   useEffect(() => {
-    const checkLegion = async () => {
-      if (!user?.id || !['agent', 'bridger'].includes(user.role || '')) {
-        setLegionEmployment(null)
-        setLegionChecked(true)
-        return
-      }
+    if (!checkPosition || !user?.id) return
+    const userId = user.id
+    let disposed = false
+    setPositionError(false)
+    const stop = visiblePoll(async signal => {
       try {
-        const token = localStorage.getItem('ssb_auth_token')
-        const res = await fetch('/api/weave/lifestyles/legion', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          cache: 'no-store',
+        const response = await fetch('/api/weave/lifestyles/legion?scope=position', {
+          headers:token?{Authorization:`Bearer ${token}`}:{},
+          cache:'no-store',signal,
         })
-        const data = await res.json().catch(() => ({}))
-        const employment = data?.employment?.active ? data.employment : null
-        setLegionEmployment(employment)
-        if (employment && !pathname.startsWith('/weave/lifestyles/legion') && !legionEventRoute && pathname !== '/echo' && pathname !== '/animation-workshop' && pathname !== '/music-workshop' && pathname !== '/flame') {
-          router.replace('/weave/lifestyles/legion')
+        if(!response.ok)throw new Error('Workspace position unavailable')
+        const result=await response.json()
+        if(result?.success!==true || typeof result.employment?.active!=='boolean')throw new Error('Invalid workspace position')
+        if(!disposed&&!signal.aborted){
+          const active=result.employment.active as boolean
+          setPosition(previous=>previous?.userId===userId&&previous.session===token&&previous.active===active
+            ?previous:{userId,session:token,active})
+          setPositionError(false)
         }
-      } catch (e) {
-        console.error('Legion position check error:', e)
-      } finally {
-        setLegionChecked(true)
+      } catch {
+        if(!disposed&&!document.hidden)setPositionError(true)
       }
+    },30000)
+    return () => {disposed=true;stop()}
+  }, [checkPosition,user?.id,token,positionRefresh])
+
+  useEffect(()=>{
+    // Acceptance is already verified by the server. Stop showing ordinary
+    // work immediately and check the new position without stale redirects.
+    const refreshPosition=()=>{
+      setPosition(null)
+      setPositionRefresh(value=>value+1)
     }
-    if (isAuthenticated && user?.id) void checkLegion()
-  }, [isAuthenticated, user?.id, user?.role, pathname, legionEventRoute, router])
+    window.addEventListener('weave:legion-position-changed',refreshPosition)
+    return ()=>window.removeEventListener('weave:legion-position-changed',refreshPosition)
+  },[])
+
+  useEffect(()=>{
+    if(legionEmployment?.active&&!allowedForLegion)router.replace('/weave/lifestyles/legion')
+  },[legionEmployment?.active,allowedForLegion,router])
 
   // Bridger core work is not restricted by recurring subscriptions.
 
@@ -98,23 +122,39 @@ export default function AppLayout({
         return
       }
       try {
-        const token = localStorage.getItem('ssb_auth_token')
-        const res = await fetch('/api/terms', {
+        const res = await fetchWithTimeout('/api/terms', {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        })
+          cache:'no-store',signal:controller.signal,
+        },8000)
         const data = await res.json()
-        if (data.success) setTermsNeeded(data.needsAcceptance)
-      } catch (e) {
-        console.error('Terms check error:', e)
+        if (!disposed && data.success) setTermsNeeded(Boolean(data.needsAcceptance))
+      } catch {
+        // This request does not own the workspace loading screen.
       } finally {
-        setTermsChecked(true)
+        if(!disposed)setTermsChecked(true)
       }
     }
 
+    const controller=new AbortController()
+    let disposed=false
     if (isAuthenticated && user?.id && legionChecked) void checkTerms()
-  }, [isAuthenticated, user?.id, user?.role, legionEmployment, legionChecked])
+    return ()=>{disposed=true;controller.abort()}
+  }, [isAuthenticated, user?.id, user?.role, token, legionEmployment?.active, legionChecked])
 
-  const legionPositionPending = Boolean(user?.role && ['agent','bridger'].includes(user.role) && !legionChecked)
+  const legionPositionPending = checkPosition && !legionChecked
+  if(legionPositionPending&&positionError){
+    return <section role="status" aria-live="polite" data-workspace-recovery="position"
+      className="mx-auto flex min-h-[55dvh] max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
+      <h1 className="text-xl font-bold">Couldn’t verify your workspace position</h1>
+      <p>Your session is still open. Retry the check to continue working.</p>
+      <button type="button" className="min-h-11 rounded-lg border px-4" onClick={()=>{
+        setPositionError(false)
+        setPositionRefresh(value=>value+1)
+      }}>Retry workspace check</button>
+      <Link href="/" prefetch={false} className="underline">Back to Company Grounds</Link>
+    </section>
+  }
+
   if (!isInitialized || isLoading || legionPositionPending || (isRedirecting && !isAuthenticated)) {
     return (
       <div
@@ -127,6 +167,7 @@ export default function AppLayout({
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border border-amber-200/15 border-t-amber-200 motion-reduce:animate-none" />
           <p className="mt-4 text-[9px] font-black uppercase tracking-[.18em] text-amber-100">{restoringHope ? 'Hope · Bridger Department' : 'Opening WEAVE'}</p>
           <p className="mt-2 text-xs leading-5 text-slate-400">{restoringHope ? 'Opening your Hope dashboard.' : 'Restoring your position and the current environment.'}</p>
+          {legionPositionPending&&<Link href="/" prefetch={false} className="mt-4 inline-block text-sm underline">Back to Company Grounds</Link>}
         </div>
       </div>
     )
@@ -134,7 +175,7 @@ export default function AppLayout({
 
   if (!isAuthenticated) return null
   if (!routeAllowed) return null
-  if (legionEmployment?.active && !pathname.startsWith('/weave/lifestyles/legion') && !legionEventRoute && pathname !== '/echo' && pathname !== '/animation-workshop' && pathname !== '/music-workshop' && pathname !== '/flame') return null
+  if (legionEmployment?.active && !allowedForLegion) return <p role="status">Opening your Legion workspace…</p>
 
   return (
     <EnvironmentOrganizerProvider>

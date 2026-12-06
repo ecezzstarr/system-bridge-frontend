@@ -98,7 +98,7 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   data-unified-workplace="department-building-interiors" aria-label={label+' buildings'}>
   <header className={styles.header}>
    <div><Link href="/">Company Grounds</Link><h1>{departmentNames[role]}</h1>
-    <p>Open a workshop or search for the work you need.</p>
+    <p>Talk to Echo to start your work, or open a workshop directly.</p>
    </div>
    <input type="search" aria-label="Find a workshop"
     placeholder="Search workshops" value={query} onChange={event=>setQuery(event.target.value)}/>

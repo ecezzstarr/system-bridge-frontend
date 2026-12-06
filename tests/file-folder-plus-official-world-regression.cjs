@@ -43,7 +43,7 @@ assert.ok(release.includes('validateFileFolderAppearance')&&release.includes('ti
 assert.ok(ui.includes('data-file-folder-theme-equipment-controls')&&ui.includes('FILE_FOLDER_EQUIPMENT_PACKS'))
 assert.ok(api.includes('resolveClientToken')&&api.includes('getPublishedFileFolderRelease'),
  'Live release fetch requires Client authentication')
-assert.ok(client.includes("setInterval(()=>{void synchronize()},45000)")&&client.includes('file_folder_world_release'),
+assert.ok(client.includes('visiblePoll(synchronize,45000,false)')&&client.includes('synchronize=async(signal:AbortSignal)')&&client.includes('file_folder_world_release'),
  'Client theme/equipment receives current Administration version without a deployment')
 const living=read('lib/plus-file-folder-formation.ts')
 assert.ok(presets.includes("posterAssetPath: '/weave/plus-file-folder-white-official.webp'"),

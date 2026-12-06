@@ -92,7 +92,7 @@ const productiveWorld=fs.readFileSync('components/system-switch/file-folder-open
 assert(infrastructureCore.includes('data-flame-infrastructure="core"'))
 assert(infrastructureCss.includes('prefers-reduced-motion')&&infrastructureCss.includes('city-material-atlas.png'))
 assert(flameUI.includes("busy?'processing'")&&flameUI.includes("connected?'ready'"))
-assert(flameUI.includes('Retry Flame connection')&&flameUI.includes('controller.abort()'))
+assert(flameUI.includes('Retry Echo connection')&&flameUI.includes('controller.abort()'))
 assert(productiveWorld.includes('data-file-folder-flame-access="owner-workspace"')&&productiveWorld.includes('href="/flame"'))
 assert(productiveWorld.includes('deriveProductiveInfrastructure(world)')&&productiveWorld.includes('infrastructure.activeSystems')&&productiveWorld.includes('infrastructure.formingBuilds'))
 
@@ -172,3 +172,11 @@ vm.runInNewContext(transpile('lib/flame-task-records.ts'),{exports:taskDb,requir
   assert.match(taskQuery.at(-1).sql,/WHERE user_id=.*number=.*state='open'/)
   console.log('Flame private task commands and account scope verified')
 })().catch(error=>{console.error(error);process.exitCode=1})
+
+assert.match(f.personalFlameNativeReply('Hello Echo',[],'client'),/Dream Lovely/)
+assert.match(f.personalFlameNativeReply('Who are you?',[],'bridger'),/I am Echo/)
+assert.match(f.personalFlameNativeReply('Draft my first message',[],'bridger'),/Not sent/)
+assert.match(f.personalFlameNativeReply('Draft a TikTok post',[],'bridger'),/Not published/)
+assert.equal(f.personalFlameNativeReply('draft my first message',[],'client'),null)
+assert(flameUI.includes('data-weave-echo-workspace="inline"')&&flameUI.includes('Message Echo'))
+assert(flameUI.includes("role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect'"))

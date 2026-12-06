@@ -1,4 +1,5 @@
 'use client'
+import {openEchoInWorkspace} from '@/lib/echo-workspace'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { deriveProductiveInfrastructure } from '@/lib/file-folder-productive-infrastructure'
@@ -387,7 +388,7 @@ export default function FileFolderOpenWorld({
             </div>
             <p className="mt-2 leading-5 text-amber-100/80">Records indicate formation, not verified service health, settled payments or profit. A dash means not retrieved.</p>
           </div>:<p className="mt-2 text-xs text-amber-100">Infrastructure records not retrieved.</p>}
-          <Link href="/flame" className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-amber-200/40 px-4 text-sm font-semibold text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200">Operate with Flame</Link>
+          <Link href="/flame" onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&openEchoInWorkspace())event.preventDefault()}} className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-amber-200/40 px-4 text-sm font-semibold text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200">Talk to Echo</Link>
         </div>
         <FlameSubscriptionPanel />
       </div>

@@ -52,6 +52,7 @@ export default function LegionLifestylePage(){
       const res=await fetch('/api/weave/lifestyles/legion',{method:'POST',headers:headers(),body:JSON.stringify({action:'accept_invite',applicationId})})
       const body=await res.json()
       if(!res.ok)throw new Error(body.error||'Unable to accept invitation')
+      window.dispatchEvent(new Event('weave:legion-position-changed'))
       toast.success('Legion employment activated. Your normal Agent/Bridger movement is now closed while you serve this Client.')
       await load()
     }catch(error:any){toast.error(error.message||'Unable to accept invitation')}
@@ -66,6 +67,7 @@ export default function LegionLifestylePage(){
       })
       const result=await res.json()
       if(!res.ok)throw new Error(result.error||'Unable to accept Client employment offer')
+      window.dispatchEvent(new Event('weave:legion-position-changed'))
       toast.success('Client employment terms accepted. Exclusive Legion service is now active.')
       await load()
     }catch(error:any){toast.error(error.message||'Unable to accept Client employment')}

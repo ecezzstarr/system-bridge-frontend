@@ -82,7 +82,7 @@ if (!globalHeader.includes('visiblePoll(refreshWallet, 20000)') ||
     !globalHeader.includes('/api/wallet/balance')) {
   throw new Error('Global Flame Coin balance must reconcile and refresh every 20 seconds')
 }
-if (!walletUi.includes('visiblePoll(async () =>') || !walletUi.includes('}, 20000, false)')) {
+if (!walletUi.includes('visiblePoll(signal => fetchBalance(signal), 20000, false)')) {
   throw new Error('Wallet transaction list and displayed balance must refresh every 20 seconds')
 }
 if (!settlement.includes("status IN ('pending','rejected')") ||

@@ -26,5 +26,5 @@ assert.ok(scene.includes('MediaRecorder')&&scene.includes('captureStream(24)'),'
 assert.ok(scene.includes("Movement keyframes")&&scene.includes("Start position"),'Actual timed motion is editable')
 assert.ok(client.includes('href="/animation-workshop"'),'Live Client system has its studio door')
 assert.ok(legion.includes('href="/animation-workshop"'),'Exclusive Legion workspace offers the workshop')
-assert.ok(layout.includes("pathname !== '/animation-workshop'"),'Legion layout permits the Client workshop without reopening other position work')
+assert.ok(layout.split("\n").some(line=>line.includes(".includes(pathname)")&&line.includes("'/animation-workshop'"))&&layout.includes("legionEmployment?.active && !allowedForLegion"),'Legion layout permits the Client workshop without reopening other position work')
 console.log('Animation workshop static integration checks passed.')

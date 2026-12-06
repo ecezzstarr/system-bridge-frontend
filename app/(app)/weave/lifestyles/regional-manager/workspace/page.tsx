@@ -3,7 +3,7 @@ import { UsdValue } from '@/components/usd-value'
 import { DistributionEntryBonusDesk } from '@/components/weave/distribution-entry-bonus-desk'
 import Link from 'next/link'
 import {useAuth} from '@/lib/auth-provider'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {RegionalSystemSwitchGate} from '@/components/weave/regional-system-switch-gate'
 import {RegionalManagerCommandCenter,type RegionalPanel} from '@/components/weave/regional-manager-command-center'
 import {RegionalEntryLoanDesk} from '@/components/weave/regional-entry-loan-desk'
@@ -30,11 +30,13 @@ const label=(s:string)=>s.replaceAll('_',' ')
 
 export default function RegionalDailyWorkspace(){
   const {user,token,isInitialized}=useAuth()
+  const regionalRole=Boolean(token)&&['agent','bridger'].includes(user?.role||'')
   const [data,setData]=useState<Data|null>(null)
   const [loading,setLoading]=useState(true)
   const [working,setWorking]=useState(false)
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
+  const [refresh,setRefresh]=useState(0)
   const [activePanel,setActivePanel]=useState<RegionalPanel>('overview')
   const requestedPanel=useRef(false)
   const openPanel=(panel:RegionalPanel)=>{
@@ -60,21 +62,25 @@ export default function RegionalDailyWorkspace(){
   const [workStatus,setWorkStatus]=useState('working')
   const [summary,setSummary]=useState('')
   const [notes,setNotes]=useState<Record<string,string>>({})
-  const load=useCallback(async()=>{
-    if(!token)return
-    try{
-      const r=await fetch('/api/regional-manager/workspace',
-        {headers:{Authorization:'Bearer '+token},cache:'no-store'})
-      const body=await r.json()
-      if(!r.ok)throw new Error(body.error||'Unable to read regional records')
-      setData(body);setError('')
-    }catch(e){setError(e instanceof Error?e.message:'Regional workspace unavailable')}
-    finally{setLoading(false)}
-  },[token])
   useEffect(()=>{
-    if(!isInitialized||!token||!['agent','bridger'].includes(user?.role||''))return
-    return visiblePoll(()=>load(),20000)
-  },[isInitialized,token,user?.role,load])
+    if(!isInitialized||!regionalRole||!token)return
+    let disposed=false
+    const load=async(signal:AbortSignal)=>{
+      try{
+        const r=await fetch('/api/regional-manager/workspace',
+          {headers:{Authorization:'Bearer '+token},cache:'no-store',signal})
+        const body=await r.json()
+        if(!r.ok)throw new Error(body.error||'Unable to read regional records')
+        if(!disposed&&!signal.aborted){setData(body);setError('')}
+      }catch(e){
+        if(!disposed&&!document.hidden)setError(signal.aborted
+          ?'The workspace records did not respond. Retry to check again.'
+          :e instanceof Error?e.message:'Regional workspace unavailable')
+      }finally{if(!disposed&&(!signal.aborted||!document.hidden))setLoading(false)}
+    }
+    const stop=visiblePoll(load,20000)
+    return ()=>{disposed=true;stop()}
+  },[isInitialized,token,regionalRole,refresh])
   const send=async(body:Record<string,unknown>)=>{
     if(!token)return
     setWorking(true);setError('');setMessage('')
@@ -88,14 +94,21 @@ export default function RegionalDailyWorkspace(){
       if(body.action==='assign'){setTitle('');setInstructions('');setTarget('')}
       if(body.action==='check_in')setSummary('')
       if(typeof body.taskId==='string'||typeof body.memberId==='string')setNotes({})
-      await load()
+      setRefresh(value=>value+1)
     }catch(e){setError(e instanceof Error?e.message:'Unable to record work')}
     finally{setWorking(false)}
   }
+  if(isInitialized&&!regionalRole)return <main className="mx-auto max-w-3xl p-6 text-slate-100">
+    <Link href="/weave/lifestyles/regional-manager" className="text-cyan-200">← Regional Manager position</Link>
+    <p role="status" className="mt-5 text-sm">This workspace is for Agents and Bridgers with a regional assignment.</p>
+  </main>
   if(!isInitialized||loading)return <main className="p-6 text-slate-200">Reading your Regional Manager working records…</main>
   if(!data)return <main className="mx-auto max-w-3xl p-6 text-slate-100">
     <Link href="/weave/lifestyles/regional-manager" className="text-cyan-200">← Regional Manager position</Link>
-    <p className="mt-5 text-sm text-rose-200">{error||'No active regional assignment'}</p>
+    <p role="status" className="mt-5 text-sm text-rose-200">{error||'No active regional assignment'}</p>
+    {error&&<button type="button" className="mt-3 min-h-11 rounded-lg border px-4" onClick={()=>{
+      setError('');setLoading(true);setRefresh(value=>value+1)
+    }}>Retry regional workspace</button>}
   </main>
   const isManager=data.mode==='manager'
   const direct=data.team.filter(x=>x.level==='direct')
@@ -138,7 +151,7 @@ export default function RegionalDailyWorkspace(){
     {isManager&&<RegionalManagerCommandCenter managerName={user?.name} team={data.team} tasks={data.tasks} summary={data.summary}
       todayCheckins={data.summary?.todayCheckins??0} missingCheckins={missingCheckins.length}
       supportCases={data.supportAvailable?waitingSupport.length:null} supportAvailable={data.supportAvailable}
-      metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>void load()}/>}
+      metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>setRefresh(value=>value+1)}/>}
     {(!isManager||activePanel==='gate')&&<div id="regional-panel-gate"><RegionalSystemSwitchGate /></div>}
     {isManager&&<>
       <section id="regional-panel-guide" data-regional-manager-daily-cycle="verify-direct-delegate-support-record" className={activePanel==='guide'?'rounded-2xl border border-amber-200/25 bg-gradient-to-br from-[#152531] to-[#0b1722] p-5 sm:p-6':'hidden'}>
@@ -160,7 +173,7 @@ export default function RegionalDailyWorkspace(){
         </section>)}
       </div>
       <section id="regional-panel-attention" data-regional-manager-live-attention="today" className={activePanel==='attention'?'rounded-xl border border-cyan-300/25 bg-[#0f1c28] p-5':'hidden'}>
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Daily attention queue</h2><button type="button" onClick={()=>void load()} className="min-h-11 rounded-lg border border-cyan-200/30 px-4 py-2 text-sm font-semibold text-cyan-100">Refresh verified records</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Daily attention queue</h2><button type="button" onClick={()=>setRefresh(value=>value+1)} className="min-h-11 rounded-lg border border-cyan-200/30 px-4 py-2 text-sm font-semibold text-cyan-100">Refresh verified records</button></div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Assigned staff without a check-in today</p><p className="mt-2 text-3xl font-bold">{missingCheckins.length}</p></div>
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Tasks submitted for your decision</p><p className="mt-2 text-3xl font-bold">{pendingReviews.length}</p></div>

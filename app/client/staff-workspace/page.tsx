@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useCallback,useEffect,useState } from 'react'
+import { useEffect,useState } from 'react'
 import { getClientToken } from '@/lib/client-auth'
 
 type Item = {id:string;prospect_name:string;organization:string|null;stage:string;next_action:string|null;created_at:string}
@@ -23,19 +23,30 @@ export default function CompanyClientStaffWorkspace(){
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [notEmployed,setNotEmployed]=useState(false)
-  const load=useCallback(async()=>{
+  const [loadError,setLoadError]=useState('')
+  const [refresh,setRefresh]=useState(0)
+  useEffect(()=>{
     const token=getClientToken()
-    if(!token){setError('Client sign-in required');setLoading(false);return}
-    try{
-      const r=await fetch('/api/client/staff-workspace',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
-      const data=await r.json()
-      if(!r.ok)throw new Error(data.error||'Unable to read workspace')
-      if(!data.employed){setNotEmployed(true);setPosition(null);return}
-      setNotEmployed(false);setPosition(data.position);setItems(data.activity||[]);setSiblingsEvent(data.siblingsEvent||null);setClientRegional(data.clientRegional||null);setError('')
-    }catch(e:any){setError(e?.message||'Workspace unavailable')}
-    finally{setLoading(false)}
-  },[])
-  useEffect(()=>{void load()},[load])
+    if(!token){setLoadError('Client sign-in required');setLoading(false);return}
+    const controller=new AbortController()
+    let active=true
+    const timer=window.setTimeout(()=>controller.abort(),10000)
+    const load=async()=>{
+      try{
+        const r=await fetch('/api/client/staff-workspace',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal})
+        const data=await r.json()
+        if(controller.signal.aborted||!active)return
+        if(!r.ok)throw new Error(data.error||'Unable to read workspace')
+        setLoadError('')
+        if(!data.employed){setNotEmployed(true);setPosition(null);return}
+        setNotEmployed(false);setPosition(data.position);setItems(data.activity||[]);setSiblingsEvent(data.siblingsEvent||null);setClientRegional(data.clientRegional||null)
+      }catch(e){
+        if(active)setLoadError(controller.signal.aborted?'The workspace did not respond. Try updating your position again.':e instanceof Error?e.message:'Workspace unavailable')
+      }finally{window.clearTimeout(timer);if(active)setLoading(false)}
+    }
+    void load()
+    return()=>{active=false;window.clearTimeout(timer);controller.abort()}
+  },[refresh])
 
   async function send(body:Record<string,unknown>,method:'POST'|'PATCH'){
     const token=getClientToken()
@@ -48,7 +59,8 @@ export default function CompanyClientStaffWorkspace(){
       const data=await r.json()
       if(!r.ok)throw new Error(data.error||'Unable to save work')
       if(method==='POST'){setName('');setOrg('');setNext('');setStage('introduced')}
-      await load()
+      // The record was already saved. Refresh its display without blocking more work.
+      setRefresh(value=>value+1)
     }catch(e:any){setError(e?.message||'Unable to save work')}
     finally{setBusy(false)}
   }
@@ -61,6 +73,10 @@ export default function CompanyClientStaffWorkspace(){
         <h1 className="text-3xl font-black">My Company Position</h1>
       </header>
       {error&&<p role="alert" className="rounded-xl border border-rose-300/30 p-4 text-sm text-rose-200">{error}</p>}
+      {loadError&&<div className="rounded-xl border border-rose-300/30 p-4 text-sm text-rose-200">
+        <p role="status">{loadError}</p>
+        <button type="button" onClick={()=>{setLoadError('');if(!position)setLoading(true);setRefresh(value=>value+1)}} className="mt-3 min-h-11 rounded-lg border px-4">Retry workspace check</button>
+      </div>}
       {loading&&<p className="text-sm text-slate-300">Reading your company position…</p>}
       {notEmployed&&<p className="rounded-xl border border-white/20 p-5 text-sm">This workspace is reserved for Clients with an Administrations-approved employee offer. <Link href="/file-folder" className="text-cyan-200 underline">Return to File Folder</Link></p>}
       {position&&<>

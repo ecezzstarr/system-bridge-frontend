@@ -34,6 +34,7 @@ async function checkLoaders(browser) {
     },entry)
     await context.route('**/api/**',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({
       success:true,active:false,sessionValid:true,items:[],needsAcceptance:false,
+      employment:{active:false},
       event:{...FLAME_EVENT,status:entry.flame?'active':'planned',effectiveStatus:entry.flame?'active':'planned',autoStart:false},
       runtime:{config:{loading:{bootMinMs:12000,transitMinMs:2000,autoAdvanceMs:3000,lessons:LEGACY_LOADER_LESSONS}}},
     })}))
@@ -60,7 +61,7 @@ async function checkHomepageEntrances(browser) {
     const user = {id:'11111111-1111-4111-8111-111111111111', role, name:'Presentation fixture', email:'fixture@example.invalid'}
     await context.route('**/api/**', route => {
       const path = new URL(route.request().url()).pathname
-      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false}
+      const data = {success:true, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}}
       if (['/api/auth/login', '/api/client/weave-login'].includes(path)) Object.assign(data, {user, token:'presentation-fixture'})
       if (path === '/api/events/flame') data.event = {...FLAME_EVENT, effectiveStatus:'active'}
       if (path === '/api/client/file-folder-entry') data.active = true
@@ -118,7 +119,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       localStorage.setItem('ssb_auth_user', JSON.stringify(user))
     },user)
     await context.route('**/api/**', route => route.fulfill({
-      json:{success:true, active:false, items:[], sessionValid:true, needsAcceptance:false},
+      json:{success:true, active:false, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}},
     }))
     const page = await context.newPage()
     await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
@@ -147,6 +148,268 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     await context.close()
   }
   console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
+}
+
+async function checkWorkspaceRecovery(browser) {
+  for (const role of ['agent','bridger']) {
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    await context.addInitScript(role=>{
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user',JSON.stringify({
+        id:'11111111-1111-4111-8111-111111111111',role,name:'Workspace fixture',email:'fixture@example.invalid',
+      }))
+    },role)
+    const positionPath='/api/weave/lifestyles/legion'
+    let requests=0, catalogRequests=0, exclusive=false, allowPosition=false
+    await context.route('**/api/**', async route=>{
+      const url=new URL(route.request().url())
+      if(url.pathname===positionPath&&url.searchParams.get('scope')==='position'){
+        requests++
+        if(!allowPosition)return route.fulfill({status:503,json:{success:false}})
+        return route.fulfill({json:{success:true,employment:{active:exclusive}}})
+      }
+      if(url.pathname===positionPath)catalogRequests++
+      return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:exclusive}}})
+    })
+    try {
+      const page=await context.newPage()
+      const dashboard='[data-'+role+'-workplace]'
+      await page.goto(origin+'/'+role+'/dashboard',{waitUntil:'domcontentloaded'})
+      const retry=page.getByRole('button',{name:'Retry workspace check'})
+      await retry.waitFor()
+      assert.equal(await page.locator(dashboard).count(),0,'Unknown position must not open protected work')
+      allowPosition=true
+      await retry.tap()
+      await page.locator(dashboard).waitFor()
+      assert.equal(requests,2,'one position request and one explicit retry')
+      assert.equal(catalogRequests,0,'dashboard never downloads the Legion marketplace')
+
+      exclusive=true
+      await page.evaluate(()=>window.dispatchEvent(new Event('weave:legion-position-changed')))
+      await page.waitForURL(origin+'/weave/lifestyles/legion')
+      assert.equal(await page.locator(dashboard).count(),0,'exclusive Legion remains redirected to its own work')
+    } finally { await context.close() }
+  }
+  const manager=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+  try {
+    await manager.addInitScript(()=>{
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user',JSON.stringify({
+        id:'11111111-1111-4111-8111-111111111111',role:'bridger',name:'Regional fixture',email:'fixture@example.invalid',
+      }))
+    })
+    let regionReady=false
+    await manager.route('**/api/**',route=>{
+      const url=new URL(route.request().url())
+      if(url.pathname==='/api/regional-manager/workspace'){
+        if(!regionReady)return route.fulfill({status:503,json:{error:'Unable to read regional records'}})
+        return route.fulfill({json:{mode:'member',team:[],tasks:[],checkins:[],supportQueue:[],summary:null,metrics:null}})
+      }
+      return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+    })
+    const page=await manager.newPage()
+    await page.goto(origin+'/weave/lifestyles/regional-manager/workspace',{waitUntil:'domcontentloaded'})
+    const retry=page.getByRole('button',{name:'Retry regional workspace'})
+    await retry.waitFor()
+    regionReady=true
+    await retry.tap()
+    await page.getByRole('heading',{name:'My Regional Work & Check-in'}).waitFor()
+  } finally { await manager.close() }
+  console.log('PASS: signed-in Agent and Bridger workspace retry, lightweight status, and exclusive-role routing')
+}
+
+async function checkInsideEachDepartment(browser) {
+  // Signed-in phone routes. Force a read error, retry successfully, and never
+  // send an actual order, publication, payment, or release request.
+  const cases=[
+    ['bridger','/bridger/my-prospects','/api/bridger/prospects','Retry my records','No prospects assigned yet.',{success:true,prospects:[]}],
+    ['agent','/agent/distribution','/api/agent/distribution','Retry stock and outlet records',null,{success:true,stock:[],outlets:[],placements:[],summary:{}}],
+    ['client','/client/staff-workspace','/api/client/staff-workspace','Retry workspace check','This workspace is reserved for Clients with an Administrations-approved employee offer.',{employed:false}],
+    ['admin','/admin/release-workshop','/api/admin/release-workshop','Retry release status',null,{success:true,activeRelease:null,healthyReleases:[],jobs:[]}],
+  ]
+  for(const [role,entry,endpoint,retryText,afterText,payload] of cases){
+    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    try {
+      await ctx.addInitScript(role=>{
+        localStorage.setItem('ssb_auth_token','presentation-fixture')
+        localStorage.setItem('ssb_auth_user',JSON.stringify({
+          id:'11111111-1111-4111-8111-111111111111',role,name:'Workspace fixture',email:'fixture@example.invalid',
+        }))
+      },role)
+      let success=false
+      await ctx.route('**/api/**',route=>{
+        const url=new URL(route.request().url())
+        if(url.pathname===endpoint)return route.fulfill(success?{json:payload}:{status:503,json:{success:false,error:'Records temporarily unavailable'}})
+        if(url.pathname==='/api/admin/work-github-release')return route.fulfill({status:503,json:{success:false}})
+        return route.fulfill({json:{
+          success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,
+          employment:{active:false},orders:[],doors:[],placements:[],outlets:[],
+        }})
+      })
+      const page=await ctx.newPage()
+      const errors=[]
+      page.on('pageerror',error=>errors.push(error.message))
+      await page.goto(origin+entry,{waitUntil:'domcontentloaded'})
+      const retry=page.getByRole('button',{name:retryText,exact:true})
+      await retry.waitFor()
+      success=true
+      const response=page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.ok())
+      await retry.tap()
+      await response
+      await retry.waitFor({state:'hidden'})
+      if(afterText)await page.getByText(afterText,{exact:false}).first().waitFor()
+      assert.equal(new URL(page.url()).pathname,entry)
+      assert.deepEqual(errors,[],role+' workroom must not crash on a failed read')
+    } finally{await ctx.close()}
+  }
+  console.log('PASS: Hope, Stability, Dream Lovely and A Time retry an internal workroom read on phones')
+}
+
+async function checkEchoWorkspaces(browser) {
+  for(const [role,department] of [['bridger','Hope'],['agent','Stability'],['client','Dream Lovely'],['admin','A Time']]){
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+    try {
+      await context.addInitScript(role=>{
+        localStorage.setItem('ssb_auth_token','presentation-fixture')
+        localStorage.setItem('ssb_auth_user',JSON.stringify({id:'11111111-1111-4111-8111-111111111111',role,name:'Echo fixture'}))
+      },role)
+      let loads=0
+      let executions=0
+      const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
+      await context.route('**/api/**',route=>{
+        const request=route.request()
+        if(new URL(request.url()).pathname==='/api/personal-flame'){
+          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[]}})}
+          const body=request.postDataJSON()
+          if(body.previewOnly)return route.fulfill({json:{movement:operation}})
+          executions++
+          const movement={...operation,state:'verified'}
+          return route.fulfill({json:{movement,messages:[{role:'assistant',content:'Prospect claimed. No message was sent.',movement}]}})
+        }
+        return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+      })
+      const page=await context.newPage()
+      const path='/'+role+'/dashboard'
+      await page.goto(origin+path,{waitUntil:'domcontentloaded'})
+      const surface=page.locator('[data-weave-echo-workspace="inline"]')
+      await surface.getByRole('button',{name:'Talk to Echo',exact:true}).waitFor()
+      assert.equal(loads,0,department+' must not load chat before it is requested')
+      const shortcut=page.getByRole('button',{name:'Open Echo workspace',exact:true})
+      if(await shortcut.first().isVisible())await shortcut.first().tap()
+      else await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
+      const composer=surface.getByRole('textbox',{name:'Message Echo',exact:true})
+      await composer.waitFor()
+      await surface.getByText(department,{exact:false}).first().waitFor()
+      assert.equal(new URL(page.url()).pathname,path)
+      assert.equal(loads,1)
+      assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
+      if(role==='bridger'){
+        await composer.fill('claim my daily free prospect')
+        await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        const confirm=surface.getByRole('button',{name:'Confirm free prospect claim',exact:true})
+        await confirm.waitFor()
+        assert.equal(executions,0)
+        await confirm.tap()
+        await surface.getByText('Prospect claimed. No message was sent.').waitFor()
+        assert.equal(executions,1)
+        assert.equal(new URL(page.url()).pathname,path)
+      }
+    } finally {await context.close()}
+  }
+  console.log('PASS: one in-place Echo conversation in all four workspaces, with an explicitly confirmed Bridger claim')
+}
+
+async function checkEchoWalletConversation(browser) {
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
+  const writes=[]
+  let paid=false
+  let queued=false
+  let speechPosts=0
+  const time='2026-12-06T12:00:00Z'
+  const id='11111111-1111-4111-8111-111111111111'
+  const plan={id:'fixture-plan',name:'Starter fixture',usdCents:100,units:20,description:'Mobile fixture'}
+  const subscription={exempt:false,units:0,used:0,reserved:0,costs:{native_reply:1,model_reply:2,workshop_operation:1,creative_image:1,creative_text:1},plans:[plan]}
+  await context.addInitScript(id=>{
+    localStorage.setItem('ssb_auth_token','presentation-fixture')
+    localStorage.setItem('ssb_auth_user',JSON.stringify({id,role:'bridger',name:'Wallet fixture'}))
+  },id)
+  await context.route('**/api/**',route=>{
+    const request=route.request(),url=new URL(request.url()),method=request.method()
+    if(url.pathname==='/api/personal-flame'){
+      if(method==='POST')speechPosts++
+      return method==='POST'?route.fulfill({status:402,json:{error:'Prepaid usage required'}}):route.fulfill({json:{messages:[]}})
+    }
+    if(url.pathname==='/api/wallet/balance')return route.fulfill({json:{success:true,flameCoinBalance:100,recordedAt:time}})
+    if(url.pathname==='/api/rate/flame-coin-ngn')return route.fulfill({json:{rate:100,platformFeePercent:5}})
+    if(url.pathname==='/api/deposit/paystack'&&method==='POST'){
+      writes.push(['deposit',request.postDataJSON()])
+      return route.fulfill({json:{success:true,status:'pending',depositId:id,reference:'ECHO-FIXTURE',amountNgn:1.25,paymentLink:'https://checkout.paystack.com/echo-fixture'}})
+    }
+    if(url.pathname==='/api/wallet/withdraw/opay'&&method==='POST'){
+      writes.push(['withdraw',request.postDataJSON()]);queued=true
+      return route.fulfill({json:{success:true,reference:'WD-FIXTURE',amountNgn:950,platformFeePercent:5}})
+    }
+    if(url.pathname==='/api/wallet/history'){
+      const kind=url.searchParams.get('kind')
+      const entries=kind==='withdrawal'?(queued?[{id,status:'pending',method:'opay',amount_trx:10,created_at:time,updated_at:time}]:[]):
+        writes.some(w=>w[0]==='deposit')?[{id,status:paid?'approved':'pending',method:'paystack',amount_trx:1,created_at:time,updated_at:time,credit_count:paid?1:0,verified_at:paid?time:null}]:[]
+      return route.fulfill({json:{success:true,entries,nextCursor:null,readAt:time}})
+    }
+    if(url.pathname==='/api/flame-subscription'){
+      if(method==='POST'){
+        writes.push(['usage',request.postDataJSON()])
+        return route.fulfill({json:{purchase:{id:'usage-fixture',plan_id:plan.id,units:20,usd_cents:100,amount_trx:2},subscription:{...subscription,units:20},walletBalance:98}})
+      }
+      return route.fulfill({json:{subscription,walletBalance:100,quotes:[{planId:plan.id,name:plan.name,units:20,usdCents:100,usdPerTrx:0.5,amountTrx:2}]}})
+    }
+    return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+  })
+  try{
+    const page=await context.newPage()
+    await page.goto(origin+'/bridger/dashboard',{waitUntil:'domcontentloaded'})
+    const echo=page.locator('[data-weave-echo-workspace="inline"]')
+    await echo.getByRole('button',{name:'Talk to Echo'}).tap()
+    const say=async text=>{
+      await echo.getByRole('textbox',{name:'Message Echo'}).fill(text)
+      await echo.getByRole('button',{name:'Send message'}).tap()
+    }
+    await say('I want to deposit')
+    await echo.getByRole('textbox',{name:'Amount (NGN)'}).fill('1.25')
+    await echo.getByRole('button',{name:'Review deposit'}).tap()
+    assert.equal(writes.length,0,'review cannot begin checkout')
+    await echo.getByRole('button',{name:'Create Paystack checkout'}).tap()
+    await echo.getByText('Awaiting Paystack verification',{exact:false}).first().waitFor()
+    assert.equal(await echo.getByRole('link',{name:'Open secure Paystack checkout'}).getAttribute('href'),'https://checkout.paystack.com/echo-fixture')
+    assert.deepEqual(writes[0],['deposit',{amount:1.25}])
+    paid=true
+    await echo.getByRole('button',{name:'Refresh',exact:true}).tap()
+    await echo.getByText('Paystack verified · wallet credited',{exact:false}).first().waitFor()
+
+    await say('Withdraw to my account')
+    await echo.getByLabel('Withdrawal amount (System Switch)').fill('10')
+    await echo.getByLabel('Bank name').fill('Fixture bank')
+    await echo.getByLabel('Account number').fill('0123456789')
+    await echo.getByLabel('Account name').fill('Fixture owner')
+    await echo.getByRole('button',{name:'Review withdrawal',exact:true}).tap()
+    await echo.locator('[data-wallet-withdraw-review]').waitFor()
+    assert.equal(writes.length,1,'withdrawal review does not submit a payout')
+    await echo.getByRole('button',{name:'Confirm withdrawal request'}).tap()
+    await echo.getByText('Pending Administrations review; payment has not been sent.',{exact:false}).waitFor()
+    await echo.getByRole('button',{name:'Check wallet status'}).tap()
+    await echo.getByText('Awaiting approval',{exact:false}).first().waitFor()
+
+    await say('Top up my prepaid usage')
+    await echo.getByRole('button',{name:'Select Starter fixture'}).tap()
+    assert.equal(writes.length,2,'selecting prepaid usage only opens a review')
+    await echo.getByRole('button',{name:'Confirm purchase'}).tap()
+    await echo.getByText('20 units credited',{exact:true}).waitFor()
+    assert.equal(writes[2][0],'usage')
+    assert.equal(writes[2][1].confirmation,'BUY FLAME USAGE')
+    assert.ok(writes[2][1].requestId)
+    assert.equal(speechPosts,0,'wallet operation and payout details must not hit the metered chat API')
+    assert.equal(new URL(page.url()).pathname,'/bridger/dashboard')
+    console.log('PASS: Echo deposit verification, reviewed pending withdrawal and prepaid receipt in one workspace')
+  } finally {await context.close()}
 }
 
 async function checkPublicEntryLoan(browser) {
@@ -189,6 +452,10 @@ async function main() {
     await checkLoaders(browser)
     await checkHomepageEntrances(browser)
     await checkLoopTwoWorkspaceDoors(browser)
+    await checkWorkspaceRecovery(browser)
+    await checkInsideEachDepartment(browser)
+    await checkEchoWorkspaces(browser)
+    await checkEchoWalletConversation(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { DailyProspectClaim } from '@/components/bridger/daily-prospect-claim'
 import { getAuthHeaders } from '@/lib/auth-client'
+import { fetchJsonWithTimeout } from '@/lib/fetch-with-timeout'
 
 import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -109,8 +110,7 @@ export default function ProspectMarketPage() {
     setIsLoading(true)
     setPackagesError('')
     try {
-      const res = await fetch('/api/market/prospects', { headers: getAuthHeaders() })
-      const data = await res.json().catch(()=>({}))
+      const {response:res,data} = await fetchJsonWithTimeout('/api/market/prospects', { headers:getAuthHeaders(),cache:'no-store' })
       if (!res.ok || !data.success) throw new Error(data.error||'Prospect packages could not load')
       setPackages(Array.isArray(data.packages)?data.packages:[])
     } catch (error) {
@@ -136,11 +136,10 @@ export default function ProspectMarketPage() {
     setMineLoading(true)
     setProspectsError('')
     try {
-      const res = await fetch('/api/bridger/prospects', { headers: getAuthHeaders() })
-      const data = await res.json().catch(()=>({}))
+      const {response:res,data} = await fetchJsonWithTimeout('/api/bridger/prospects', { headers:getAuthHeaders(),cache:'no-store' })
       if(!res.ok||!data.success)throw new Error(data.error||'Your prospect records could not load')
       if (data.success) {
-        setMyProspects(data.prospects)
+        setMyProspects(Array.isArray(data.prospects)?data.prospects:[])
         if (data.replacementQuota) setReplacementQuota(data.replacementQuota)
         setWhatsappNumber(data.whatsappNumber || '')
         setNumberInput(data.whatsappNumber || '')
@@ -353,7 +352,7 @@ export default function ProspectMarketPage() {
             <div className="flex justify-center py-40">
               <Loader2 className="h-12 w-12 animate-spin text-blue-500 opacity-20" />
             </div>
-          ) : (
+          ) : packagesError && packages.length===0 ? null : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packages.length === 0 ? (
                 <div className="col-span-full py-40 text-center space-y-4">
@@ -456,7 +455,7 @@ export default function ProspectMarketPage() {
           {prospectsError&&<div role="alert" className="rounded-xl border border-rose-300/30 bg-rose-300/5 p-4 text-sm text-rose-100">{prospectsError} <button type="button" onClick={()=>void fetchMine()} className="ml-2 underline">Retry my records</button></div>}
           {mineLoading ? (
             <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-slate-700" /></div>
-          ) : prospectsError ? null : myProspects.length === 0 ? (
+          ) : prospectsError && myProspects.length===0 ? null : myProspects.length === 0 ? (
             <div className="text-center py-20 text-slate-500 text-sm">
               <p>No prospects assigned yet.</p>
               <div className="mt-3 flex flex-wrap justify-center gap-3">

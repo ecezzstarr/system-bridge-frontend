@@ -21,6 +21,16 @@ export async function GET(request:NextRequest){
   const baseRole=String(user.baseRole||user.role||'').toLowerCase()
   if(!['agent','bridger'].includes(baseRole))return NextResponse.json({success:false,error:'Legion Lifestyle is available to Agents and Agentic-Bridger owners.'},{status:403})
 
+  // The shell only needs the server-verified runtime position. It must not
+  // wait for Lifestyle applications, marketplace listings or sales totals.
+  if(request.nextUrl.searchParams.get('scope')==='position'){
+    const headers={'Cache-Control':'private, no-store'}
+    if(user.role==='legion'&&!user.legionId){
+      return NextResponse.json({success:false,error:'Workspace position unavailable'},{status:503,headers})
+    }
+    return NextResponse.json({success:true,employment:{active:user.role==='legion'}},{headers})
+  }
+
   await ensureLegionEmploymentSchema(sql)
   const access=await getLifestyleAccess(user.id)
   const employment=await getActiveLegionEmployment(sql,user.id)
