@@ -30,6 +30,7 @@ const label=(s:string)=>s.replaceAll('_',' ')
 
 export default function RegionalDailyWorkspace(){
   const {user,token,isInitialized}=useAuth()
+  const regionalRole=Boolean(token)&&['agent','bridger'].includes(user?.role||'')
   const [data,setData]=useState<Data|null>(null)
   const [loading,setLoading]=useState(true)
   const [working,setWorking]=useState(false)
@@ -62,7 +63,7 @@ export default function RegionalDailyWorkspace(){
   const [summary,setSummary]=useState('')
   const [notes,setNotes]=useState<Record<string,string>>({})
   useEffect(()=>{
-    if(!isInitialized||!token||!['agent','bridger'].includes(user?.role||''))return
+    if(!isInitialized||!regionalRole||!token)return
     let disposed=false
     const load=async(signal:AbortSignal)=>{
       try{
@@ -79,7 +80,7 @@ export default function RegionalDailyWorkspace(){
     }
     const stop=visiblePoll(load,20000)
     return ()=>{disposed=true;stop()}
-  },[isInitialized,token,user?.role,refresh])
+  },[isInitialized,token,regionalRole,refresh])
   const send=async(body:Record<string,unknown>)=>{
     if(!token)return
     setWorking(true);setError('');setMessage('')
@@ -97,6 +98,10 @@ export default function RegionalDailyWorkspace(){
     }catch(e){setError(e instanceof Error?e.message:'Unable to record work')}
     finally{setWorking(false)}
   }
+  if(isInitialized&&!regionalRole)return <main className="mx-auto max-w-3xl p-6 text-slate-100">
+    <Link href="/weave/lifestyles/regional-manager" className="text-cyan-200">← Regional Manager position</Link>
+    <p role="status" className="mt-5 text-sm">This workspace is for Agents and Bridgers with a regional assignment.</p>
+  </main>
   if(!isInitialized||loading)return <main className="p-6 text-slate-200">Reading your Regional Manager working records…</main>
   if(!data)return <main className="mx-auto max-w-3xl p-6 text-slate-100">
     <Link href="/weave/lifestyles/regional-manager" className="text-cyan-200">← Regional Manager position</Link>

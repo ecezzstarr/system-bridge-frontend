@@ -190,6 +190,31 @@ async function checkWorkspaceRecovery(browser) {
       assert.equal(await page.locator(dashboard).count(),0,'exclusive Legion remains redirected to its own work')
     } finally { await context.close() }
   }
+  const manager=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+  try {
+    await manager.addInitScript(()=>{
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user',JSON.stringify({
+        id:'11111111-1111-4111-8111-111111111111',role:'bridger',name:'Regional fixture',email:'fixture@example.invalid',
+      }))
+    })
+    let regionReady=false
+    await manager.route('**/api/**',route=>{
+      const url=new URL(route.request().url())
+      if(url.pathname==='/api/regional-manager/workspace'){
+        if(!regionReady)return route.fulfill({status:503,json:{error:'Unable to read regional records'}})
+        return route.fulfill({json:{mode:'member',team:[],tasks:[],checkins:[],supportQueue:[],summary:null,metrics:null}})
+      }
+      return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+    })
+    const page=await manager.newPage()
+    await page.goto(origin+'/weave/lifestyles/regional-manager/workspace',{waitUntil:'domcontentloaded'})
+    const retry=page.getByRole('button',{name:'Retry regional workspace'})
+    await retry.waitFor()
+    regionReady=true
+    await retry.tap()
+    await page.getByRole('heading',{name:'My Regional Work & Check-in'}).waitFor()
+  } finally { await manager.close() }
   console.log('PASS: signed-in Agent and Bridger workspace retry, lightweight status, and exclusive-role routing')
 }
 
