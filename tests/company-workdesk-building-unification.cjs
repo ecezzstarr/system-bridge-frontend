@@ -69,3 +69,43 @@ assert.match(interior,/\{children\}/,
 assert.match(interior,/<Link href=\{'\/' \+ role \+ '\/dashboard'\}>/,
  'Every working interior offers a return to its authorized department')
 console.log('PASS: one company > department > building > existing work, published 3D integration and original records preserved')
+
+const vm=require('node:vm')
+function loadModule(source,dependencies){
+ const exports={}
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
+ vm.runInNewContext(compiled.outputText,{exports,require:name=>{
+  assert.ok(name in dependencies,'Unexpected import '+name)
+  return dependencies[name]
+ }})
+ return exports
+}
+const dependencies={
+ '@/lib/agent-workplace-catalog':{AGENT_SPACES:[]},
+ '@/lib/admin-workplace-catalog':{ADMIN_SPACES:[]},
+ '@/lib/bridger-workplace-catalog':{BRIDGER_WORKPLACE_SPACES:[]},
+ '@/lib/weave-role-districts':{getRoleDistricts:()=>[]},
+ '@/lib/weave-phone-setup':{PHONE_SETUP_ROUTE:'/admin/phone-setup'},
+ '@/lib/company-guidance-access':{canAccessEnvironmentRoute:()=>true},
+ '@/lib/weave-environment-registry':{WEAVE_ENVIRONMENT_REGISTRY:[]},
+}
+const search=loadModule(read('lib/weave-action-search.ts'),dependencies)
+const directory=loadModule(catalog,{
+ ...dependencies,
+ '@/lib/weave-action-search':search,
+ '@/lib/weave-page-directory':{weavePageCopyForPath:()=>null},
+ '@/lib/weave-native-blueprint':{WEAVE_NATIVE_DEPARTMENTS:{
+  stability:{role:'agent'},'dream-lovely':{role:'client'},administrations:{role:'admin'},
+ }},
+})
+for(const [department,destination,aliases] of [
+ ['stability','/agent/distribution',['/agent/store','/agent/functions']],
+ ['dream-lovely','/wallet/deposit-withdraw',['/client/deposit','/client/withdraw','/client/functions']],
+ ['administrations','/admin/pro-activations',['/admin/client-folder-upgrades','/admin/functions','/admin/hub','/admin/workshop']],
+]){
+ const pages=[destination,...aliases,'/district/administration','/weave/lifestyles','/search']
+ const hrefs=Array.from(directory.departmentBuildings(department,pages),item=>item.href)
+ assert.deepEqual(hrefs,[destination],department+' only advertises the functional destination')
+}
+assert.equal(search.departmentRedirectTarget('/agent/bridge-radiance'),'/communications?tab=bridgers')
+assert.equal(search.departmentRedirectTarget('/admin/client-messages'),'/communications?tab=clients')
