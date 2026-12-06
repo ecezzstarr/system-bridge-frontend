@@ -146,7 +146,7 @@ export default function RegionalDailyWorkspace(){
     {isManager&&<RegionalManagerCommandCenter managerName={user?.name} team={data.team} tasks={data.tasks} summary={data.summary}
       todayCheckins={data.summary?.todayCheckins??0} missingCheckins={missingCheckins.length}
       supportCases={data.supportAvailable?waitingSupport.length:null} supportAvailable={data.supportAvailable}
-      metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>void load()}/>}
+      metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>setRefresh(value=>value+1)}/>}
     {(!isManager||activePanel==='gate')&&<div id="regional-panel-gate"><RegionalSystemSwitchGate /></div>}
     {isManager&&<>
       <section id="regional-panel-guide" data-regional-manager-daily-cycle="verify-direct-delegate-support-record" className={activePanel==='guide'?'rounded-2xl border border-amber-200/25 bg-gradient-to-br from-[#152531] to-[#0b1722] p-5 sm:p-6':'hidden'}>
@@ -168,7 +168,7 @@ export default function RegionalDailyWorkspace(){
         </section>)}
       </div>
       <section id="regional-panel-attention" data-regional-manager-live-attention="today" className={activePanel==='attention'?'rounded-xl border border-cyan-300/25 bg-[#0f1c28] p-5':'hidden'}>
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Daily attention queue</h2><button type="button" onClick={()=>void load()} className="min-h-11 rounded-lg border border-cyan-200/30 px-4 py-2 text-sm font-semibold text-cyan-100">Refresh verified records</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Daily attention queue</h2><button type="button" onClick={()=>setRefresh(value=>value+1)} className="min-h-11 rounded-lg border border-cyan-200/30 px-4 py-2 text-sm font-semibold text-cyan-100">Refresh verified records</button></div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Assigned staff without a check-in today</p><p className="mt-2 text-3xl font-bold">{missingCheckins.length}</p></div>
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Tasks submitted for your decision</p><p className="mt-2 text-3xl font-bold">{pendingReviews.length}</p></div>
