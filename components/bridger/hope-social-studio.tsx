@@ -10,7 +10,7 @@ import {HOPE_OUTREACH_CHANNELS,HOPE_POST_CHANNELS,type HopePostChannel} from '@/
 type Evidence={id:string;channel_key:HopePostChannel;post_url:string;status:'pending'|'approved'|'rejected';review_note:string|null}
 type Report={plan:{direction:string;contactTarget:number}|null;contacts:{sendConfirmations:number};posts:Partial<Record<HopePostChannel,{target:number;managerReviewed:number;providerConfirmed:number;pending:number;total:number}>>;evidence:Evidence[];socialProspects:{id:string;prospect_name:string;next_step:string;follow_up_on:string;completed_at:string|null}[]}
 type Outreach={mode:string;day:string;reports:Report[];sources:{prospects:boolean;publishing:boolean;sales:boolean}}
-type Legacy={id:string;title:string;status:string}
+type Legacy={id:string;title:string;status:string;body?:string}
 const input='w-full min-h-11 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-sm text-white'
 const panel='space-y-4 rounded-2xl border border-white/15 bg-slate-900/70 p-4 sm:p-6'
 const button='inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-200 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-50'
@@ -18,6 +18,20 @@ const link='inline-flex min-h-11 items-center rounded-lg border border-cyan-200/
 const situations:[ProspectSituation,string][]=[['observing','I found an account or publication'],['no_reply','They have not replied'],['conversation','A conversation has started'],['need','A business need has emerged'],['agreed','They agreed to a next step'],['declined','They are not interested']]
 export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
  const {token}=useAuth()
+ const [activeDraftId,setActiveDraftId]=useState('')
+ useEffect(()=>{
+  const focusDraft=()=>setActiveDraftId(/^#hope-draft-([a-f0-9-]{36})$/i.exec(window.location.hash)?.[1]||'')
+  focusDraft()
+  window.addEventListener('hashchange',focusDraft)
+  return ()=>window.removeEventListener('hashchange',focusDraft)
+ },[])
+ const linkedDraft=history.some(item=>item.id===activeDraftId&&item.status==='draft')
+ useEffect(()=>{
+  if(!linkedDraft)return
+  const row=document.getElementById('hope-draft-'+activeDraftId)
+  row?.focus({preventScroll:true})
+  row?.scrollIntoView({block:'start'})
+ },[activeDraftId,linkedDraft])
  const [data,setData]=useState<Outreach|null>(null)
  const [error,setError]=useState('')
  const [message,setMessage]=useState('')
@@ -100,7 +114,7 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
     <li>Preview, add your caption and relevant tags, check audience settings and required promotional disclosure, then tap Post.</li>
     <li>Open the published post, use Share → Copy link, and return here to submit it for review.</li>
    </ol>:<ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-200"><li>Choose approved company materials and write an accurate original caption.</li><li>Open your own {entry.name} account and publish using the platform's supported tools and rules.</li><li>Copy the public publication link and submit it below.</li></ol>}
-   <label className="block text-sm">Prepare your caption<textarea className={input+' mt-1'} rows={4} maxLength={2000} value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Express the current event in your own words"/></label>
+   <label className="block text-sm">Prepare your caption<textarea id="hope-caption" className={input+' mt-1'} rows={4} maxLength={2000} value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Express the current event in your own words"/></label>
    <div className="flex flex-wrap gap-2"><button type="button" className={link} disabled={!caption.trim()} onClick={async()=>{try{await navigator.clipboard.writeText(caption);setCopyMessage('Caption copied.')}catch{setCopyMessage('Copy the caption manually.')}}}>Copy caption</button><a className={button} href={'https://'+entry.hosts[0]} target="_blank" rel="noopener noreferrer">Open {entry.name}</a></div>
    {copyMessage&&<p role="status" className="text-sm">{copyMessage}</p>}
    <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(await send({action:'submit_post',channel,url}))setUrl('')}}>
@@ -136,7 +150,17 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
    {report?.evidence.filter(item=>item.channel_key===channel).map(item=><article key={item.id} className="space-y-1 border-b border-white/10 pb-3 text-sm"><p>{item.status}</p><a href={item.post_url} target="_blank" rel="noopener noreferrer" className="break-all text-cyan-200 underline">{item.post_url}</a>{item.review_note&&<p>{item.review_note}</p>}</article>)}
    {report?.socialProspects.filter(item=>!item.completed_at).map(item=><article key={item.id} className="border-b border-white/10 pb-3 text-sm"><strong>{item.prospect_name}</strong><p>{item.next_step} · {item.follow_up_on}</p></article>)}
    <div className="flex flex-wrap gap-2"><Link className={link} href="/weave/lifestyles/regional-manager/hope-outreach">Full work record and follow-ups</Link><Link className={link} href="/bridger/bridge-ai">Bridge AI</Link><Link className={link} href="/weave/market/prospects">Prospect Market</Link></div>
-   {history.length>0&&<details><summary className="cursor-pointer text-sm text-slate-300">Previous Social Studio queue ({history.length})</summary>{history.map(item=><p key={item.id} className="mt-2 text-sm">{item.title} · {item.status}</p>)}</details>}
+   {history.length>0&&<details open={linkedDraft||undefined}>
+    <summary className="cursor-pointer text-sm text-slate-300">Saved drafts and studio history ({history.length})</summary>
+    {history.map(item=>item.status==='draft'?<article key={item.id} id={'hope-draft-'+item.id} tabIndex={-1} className="mt-3 scroll-mt-24 space-y-2 rounded-lg border border-white/10 p-3 focus:outline focus:outline-cyan-200">
+     <h3 className="break-words text-sm font-bold">{item.title}</h3>
+     <p className="text-xs text-slate-400">Draft · Not published</p>
+     {item.body&&<>
+      <p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
+      {item.body.length<=2000&&<button type="button" className={link} onClick={()=>{setCaption(item.body||'');setCopyMessage('Saved draft loaded into your caption. Nothing was published.');document.getElementById('hope-caption')?.focus()}}>{caption.trim()?'Replace current caption':'Use this caption'}</button>}
+     </>}
+    </article>:<p key={item.id} className="mt-2 break-words text-sm">{item.title} · {item.status}</p>)}
+   </details>}
   </section>
  </main>
 }

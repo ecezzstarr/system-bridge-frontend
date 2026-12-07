@@ -1,9 +1,13 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+import {FlamePrimaryWorkspace} from '@/components/flame-primary-workspace'
+
 import {useAuth} from '@/lib/auth-provider'
 import {useEffect} from 'react'
 import {useRouter} from 'next/navigation'
-import {AdminWorkplace} from '@/components/admin/admin-workplace'
+
+const AdminWorkplace=dynamic(()=>import('@/components/admin/admin-workplace').then(module=>module.AdminWorkplace),{ssr:false})
 
 export default function AdministrationWorld(){
  const {user,isInitialized,isLoading}=useAuth()
@@ -12,5 +16,5 @@ export default function AdministrationWorld(){
   if(isInitialized&&!isLoading&&user&&user.role!=='admin')router.replace('/event')
  },[isInitialized,isLoading,user?.role,router])
  if(!isInitialized||isLoading||user?.role!=='admin')return null
- return <AdminWorkplace userName={user.name}/>
+ return <FlamePrimaryWorkspace role="admin"><AdminWorkplace userName={user.name}/></FlamePrimaryWorkspace>
 }

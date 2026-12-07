@@ -61,6 +61,12 @@ async function snapshot(sql: any, store: any) {
       AND enabled=true
     ORDER BY created_at DESC
   `
+  const privateDrafts=await sql`
+    SELECT i.id,i.name,i.description,i.price,i.currency,i.offer_type,i.created_at
+    FROM client_store_items i
+    WHERE i.store_id=${store.id}::uuid AND i.enabled=false AND to_jsonb(i)->>'echo_private_draft'='true'
+    ORDER BY i.created_at DESC LIMIT 50
+  `
   const orders = await sql`
     SELECT
       id,item_id,customer_name,customer_contact,customer_wallet,
@@ -96,7 +102,7 @@ async function snapshot(sql: any, store: any) {
     WHERE id=${store.id}::uuid
     LIMIT 1
   `
-  return { store: freshStore || store, items, orders, customer_door_systems: customerDoorSystems }
+  return { store: freshStore || store, items, orders, private_drafts: privateDrafts, customer_door_systems: customerDoorSystems }
 }
 
 export async function GET(request: NextRequest) {

@@ -1,3 +1,6 @@
+import {echoCorpusGuidance} from '@/lib/echo-corpus-guidance'
+import {echoOperationAdapter} from '@/lib/echo-operation-adapters'
+import {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts} from '@/lib/echo-work-operations'
 import {echoEarningGuide,echoPositionGuide} from '@/lib/echo-earning-guide'
 import {findNamedFlamePage} from '@/lib/weave-action-search'
 import {echoNamedPage} from '@/lib/echo-named-page'
@@ -26,7 +29,12 @@ import { PERSONAL_FLAME_DAILY_MODEL_LIMIT, PERSONAL_FLAME_MAX_MESSAGE, personalF
 export const dynamic = 'force-dynamic'
 const headers = {'Cache-Control':'private, no-store'}
 const reply = (body:object,status=200) => NextResponse.json(body,{status,headers})
-async function ensureSchema(){
+let schemaReady:Promise<void>|undefined
+function ensureSchema(){
+  if(!schemaReady)schemaReady=initializeSchema().catch(error=>{schemaReady=undefined;throw error})
+  return schemaReady
+}
+async function initializeSchema(){
   await sql`CREATE TABLE IF NOT EXISTS weave_personal_flame_turns (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL,
     instruction text NOT NULL, response text NOT NULL,
@@ -45,18 +53,20 @@ async function ensureSchema(){
     PRIMARY KEY(user_id,usage_day)
   )`
 }
-async function departmentHistoryRole(request:NextRequest,userId:string,role:string):Promise<EchoDepartmentRole|null>{
+async function departmentHistoryRole(request:NextRequest,userId:string,role:string):Promise<EchoDepartmentRole|'bridger'|'admin_work'|null>{
+  if(role==='bridger')return 'bridger'
   const department=echoDepartmentRole(role)
   if(department!=='admin')return department
   // Do not display stored workshop evidence after an appointment is withdrawn.
   const access=await requireWorkshopAuthorization(request)
-  return access.authorized&&access.session.user.id===userId?'admin':null
+  return access.authorized&&access.session.user.id===userId?'admin':'admin_work'
 }
 const interactionId=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
-async function history(userId:string,departmentRole:EchoDepartmentRole|null=null):Promise<PersonalFlameMessage[]>{
+async function history(userId:string,departmentRole:EchoDepartmentRole|'bridger'|'admin_work'|null=null):Promise<PersonalFlameMessage[]>{
   const rows=await sql`SELECT instruction,response,mode,movement FROM weave_personal_flame_turns
     WHERE user_id=${userId}::uuid
-    AND (department_work_role IS NULL OR department_work_role=${departmentRole})
+    AND (department_work_role IS NULL OR department_work_role=${departmentRole}
+      OR (${departmentRole}='admin' AND department_work_role='admin_work'))
     ORDER BY created_at DESC,id DESC LIMIT 30`
   return rows.reverse().flatMap(row=>[
     {role:'user' as const,content:String(row.instruction),mode:row.mode as PersonalFlameMessage['mode']},
@@ -69,12 +79,14 @@ export async function GET(request:NextRequest){
   try{
     await ensureSchema()
     const department=await departmentHistoryRole(request,user.id,user.role)
-    const [messages,hope,departmentWork]=await Promise.all([
+    const adapter=echoOperationAdapter(user.role)
+    const [messages,hope,departmentWork,operationReceipts]=await Promise.all([
       history(user.id,department),
       user.role==='bridger'?echoHopeSnapshot(user.id).catch(()=>null):null,
-      department?echoDepartmentSnapshot(department,request,user.id).catch(()=>null):null,
+      department&&department!=='bridger'&&department!=='admin_work'?echoDepartmentSnapshot(department,request,user.id).catch(()=>null):null,
+      adapter&&(department===user.role||department==='admin_work')?readEchoWorkReceipts(user.id,adapter.spec).catch(()=>[]):[],
     ])
-    return reply({identity:{name:'Echo',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages,hope,departmentWork})
+    return reply({identity:{name:'Echo',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages,hope,departmentWork,operationReceipts})
   }catch{return reply({error:'Echo conversation records are temporarily unavailable.'},503)}
 }
 export async function POST(request:NextRequest){
@@ -82,12 +94,32 @@ export async function POST(request:NextRequest){
   if(!user)return reply({error:'Active WEAVE login required.'},401)
   try{
     const body=await request.json().catch(()=>null)
+    const adapter=echoOperationAdapter(user.role)
+    if(body?.confirmWorkReview!==undefined){
+      if(!adapter)return reply({error:'This position cannot confirm a workshop operation.'},403)
+      if(body.previewOnly||typeof body.confirmWorkReview!=='string'||!interactionId.test(body.confirmWorkReview))
+        return reply({error:'Choose a valid operation review from this conversation.'},400)
+      const historyRole=await departmentHistoryRole(request,user.id,user.role)
+      await ensureSchema()
+      await adapter.prepare()
+      const id=body.confirmWorkReview
+      const result=await confirmEchoWork(user.id,id,adapter.spec,(db,payload)=>adapter.execute(request,user.id,payload,{requestId:id,db}))
+      if(result.kind!=='confirmed')return reply({error:result.text,code:'ECHO_WORK_'+result.kind.toUpperCase()},result.kind==='insufficient'?402:409)
+      return reply({messages:await history(user.id,historyRole),operationReceipt:result.receipt,replayed:result.replay})
+    }
     const message=typeof body?.message==='string'?body.message.trim():''
     if(!message||message.length>PERSONAL_FLAME_MAX_MESSAGE)return reply({error:'Enter a message of up to 4,000 characters.'},400)
     // The local workspace routes this to an authorized private form rather
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    const requestedOperation=adapter?.match(message)
+    if(adapter&&requestedOperation){
+      const reviewed=await requestedOperation(request,user.id)
+      if(!reviewed.proposal)return reply({operationNotice:reviewed.text})
+      return reply({operationReview:await prepareEchoWork(user.id,adapter.spec,message,reviewed.proposal,reviewed.text)})
+    }
 
     const hope = user.role==='bridger'?echoHopeIntent(message):null
     if(hope){
@@ -98,7 +130,7 @@ export async function POST(request:NextRequest){
       return await withFlameUsage(user.id,user.role,'workshop_operation',async()=>{
         const result=await echoHopeTurn(user.id,body.requestId,message,hope,typeof body.hopeFocus==='string'?body.hopeFocus:null)
         if(result.conflict)return reply({error:'This interaction reference is already in use.'},409)
-        return reply({messages:await history(user.id),movement:null,hope:await echoHopeSnapshot(user.id).catch(()=>null),hopePerformed:result.performed})
+        return reply({messages:await history(user.id,'bridger'),movement:null,hope:await echoHopeSnapshot(user.id).catch(()=>null),hopePerformed:result.performed})
       },b=>b.hopePerformed===true)
     }
     const departmentRole=echoDepartmentRole(user.role)
@@ -166,6 +198,18 @@ export async function POST(request:NextRequest){
       await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
         VALUES(${user.id}::uuid,${message},${movement.summary},'native',${JSON.stringify(movement)}::jsonb)`
       return reply({messages:await history(user.id,role),mode:'native',movement})
+    }
+    const guidance=echoCorpusGuidance(message,user.role)
+    if(guidance){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      return await withFlameUsage(user.id,user.role,'native_reply',async()=>{
+        const movement:FlameMovement={kind:'navigation',state:'ready',summary:'Company guidance. No workshop action was submitted.',directions:guidance.directions,guidanceSources:guidance.sources}
+        await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
+          VALUES(${user.id}::uuid,${message},${guidance.guidance},'native',${JSON.stringify(movement)}::jsonb)`
+        return reply({messages:await history(user.id,role),mode:'native',movement})
+      })
     }
     const task = flameTaskCommand(message)
     if (task) {
