@@ -1,3 +1,4 @@
+import {FLAME_INSTITUTION} from '@/lib/company-flame'
 import {echoCorpusGuidance} from '@/lib/echo-corpus-guidance'
 import {echoOperationAdapter} from '@/lib/echo-operation-adapters'
 import {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts} from '@/lib/echo-work-operations'
@@ -86,7 +87,7 @@ export async function GET(request:NextRequest){
       department&&department!=='bridger'&&department!=='admin_work'?echoDepartmentSnapshot(department,request,user.id).catch(()=>null):null,
       adapter&&(department===user.role||department==='admin_work')?readEchoWorkReceipts(user.id,adapter.spec).catch(()=>[]):[],
     ])
-    return reply({identity:{name:'Echo',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages,hope,departmentWork,operationReceipts})
+    return reply({identity:{name:FLAME_INSTITUTION.types.echo.name,owner:FLAME_INSTITUTION.owner,provider:FLAME_INSTITUTION.provider.department,scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages,hope,departmentWork,operationReceipts})
   }catch{return reply({error:'Echo conversation records are temporarily unavailable.'},503)}
 }
 export async function POST(request:NextRequest){
@@ -233,9 +234,11 @@ export async function POST(request:NextRequest){
       const result=await runCreativeProduction(user,{...creative,allowProvider:true,requestId:body.requestId})
       if(!result.ok)return result
       const output=await result.json()
-      const response=output.kind==='image'?'Image generated and saved to your private Creative Production workshop. Open /image-workshop/production to view or download it. Asset: '+output.assetId:String(output.content||'')
-      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
-      return reply({messages:await history(user.id,historyRole),mode:'native',movement:null})
+      const creativeImage=output.kind==='image'&&typeof output.assetId==='string'&&interactionId.test(output.assetId)?{assetId:output.assetId}:undefined
+      const response=creativeImage?'Image saved to your private workshop. Nothing was published.':String(output.content||'')
+      const movement:FlameMovement={kind:'execution',state:'verified',summary:creativeImage?'Private image saved.':'Private writing draft saved.',directions:[],creativeImage}
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement) VALUES(${user.id}::uuid,${message},${response},'native',${JSON.stringify(movement)}::jsonb)`
+      return reply({messages:await history(user.id,historyRole),mode:'native',movement})
     }
     const webQuery=flameWebQuery(message)
     const intent=flameOperationIntent(operationMessage)

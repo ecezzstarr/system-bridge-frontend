@@ -1,41 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
+import { FLAME_INSTITUTION } from '@/lib/company-flame'
+import { creativeAvailability } from '@/lib/weave-creative-production'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const headers = { 'Cache-Control': 'private, no-store' }
   const authUser = await getAuthUser(request)
   if (!authUser || authUser.role !== 'admin') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers })
   }
 
+  const { provider, types } = FLAME_INSTITUTION
+  const creative = creativeAvailability(authUser.role)
+  const riverToolConfigured = [process.env.OPENAI_API_KEY, process.env.GOOGLE_AI_KEY, process.env.GEMINI_API_KEY].some(key => Boolean(key?.trim()))
   const agents = [
     {
-      id: 'eight',
-      name: 'Eight',
-      description: 'System operator & builder. Admin-only.',
-      model: 'gemini-2.5-flash (Vertex AI)',
-      auth: 'GCP service account (ADC)',
-      accessLevel: 'Admin — live DB read, proposed writes',
-      configured: !!process.env.GOOGLE_CLOUD_PROJECT,
+      id: 'eight', name: types.eight.name,
+      description: 'Administrations’ Flame for development and release evidence. Changes still require workshop authorization.',
+      status: 'Native workshop available',
     },
     {
-      id: 'river',
-      name: 'River',
-      description: 'User-facing ecosystem guide.',
-      model: 'gemini-2.5-flash (Vertex AI)',
-      auth: 'GCP service account (ADC)',
-      accessLevel: 'User-facing, read-only context',
-      configured: !!process.env.GOOGLE_CLOUD_PROJECT,
+      id: 'river', name: types.river.name,
+      description: 'Interaction and authorized outreach. A conversation tool being configured does not verify live calling.',
+      status: riverToolConfigured ? 'Conversation tool configured' : 'Conversation tool not configured',
     },
     {
-      id: 'echo',
-      name: 'Echo',
-      description: 'Immediate private guidance for all WEAVE roles, with optional activity analysis.',
-      model: 'Echo analysis model',
-      auth: 'Active authenticated WEAVE account; free, no recurring subscription',
-      accessLevel: "User's own activity only",
-      configured: true,
+      id: 'echo', name: types.echo.name,
+      description: 'Personal workspace companion for role-scoped guidance and supported operations. Uses the account’s prepaid Flame allowance.',
+      status: 'Native workspace available',
+    },
+    {
+      id: 'file-folder', name: types.file_folder.name,
+      description: 'Technical operations inside a Client’s File Folder, within the owner’s authorization.',
+      status: 'Native owner-scoped operations available',
     },
   ]
 
-  return NextResponse.json({ success: true, agents })
+  return NextResponse.json({
+    success: true, provider, agents,
+    creative: { image: creative.image, text: creative.text },
+  }, { headers })
 }

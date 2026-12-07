@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/lib/auth-provider'
 import { useRouter } from 'next/navigation'
-import { Bot, CheckCircle2, XCircle } from 'lucide-react'
+import { Bot } from 'lucide-react'
+import Link from 'next/link'
 import { WeaveSystemRoom } from '@/components/world/weave-system-room'
 
 interface SystemInfo {
@@ -20,10 +21,13 @@ interface AIAgent {
   id: string
   name: string
   description: string
-  model: string
-  auth: string
-  accessLevel: string
-  configured: boolean
+  status: string
+}
+
+interface FlameProviderState {
+  provider: { department: string; steward: string; trainingHref: string }
+  agents: AIAgent[]
+  creative: { image: boolean; text: boolean }
 }
 
 export default function OriginSystemsPanel() {
@@ -31,7 +35,7 @@ export default function OriginSystemsPanel() {
   const router = useRouter()
   const [systems, setSystems] = useState<SystemInfo[]>([])
   const [loading, setLoading] = useState(true)
-  const [agents, setAgents] = useState<AIAgent[]>([])
+  const [flameProvider, setFlameProvider] = useState<FlameProviderState | null>(null)
   const [agentsLoading, setAgentsLoading] = useState(true)
 
   useEffect(() => {
@@ -48,10 +52,12 @@ export default function OriginSystemsPanel() {
     try {
       const token = localStorage.getItem('ssb_auth_token')
       const response = await fetch('/api/ai-registry/status', {
+        cache: 'no-store',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       const data = await response.json()
-      if (data.success) setAgents(data.agents)
+      if (response.ok && data.success) setFlameProvider(data)
+      else setFlameProvider(null)
     } catch (error) {
       console.error('Error fetching AI agents:', error)
     } finally {
@@ -81,25 +87,32 @@ export default function OriginSystemsPanel() {
       title="Origin Systems Network"
       detail="Systems, AI agents and origin authority operate as one infrastructure environment connected to the SSBNOW.SHOP origin ledger."
       tone="cyan"
-      pulse={loading||agentsLoading?'Reading origin state':'Origin network synchronized'}
+      pulse={loading||agentsLoading?'Reading origin state':'Origin records loaded'}
       left={
         <section className="border-l border-blue-300/20 pl-4">
-          <div className="flex items-center gap-2"><Bot className="h-4 w-4 text-blue-300"/><p className="text-[9px] font-black uppercase tracking-[0.18em] text-blue-300">AI Registry</p></div>
-          <p className="mt-2 text-[10px] leading-5 text-slate-500">Autonomous agents active within WEAVE.</p>
-          {agentsLoading ? <p className="mt-4 text-xs text-slate-500">Loading agents...</p> : (
+          <div className="flex items-center gap-2"><Bot className="h-4 w-4 text-blue-300"/><p className="text-xs font-bold text-blue-300">Flame Registry</p></div>
+          {agentsLoading ? <p className="mt-3 text-sm text-slate-400">Reading Flame records…</p> : !flameProvider ? (
+            <p className="mt-3 text-sm text-slate-400" role="status">Flame status unavailable.</p>
+          ) : <>
+            <p className="mt-2 text-sm text-white">{flameProvider.provider.department} provides Flame.</p>
+            <p className="mt-1 text-xs text-slate-400">{flameProvider.provider.steward} carries and develops the Flames. External tools don’t determine their identity or permissions.</p>
+            <Link className="mt-3 inline-block text-sm text-blue-200 underline" href={flameProvider.provider.trainingHref}>Flame Training and Deployment</Link>
+            <div className="mt-3 space-y-1 text-xs text-slate-300">
+              <p>Image tool: {flameProvider.creative.image ? 'Configured' : 'Not configured'}</p>
+              <p>Writing tool: {flameProvider.creative.text ? 'Configured' : 'Not configured'}</p>
+              <p className="text-slate-400">Configuration does not verify a live generation.</p>
+              <Link className="inline-block text-blue-200 underline" href="/image-workshop/production">Creative Production</Link>
+            </div>
             <div className="mt-4 divide-y divide-white/10 border-y border-white/10">
-              {agents.map(agent=>(
+              {flameProvider.agents.map(agent=>(
                 <div key={agent.id} className="py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black text-white">{agent.name}</p>
-                    {agent.configured?<CheckCircle2 className="h-3.5 w-3.5 text-green-400"/>:<XCircle className="h-3.5 w-3.5 text-red-400"/>}
-                  </div>
-                  <p className="mt-1 text-[10px] leading-4 text-slate-500">{agent.description}</p>
-                  <p className="mt-2 text-[9px] text-slate-600">{agent.model} · {agent.auth} · {agent.accessLevel}</p>
+                  <p className="text-sm font-bold text-white">{agent.name}</p>
+                  <p className="mt-1 text-xs leading-4 text-slate-400">{agent.description}</p>
+                  <p className="mt-2 text-xs text-blue-200">{agent.status}</p>
                 </div>
               ))}
             </div>
-          )}
+          </>}
         </section>
       }
       center={

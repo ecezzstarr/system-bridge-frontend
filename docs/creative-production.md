@@ -1,4 +1,6 @@
 # WEAVE Creative Production
+
+A Time is the Weave department that provides Flame. Administrations develops and carries the Flames and authorizes optional external production tools. A tool processes a permitted brief; it does not become the Flame, set workshop permissions, or authorize publication. Administrations can see the same configuration gates used by Echo, File Folder Flame and Creative Production in Origin Systems → Flame Registry. A configured tool is not proof of a successful generation.
 The existing Image House originals, template licensing, customer doors and material editor remain independent of providers. The new /image-workshop/production workshop and its authenticated API share one generation engine with Personal Flame and File Folder Flame.
 
 ## Activation
@@ -11,3 +13,9 @@ Users choose image style and size or written content, supply a brief and explici
 
 ## Verification and limits
 Check no-key behavior, actual model calls with test credentials, failed and duplicate jobs, cross-account asset access, usage reconciliation, and backup/restore. This is prompt-to-image and text generation, not image editing, video generation, music generation, unlimited model capability or a Weave-trained model. No provider call or production configuration is performed by committing this source.
+
+## Department visual briefs
+
+Hope has a vertical social cover and a textured 3D outreach concept. Stability has a square 3D product render and a wide outlet layout. Dream Lovely has a wide 3D business-space render and Customer Door artwork. These are original, high-quality PNG concepts, not an interactive model, actual stock, existing property, a storefront publication, or a verified advertisement. The originals remain private.
+
+Echo exposes only the signed-in role's shortcuts. Choose one and add a non-confidential brief, or type an explicit command such as `generate image stability-3d with provider: an unbranded carton on a stone studio plinth`. The server rejects another department’s recipe and retains the ordinary consent, private-media, retry, usage and budget rules. Each premium design uses one `quality: high` image request; A Time must account for its upstream cost when enabling the creative tool. Existing generic image commands retain their original quality and terms.

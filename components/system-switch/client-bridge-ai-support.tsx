@@ -123,7 +123,7 @@ export function ClientBridgeAiSupport() {
         <FlameEnterprisePlanner />
         <FlameSubscriptionPanel />
         <a className="block text-sm text-cyan-200 underline" href="/image-workshop/production">Open Creative Production</a>
-        <p className="text-xs text-slate-300">Say generate image with provider: your brief (50 units), or write content with provider: your brief (5 units). Only use non-confidential briefs; this support conversation is shared with your assigned Bridger.</p>
+        <p className="text-xs text-slate-300">Say generate image dream-3d with provider: your brief for a business-space render, or choose dream-door for Customer Door artwork (50 units). Written content is 5 units. Only use non-confidential briefs; this support conversation is shared with your assigned Bridger.</p>
       </header>
 
       <div className="max-h-[380px] min-h-[220px] space-y-3 overflow-y-auto p-4 md:p-5">
