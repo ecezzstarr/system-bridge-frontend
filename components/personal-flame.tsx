@@ -1,5 +1,5 @@
 'use client'
-import { useEffect,useId,useRef,useState } from 'react'
+import { useCallback,useEffect,useId,useRef,useState } from 'react'
 import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
 import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUpRight,FlaskConical,Play,Pause,Volume2 } from 'lucide-react'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
@@ -18,7 +18,9 @@ import {FlameContactThread} from '@/components/flame-human-contact'
 import {flameHumanContacts,flameHumanContactIntent,type FlameHumanContact} from '@/lib/flame-human-contact'
 import { ReceiptReflection } from '@/components/receipt-reflection'
 import { getClientToken } from '@/lib/client-auth'
-import type { FlameCapabilities } from '@/lib/flame-capabilities'
+import {useFlameAvailability} from '@/components/use-flame-availability'
+import {flameContextTools,flameStartingPoints} from '@/lib/flame-starting-points'
+import type { FlameCapabilities,FlameCapability } from '@/lib/flame-capabilities'
 import {fallbackWeaveActionNotes} from '@/lib/weave-action-search'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
 import type {EchoWorkReceipt,EchoWorkReview} from '@/lib/echo-work-receipt'
@@ -114,6 +116,8 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const [connected,setConnected]=useState(false)
   const [connectionAttempt,setConnectionAttempt]=useState(0)
   const [capabilities,setCapabilities]=useState<FlameCapabilities|null>(null)
+  const refreshAvailability=useCallback((data:{capabilities?:FlameCapabilities}|null)=>setCapabilities(data?.capabilities??null),[])
+  useFlameAvailability('/api/personal-flame?view=availability',Boolean(owner&&connected),refreshAvailability)
   const [operationReview,setOperationReview]=useState<EchoWorkReview|null>(null)
   const [operationNotice,setOperationNotice]=useState('')
   const [receiptsEnd,setReceiptsEnd]=useState(false)
@@ -131,7 +135,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
-    setBusy(true);setError('');setConnected(false);setMessages([]);setOperationReview(null);setOperationNotice('');setOperationReceipts([]);setReceiptsEnd(false);setHope(null);setDepartmentWork(null);pendingReference.current=null
+    setBusy(true);setError('');setConnected(false);setCapabilities(null);setMessages([]);setOperationReview(null);setOperationNotice('');setOperationReceipts([]);setReceiptsEnd(false);setHope(null);setDepartmentWork(null);pendingReference.current=null
     const timer=window.setTimeout(()=>{
       if(!active)return
       controller.abort()
@@ -297,10 +301,6 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const departmentAction=user?.role==='agent'?{start:'Show my outlets',startLabel:'Check my outlets',resume:'Resume my Stability work',resumeLabel:'Resume Stability work'}:
     user?.role==='client'?{start:'Review my File Folder builds',startLabel:'Review File Folder builds',resume:'Resume my File Folder work',resumeLabel:'Resume File Folder work'}:
     user?.role==='admin'?{start:'Show release status',startLabel:'Check release status',resume:'Resume my release review',resumeLabel:'Resume release review'}:null
-  const workStarter=user?.role==='bridger'?{label:'Prepare a social draft',prefix:'Save a Hope social draft titled '}:
-    user?.role==='agent'?{label:'Record an outlet receipt',prefix:'Record that '}:
-    user?.role==='client'?{label:'Draft a Customer Door offer',prefix:'Save Customer Door draft: '}:
-    user?.role==='admin'?{label:'Start an entry-loan review',prefix:'Mark entry loan '}:null
   const starterCopy=user?.role==='bridger'?'Ask Echo what to do first, where to find prospects, or how to prepare an outreach draft.':
     user?.role==='agent'?'Ask Echo about your outlets, distribution work, or what to do next.':
     user?.role==='client'?'Ask Echo about your File Folder, a build, or the next step for your Customer Door.':
@@ -308,6 +308,13 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   function prepareStarter(prompt:string){
     updateInput(prompt)
     field.current?.focus()
+  }
+  const starterActions=flameStartingPoints(user?.role??'',capabilities,isVisible)
+  const contextTools=flameContextTools(user?.role??'',capabilities,isVisible)
+  function selectAction(action:FlameCapability){
+    setComposerTools(false)
+    if(action.href)navigate(action.href)
+    else if(action.command)prepareStarter(action.command)
   }
   const inlineClaim=Boolean(preview&&canConfirmInline(user?.role,preview.message)&&preview.movement.kind==='execution')
   const activity=messages.filter(m=>m.role==='assistant'&&m.movement)
@@ -340,8 +347,8 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
           <p className="mt-2">{starterCopy}</p>
           <div className={chat.starters} aria-label="Suggested requests">
             <button type="button" className={chat.chip} onClick={()=>prepareStarter('Explain my department')}>Help me get started</button>
-            <button type="button" className={chat.chip} onClick={()=>prepareStarter(roleAction.value)}>{roleAction.label}</button>
-            {primary&&workStarter&&<button type="button" className={chat.chip} onClick={()=>prepareStarter(workStarter.prefix)}>{workStarter.label}</button>}
+            {starterActions.slice(0,2).map(action=><button type="button" key={action.id} className={chat.chip} onClick={()=>selectAction(action)}>{action.title}</button>)}
+            {!capabilities&&connected&&<button type="button" className={chat.chip} onClick={()=>prepareStarter(roleAction.value)}>{roleAction.label}</button>}
           </div>
           <p className={chat.startHint}>Choose an example or type below. You decide when to send.</p>
         </div>}
@@ -365,6 +372,12 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
       {walletTool&&<div className="max-h-[48dvh] shrink-0 overflow-y-auto"><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/></div>}
       <FlameChatComposer label="Message Echo" field={field} draft={input} onChange={updateInput} onSend={()=>void send(input)} busy={busy}
         toolsOpen={composerTools} onToggleTools={()=>setComposerTools(open=>!open)} tools={<>
+          <p className={chat.toolHeading}>Tools &amp; workshops</p>
+          <div data-weave-live-tools className={chat.toolRows}>
+            {contextTools.map(action=><button key={action.id} type="button" disabled={busy} onClick={()=>selectAction(action)}>{action.title}</button>)}
+            <button type="button" disabled={busy} onClick={()=>{setComposerTools(false);prepareStarter('What can Flame do?')}}>What can I ask?</button>
+          </div>
+          <details className={chat.toolDetails} open={humanMenu||undefined}><summary>Account and other tools</summary>
           <div className="flex flex-wrap gap-2" aria-label="Wallet and prepaid usage">
           {user?.role&&['agent','bridger','admin','client'].includes(user.role)&&([{id:'deposit',label:'Deposit'},{id:'withdraw',label:'Withdraw'},{id:'history',label:'Wallet status'}] as const).map(({id,label})=><button key={id} type="button" onClick={()=>{setComposerTools(false);openWalletTool(id)}} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">{label}</button>)}
           <button type="button" onClick={()=>{setComposerTools(false);openWalletTool('usage')}} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">Prepaid usage</button>
@@ -390,6 +403,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
           </details>}
           <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label>
           {advanced&&<p className="mt-1 text-xs">Your current message and recent model-assisted turns may be sent to configured tools. Don’t include confidential information.</p>}
+          </details>
         </>}/>
       {advanced&&<p className="px-3 pb-2 text-center text-xs text-muted-foreground">External model assistance is on.</p>}
     </div>}

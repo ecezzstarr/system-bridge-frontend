@@ -203,6 +203,8 @@ export async function GET(request: NextRequest) {
   if(!workshop.authorized||String(workshop.session.user.id)!==String(userId)){
     return NextResponse.json({history:[],operator:false},{headers:privateResponse})
   }
+  if(request.nextUrl.searchParams.get('view')==='availability')
+    return NextResponse.json({operator:true},{headers:privateResponse})
   try {
     await ensureEightHistory()
     const rows = await sql`

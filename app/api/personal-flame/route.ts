@@ -77,6 +77,8 @@ async function history(userId:string,departmentRole:EchoDepartmentRole|'bridger'
 export async function GET(request:NextRequest){
   const user=await getAuthUser(request)
   if(!user)return reply({error:'Active WEAVE login required.'},401)
+  if(request.nextUrl.searchParams.get('view')==='availability')
+    return reply({capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))})
   try{
     await ensureSchema()
     const department=await departmentHistoryRole(request,user.id,user.role)
@@ -243,7 +245,10 @@ export async function POST(request:NextRequest){
     if(body?.previewOnly===true)return reply({movement:await runFlameEnvironment(request,user.role,operationMessage,true)})
     if(/^\s*(?:what can (?:you|flame|echo) do|show (?:my |your )?capabilities|help)[.!?]*$/i.test(message)){
       const capabilities=flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))
-      const response='Here are the functions available to your position. Select a task in the capability panel; each original workshop retains its access rules. Weave One is still in evaluation.\n'+capabilities.actions.map(a=>a.title+' — '+a.detail).join('\n')
+      const available=capabilities.actions.filter(action=>action.available)
+      const response='Tell me what you want to do, or name a workshop. Here are some things you can ask now:\n\n'+
+        available.map(action=>action.title+' — '+action.detail).join('\n')+
+        '\n\nFor human help, ask to start a live conversation. The other person decides whether to join.'
       await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
       return reply({messages:await history(user.id,historyRole),mode:'native',movement:null,capabilities})
     }

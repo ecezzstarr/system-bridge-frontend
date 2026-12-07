@@ -297,6 +297,12 @@ async function checkEchoWorkspaces(browser) {
       let loads=0
       let executions=0
       let humanSends=0
+      let availabilityReads=0
+      let showCreation=false
+      const fixtureCapabilities=()=>({modelStatus:'fixture',actions:[
+        {id:'find',title:'Find a workshop',available:true,command:'find '},
+        {id:'create-image',title:'Create an image',available:showCreation,href:'/image-workshop/production'},
+      ]})
       let hope={focus:null,due:0}
       const prospectId='88888888-8888-4888-8888-888888888888'
       const work={
@@ -330,7 +336,13 @@ async function checkEchoWorkspaces(browser) {
           return route.fulfill({json:{message:'Release fixture verified',mode:'native'}})
         }
         if(new URL(request.url()).pathname==='/api/personal-flame'){
-          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[],hope:role==='bridger'?hope:null,departmentWork}})}
+          if(request.method()==='GET'){
+            if(new URL(request.url()).searchParams.get('view')==='availability'){
+              availabilityReads++
+              return route.fulfill({json:{capabilities:fixtureCapabilities()}})
+            }
+            loads++;return route.fulfill({json:{messages:[],hope:role==='bridger'?hope:null,departmentWork,capabilities:fixtureCapabilities()}})
+          }
           const body=request.postDataJSON()
           const isClaim=body.message==='claim my daily free prospect'
           if(body.previewOnly)return route.fulfill({json:{movement:isClaim?operation:null}})
@@ -434,6 +446,19 @@ async function checkEchoWorkspaces(browser) {
       assert.equal(await page.locator('[data-weave-guide-bubble]:visible').count(),0,'No fixed guide can intercept the mobile composer')
       assert.equal(await talk.getByRole('button',{name:'Deposit',exact:true}).count(),0)
       await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+      if(role==='bridger'){
+        await talk.getByRole('button',{name:'Find a workshop',exact:true}).last().waitFor()
+        assert.equal(await talk.getByRole('button',{name:'Create an image',exact:true}).count(),0)
+        showCreation=true
+        await page.evaluate(()=>{
+          const original=Date.now
+          try{Date.now=()=>original()+20000;window.dispatchEvent(new Event('focus'))}
+          finally{Date.now=original}
+        })
+        await talk.getByRole('button',{name:'Create an image',exact:true}).waitFor()
+        assert.equal(availabilityReads,1,'Visible focus refreshes availability without loading records again')
+      }
+      await talk.getByText('Account and other tools',{exact:true}).tap()
       await talk.getByRole('button',{name:'Deposit',exact:true}).waitFor()
       await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
