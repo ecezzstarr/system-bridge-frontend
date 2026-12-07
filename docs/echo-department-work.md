@@ -12,3 +12,7 @@ The conversation is the user's work surface. A department adapter acts on a reco
 Unclear or duplicate records need confirmation of identity, not a guess. A save must still match the active work record. Prepaid allowance and workshop authorization remain in effect. A failed or stale request must not produce a successful receipt.
 
 This release does not send private drafts, mark delivery, complete builds, deploy, move funds, or enable outside services. Due Hope work appears when the Bridger opens Echo, not as a push notification. Release status is the workshop's reported evidence, not proof of a healthy service. These workflows use bounded native language inputs, not free-form model-selected actions.
+
+## Open a door from conversation
+
+A person can type an exact workshop or page name without “open,” such as **My Prospects**, **Distribution**, **File Folder** or **Release Workshop**. **Workspace** returns them to their current department. This is unmetered navigation: the destination still verifies the person's access. If a name refers to two registered pages, Echo offers labelled choices instead of opening either. A known door outside the role, or hidden by the Environment Organizer, is not opened.

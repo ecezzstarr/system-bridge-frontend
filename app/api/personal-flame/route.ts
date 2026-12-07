@@ -1,3 +1,5 @@
+import {findNamedFlamePage} from '@/lib/weave-action-search'
+import {echoNamedPage} from '@/lib/echo-named-page'
 import {createHash} from 'node:crypto'
 import {departmentWorkForMessage,echoDepartmentRole,echoDepartmentSnapshot,isDepartmentNoteRequest,type EchoDepartmentRole} from '@/lib/echo-department-work'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
@@ -141,6 +143,16 @@ export async function POST(request:NextRequest){
     }
     if(departmentRole&&isDepartmentNoteRequest(departmentRole,message))
       return reply({error:'Use the private next-step command with a short note. Nothing was saved or sent.'},422)
+    const namedPage=findNamedFlamePage(user.role,message)
+    if(namedPage){
+      if(body?.previewOnly===true)return reply({movement:null})
+      const movement=await echoNamedPage(namedPage.entries)
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
+        VALUES(${user.id}::uuid,${message},${movement.summary},'native',${JSON.stringify(movement)}::jsonb)`
+      return reply({messages:await history(user.id,role),mode:'native',movement})
+    }
     const task = flameTaskCommand(message)
     if (task) {
       if (body?.previewOnly === true) return reply({movement:null})

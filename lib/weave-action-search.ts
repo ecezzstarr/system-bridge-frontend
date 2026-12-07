@@ -250,12 +250,15 @@ export function departmentRedirectTarget(href:string){
   return departmentRedirects.get(href.split(/[?#]/)[0])
 }
 
-function entriesFor(role:WeaveSearchRole):SearchEntry[]{
+function entriesFor(role:WeaveSearchRole,includeAlternateNames=false):SearchEntry[]{
   if(role==='legion')return [
     {title:'My Legion Employment',href:'/weave/lifestyles/legion',description:'Check your exclusive approved Client assignment and working instructions.',department:roleLabels[role],access:'approval'},
     {title:'Echo Guidance',href:'/echo',description:'Review next steps available under your current Client employment.',department:roleLabels[role]},
   ]
   const entries:SearchEntry[]=[]
+  if(includeAlternateNames)entries.push({
+    title:'Workspace',href:'/'+role+'/dashboard',description:'Return to your current department workspace.',department:roleLabels[role],
+  })
   if(role==='agent')for(const space of AGENT_SPACES)for(const station of space.stations)entries.push({
     title:station.title,href:station.href,description:station.description,department:'Stability · '+space.title,access:station.access,
   })
@@ -298,7 +301,8 @@ function entriesFor(role:WeaveSearchRole):SearchEntry[]{
     const href=target||e.href
     if(!safeHref(href)||!canAccessEnvironmentRoute(href,role))continue
     // Keep the original role-specific operating description before generic names.
-    if(!unique.has(href))unique.set(href,target?{...e,href}:e)
+    const key=includeAlternateNames?href+'|'+e.title:href
+    if(!unique.has(key))unique.set(key,target?{...e,href}:e)
   }
   return [...unique.values()]
 }
@@ -357,4 +361,48 @@ export function searchWeaveActions(role:WeaveSearchRole,query:string,limit=24){
 export function weaveRoleName(role:WeaveSearchRole){return roleLabels[role]}
 export function isWeaveSearchRole(value:string):value is WeaveSearchRole{
   return ['agent','bridger','client','admin','legion'].includes(value)
+}
+
+/** Exact names only; search keywords never count as an instruction to open a page. */
+const extraPageNames:Record<string,readonly string[]>={
+  '/flame':['Echo','Echo Workspace','Flame Workspace'],
+  '/agent/dashboard':['My Workspace','Stability Workspace','Dashboard'],
+  '/bridger/dashboard':['My Workspace','Hope Workspace','Dashboard'],
+  '/client/dashboard':['My Workspace','Dream Lovely Workspace','Dashboard'],
+  '/admin/dashboard':['My Workspace','A Time Workspace','Dashboard'],
+  '/weave/lifestyles/legion':['My Workspace','Workspace','Legion Workspace','Dashboard'],
+  '/echo':['Echo Insights'],
+  '/agent/distribution':['Distribution','Stability Distribution'],
+  '/client/system-switch':['My File Folder'],
+  '/admin/release-workshop':['Production Release Workshop'],
+  '/distribution-studio':['Social Studio'],
+}
+const directoryRoles:WeaveSearchRole[]=['agent','bridger','client','admin','legion']
+function exactPageName(value:string){
+  const stripped=value.trim().replace(/^(?:flame|echo),\s*/i,'').replace(/^(?:(?:please|could you|can you|would you)\s+)?(?:open|go to|take me to|navigate to|bring me to)\s+/i,'').replace(/\s+please[.!?]*$/i,'')
+  if(!stripped||stripped.length>120||!/^[A-Za-z0-9 &+.'’·“”"!?\-]+$/.test(stripped.normalize('NFKD').replace(/[\u0300-\u036f]/g,'')))return []
+  const name=normalize(stripped)
+  return [name,...(name.endsWith(' page')?[name.slice(0,-5)]:[])]
+}
+export function findNamedFlamePage(role:string,input:string){
+  if(!isWeaveSearchRole(role))return null
+  const names=exactPageName(input)
+  if(!names.length)return null
+  const matches=(position:WeaveSearchRole)=>entriesFor(position,true).filter(entry=>{
+    const title=normalize(entry.title)
+    // Echo is the workspace Flame, not the separate Insights page.
+    return ((entry.href!='/echo'||title!=='echo')&&names.includes(title))||
+      (extraPageNames[entry.href]||[]).some(alias=>names.includes(normalize(alias)))
+  })
+  const matched=matches(role)
+  if(!matched.length){
+    if(directoryRoles.some(position=>position!==role&&matches(position).length))return {entries:[]}
+    return null
+  }
+  const unique=[...new Map(matched.map(entry=>[entry.href,entry])).values()]
+  return {entries:unique.map(entry=>{
+    const notes=TASKS[entry.href.split('#')[0]]
+    const title=entry.href==='/echo'?'Echo Insights':entry.href==='/flame'?'Flame Workspace':entry.title
+    return {title:unique.length>1?title+' · '+entry.department:title,href:entry.href,detail:notes?.nextStep||baseNotes.nextStep,requirements:notes?.requirements||baseNotes.requirements}
+  })}
 }

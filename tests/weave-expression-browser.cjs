@@ -284,6 +284,12 @@ async function checkEchoWorkspaces(browser) {
       }[role]
       let departmentWork=work?{focus:null}:null
       let savedWork=false
+      const [namedDoor,namedPath]={
+        bridger:['My Prospects','/bridger/my-prospects'],
+        agent:['Distribution','/agent/distribution'],
+        client:['File Folder','/client/system-switch'],
+        admin:['Release Workshop','/admin/release-workshop'],
+      }[role]
       const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
       await context.route('**/api/**',route=>{
         const request=route.request()
@@ -292,6 +298,10 @@ async function checkEchoWorkspaces(browser) {
           const body=request.postDataJSON()
           const isClaim=body.message==='claim my daily free prospect'
           if(body.previewOnly)return route.fulfill({json:{movement:isClaim?operation:null}})
+          if(body.message===namedDoor){
+            const movement={kind:'navigation',state:'ready',summary:'Opening '+namedDoor+'.',directions:[],navigate:namedPath}
+            return route.fulfill({json:{movement,messages:[{role:'assistant',content:movement.summary,movement}]}})
+          }
           if(!isClaim){
             let content
             if(work){
@@ -379,9 +389,15 @@ async function checkEchoWorkspaces(browser) {
         await surface.getByText('Resumed: '+work[4],{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
       }
+      await composer.fill(namedDoor)
+      await Promise.all([
+        page.waitForURL(url=>url.pathname===namedPath),
+        surface.getByRole('button',{name:'Send message',exact:true}).tap(),
+      ])
     } finally {await context.close()}
   }
   console.log('PASS: Echo department work resumes after reload in Hope, Stability, Dream Lovely and A Time')
+  console.log('PASS: naming a workshop or page opens it directly from Echo in all four departments')
 }
 
 async function checkEchoWalletConversation(browser) {

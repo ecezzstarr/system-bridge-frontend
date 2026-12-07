@@ -5,6 +5,7 @@ import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUp,ArrowUpRight,Flask
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import {FlameModelPilot} from '@/components/flame-model-pilot'
 import {usePathname,useRouter} from 'next/navigation'
+import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
 import {useAuth} from '@/lib/auth-provider'
 import {flameOperationIntent,type FlameMovement} from '@/lib/flame-environment'
 import {echoWalletTool,echoWalletSecretMention,type EchoWalletTool} from '@/lib/echo-wallet-intent'
@@ -31,6 +32,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const router=useRouter()
   const pathname=usePathname()
   const {user}=useAuth()
+  const {isVisible}=useEnvironmentOrganizer()
   const [walletTool,setWalletTool]=useState<Exclude<EchoWalletTool,'usage'>|null>(null)
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
   const [movement,setMovement]=useState<FlameMovement|null>(null)
@@ -39,6 +41,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const pendingReference=useRef<{message:string;id:string;hopeFocus:string|null;departmentFocus:string|null}|null>(null)
   function navigate(href:string){
     if(!/^\/(?!\/)[a-zA-Z0-9_/#:.?=&-]*$/.test(href))return
+    if(!isVisible(href)){setError('That page is no longer available from your workspace.');return}
     setDestination(href);router.push(href)
   }
   const [departmentWork,setDepartmentWork]=useState<{focus:string|null}|null>(null)
