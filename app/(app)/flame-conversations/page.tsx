@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import {usePathname,useRouter,useSearchParams} from 'next/navigation'
 import {Suspense,useEffect,useRef,useState} from 'react'
+import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
 import {useAuth} from '@/lib/auth-provider'
 import {getClientToken} from '@/lib/client-auth'
 import {isLiveRole,liveConversationHref,uuid,type LiveState} from '@/lib/flame-live-conversations'
@@ -103,6 +104,7 @@ function Conversation({id,owner}:{id:string;owner:string}){
  const running=useRef(false)
  const retry=useRef<{content:string;requestId:string}|null>(null)
  const transcript=useRef<HTMLDivElement>(null)
+ const field=useRef<HTMLTextAreaElement>(null)
  const scope='?conversation='+encodeURIComponent(id)
  async function refresh(signal?:AbortSignal){
   const b=await call(scope,undefined,signal)
@@ -140,23 +142,22 @@ function Conversation({id,owner}:{id:string;owner:string}){
   }catch(error){setNotice(error instanceof Error?error.message:'Action could not be confirmed.')}
   finally{running.current=false;setBusy(false)}
  }
- return <section className="space-y-3 rounded-xl border border-slate-600 bg-slate-900 p-3 text-slate-100">
-  <Link href={liveConversationHref} className="text-sm underline">All live conversations</Link>
+ return <section className={chat.chat+' flex min-h-0 flex-col gap-2 overflow-hidden rounded-xl border border-slate-600'}>
+  <div className="px-3 pt-3"><Link href={liveConversationHref} className="text-sm underline">All live conversations</Link></div>
   {room&&<>
-   <h2 className="text-lg font-semibold">{room.other.name||room.other.role}</h2>
-   <p className="text-sm text-slate-300">{stateLabel[room.state]} · {room.channel}</p>
-   {room.state==='pending'&&(room.recipient_id===owner?<div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={()=>void act('accept')}>Accept and join</button><button className={button} disabled={busy} onClick={()=>void act('decline')}>Decline</button></div>:<button className={button} disabled={busy} onClick={()=>void act('end')}>Cancel request</button>)}
-   <div ref={transcript} aria-label="Private live messages" aria-live="polite" className="max-h-[45dvh] space-y-2 overflow-auto">
-    {messages.map(m=><article key={m.id} className="whitespace-pre-wrap break-words rounded-lg border border-white/15 p-2 text-sm"><strong>{m.author_id===owner?'You':room.other.name||room.other.role}: </strong>{m.body}</article>)}
+   <FlameChatIdentity human name={room.other.name||room.other.role} detail={stateLabel[room.state]+' · '+room.channel}/>
+   {room.state==='pending'&&<div className="px-3">{room.recipient_id===owner?<div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={()=>void act('accept')}>Accept and join</button><button className={button} disabled={busy} onClick={()=>void act('decline')}>Decline</button></div>:<button className={button} disabled={busy} onClick={()=>void act('end')}>Cancel request</button>}</div>}
+   <div ref={transcript} aria-label="Private live messages" aria-live="polite" className={chat.scroll+' '+(room.state==='accepted'?chat.live:'')}>
+    <div className={chat.log}>
+     {!messages.length&&room.state==='accepted'&&<div className={chat.empty}><h3>You're connected.</h3><p>These are messages between people. Your Flame chat stays separate.</p></div>}
+     {messages.map(m=><article key={m.id} className={m.author_id===owner?chat.bubble:chat.reply}><p className={chat.speaker}>{m.author_id===owner?'You':room.other.name||room.other.role}</p><p className="whitespace-pre-wrap break-words text-sm">{m.body}</p></article>)}
+    </div>
    </div>
    {room.state==='accepted'&&<>
-    <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();void act('message')}}>
-     <textarea rows={2} maxLength={4000} aria-label="Message your contact" value={draft} onChange={e=>setDraft(e.target.value)} disabled={busy} className="min-w-[10rem] flex-1 rounded border border-white/20 bg-slate-950 p-2 text-base"/>
-     <button className={button} disabled={busy||!draft.trim()}>Send message</button>
-    </form>
-    <button className={button} disabled={busy} onClick={()=>void act('end')}>End live conversation</button>
+    <FlameChatComposer label="Message your contact" field={field} draft={draft} onChange={setDraft} onSend={()=>void act('message')} busy={busy}/>
+    <div className="px-3 pb-1"><button className="min-h-11 text-xs text-slate-300 underline" disabled={busy} onClick={()=>void act('end')}>End live conversation</button></div>
    </>}
   </>}
-  <p role="status" className="text-sm text-slate-200">{notice}</p>
+  {notice&&<p role="status" className="px-3 pb-2 text-sm text-slate-200">{notice}</p>}
  </section>
 }

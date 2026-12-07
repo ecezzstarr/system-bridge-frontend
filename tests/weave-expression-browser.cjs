@@ -380,8 +380,11 @@ async function checkEchoWorkspaces(browser) {
         const eight=surface.getByRole('textbox',{name:'Message Eight',exact:true})
         await eight.waitFor()
         assert.equal(loads,0,'A Time does not load Echo until requested')
-        assert.deepEqual(await surface.getByRole('navigation',{name:'A Time workshops'}).getByRole('link').count(),8)
+        assert.equal(await surface.getByRole('navigation',{name:'A Time workshops'}).count(),0,'Eight starts with the conversation, not the workshop directory')
+        await surface.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+        assert.equal(await surface.getByRole('navigation',{name:'A Time workshops'}).getByRole('link').count(),8)
         assert.equal(await surface.getByRole('link',{name:/Native Foundry/}).getAttribute('href'),'/admin/native-foundry')
+        await surface.getByRole('button',{name:'Conversation tools',exact:true}).tap()
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
         await eight.fill('check production status')
         await surface.getByRole('button',{name:'Send message to Eight'}).tap()
@@ -395,6 +398,13 @@ async function checkEchoWorkspaces(browser) {
       await page.waitForFunction(()=>document.querySelector('[data-flame-primary-workspace] [aria-label="Message Echo"]')?.disabled===false)
       assert.equal(loads,1)
       assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
+      const talk=surface.getByRole('region',{name:'Echo workspace conversation',exact:true})
+      assert.equal(await talk.locator('[data-flame-chat-composer]').count(),1)
+      assert.equal(await talk.getByRole('button',{name:'Deposit',exact:true}).count(),0)
+      await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+      await talk.getByRole('button',{name:'Deposit',exact:true}).waitFor()
+      await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
       if(role==='bridger'||role==='client'){
         await composer.fill('Talk to Administrations')
         await surface.getByRole('button',{name:'Send message',exact:true}).tap()
@@ -540,7 +550,7 @@ async function checkLiveFlameConversations(browser){
     },{role,user})
     await context.route('**/api/**',async route=>{
       const req=route.request(),url=new URL(req.url())
-      if(url.pathname!=='/api/flame-conversations')return route.fulfill({json:{success:true,sessionValid:true,items:[],active:false}})
+      if(url.pathname!=='/api/flame-conversations')return route.fulfill({json:{success:true,sessionValid:true,items:[],active:false,needsAcceptance:false,employment:{active:false}}})
       const other={name:role==='admin'?'Bridger fixture':'Administrator fixture',role:role==='admin'?'bridger':'admin'}
       if(req.method()==='GET'){
         if(url.searchParams.has('people'))return route.fulfill({json:{contacts:[{id:recipient,...other,channel:'Administrations'}]}})

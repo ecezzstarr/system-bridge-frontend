@@ -3,11 +3,12 @@
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUp,ArrowUpRight} from 'lucide-react'
+import {ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_WORKSHOPS,EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import {liveConversationHref,liveConversationIntent} from '@/lib/flame-live-conversations'
 import styles from './flame-primary-workspace.module.css'
+import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
 
 type Turn={role:'user'|'eight';content:string}
 const headers=()=>{
@@ -18,6 +19,7 @@ const headers=()=>{
 export function EightPrimaryConsole(){
  const router=useRouter()
  const [input,setInput]=useState('')
+ const [tools,setTools]=useState(false)
  const [turns,setTurns]=useState<Turn[]>([])
  const [operator,setOperator]=useState<boolean|null>(null)
  const [status,setStatus]=useState('')
@@ -54,29 +56,28 @@ export function EightPrimaryConsole(){
   }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Eight is unavailable.')}
   finally{if(lock.current===controller){lock.current=null;if(!controller.signal.aborted)setBusy(false)}}
  }
- return <section className={styles.console} aria-label="Eight workspace conversation" data-eight-primary-console>
-  <header className={styles.eightHeader}>
-   <div className={styles.eightCore} aria-hidden="true"><span>8</span></div>
-   <div><p className={styles.kicker}>A Time · Principal Flame</p><h2>Eight</h2>
-    <p className={styles.secondary}>Develop Weave’s Flames, oversee releases and answer the people doing the work.</p></div>
-  </header>
-  <div className={styles.consoleBody}>
-   <div className={styles.transcript} aria-label="Eight conversation" aria-live="polite">
-    {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role}><p className={styles.kicker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p></article>):<p className={styles.secondary}>Ask Eight where to build a department tool, review a change or train a Flame. A workshop still checks what you’re authorized to do.</p>}
+ return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} aria-label="Eight workspace conversation" data-eight-primary-console>
+  <FlameChatIdentity name="Eight" detail="A Time · Principal Flame"/>
+  <div className={chat.scroll} aria-label="Eight conversation" aria-live="polite">
+   <div className={chat.log}>
+    {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role} className={turn.role==='user'?chat.bubble:chat.reply}>
+     <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>
+    </article>):<div className={chat.empty}><h3>What shall we work on?</h3><p>Ask about a workshop, a release or a Flame you want to develop.</p>
+     {operator===true&&<div className="mt-3 flex flex-wrap gap-2" aria-label="Prepare an Eight request">
+      {[['Inspect release','check production status'],['Research a public topic','web search: ']].map(([label,command])=><button key={label} type="button" disabled={busy} className={chat.chip} onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
+     </div>}
+    </div>}
+    <p role="status" className={styles.secondary}>{busy?'Eight is working…':status}</p>
     <div ref={end}/>
    </div>
-   {operator===true&&<div className="flex flex-wrap gap-2" aria-label="Prepare an Eight request">
-    {[['Inspect release','check production status'],['Research a public topic','web search: ']].map(([label,command])=><button key={label} type="button" disabled={busy} className="min-h-11 rounded-lg border border-border px-3 text-xs" onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
-   </div>}
-   <form onSubmit={e=>{e.preventDefault();void send()}} className={styles.composer}>
-    <textarea aria-label="Message Eight" placeholder="Message Eight…" value={input} ref={field} maxLength={4000} rows={2} disabled={busy} onChange={e=>setInput(e.target.value)}/>
-    <button type="submit" aria-label="Send message to Eight" disabled={busy||!input.trim()}><ArrowUp size={19}/></button>
-   </form>
-   <p role="status" className={styles.secondary}>{busy?'Eight is working…':status||(operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…')}</p>
   </div>
-  <div className="px-3 pb-2"><Link href={liveConversationHref} className="inline-flex min-h-11 items-center text-sm underline">Start or join a live conversation</Link></div>
-  <nav aria-label="A Time workshops" className={styles.stations}>
-   {EIGHT_WORKSHOPS.map(workshop=><Link key={workshop.id} href={workshop.href}><span><strong>{workshop.label}</strong><small>{workshop.detail}</small></span><ArrowUpRight aria-hidden="true" size={16}/></Link>)}
-  </nav>
+  <FlameChatComposer label="Message Eight" sendLabel="Send message to Eight" field={field} draft={input} onChange={setInput} onSend={()=>void send()} busy={busy}
+   toolsOpen={tools} onToggleTools={()=>setTools(open=>!open)} tools={<>
+    <p className={styles.secondary}>{operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…'}</p>
+    <Link href={liveConversationHref} className={chat.chip+' my-2'}>Start or join a live conversation</Link>
+    <nav aria-label="A Time workshops" className={styles.stations}>
+     {EIGHT_WORKSHOPS.map(workshop=><Link key={workshop.id} href={workshop.href}><span><strong>{workshop.label}</strong><small>{workshop.detail}</small></span><ArrowUpRight aria-hidden="true" size={16}/></Link>)}
+    </nav>
+   </>}/>
  </section>
 }
