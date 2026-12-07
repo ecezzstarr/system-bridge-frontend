@@ -180,3 +180,9 @@ assert.match(f.personalFlameNativeReply('Draft a TikTok post',[],'bridger'),/Not
 assert.equal(f.personalFlameNativeReply('draft my first message',[],'client'),null)
 assert(flameUI.includes('data-weave-echo-workspace="inline"')&&flameUI.includes('Message Echo'))
 assert(flameUI.includes("role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect'"))
+
+assert.equal(parseTask('Remember I need to be at evening class by 18:00').deadline,'18:00')
+assert.equal(parseTask('Remember I need to be at evening class by 24:01').kind,'invalid')
+assert.equal(parseTask('Can I make evening class if I leave at 17:30 and travel takes -1 minutes?').kind,'invalid')
+assert.equal(parseTask('Can I make evening class if I leave at 17:30 and travel takes 1440 minutes?').kind,'invalid')
+assert.equal(parseTask('Can I make evening class?'),null)
