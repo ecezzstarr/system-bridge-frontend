@@ -20,6 +20,9 @@ export function ensureEchoOperations(){
     expires_at timestamptz NOT NULL DEFAULT now()+interval '5 minutes',
     receipt jsonb
   )`
+    await sql`ALTER TABLE weave_echo_work_operations
+      ADD COLUMN IF NOT EXISTS personal_reflection text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS reflection_version integer NOT NULL DEFAULT 0`
     await sql`CREATE INDEX IF NOT EXISTS weave_echo_work_receipts_by_owner
       ON weave_echo_work_operations(user_id,operation,expires_at DESC) WHERE receipt IS NOT NULL`
     await sql`CREATE INDEX IF NOT EXISTS weave_echo_work_pending_by_owner
@@ -92,10 +95,30 @@ export async function confirmEchoWork(
   finally{db.release()}
 }
 
-export async function readEchoWorkReceipts(userId:string,spec:EchoOperationSpec):Promise<EchoWorkReceipt[]>{
+export async function readEchoWorkReceipts(userId:string,spec:EchoOperationSpec,before:string|null=null):Promise<EchoWorkReceipt[]>{
   const [schema]=await sql`SELECT to_regclass('weave_echo_work_operations') IS NOT NULL AS present`
   if(!schema?.present)return []
   const rows=await sql`SELECT receipt FROM weave_echo_work_operations WHERE user_id=${userId}::uuid AND operation=${spec.key}
-    AND receipt IS NOT NULL ORDER BY expires_at DESC LIMIT 10`
+    AND receipt IS NOT NULL AND (${before}::uuid IS NULL OR (expires_at,id) < (
+      SELECT expires_at,id FROM weave_echo_work_operations WHERE user_id=${userId}::uuid
+      AND operation=${spec.key} AND receipt IS NOT NULL AND id=${before}::uuid))
+    ORDER BY expires_at DESC,id DESC LIMIT 10`
   return rows.map(row=>row.receipt as EchoWorkReceipt)
+}
+
+/** Personal testimony alongside the receipt. The receipt JSON remains the workshop's evidence. */
+export async function receiptReflection(userId:string,spec:EchoOperationSpec,id:string,edit?:{text:string;version:number}){
+  await ensureEchoOperations()
+  if(edit){
+    const [saved]=await sql`UPDATE weave_echo_work_operations SET personal_reflection=${edit.text},
+      reflection_version=reflection_version+1 WHERE user_id=${userId}::uuid AND id=${id}::uuid
+      AND operation=${spec.key} AND receipt IS NOT NULL AND reflection_version=${edit.version}
+      RETURNING personal_reflection AS text,reflection_version AS version`
+    if(saved)return {status:200,body:{text:String(saved.text),version:Number(saved.version)}}
+  }
+  const [row]=await sql`SELECT personal_reflection AS text,reflection_version AS version
+    FROM weave_echo_work_operations WHERE user_id=${userId}::uuid AND id=${id}::uuid
+    AND operation=${spec.key} AND receipt IS NOT NULL`
+  if(!row)return {status:404,body:{error:'That confirmed work is unavailable.'}}
+  return {status:edit && row.text!==edit.text ? 409 : 200,body:{text:String(row.text),version:Number(row.version)}}
 }
