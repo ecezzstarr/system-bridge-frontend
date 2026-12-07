@@ -144,6 +144,11 @@ export async function GET(request: NextRequest) {
     `
     const store = await ensureClientBusinessStore(sql,client.id,client.file_number,client.business_name||client.name,workshop.workshop_type==='crypto_exchange')
     const items=store?await sql`SELECT id,name,description,price,currency,offer_type,enabled FROM client_store_items WHERE store_id=${store.id}::uuid ORDER BY created_at DESC`:[]
+    const privateDrafts=store?await sql`
+      SELECT i.id,i.name,i.description,i.price,i.currency,i.offer_type,i.created_at FROM client_store_items i
+      WHERE i.store_id=${store.id}::uuid AND i.enabled=false AND to_jsonb(i)->>'echo_private_draft'='true'
+      ORDER BY i.created_at DESC LIMIT 50
+    `:[]
     const orders=store?await sql`SELECT id,item_id,customer_name,customer_contact,customer_wallet,payment_reference,amount,currency,status,payment_status,created_at FROM client_store_orders WHERE store_id=${store.id}::uuid ORDER BY created_at DESC LIMIT 20`:[]
     const customerDoorSystems=store?await sql`
       SELECT
@@ -223,7 +228,7 @@ export async function GET(request: NextRequest) {
         modules
       },
       enterprise,
-      business_store:store?{...store,items,orders,customer_door_systems:customerDoorSystems,public_url:`/market/${store.public_slug}`} : null,
+      business_store:store?{...store,items,orders,private_drafts:privateDrafts,customer_door_systems:customerDoorSystems,public_url:`/market/${store.public_slug}`} : null,
       international_payments:internationalPayments,
       bridge:bridge||null,
       approved_agents:agents,

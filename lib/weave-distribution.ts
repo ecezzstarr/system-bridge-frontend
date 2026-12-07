@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg'
 import { sql } from '@/lib/db'
 
 export const WEAVE_DISTRIBUTION_ROLES = ['admin', 'agent', 'bridger', 'client'] as const
@@ -364,6 +365,31 @@ export async function createDistributionContent(input: {
   }
 
   return content
+}
+
+/**
+ * The existing Studio record, without a channel, schedule, delivery or publication.
+ * The caller must prepare the schema outside its transaction and pass the exact
+ * transaction used for the confirmed operation, usage debit and receipt.
+ */
+export async function createHopeDistributionDraft(db: Pick<PoolClient, 'query'>, input: {
+  userId: string; operationId: string; title: string; body: string
+}) {
+  const { rows: [draft] } = await db.query<{ id: string }>(
+    `WITH eligible AS (
+      SELECT u.id FROM users u WHERE u.id=$1::uuid AND u.role='bridger' AND u.is_active=true
+      AND NOT EXISTS (
+        SELECT 1 FROM enterprise_legions l
+        WHERE l.source_user_id=u.id AND l.active=true AND l.employment_status='active'
+      )
+      FOR UPDATE OF u
+    )
+    INSERT INTO weave_distribution_content (id,user_id,role,title,body,media_url,media_type,destination,status,scheduled_at,published_at)
+    SELECT $2::uuid,id,'bridger',$3,$4,NULL,'none','/','draft',NULL,NULL FROM eligible
+    ON CONFLICT (id) DO NOTHING RETURNING id`,
+    [input.userId, input.operationId, input.title, input.body],
+  )
+  return draft ?? null
 }
 
 export async function listDistributionContent(userId: string, limit = 40) {

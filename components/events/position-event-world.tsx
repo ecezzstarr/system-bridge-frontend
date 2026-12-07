@@ -64,7 +64,7 @@ export default function PositionEventWorld({
   const switchHref = role === 'client' ? '/client/system-switch?view=shared' : '/system-switch'
   const departmentWorld = ROLE_DEPARTMENT_WORLD[role]
   // Keep the role workspace separate from the shared world crossing.
-  const workspaceHref = role === 'admin' ? '/admin/control-center' : departmentWorld.href
+  const workspaceHref = departmentWorld.href
   const event=useActiveFlameEvent()
   if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true">
     <CountryFormationEntrance workspaceHref={workspaceHref} pending={event==='pending'} />

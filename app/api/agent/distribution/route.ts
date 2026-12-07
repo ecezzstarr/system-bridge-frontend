@@ -5,6 +5,7 @@ import { getAuthUser } from '@/lib/auth-api'
 import { getPool, sql } from '@/lib/db'
 import { ensureAgilitySchema } from '@/lib/agility'
 import { ensureAgentDistributionSchema } from '@/lib/agent-distribution'
+import { ensureDistributionOutletReceiptSchema } from '@/lib/echo-stability-received'
 import { formatWeaveFoodCartonQuantity, isValidWeaveFoodCartonQuantity } from '@/lib/weave-food-economics'
 
 async function prepareDistribution() {
@@ -68,6 +69,7 @@ export async function GET(request: NextRequest) {
 
   try {
     await prepareDistribution()
+    await ensureDistributionOutletReceiptSchema()
 
     const [outlets, placements, stockBase, summaryRows, carrierReservations] = await Promise.all([
       sql`
@@ -82,6 +84,8 @@ export async function GET(request: NextRequest) {
           o.name AS outlet_name,
           o.address AS outlet_address,
           o.phone AS outlet_phone,
+          r.recorded_at AS outlet_receipt_recorded_at,
+          r.carton_count AS outlet_receipt_cartons,
           s.packages_per_box,
           s.agent_unit_cost_ngn,
           s.retail_unit_price_ngn,
@@ -92,6 +96,7 @@ export async function GET(request: NextRequest) {
         FROM agility_outlet_placements p
         JOIN agent_distribution_outlets o ON o.id=p.outlet_id
         JOIN agility_stock_orders s ON s.id=p.order_id
+        LEFT JOIN agent_distribution_outlet_receipts r ON r.placement_id=p.id AND r.agent_id=p.agent_id
         WHERE p.agent_id=${user.id}::uuid
         ORDER BY p.supplied_at DESC
         LIMIT 200

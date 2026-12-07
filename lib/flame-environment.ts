@@ -1,8 +1,9 @@
+import type {EchoWorkReceipt} from '@/lib/echo-work-receipt'
 import {PHONE_SETUP_ROUTE,phoneFlameStep} from '@/lib/weave-phone-setup'
 import {getWeaveSearchDirectory,isWeaveSearchRole,searchWeaveActions} from '@/lib/weave-action-search'
 
 export type FlameDirection={title:string;href:string;detail:string;requirements:string}
-export type FlameMovement={kind:'navigation'|'inspection'|'execution';state:'ready'|'verified'|'blocked';summary:string;directions:FlameDirection[];navigate?:string}
+export type FlameMovement={kind:'navigation'|'inspection'|'execution';state:'ready'|'verified'|'blocked';summary:string;directions:FlameDirection[];navigate?:string;receipt?:EchoWorkReceipt}
 const normalize=(v:string)=>v.trim().toLowerCase().replace(/[.!?]+$/,'')
 export function flameOperationIntent(message:string){
  const q=normalize(message).replace(/^(?:flame[, ]+)?(?:please\s+|could you\s+|can you\s+|would you\s+|i want you to\s+|i need you to\s+)*/,'').replace(/\s+please$/,'').trim()

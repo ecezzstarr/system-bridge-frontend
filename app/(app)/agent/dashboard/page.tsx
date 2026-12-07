@@ -1,12 +1,16 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+import {FlamePrimaryWorkspace} from '@/components/flame-primary-workspace'
+
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {useAuth} from '@/lib/auth-provider'
-import {AgentWorkplace} from '@/components/agent/agent-workplace'
-import {ManagerLifestyleEntry} from '@/components/manager-lifestyle-entry'
-import {RegionalSystemSwitchGate} from '@/components/weave/regional-system-switch-gate'
+
+const AgentWorkplace=dynamic(()=>import('@/components/agent/agent-workplace').then(module=>module.AgentWorkplace),{ssr:false})
+const ManagerLifestyleEntry=dynamic(()=>import('@/components/manager-lifestyle-entry').then(module=>module.ManagerLifestyleEntry),{ssr:false})
+const RegionalSystemSwitchGate=dynamic(()=>import('@/components/weave/regional-system-switch-gate').then(module=>module.RegionalSystemSwitchGate),{ssr:false})
 
 export default function AgentWorld(){
  const {user}=useAuth()
@@ -17,7 +21,7 @@ export default function AgentWorld(){
   if(user.role!=='agent'){router.replace('/dashboard');return}
  },[user,router])
  if(!user||user.role!=='agent')return null
- return <>
+ return <FlamePrimaryWorkspace role="agent">
   <AgentWorkplace userName={user.name}/>
   <details className="weave-company-disclosure" data-weave-company-ui="disclosure"
    onToggle={event=>setAppointmentsOpen(event.currentTarget.open)}>
@@ -29,5 +33,5 @@ export default function AgentWorld(){
    <Link href="/agility">Agility home</Link>
    <Link href="/electrolyte">Electrolyte home</Link>
   </nav>
- </>
+ </FlamePrimaryWorkspace>
 }

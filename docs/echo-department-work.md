@@ -22,3 +22,18 @@ A person can type an exact workshop or page name without “open,” such as **M
 Ask **How can I earn at Weave?** Flame uses the signed-in position to explain what to do, what must be verified, and a practical first step. It does not quote generic payout rates or infer an individual's balance from activity. A contact is not commission, stock is not payment collected, a placed order is not settled revenue, and recorded work is not payroll approval. Any shown workshop is a suggestion; Flame does not open it or submit work automatically.
 
 **Can I use Flame without a job?** explains the difference between personal or Client access and an approved appointment. It does not assign a role or grant staff permissions. Account-only records still require sign-in.
+
+## Flame-first operations and receipts
+
+Flame is the first work surface after the signed-in departmental entrance. The public Company Grounds is not changed. Manual tools remain available from the same workspace when needed. The app does not grant new positions or operation permissions.
+
+These examples act on actual workshop records after an explicit review:
+
+| Department | Request | Result |
+| --- | --- | --- |
+| Hope | `Save a Hope social draft titled Meet Weave: Bridgers connect customers with the company.` | Saves an owner-scoped, unscheduled Social Studio draft. Nothing is published. |
+| Stability | `Record that Sunrise received two cartons` | Records the Agent's acknowledgement on one matching existing Distribution placement. Inventory, sales, agreed terms and payment remain unchanged. |
+| Dream Lovely | `Save Customer Door draft: product \| Orange soap \| 4500 NGN \| Hand-cut orange soap` | Saves a private disabled offer for an owned Customer Door, without publication or payment. |
+| A Time | `Mark entry loan ENTRY-A-00000000ABCD under review` | Moves the exact eligible pending request to Under review. It does not approve a loan, release a code, or verify a payment. |
+
+Review is free. A review holds an exact proposal for five minutes; the confirm request uses only its reference. Confirming work, deducting applicable prepaid units and storing the receipt commit together. If the record is stale or the transaction fails, none are committed. Retrying the same confirmation returns its saved receipt. Administrations remain exempt from usage charges. The receipt shows the source record, units and a next step in conversation and under Activity.

@@ -106,7 +106,7 @@ async function checkHomepageEntrances(browser) {
 async function checkLoopTwoWorkspaceDoors(browser) {
   const arrivals = [
     ['visitor', '/flame-event', '/login'],
-    ['admin', '/event', '/admin/control-center'],
+    ['admin', '/event', '/admin/dashboard'],
     ['agent', '/event', '/agent/dashboard'],
     ['bridger', '/event', '/bridger/dashboard'],
     ['client', '/client/event', '/client/dashboard'],
@@ -339,16 +339,15 @@ async function checkEchoWorkspaces(browser) {
       const page=await context.newPage()
       const path='/'+role+'/dashboard'
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
-      const surface=page.locator('[data-weave-echo-workspace="inline"]')
-      await surface.getByRole('button',{name:'Talk to Echo',exact:true}).waitFor()
-      assert.equal(loads,0,department+' must not load chat before it is requested')
-      const shortcut=page.getByRole('button',{name:'Open Echo workspace',exact:true})
-      if(await shortcut.first().isVisible())await shortcut.first().tap()
-      else await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
+      const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
+      await surface.getByRole('heading',{name:'Work with Flame'}).waitFor()
+      assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
+      assert.equal(await page.getByRole('button',{name:'Talk to Echo',exact:true}).count(),0)
       const composer=surface.getByRole('textbox',{name:'Message Echo',exact:true})
       await composer.waitFor()
       await surface.getByText(department,{exact:false}).first().waitFor()
       assert.equal(new URL(page.url()).pathname,path)
+      await page.waitForFunction(()=>document.querySelector('[data-flame-primary-workspace] [aria-label="Message Echo"]')?.disabled===false)
       assert.equal(loads,1)
       assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
       if(role==='bridger'){
@@ -369,7 +368,6 @@ async function checkEchoWorkspaces(browser) {
         await say('She is interested; follow up today')
         await surface.getByText('Follow-up saved for Ada’s Shop.',{exact:true}).waitFor()
         await page.reload({waitUntil:'domcontentloaded'})
-        await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
         await surface.getByRole('button',{name:'1 Hope follow-up due',exact:true}).waitFor()
         await surface.getByRole('button',{name:'Resume Hope work',exact:true}).tap()
         await surface.getByText('Working on Ada’s Shop. Follow-up: today.',{exact:true}).waitFor()
@@ -384,7 +382,6 @@ async function checkEchoWorkspaces(browser) {
         await say(work[1])
         await surface.getByText('Saved next step: '+work[4],{exact:true}).waitFor()
         await page.reload({waitUntil:'domcontentloaded'})
-        await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
         await surface.getByRole('button',{name:work[3],exact:true}).tap()
         await surface.getByText('Resumed: '+work[4],{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
@@ -396,8 +393,74 @@ async function checkEchoWorkspaces(browser) {
       ])
     } finally {await context.close()}
   }
+  console.log('PASS: Flame composer is the signed-in work surface in all four departments, with manual tools closed')
   console.log('PASS: Echo department work resumes after reload in Hope, Stability, Dream Lovely and A Time')
   console.log('PASS: naming a workshop or page opens it directly from Echo in all four departments')
+}
+
+async function checkDepartmentWorkReceipts(browser) {
+  const cases=[
+    ['agent','Record that Sunrise received two cartons','Record outlet receipt','Sunrise received two cartons. No payment or sale was recorded.','/agent/distribution',2],
+    ['bridger','Save a Hope social draft titled Meet Weave: Bridgers connect customers with the company.','Save a Hope social draft','Private draft saved. Nothing was published.','/distribution-studio',2],
+    ['client','Save Customer Door draft: product | Orange soap | 4500 NGN | Hand-cut orange soap','Save Customer Door draft','Offer draft saved. Nothing was published.','/client/system-switch',2],
+    ['admin','Mark entry loan ENTRY-A-00000000ABCD under review','Put entry loan under review','Case marked under review. No approval or payment.','/admin/departmental-registration',0],
+  ]
+  for(const [role,command,title,summary,href,units] of cases){
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
+    const user='11111111-1111-4111-8111-111111111111'
+    const source='22222222-2222-4222-8222-222222222222'
+    const id='33333333-3333-4333-8333-333333333333'
+    const receipt={id,sourceId:source,department:'Workshop fixture',summary,units,nextStep:'Check the resulting work record.',href,linkLabel:'Open work record',completedAt:'2026-12-07T12:00:00Z'}
+    let committed=false
+    let confirmed=0
+    try{
+      await context.addInitScript(({user,role})=>{
+        localStorage.setItem('ssb_auth_token','presentation-fixture')
+        localStorage.setItem('ssb_auth_user',JSON.stringify({id:user,role,name:'Department fixture'}))
+      },{user,role})
+      await context.route('**/api/**',route=>{
+        const request=route.request()
+        if(new URL(request.url()).pathname!=='/api/personal-flame')
+          return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+        const answer={role:'assistant',content:summary,movement:{kind:'execution',state:'verified',directions:[],receipt}}
+        if(request.method()==='GET')return route.fulfill({json:{messages:committed?[answer]:[],operationReceipts:committed?[receipt]:[]}})
+        const body=request.postDataJSON()
+        if(body.previewOnly){
+          assert.equal(body.message,command)
+          return route.fulfill({json:{operationReview:{id,title,summary:'Review fixture. No operation has been submitted.',units,expiresAt:'2026-12-07T12:05:00Z'}}})
+        }
+        assert.deepEqual(body,{confirmWorkReview:id})
+        confirmed++
+        committed=true
+        return route.fulfill({json:{messages:[answer],operationReceipt:receipt}})
+      })
+      const page=await context.newPage()
+      const path='/'+role+'/dashboard'
+      await page.goto(origin+path,{waitUntil:'domcontentloaded'})
+      const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
+      async function requestReview(){
+        await surface.getByRole('textbox',{name:'Message Echo'}).fill(command)
+        await surface.getByRole('button',{name:'Send message'}).tap()
+        const review=surface.getByRole('complementary',{name:'Review workshop operation'})
+        await review.getByText('Review is free.',{exact:false}).waitFor()
+        return review
+      }
+      const draft=await requestReview()
+      assert.equal(confirmed,0)
+      await draft.getByRole('button',{name:'Cancel',exact:true}).tap()
+      assert.equal(confirmed,0)
+      await (await requestReview()).getByRole('button',{name:'Confirm work'}).tap()
+      await surface.getByRole('complementary',{name:'Verified work receipt'}).getByText(units+' units used',{exact:false}).waitFor()
+      assert.equal(confirmed,1)
+      assert.equal(new URL(page.url()).pathname,path)
+      await page.reload({waitUntil:'domcontentloaded'})
+      await surface.getByRole('button',{name:'Activity',exact:true}).tap()
+      const historyReceipt=surface.getByRole('complementary',{name:'Verified work receipt'})
+      await historyReceipt.getByText(source,{exact:false}).waitFor()
+      await historyReceipt.getByText(summary,{exact:true}).waitFor()
+    }finally{await context.close()}
+  }
+  console.log('PASS: Android-size Flame-first work review, confirmation, unit receipt and Activity recovery in all four departments')
 }
 
 async function checkEchoWalletConversation(browser) {
@@ -448,8 +511,8 @@ async function checkEchoWalletConversation(browser) {
   try{
     const page=await context.newPage()
     await page.goto(origin+'/bridger/dashboard',{waitUntil:'domcontentloaded'})
-    const echo=page.locator('[data-weave-echo-workspace="inline"]')
-    await echo.getByRole('button',{name:'Talk to Echo'}).tap()
+    const echo=page.locator('[data-flame-primary-workspace="bridger"]')
+    await echo.getByRole('textbox',{name:'Message Echo'}).waitFor()
     const say=async text=>{
       await echo.getByRole('textbox',{name:'Message Echo'}).fill(text)
       await echo.getByRole('button',{name:'Send message'}).tap()
@@ -536,6 +599,7 @@ async function main() {
     await checkWorkspaceRecovery(browser)
     await checkInsideEachDepartment(browser)
     await checkEchoWorkspaces(browser)
+    await checkDepartmentWorkReceipts(browser)
     await checkEchoWalletConversation(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {

@@ -117,7 +117,8 @@ export default function ClientCustomerDoorPanel({
 }:Props){
   const [data,setData]=useState<any>({
     store:initialStore||null,
-    items:initialStore?.items||[],
+    items:(initialStore?.items||[]).filter((item:any)=>item.enabled!==false),
+    privateDrafts:initialStore?.private_drafts||[],
     orders:initialStore?.orders||[],
     customerDoorSystems:initialStore?.customer_door_systems||[],
   })
@@ -178,6 +179,7 @@ export default function ClientCustomerDoorPanel({
     setData({
       store:{...body.store,public_url:body.store?.public_slug?`/market/${body.store.public_slug}`:null},
       items:body.items||[],
+      privateDrafts:body.private_drafts||[],
       orders:body.orders||[],
       customerDoorSystems:body.customer_door_systems||[],
     })
@@ -222,7 +224,7 @@ export default function ClientCustomerDoorPanel({
       const body=await response.json()
       if(!response.ok)throw new Error(body.error||'Unable to publish offer')
       const store={...body.store,public_url:body.store?.public_slug?`/market/${body.store.public_slug}`:null}
-      setData({store,items:body.items||[],orders:body.orders||[]})
+      setData((current:any)=>({...current,store,items:body.items||[],privateDrafts:body.private_drafts||[],orders:body.orders||[]}))
       setForm({name:'',description:'',price:'',currency:'NGN',offer_type:'product'})
       setMessage(body.store?.formation_status==='selling'
         ? 'Offer window opened inside your public store.'
@@ -300,6 +302,7 @@ export default function ClientCustomerDoorPanel({
       setData({
         store:{...body.store,public_url:body.store?.public_slug?`/market/${body.store.public_slug}`:null},
         items:body.items||[],
+        privateDrafts:body.private_drafts||[],
         orders:body.orders||[],
         customerDoorSystems:body.customer_door_systems||[],
       })
@@ -492,6 +495,18 @@ export default function ClientCustomerDoorPanel({
     </section>
 
     <section data-customer-section="activity" className="grid gap-4 md:grid-cols-2">
+      {data.privateDrafts?.length>0&&<section aria-label="Private Customer Door drafts" data-client-private-offer-drafts className="rounded-[2rem] border border-white/10 bg-black/20 p-5 md:col-span-2">
+        <h4 className="text-lg font-semibold text-white">Private drafts</h4>
+        <p className="mt-2 text-sm text-slate-300">Only you can see these drafts. They are not available to customers.</p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {data.privateDrafts.map((item:any)=><li key={item.id} className="rounded-xl border border-white/10 p-3">
+            <div className="flex items-start justify-between gap-3"><strong className="break-words text-sm text-white">{item.name}</strong><span className="text-xs text-amber-200">Draft</span></div>
+            <p className="mt-1 text-xs text-sky-200">{item.offer_type} · {item.price} {item.currency}</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-300">{item.description}</p>
+          </li>)}
+        </ul>
+      </section>}
+
       <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5">
         <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] uppercase tracking-[0.2em] text-slate-500">Public offer windows</p><p className="mt-2 text-2xl font-black">{data.items?.length||0}</p></div><Store className="h-5 w-5 text-sky-300"/></div>
         <div className="mt-4 space-y-2">{data.items?.slice(0,7).map((item:any)=><div key={item.id} className="rounded-xl border border-white/5 bg-white/[0.025] p-3"><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold text-white">{item.name}</p><p className="text-[10px] text-sky-300">{item.price} {item.currency}</p></div><p className="mt-1 text-[9px] uppercase tracking-wider text-slate-600">{item.offer_type||'product'}</p></div>)}</div>
