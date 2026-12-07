@@ -275,13 +275,61 @@ async function checkEchoWorkspaces(browser) {
       },role)
       let loads=0
       let executions=0
+      let hope={focus:null,due:0}
+      const prospectId='88888888-8888-4888-8888-888888888888'
+      const work={
+        agent:['Work on outlet Sunrise','Save my next step: confirm stock','Resume my Stability work','Resume Stability work','Sunrise outlet'],
+        client:['Inspect build Bakery Door','Save build next step: review the opening hours','Resume my File Folder work','Resume File Folder work','Bakery Door build'],
+        admin:['Review the latest release','Save release next step: check preview health','Resume my release review','Resume release review','Release review'],
+      }[role]
+      let departmentWork=work?{focus:null}:null
+      let savedWork=false
+      const [namedDoor,namedPath]={
+        bridger:['My Prospects','/bridger/my-prospects'],
+        agent:['Distribution','/agent/distribution'],
+        client:['File Folder','/client/system-switch'],
+        admin:['Release Workshop','/admin/release-workshop'],
+      }[role]
       const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
       await context.route('**/api/**',route=>{
         const request=route.request()
         if(new URL(request.url()).pathname==='/api/personal-flame'){
-          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[]}})}
+          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[],hope:role==='bridger'?hope:null,departmentWork}})}
           const body=request.postDataJSON()
-          if(body.previewOnly)return route.fulfill({json:{movement:operation}})
+          const isClaim=body.message==='claim my daily free prospect'
+          if(body.previewOnly)return route.fulfill({json:{movement:isClaim?operation:null}})
+          if(body.message===namedDoor){
+            const movement={kind:'navigation',state:'ready',summary:'Opening '+namedDoor+'.',directions:[],navigate:namedPath}
+            return route.fulfill({json:{movement,messages:[{role:'assistant',content:movement.summary,movement}]}})
+          }
+          if(!isClaim){
+            let content
+            if(work){
+              if(body.message===work[0]){
+                departmentWork={focus:prospectId}
+                content='Selected: '+work[4]
+              }else if(body.message===work[1]){
+                assert.equal(body.departmentFocus,prospectId)
+                savedWork=true
+                content='Saved next step: '+work[4]
+              }else if(body.message===work[2]){
+                assert.equal(body.departmentFocus,prospectId)
+                assert.equal(savedWork,true)
+                content='Resumed: '+work[4]
+              }else throw Error('Unexpected department work: '+body.message)
+              return route.fulfill({json:{movement:null,departmentWork,messages:[{role:'assistant',content}]}})
+            }
+            if(body.message==='Work on Ada’s Shop'){
+              hope={...hope,focus:prospectId};content='Working on Ada’s Shop.'
+            }else if(body.message==='She is interested; follow up today'){
+              assert.equal(body.hopeFocus,prospectId)
+              hope={...hope,due:1};content='Follow-up saved for Ada’s Shop.'
+            }else if(body.message==='Resume my Hope work'){
+              assert.equal(body.hopeFocus,prospectId)
+              content='Working on Ada’s Shop. Follow-up: today.'
+            }else throw Error('Unexpected Echo interaction: '+body.message)
+            return route.fulfill({json:{movement:null,hope,messages:[{role:'assistant',content}]}})
+          }
           executions++
           const movement={...operation,state:'verified'}
           return route.fulfill({json:{movement,messages:[{role:'assistant',content:'Prospect claimed. No message was sent.',movement}]}})
@@ -312,11 +360,44 @@ async function checkEchoWorkspaces(browser) {
         await confirm.tap()
         await surface.getByText('Prospect claimed. No message was sent.').waitFor()
         assert.equal(executions,1)
+        const say=async message=>{
+          await composer.fill(message)
+          await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        }
+        await say('Work on Ada’s Shop')
+        await surface.getByText('Working on Ada’s Shop.',{exact:true}).waitFor()
+        await say('She is interested; follow up today')
+        await surface.getByText('Follow-up saved for Ada’s Shop.',{exact:true}).waitFor()
+        await page.reload({waitUntil:'domcontentloaded'})
+        await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
+        await surface.getByRole('button',{name:'1 Hope follow-up due',exact:true}).waitFor()
+        await surface.getByRole('button',{name:'Resume Hope work',exact:true}).tap()
+        await surface.getByText('Working on Ada’s Shop. Follow-up: today.',{exact:true}).waitFor()
+        assert.equal(new URL(page.url()).pathname,path)
+      }else{
+        const say=async message=>{
+          await composer.fill(message)
+          await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        }
+        await say(work[0])
+        await surface.getByText('Selected: '+work[4],{exact:true}).waitFor()
+        await say(work[1])
+        await surface.getByText('Saved next step: '+work[4],{exact:true}).waitFor()
+        await page.reload({waitUntil:'domcontentloaded'})
+        await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
+        await surface.getByRole('button',{name:work[3],exact:true}).tap()
+        await surface.getByText('Resumed: '+work[4],{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
       }
+      await composer.fill(namedDoor)
+      await Promise.all([
+        page.waitForURL(url=>url.pathname===namedPath),
+        surface.getByRole('button',{name:'Send message',exact:true}).tap(),
+      ])
     } finally {await context.close()}
   }
-  console.log('PASS: one in-place Echo conversation in all four workspaces, with an explicitly confirmed Bridger claim')
+  console.log('PASS: Echo department work resumes after reload in Hope, Stability, Dream Lovely and A Time')
+  console.log('PASS: naming a workshop or page opens it directly from Echo in all four departments')
 }
 
 async function checkEchoWalletConversation(browser) {

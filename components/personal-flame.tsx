@@ -5,6 +5,7 @@ import { Flame,MessageSquare,BookOpen,Activity,Wallet,ArrowUp,ArrowUpRight,Flask
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 import {FlameModelPilot} from '@/components/flame-model-pilot'
 import {usePathname,useRouter} from 'next/navigation'
+import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
 import {useAuth} from '@/lib/auth-provider'
 import {flameOperationIntent,type FlameMovement} from '@/lib/flame-environment'
 import {echoWalletTool,echoWalletSecretMention,type EchoWalletTool} from '@/lib/echo-wallet-intent'
@@ -31,15 +32,20 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   const router=useRouter()
   const pathname=usePathname()
   const {user}=useAuth()
+  const {isVisible}=useEnvironmentOrganizer()
   const [walletTool,setWalletTool]=useState<Exclude<EchoWalletTool,'usage'>|null>(null)
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
   const [movement,setMovement]=useState<FlameMovement|null>(null)
   const [destination,setDestination]=useState('')
   const executionRef=useRef(false)
+  const pendingReference=useRef<{message:string;id:string;hopeFocus:string|null;departmentFocus:string|null}|null>(null)
   function navigate(href:string){
     if(!/^\/(?!\/)[a-zA-Z0-9_/#:.?=&-]*$/.test(href))return
+    if(!isVisible(href)){setError('That page is no longer available from your workspace.');return}
     setDestination(href);router.push(href)
   }
+  const [departmentWork,setDepartmentWork]=useState<{focus:string|null}|null>(null)
+  const [hope,setHope]=useState<{due:number;focus:string|null}|null>(null)
   const [messages,setMessages]=useState<PersonalFlameMessage[]>([])
   const [taskNotice,setTaskNotice]=useState<{owner:string;text:string}|null>(null)
   const owner=user?.id?flameHandoffOwner(user.id,user.role||''):''
@@ -75,7 +81,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
-    setBusy(true);setError('');setConnected(false)
+    setBusy(true);setError('');setConnected(false);setMessages([]);setHope(null);setDepartmentWork(null);pendingReference.current=null
     const timer=window.setTimeout(()=>{
       if(!active)return
       controller.abort()
@@ -83,14 +89,14 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
       setBusy(false)
     },20000)
     fetch('/api/personal-flame',{headers:headers(),cache:'no-store',signal:controller.signal})
-      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(active&&!controller.signal.aborted){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setConnected(true)}})
+      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(active&&!controller.signal.aborted){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setHope(b.hope||null);setDepartmentWork(b.departmentWork||null);setConnected(true)}})
       .catch(e=>{if(active&&!controller.signal.aborted)setError(e.message||'Unable to open Echo.')})
       .finally(()=>{window.clearTimeout(timer);if(active&&!controller.signal.aborted)setBusy(false)})
     return ()=>{active=false;window.clearTimeout(timer);controller.abort()}
-  },[connectionAttempt])
+  },[connectionAttempt,owner])
   useEffect(()=>{
     let active=true
-    const refresh=()=>{if(executionRef.current)return;fetch('/api/personal-flame',{headers:headers(),cache:'no-store'}).then(async r=>{if(!r.ok)return;const b=await r.json();if(active&&!executionRef.current){setMessages(b.messages||[]);setCapabilities(b.capabilities||null)}}).catch(()=>{})}
+    const refresh=()=>{if(executionRef.current)return;fetch('/api/personal-flame',{headers:headers(),cache:'no-store'}).then(async r=>{if(!r.ok)return;const b=await r.json();if(active&&!executionRef.current){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setHope(b.hope||null);setDepartmentWork(b.departmentWork||null)}}).catch(()=>{})}
     const restored=()=>{const value=getFlameDraft(owner);if(value){setInput(value);setUsageRequired(true);setSection('conversation')}}
     window.addEventListener('weave:flame-workshop-confirmed',refresh)
     window.addEventListener('weave:flame-draft-restored',restored)
@@ -100,11 +106,17 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   useEffect(()=>{const el=conversationScroll.current;if(el)el.scrollTop=el.scrollHeight},[messages,pendingMessage,section,taskNotice])
   async function execute(value:string){
     try{
-      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:crypto.randomUUID()})})
+      const context=pendingReference.current?.message===value?pendingReference.current:
+        {message:value,id:crypto.randomUUID(),hopeFocus:hope?.focus??null,departmentFocus:departmentWork?.focus??null}
+      pendingReference.current=context
+      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:context.id,hopeFocus:context.hopeFocus,departmentFocus:context.departmentFocus})})
       const b=await r.json();if(!r.ok){if(r.status===402){setUsageRequired(true);updateInput(value);return}throw Error(b.error)}
+      pendingReference.current=null
+      if(Object.hasOwn(b,'departmentWork'))setDepartmentWork(b.departmentWork||null)
       if(typeof b.taskResult==='string'){
         setTaskNotice({owner,text:b.taskResult});setUsageRequired(false);setConnected(true);updateInput('');return
       }
+      if(Object.hasOwn(b,'hope'))setHope(b.hope||null)
       setUsageRequired(false);setConnected(true);if(b.capabilities)setCapabilities(b.capabilities);setMessages(b.messages||[]);updateInput('');setMovement(b.movement||null)
       if(b.movement?.state==='verified')window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
       if(b.movement?.kind==='navigation'&&b.movement.navigate)navigate(b.movement.navigate)
@@ -151,7 +163,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     setPreview(null);updateInput('');navigate(handoff.href)
   }
   async function clear(){
-    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your tracked tasks, external provider records or backups.'))return
+    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your saved department work, tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
     try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
@@ -166,6 +178,9 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   ] as const
   const department=user?.role==='admin'?'A Time · Administrations':user?.role==='bridger'?'Hope · Bridger':user?.role==='agent'?'Stability · Agent':user?.role==='client'?'Dream Lovely · Client':'Personal presence'
   const roleAction=user?.role==='admin'?{label:'Inspect production',value:'check production status'}:user?.role==='bridger'?{label:'Check prospect',value:'check daily free prospect'}:user?.role==='agent'?{label:'Inspect distribution',value:'check distribution status'}:user?.role==='client'?{label:'Inspect File Folder',value:'check file folder status'}:{label:'Find my work',value:'find my work'}
+  const departmentAction=user?.role==='agent'?{start:'Show my outlets',startLabel:'Check my outlets',resume:'Resume my Stability work',resumeLabel:'Resume Stability work'}:
+    user?.role==='client'?{start:'Review my File Folder builds',startLabel:'Review File Folder builds',resume:'Resume my File Folder work',resumeLabel:'Resume File Folder work'}:
+    user?.role==='admin'?{start:'Show release status',startLabel:'Check release status',resume:'Resume my release review',resumeLabel:'Resume release review'}:null
   const inlineClaim=Boolean(preview&&canConfirmInline(user?.role,preview.message)&&preview.movement.kind==='execution')
   const activity=messages.filter(m=>m.role==='assistant'&&m.movement)
   return <section className={"mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground "+(compact?"min-h-0":"min-h-[65dvh]")} aria-label="Echo workspace conversation">
@@ -184,6 +199,13 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
         <div className="mt-2 flex flex-wrap gap-2">{WORKSHOP_DOCUMENTATION.map(doc=><button key={doc.key} type="button" disabled={busy} onClick={()=>{setLearningTopic(doc.key);updateInput('Explain '+doc.key);field.current?.focus()}} className={'rounded-lg border border-border px-3 py-2 text-xs '+(learningTopic===doc.key?'bg-muted font-semibold':'')}>{doc.title}</button>)}</div>
       </details>}
       {!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Echo</button></div>}
+      {user?.role==='bridger'&&hope&&<div className="mx-4 mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Return to Hope work">
+        <button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>hope.focus?void send('Resume my Hope work'):(updateInput('Work on '),field.current?.focus())}>{hope.focus?'Resume Hope work':'Work on a prospect'}</button>
+        {hope.due>0&&<button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>void send('Show my due follow-ups')}>{hope.due} Hope {hope.due===1?'follow-up':'follow-ups'} due</button>}
+      </div>}
+      {departmentWork&&departmentAction&&<div className="mx-4 mt-3 text-sm" aria-label="Return to department work">
+        <button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>void send(departmentWork.focus?departmentAction.resume:departmentAction.start)}>{departmentWork.focus?departmentAction.resumeLabel:departmentAction.startLabel}</button>
+      </div>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
       {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Echo operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{inlineClaim?'This claims one free daily prospect without sending a message. Standard Echo usage may apply. Nothing has been claimed yet.':preview.movement.summary+' No operation has been submitted. The original workshop checks authorization and applicable charges.'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">{inlineClaim?'Confirm free prospect claim':'Open workshop'}</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
       {capabilities&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-medium">What Echo can do</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">{capabilities.actions.map(a=><button key={a.id} type="button" disabled={busy||!a.available} onClick={()=>a.href?navigate(a.href):a.compose?updateInput(a.command||''):void send(a.command||'')} className="rounded-lg border border-border p-3 text-left disabled:opacity-50"><span className="block text-sm font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span><span className="mt-1 block text-xs">{a.available?'Available to request':'Not configured'}</span></button>)}</div><p className="mt-2 text-xs text-muted-foreground">{capabilities.modelStatus}. Provider configuration is not proof of live service health.</p></details>}
