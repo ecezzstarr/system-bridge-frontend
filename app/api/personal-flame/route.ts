@@ -234,9 +234,11 @@ export async function POST(request:NextRequest){
       const result=await runCreativeProduction(user,{...creative,allowProvider:true,requestId:body.requestId})
       if(!result.ok)return result
       const output=await result.json()
-      const response=output.kind==='image'?'Image made through A Time and saved to your private Creative Production workshop. Open /image-workshop/production to view or download it. Asset: '+output.assetId:String(output.content||'')
-      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
-      return reply({messages:await history(user.id,historyRole),mode:'native',movement:null})
+      const creativeImage=output.kind==='image'&&typeof output.assetId==='string'&&interactionId.test(output.assetId)?{assetId:output.assetId}:undefined
+      const response=creativeImage?'Image saved to your private workshop. Nothing was published.':String(output.content||'')
+      const movement:FlameMovement={kind:'execution',state:'verified',summary:creativeImage?'Private image saved.':'Private writing draft saved.',directions:[],creativeImage}
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement) VALUES(${user.id}::uuid,${message},${response},'native',${JSON.stringify(movement)}::jsonb)`
+      return reply({messages:await history(user.id,historyRole),mode:'native',movement})
     }
     const webQuery=flameWebQuery(message)
     const intent=flameOperationIntent(operationMessage)

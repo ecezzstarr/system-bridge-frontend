@@ -6,6 +6,7 @@ import {ensureImageWorkshopSchema,IMAGE_PRESETS,IMAGE_SIZES,IMAGE_MODELS,IMAGE_W
 import {withFlameUsage} from '@/lib/flame-usage'
 import {FLAME_USAGE_COST} from '@/lib/flame-usage-policy'
 import {FLAME_INSTITUTION} from '@/lib/company-flame'
+import {FLAME_VISUAL_BRIEFS,canUseFlameVisualBrief,flameVisualBriefsFor,isFlameVisualBrief,type FlameVisualBriefId} from '@/lib/flame-visual-briefs'
 
 export type CreativeKind='image'|'text'
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -21,9 +22,14 @@ function config(){
 }
 export function creativeAvailability(role:string){
  const c=config()
- return {provider:FLAME_INSTITUTION.provider.department,image:c.imageReady,text:c.textReady,costs:{image:role==='admin'?0:FLAME_USAGE_COST.creative_image,text:role==='admin'?0:FLAME_USAGE_COST.creative_text},presets:Object.keys(IMAGE_PRESETS),sizes:IMAGE_SIZES}
+ return {provider:FLAME_INSTITUTION.provider.department,image:c.imageReady,text:c.textReady,costs:{image:role==='admin'?0:FLAME_USAGE_COST.creative_image,text:role==='admin'?0:FLAME_USAGE_COST.creative_text},presets:Object.keys(IMAGE_PRESETS),designs:flameVisualBriefsFor(role),sizes:IMAGE_SIZES}
 }
 export function flameCreativeIntent(message:string){
+ const design=message.trim().match(/^(?:flame[, ]+)?(?:please\s+)?(?:generate|create) image ([a-z0-9-]+) with provider\s*:\s*([\s\S]+)$/i)
+ if(design){
+  const preset=design[1].toLowerCase()
+  if(isFlameVisualBrief(preset))return {kind:'image' as const,preset,prompt:design[2].trim()}
+ }
  const m=message.trim().match(/^(?:flame[, ]+)?(?:please\s+)?(generate image|create image|write content|draft content)\s+(?:with provider)\s*:\s*([\s\S]+)$/i)
  return m?{kind:(/image/i.test(m[1])?'image':'text') as CreativeKind,prompt:m[2].trim()}:null
 }
@@ -38,16 +44,18 @@ async function ensure(){
 }
 export async function creativeHistory(userId:string){
  await ensure()
- return (await getPool().query('SELECT id,kind,prompt,status,asset_id,content,created_at FROM weave_creative_jobs WHERE user_id=$1::uuid ORDER BY created_at DESC LIMIT 20',[userId])).rows
+ return (await getPool().query('SELECT id,kind,prompt,preset,status,asset_id,content,created_at FROM weave_creative_jobs WHERE user_id=$1::uuid ORDER BY created_at DESC LIMIT 20',[userId])).rows
 }
-type CreativeInput={kind:CreativeKind;prompt:string;requestId:string;preset:ImagePreset;size:ImageSize}
+type CreativeInput={kind:CreativeKind;prompt:string;requestId:string;preset:ImagePreset|FlameVisualBriefId;size:ImageSize}
 function parse(body:any):CreativeInput|null{
  if(body?.allowProvider!==true||!uuid.test(String(body?.requestId||'')))return null
  if(body.kind!=='image'&&body.kind!=='text')return null
  const prompt=typeof body.prompt==='string'?body.prompt.trim():''
  if(prompt.length<5||prompt.length>4000||/(?:-----BEGIN|\bBearer\s+\S+|\b(?:password|api[_ -]?key|secret|token)\s*[:=])/i.test(prompt))return null
- const preset=body.preset??'cinematic',size=body.size??'1024x1024'
- if(!Object.prototype.hasOwnProperty.call(IMAGE_PRESETS,preset)||!(IMAGE_SIZES as readonly unknown[]).includes(size))return null
+ const preset=body.preset??'cinematic'
+ const design=isFlameVisualBrief(preset)?FLAME_VISUAL_BRIEFS[preset]:null
+ const size=body.size??design?.size??'1024x1024'
+ if((design&&body.kind!=='image')||(!design&&!Object.prototype.hasOwnProperty.call(IMAGE_PRESETS,preset))||!(IMAGE_SIZES as readonly unknown[]).includes(size))return null
  return {kind:body.kind,prompt,requestId:body.requestId,preset,size}
 }
 async function reserveJob(userId:string,input:CreativeInput){
@@ -88,7 +96,9 @@ async function generate(input:CreativeInput){
  if(!key||!(isImage?c.imageReady:c.textReady))throw Error('Creative provider not enabled.')
  const model=isImage?c.imageModel:c.textModel
  const url=isImage?'https://api.openai.com/v1/images/generations':'https://api.openai.com/v1/responses'
- const body=isImage?{model,prompt:IMAGE_PRESETS[input.preset]+'\nUser brief: '+input.prompt,size:input.size,n:1,quality:'medium',output_format:'png'}:
+ const design=isFlameVisualBrief(input.preset)
+ const visualDirection=design?FLAME_VISUAL_BRIEFS[input.preset as FlameVisualBriefId].direction:IMAGE_PRESETS[input.preset as ImagePreset]
+ const body=isImage?{model,prompt:visualDirection+'\nUser brief: '+input.prompt,size:input.size,n:1,quality:design?'high':'medium',output_format:'png'}:
   {model,input:input.prompt,instructions:'Create original requested content. Do not fabricate company claims, financial guarantees or verified facts; mark uncertainties. Do not claim that you published anything.',max_output_tokens:1800,store:false}
  const response=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(isImage?120000:45000)})
  const data=await boundedJson(response,isImage?40*1024*1024:1024*1024)
@@ -107,6 +117,7 @@ export async function runCreativeProduction(user:{id:string;role:string},body:un
  if(!IMAGE_WORKSHOP_ROLES.has(user.role))return reply({error:'Creative workshop access denied.'},403)
  const input=parse(body)
  if(!input)return reply({error:'A valid production request, explicit provider consent and public/non-confidential brief are required.'},400)
+ if(isFlameVisualBrief(input.preset)&&!canUseFlameVisualBrief(user.role,input.preset))return reply({error:'This design belongs to a different department.'},403)
  const available=creativeAvailability(user.role)
  if(!available[input.kind])return reply({error:'A Time has not enabled this production tool.'},503)
  const reserved=await reserveJob(String(user.id),input)

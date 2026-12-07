@@ -1,3 +1,5 @@
+import {flameVisualBriefsFor} from '@/lib/flame-visual-briefs'
+
 /** Role-scoped discovery; never an authorization or model execution mechanism. */
 export type FlameCapability={id:string;title:string;detail:string;available:boolean;command?:string;href?:string;compose?:boolean}
 export type FlameCapabilities={modelStatus:string;actions:FlameCapability[]}
@@ -16,6 +18,10 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
  {id:'web',title:'Public research',detail:'Search a public topic; source excerpts need verification.',available:webConfigured,command:'web search: ',compose:true},
  {id:'creative',title:'Creative Production',detail:'A Time provides image and writing tools. External processing requires your consent.',available:creative.image||creative.text,href:'/image-workshop/production'},
  ]
+ if(role!=='admin')for(const design of flameVisualBriefsFor(role))actions.push({
+  id:design.id,title:design.label,detail:'Private image draft. Only your non-confidential brief is sent to the tool.',
+  available:creative.image,command:'generate image '+design.id+' with provider: ',compose:true,
+ })
  if(role==='admin')actions.unshift({id:'phone-setup',title:'Phone Setup Workshop',detail:'Ask Flame to prepare this Android phone for a private staging preview.',available:true,command:'set up this phone'},{id:'training',title:'Train Weave One',detail:'Open native training, evaluation and private pilot deployment. Appointed access required.',available:true,href:'/admin/flame-training'},{id:'release',title:'Inspect production',detail:'Check recorded release and worker evidence; appointed access required.',available:true,command:'check production status'},{id:'code',title:'Code Workshop',detail:'Inspect, review and authorize source changes in its own workshop.',available:true,href:'/admin/code-workshop'})
  if(role==='bridger')actions.unshift({id:'prospect',title:'Check daily prospect',detail:'Read the actual daily prospect record.',available:true,command:'check daily free prospect'},{id:'claim',title:'Claim daily free prospect',detail:'Review and confirm the free claim in Echo. No outreach is sent.',available:true,command:'claim my daily free prospect'})
  if(role==='bridger')actions.push(
