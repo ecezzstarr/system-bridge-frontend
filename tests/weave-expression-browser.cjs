@@ -378,8 +378,12 @@ async function checkEchoWorkspaces(browser) {
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await surface.getByRole('heading',{name:'Work with Flame'}).waitFor()
       assert.equal(await surface.getAttribute('data-weave-workspace-standard'),'department')
-      const frame=await surface.evaluate(element=>({radius:getComputedStyle(element).borderRadius,accent:getComputedStyle(element).getPropertyValue('--weave-work-brass').trim()}))
-      assert.equal(frame.radius,'14px',department+' uses the common corporate frame')
+      const frame=await surface.evaluate(element=>({
+        radius:parseFloat(getComputedStyle(element).borderRadius),
+        rem:parseFloat(getComputedStyle(document.documentElement).fontSize),
+        accent:getComputedStyle(element).getPropertyValue('--weave-work-brass').trim(),
+      }))
+      assert.ok(Math.abs(frame.radius-frame.rem*.875)<.01,department+' uses the shared .875rem corporate frame at its current text scale')
       assert.equal(frame.accent,'#e4c18a',department+' inherits the company material palette')
       assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
       assert.equal(await page.getByRole('button',{name:'Talk to Echo',exact:true}).count(),0)
