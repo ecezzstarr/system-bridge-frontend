@@ -113,3 +113,10 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[ar
   :is([data-flame-workshop-console="inline"], [data-weave-guide-bubble], [data-weave-announcement="inline"]) {
   display: none;
 }
+
+/* Flame is already the guide here. A second fixed launcher can cover Send
+   between a phone's textarea blur and its synthesized tap. */
+:is(.weave-app-shell, .weave-client-shell):has([data-flame-primary-workspace], [data-weave-live-conversations])
+  [data-weave-guide-bubble] {
+  display: none;
+}
