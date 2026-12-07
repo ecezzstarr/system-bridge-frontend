@@ -1,0 +1,35 @@
+# Optional, explicit activation by A Time; see docs/flame-live-browser.md.
+services:
+  weave:
+    environment:
+      WEAVE_BROWSER_WORKER_URL: http://flame-browser:7348
+      WEAVE_BROWSER_WORKER_TOKEN: ${WEAVE_BROWSER_WORKER_TOKEN:?Set a browser-only token}
+    networks:
+      - weave-net
+      - flame-browser-control
+
+  flame-browser:
+    build: ./flame-browser
+    restart: unless-stopped
+    init: true
+    environment:
+      WEAVE_BROWSER_WORKER_TOKEN: ${WEAVE_BROWSER_WORKER_TOKEN:?Set a browser-only token}
+      WEAVE_BROWSER_ALLOWED_ORIGINS: ${WEAVE_BROWSER_ALLOWED_ORIGINS:?Set exact approved public HTTPS origins}
+    security_opt:
+      - seccomp=${WEAVE_BROWSER_SECCOMP_PROFILE:?Set the reviewed Chromium sandbox seccomp profile path}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    shm_size: 128mb
+    mem_limit: 768m
+    pids_limit: 180
+    cpus: 1.0
+    networks:
+      - flame-browser-control
+      - flame-browser-egress
+
+networks:
+  flame-browser-control:
+    internal: true
+  flame-browser-egress:
+    driver: bridge

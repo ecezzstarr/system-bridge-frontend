@@ -19,7 +19,7 @@ async function ensureSearchBudget(){
  })().catch(error=>{schema=null;throw error})
  return schema
 }
-async function reserveSearch(actorId:string){
+export async function reserveFlameWebRequest(actorId:string){
  await ensureSearchBudget()
  const conn=await getPool().connect()
  try{
@@ -29,7 +29,7 @@ async function reserveSearch(actorId:string){
     VALUES($1,(NOW() AT TIME ZONE 'UTC')::date,1)
     ON CONFLICT(scope,day) DO UPDATE SET requests=weave_flame_web_search_budget.requests+1
     WHERE weave_flame_web_search_budget.requests<$2 RETURNING requests`,[scope,limit])
-   if(!result.rowCount)throw Error('Web search daily limit reached. Try again after UTC midnight.')
+   if(!result.rowCount)throw Error('Public web daily limit reached. Try again after UTC midnight.')
   }
   await conn.query('COMMIT')
  }catch(error){await conn.query('ROLLBACK').catch(()=>{});throw error}
@@ -60,7 +60,7 @@ export async function searchFlameWeb(actorId:string,rawQuery:string){
  const query=validateFlameWebQuery(rawQuery)
  const key=process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()
  if(!key)throw Error('Web search is not configured. Administrations must configure the company search credential.')
- await reserveSearch(actorId)
+ await reserveFlameWebRequest(actorId)
  const url=new URL('https://api.search.brave.com/res/v1/web/search')
  url.searchParams.set('q',query)
  url.searchParams.set('count','8')

@@ -1,5 +1,6 @@
 import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
+import {flameBrowserRequest,flameBrowserReply} from '@/lib/flame-browser'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
@@ -265,6 +266,16 @@ export async function POST(request: NextRequest) {
 
     if (typeof command !== 'string' || !command.trim() || command.length > 16000) {
       return NextResponse.json({ error: 'Command required' }, { status: 400 })
+    }
+
+    // Public evidence is available to Administrations without Code Workshop authority.
+    // It is not passed to Eight’s external coding model or used to authorize changes.
+    const page=flameBrowserRequest(command)
+    if(page!==null){
+      try{
+        const message=await flameBrowserReply(String(userId),page)
+        return NextResponse.json({message,mode:'native'},{headers:privateResponse})
+      }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Live browsing is unavailable.'},{status:503,headers:privateResponse})}
     }
 
     const guide=eightWorkshopGuide(command)

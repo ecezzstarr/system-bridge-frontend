@@ -1,4 +1,6 @@
 'use client'
+
+import {FlameChatText} from '@/components/flame-browser-evidence'
 import {FlameEnterprisePlanner} from '@/components/system-switch/flame-enterprise-planner'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 
@@ -109,7 +111,7 @@ export function ClientBridgeAiSupport() {
               <p className="weave-word-presence text-[9px] font-black uppercase tracking-[0.2em] text-sky-300">Client AI Support</p>
               <h3 className="mt-1 text-lg font-black text-white">File Folder Flame</h3>
               <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-                You direct your enterprise; WEAVE owns Flame and operates the technical systems through your authorized instructions. Ask about formation and active systems. All Flame replies use your shared usage subscription; actual enterprise costs remain separate. This conversation runs on Weave's native intelligence without an external model. Say connect Research Room to Operations Board using your actual system names to request a supported connection. For public market research, say web search: followed by your topic. Only the explicit search query is sent to the search index; do not include private business records.
+                You direct your enterprise; WEAVE owns Flame and operates the technical systems through your authorized instructions. Ask about formation and active systems. All Flame replies use your shared usage subscription; actual enterprise costs remain separate. This conversation runs on Weave's native intelligence without an external model. Say connect Research Room to Operations Board using your actual system names to request a supported connection. For public market research, say web search: followed by your topic. To read an approved live page, type browse: followed by its public HTTPS link. Keep credentials and private business records out of web requests.
               </p>
             </div>
           </div>
@@ -140,7 +142,7 @@ export function ClientBridgeAiSupport() {
           return <div key={message.id||index} className={`flex ${ai||humanBridger?'justify-start':'justify-end'}`}>
             <div className={`max-w-[88%] rounded-2xl border px-4 py-3 text-sm leading-6 ${ai?'border-sky-300/10 bg-sky-400/[0.045] text-slate-200':humanBridger?'border-violet-300/15 bg-violet-400/[0.07] text-slate-100':'border-emerald-300/10 bg-emerald-400/[0.055] text-white'}`}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-sky-300">{ai?'File Folder Flame':humanBridger?(identity?.assignedBridger?.name||'Assigned Bridger'):'You'}</p>
-              <p className="weave-word-presence whitespace-pre-wrap">{message.content}</p>
+              <FlameChatText content={message.content} evidence={message.sender_type==='bridge_ai'}/>
             </div>
           </div>
         })}

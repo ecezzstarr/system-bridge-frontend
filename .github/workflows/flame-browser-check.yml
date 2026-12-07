@@ -1,0 +1,29 @@
+name: Flame Browser Check
+on:
+  pull_request:
+    paths:
+      - 'flame-browser/**'
+      - 'lib/flame-browser.ts'
+      - 'tests/flame-browser-contract.cjs'
+      - 'docker-compose.flame-browser.yml'
+      - '.github/workflows/flame-browser-check.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node tests/flame-browser-contract.cjs
+      - working-directory: flame-browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium
+          WEAVE_BROWSER_RENDER_TEST=1 npm test
