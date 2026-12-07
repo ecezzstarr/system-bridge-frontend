@@ -6,7 +6,7 @@ import {getClientToken} from '@/lib/client-auth'
 import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscription'
 
 type Job={id:string;kind:'image'|'text';prompt:string;status:string;asset_id?:string;content?:string;created_at:string}
-type State={image:boolean;text:boolean;costs:{image:number;text:number};presets:string[];sizes:string[];jobs:Job[]}
+type State={provider:string;image:boolean;text:boolean;costs:{image:number;text:number};presets:string[];sizes:string[];jobs:Job[]}
 const headers=()=>({'Content-Type':'application/json',Authorization:'Bearer '+(getClientToken()||'')})
 const field='w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-white'
 export default function CreativeProduction(){
@@ -26,7 +26,7 @@ export default function CreativeProduction(){
   if(lock.current||busy||!consent||!state?.[kind]||prompt.trim().length<5)return
   const fingerprint=JSON.stringify({kind,prompt:prompt.trim(),preset,size})
   if(pending.current&&pending.current.fingerprint!==fingerprint){setNotice('An earlier request is unconfirmed. Refresh its records before starting a different production.');return}
-  if(!window.confirm('Generate '+kind+' through the configured provider for '+state.costs[kind]+' Flame units? Only this brief is sent.'))return
+  if(!window.confirm('Generate '+kind+' through '+state.provider+' for '+state.costs[kind]+' Flame units? Only this brief is sent.'))return
   pending.current ||= {id:crypto.randomUUID(),fingerprint}
   lock.current=true;setBusy(true);setNotice('')
   try{
@@ -52,15 +52,15 @@ export default function CreativeProduction(){
   <header className="rounded-2xl border border-amber-300/25 bg-slate-900 p-5">
    <p className="text-xs font-bold uppercase tracking-widest text-amber-200">WEAVE · Flame production</p>
    <h1 className="mt-2 text-3xl font-bold">Creative Production</h1>
-   <p className="mt-2 text-sm text-slate-300">Generate original artwork, photographic concepts, posters, illustrations, product visuals and written content from your brief. Provider-assisted production is separate from Weave's offline Image House. Nothing is published automatically.</p>
+   <p className="mt-2 text-sm text-slate-300">Generate original artwork, photographic concepts, posters, illustrations, product visuals and written content from your brief. A Time provides this workshop. Its external production tools are separate from Weave's offline Image House. Nothing is published automatically.</p>
   </header>
   <FlameSubscriptionPanel/>
   <div className="space-y-4 rounded-2xl border border-white/15 p-4">
    <div className="flex gap-2">{(['image','text'] as const).map(k=><button key={k} disabled={busy} onClick={()=>{setKind(k);setConsent(false)}} className={'rounded-xl border px-4 py-2 '+(kind===k?'border-amber-300 text-amber-200':'border-white/15')}>{k==='image'?'Image generation':'Written content'}</button>)}</div>
    <label className="block text-sm">Describe your production<textarea className={field} rows={6} maxLength={4000} value={prompt} disabled={busy} onChange={e=>{setPrompt(e.target.value);setConsent(false)}} placeholder="Subject, purpose, visual detail, audience, tone or exact text…"/></label>
    {kind==='image'&&<div className="grid gap-3 sm:grid-cols-2"><label>Visual style<select className={field} value={preset} onChange={e=>{setPreset(e.target.value);setConsent(false)}} disabled={busy}>{(state?.presets||['cinematic']).map(p=><option key={p}>{p}</option>)}</select></label><label>Image format<select className={field} value={size} onChange={e=>{setSize(e.target.value);setConsent(false)}} disabled={busy}>{(state?.sizes||['1024x1024']).map(s=><option key={s}>{s}</option>)}</select></label></div>}
-   <p className="text-sm text-amber-200">{state?.[kind]?'Cost: '+state.costs[kind]+' Flame usage units per successful production.':'Engine not enabled by Administrations. Offline Image House remains available.'}</p>
-   <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/>I authorize this brief to be processed by the configured external creative provider. I have rights to the material and will not include confidential information.</label>
+   <p className="text-sm text-amber-200">{state?.[kind]?'Cost: '+state.costs[kind]+' Flame usage units per successful production.':'A Time has not enabled this production tool. Offline Image House remains available.'}</p>
+   <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/>I authorize this brief to be processed by the external tool authorized by A Time. I have rights to the material and will not include confidential information.</label>
    <button disabled={busy||!consent||!state?.[kind]||prompt.trim().length<5} onClick={()=>void create()} className="rounded-xl bg-amber-300 px-5 py-3 font-bold text-slate-950 disabled:opacity-40">{busy?'Producing…':'Generate '+kind}</button>
    <button disabled={busy} onClick={()=>void load()} className="ml-3 text-sm underline">Refresh records</button>
    {pending.current&&!busy&&state?.jobs.some(j=>j.id===pending.current?.id&&j.status!=='running')&&<button onClick={()=>{pending.current=null;setNotice('Previous record reviewed. You may start a new request.')}} className="block text-sm text-cyan-200 underline">Acknowledge previous job</button>}

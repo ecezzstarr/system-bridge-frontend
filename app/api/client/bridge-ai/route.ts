@@ -195,9 +195,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       identity: {
-        name: 'File Folder Flame',
+        name: FLAME_INSTITUTION.types.file_folder.name,
         role: 'WEAVE-owned operational intelligence',
         owner: FLAME_INSTITUTION.owner,
+        provider: FLAME_INSTITUTION.provider.department,
         fileFolderOwner: FLAME_INSTITUTION.fileFolderOwner,
         continuity: ctx.crossing?.id ? 'crossing-linked' : 'client-continuity',
         template: ctx.crossing?.template_name || null,
@@ -242,7 +243,7 @@ export async function POST(request: NextRequest) {
       const result=await runCreativeProduction({id:String(ctx.client.id),role:'client'},{...creative,allowProvider:true,requestId:body.requestId})
       if(!result.ok)return result
       const output=await result.json()
-      return record(output.kind==='image'?'Image saved privately. Open /image-workshop/production to view it.':String(output.content||''))
+      return record(output.kind==='image'?'Image made through A Time and saved privately. Open /image-workshop/production to view it.':String(output.content||''))
     }
     const webQuery=flameWebQuery(message)
     if(webQuery!==null)return await withFlameUsage(String(ctx.client.id),'client','workshop_operation',async()=>{

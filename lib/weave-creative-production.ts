@@ -5,6 +5,7 @@ import {saveMediaObject} from '@/lib/weave-media-storage'
 import {ensureImageWorkshopSchema,IMAGE_PRESETS,IMAGE_SIZES,IMAGE_MODELS,IMAGE_WORKSHOP_ROLES,type ImagePreset,type ImageSize} from '@/lib/weave-image-workshop'
 import {withFlameUsage} from '@/lib/flame-usage'
 import {FLAME_USAGE_COST} from '@/lib/flame-usage-policy'
+import {FLAME_INSTITUTION} from '@/lib/company-flame'
 
 export type CreativeKind='image'|'text'
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -20,7 +21,7 @@ function config(){
 }
 export function creativeAvailability(role:string){
  const c=config()
- return {image:c.imageReady,text:c.textReady,costs:{image:role==='admin'?0:FLAME_USAGE_COST.creative_image,text:role==='admin'?0:FLAME_USAGE_COST.creative_text},presets:Object.keys(IMAGE_PRESETS),sizes:IMAGE_SIZES}
+ return {provider:FLAME_INSTITUTION.provider.department,image:c.imageReady,text:c.textReady,costs:{image:role==='admin'?0:FLAME_USAGE_COST.creative_image,text:role==='admin'?0:FLAME_USAGE_COST.creative_text},presets:Object.keys(IMAGE_PRESETS),sizes:IMAGE_SIZES}
 }
 export function flameCreativeIntent(message:string){
  const m=message.trim().match(/^(?:flame[, ]+)?(?:please\s+)?(generate image|create image|write content|draft content)\s+(?:with provider)\s*:\s*([\s\S]+)$/i)
@@ -107,7 +108,7 @@ export async function runCreativeProduction(user:{id:string;role:string},body:un
  const input=parse(body)
  if(!input)return reply({error:'A valid production request, explicit provider consent and public/non-confidential brief are required.'},400)
  const available=creativeAvailability(user.role)
- if(!available[input.kind])return reply({error:'Administrations has not enabled this production engine.'},503)
+ if(!available[input.kind])return reply({error:'A Time has not enabled this production tool.'},503)
  const reserved=await reserveJob(String(user.id),input)
  if('conflict' in reserved)return reply({error:'Request identifier conflict.'},409)
  if('limited' in reserved)return reply({error:'Daily creative production limit reached.'},429)

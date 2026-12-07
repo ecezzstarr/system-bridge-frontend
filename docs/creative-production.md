@@ -1,4 +1,6 @@
 # WEAVE Creative Production
+
+A Time is the Weave department that provides Flame. Administrations develops and carries the Flames and authorizes optional external production tools. A tool processes a permitted brief; it does not become the Flame, set workshop permissions, or authorize publication. Administrations can see the same configuration gates used by Echo, File Folder Flame and Creative Production in Origin Systems → Flame Registry. A configured tool is not proof of a successful generation.
 The existing Image House originals, template licensing, customer doors and material editor remain independent of providers. The new /image-workshop/production workshop and its authenticated API share one generation engine with Personal Flame and File Folder Flame.
 
 ## Activation

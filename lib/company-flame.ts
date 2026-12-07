@@ -2,6 +2,12 @@
 export const FLAME_INSTITUTION = {
   owner: 'WEAVE',
   identity: 'Flame',
+  provider: {
+    department: 'A Time',
+    steward: 'Administrations',
+    registryHref: '/admin/origin-systems',
+    trainingHref: '/admin/flame-training',
+  },
   fileFolderOwner: 'client',
   fileFolderOperator: 'WEAVE Flame',
   types: {
