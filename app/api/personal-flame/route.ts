@@ -1,7 +1,7 @@
 import {FLAME_INSTITUTION} from '@/lib/company-flame'
 import {echoCorpusGuidance} from '@/lib/echo-corpus-guidance'
 import {echoOperationAdapter} from '@/lib/echo-operation-adapters'
-import {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts} from '@/lib/echo-work-operations'
+import {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts,receiptReflection} from '@/lib/echo-work-operations'
 import {echoEarningGuide,echoPositionGuide} from '@/lib/echo-earning-guide'
 import {findNamedFlamePage} from '@/lib/weave-action-search'
 import {echoNamedPage} from '@/lib/echo-named-page'
@@ -96,6 +96,24 @@ export async function POST(request:NextRequest){
   try{
     const body=await request.json().catch(()=>null)
     const adapter=echoOperationAdapter(user.role)
+    if(body?.olderReceipts!==undefined){
+      if(!adapter||typeof body.olderReceipts!=='string'||!interactionId.test(body.olderReceipts))
+        return reply({error:'Choose a receipt from your workspace.'},400)
+      return reply({receipts:await readEchoWorkReceipts(user.id,adapter.spec,body.olderReceipts)})
+    }
+    if(body?.workReflection!==undefined){
+      const entry=body.workReflection
+      if(!adapter||typeof entry?.id!=='string'||!interactionId.test(entry.id))
+        return reply({error:'Choose a confirmed operation from your workspace.'},400)
+      if(entry.action!=='read' && entry.action!=='save')
+        return reply({error:'Choose read or save.'},400)
+      if(entry.action==='save' && (typeof entry.text!=='string'||entry.text.length>2000||
+        !Number.isSafeInteger(entry.version)||entry.version<0||entry.version>2147483646))
+        return reply({error:'Enter up to 2,000 characters and reload the saved version.'},400)
+      const edit=entry.action==='save'?{text:entry.text.trim(),version:entry.version}:undefined
+      const result=await receiptReflection(user.id,adapter.spec,entry.id,edit)
+      return reply(result.body,result.status)
+    }
     if(body?.confirmWorkReview!==undefined){
       if(!adapter)return reply({error:'This position cannot confirm a workshop operation.'},403)
       if(body.previewOnly||typeof body.confirmWorkReview!=='string'||!interactionId.test(body.confirmWorkReview))

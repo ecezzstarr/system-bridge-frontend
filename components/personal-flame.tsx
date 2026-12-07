@@ -12,6 +12,7 @@ import {echoWalletTool,echoWalletSecretMention,type EchoWalletTool} from '@/lib/
 import {EchoWalletWorkspace} from '@/components/echo-wallet-workspace'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import {flameHandoffOwner,prepareHandoff,getFlameDraft,setFlameDraft} from '@/lib/flame-workshop-handoff'
+import { ReceiptReflection } from '@/components/receipt-reflection'
 import { getClientToken } from '@/lib/client-auth'
 import type { FlameCapabilities } from '@/lib/flame-capabilities'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
@@ -106,6 +107,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const [capabilities,setCapabilities]=useState<FlameCapabilities|null>(null)
   const [operationReview,setOperationReview]=useState<EchoWorkReview|null>(null)
   const [operationNotice,setOperationNotice]=useState('')
+  const [receiptsEnd,setReceiptsEnd]=useState(false)
   const [operationReceipts,setOperationReceipts]=useState<EchoWorkReceipt[]>([])
   const [preview,setPreview]=useState<{message:string;movement:FlameMovement}|null>(null)
   const [stage,setStage]=useState('')
@@ -120,7 +122,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
-    setBusy(true);setError('');setConnected(false);setMessages([]);setOperationReview(null);setOperationNotice('');setOperationReceipts([]);setHope(null);setDepartmentWork(null);pendingReference.current=null
+    setBusy(true);setError('');setConnected(false);setMessages([]);setOperationReview(null);setOperationNotice('');setOperationReceipts([]);setReceiptsEnd(false);setHope(null);setDepartmentWork(null);pendingReference.current=null
     const timer=window.setTimeout(()=>{
       if(!active)return
       controller.abort()
@@ -194,6 +196,20 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
       await execute(value)
     }catch(e){setError(e instanceof Error?e.message:'Unable to preview instruction.');setBusy(false);setStage('');setPendingMessage('');executionRef.current=false}
   }
+  async function loadOlderReceipts(){
+    const last=operationReceipts.at(-1)
+    if(!last||executionRef.current)return
+    executionRef.current=true;setBusy(true);setError('')
+    try{
+      const response=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({olderReceipts:last.id})})
+      const data=await response.json()
+      if(!response.ok||!Array.isArray(data.receipts))throw Error('Unable to load earlier work.')
+      const older:EchoWorkReceipt[]=data.receipts
+      setOperationReceipts(previous=>[...previous,...older.filter(item=>!previous.some(r=>r.id===item.id))])
+      setReceiptsEnd(older.length<10)
+    }catch(e){setError(e instanceof Error?e.message:'Unable to load earlier work.')}
+    finally{setBusy(false);executionRef.current=false}
+  }
   async function confirmOperation(){
     if(!operationReview||busy||executionRef.current)return
     executionRef.current=true;setBusy(true);setError('');setStage('Confirming workshop record')
@@ -208,6 +224,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
       if(!b.operationReceipt)throw Error('The workshop result could not be verified.')
       const receipt=b.operationReceipt as EchoWorkReceipt
       setMessages(b.messages||[])
+      setReceiptsEnd(false)
       setOperationReceipts(previous=>[receipt,...previous.filter(r=>r.id!==receipt.id)].slice(0,10))
       setOperationReview(null);setUsageRequired(false);setOperationNotice('')
       window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
@@ -229,7 +246,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
     setPreview(null);updateInput('');navigate(handoff.href)
   }
   async function clear(){
-    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your saved department work, tracked tasks, external provider records or backups.'))return
+    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your receipt reflections, saved department work, tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
     try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
@@ -307,7 +324,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
         {advanced&&<p className="mx-auto mt-2 max-w-3xl text-xs text-muted-foreground">Your current message and recent model-assisted turns may be sent to configured external model providers. Native notes are not automatically included. Avoid passwords and confidential information.</p>}
       </footer>
     </>}
-    {section==='activity'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Movement and operations</h3><p className="mt-2 text-sm text-muted-foreground">Results from registered workshops. An opened route alone is not proof of a completed operation.</p>{destination&&<p className="mt-3 break-all text-sm">Requested environment: {destination}</p>}{movement&&<div className="mt-4 rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Current movement · {movement.state}</p><p className="mt-2 text-sm">{movement.summary}</p>{movement.directions.map(d=><button key={d.href} type="button" disabled={busy} onClick={()=>navigate(d.href)} className="mt-3 block text-left text-sm underline disabled:opacity-40">{d.title} — {d.detail}</button>)}</div>}<div className="mt-6 space-y-3">{operationReceipts.map(receipt=><WorkReceipt key={receipt.id} receipt={receipt} navigate={navigate}/>)}{[...activity].reverse().filter(m=>!m.movement?.receipt).map((m,i)=><article key={i} className="rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">{m.movement?.kind} · {m.movement?.state}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.content}</p></article>)}</div>{!activity.length&&!movement&&!operationReceipts.length&&<p className="mt-5 text-sm text-muted-foreground">No workshop movements in the retrieved conversation.</p>}</div>}
+    {section==='activity'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Movement and operations</h3><p className="mt-2 text-sm text-muted-foreground">Results from registered workshops. An opened route alone is not proof of a completed operation.</p>{destination&&<p className="mt-3 break-all text-sm">Requested environment: {destination}</p>}{movement&&<div className="mt-4 rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Current movement · {movement.state}</p><p className="mt-2 text-sm">{movement.summary}</p>{movement.directions.map(d=><button key={d.href} type="button" disabled={busy} onClick={()=>navigate(d.href)} className="mt-3 block text-left text-sm underline disabled:opacity-40">{d.title} — {d.detail}</button>)}</div>}<div className="mt-6 space-y-3">{operationReceipts.map(receipt=><WorkReceipt key={receipt.id} receipt={receipt} navigate={navigate}/>)}{operationReceipts.length>=10&&!receiptsEnd&&<button type="button" disabled={busy} onClick={()=>void loadOlderReceipts()} className="min-h-11 underline">Earlier confirmed work</button>}{[...activity].reverse().filter(m=>!m.movement?.receipt).map((m,i)=><article key={i} className="rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">{m.movement?.kind} · {m.movement?.state}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.content}</p></article>)}</div>{!activity.length&&!movement&&!operationReceipts.length&&<p className="mt-5 text-sm text-muted-foreground">No workshop movements in the retrieved conversation.</p>}</div>}
     {section==='words'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Conversation notes</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear history</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}
     {section==='model'&&user?.role==='admin'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><FlameModelPilot/></div>}
     {section==='usage'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">Echo usage</h3><button type="button" onClick={()=>setSection('conversation')} className="rounded-lg border border-border px-3 py-2 text-sm">Return to conversation</button></div><p className="mt-2 text-sm text-muted-foreground">Manage prepaid access and view actual remaining units.</p><div className="mt-3"><FlameSubscriptionPanel onFund={()=>openWalletTool('deposit')} onPurchased={()=>{setUsageRequired(false);setError('')}}/></div></div>}
@@ -320,6 +337,7 @@ function WorkReceipt({receipt,navigate}:{receipt:EchoWorkReceipt;navigate:(href:
     <p className="mt-1">{receipt.summary}</p><p className="mt-2 break-all text-xs text-muted-foreground">Record: {receipt.sourceId}</p>
     <p className="mt-2">Next: {receipt.nextStep}</p>
     <button type="button" onClick={()=>navigate(receipt.href)} className="mt-1 min-h-11 underline underline-offset-4">{receipt.linkLabel}</button>
+    <ReceiptReflection key={receipt.id} id={receipt.id}/>
   </aside>
 }
 

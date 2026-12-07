@@ -15,7 +15,7 @@ async function main(){
   process.env.DATABASE_URL=parsed.toString()
   const {sql,getPool}=await import('../lib/db')
   const {ensureFlameUsage}=await import('../lib/flame-usage')
-  const {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts}=await import('../lib/echo-work-operations')
+  const {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts,receiptReflection}=await import('../lib/echo-work-operations')
   const owner=randomUUID(),other=randomUUID()
   const spec={key:'stability_outlet_receipt',role:'agent',title:'Record outlet receipt',department:'Stability',href:'/agent/distribution',linkLabel:'Open record'} as const
   const fixture=async()=>prepareEchoWork(owner,spec,'Record outlet receipt',{example:true},'Fixture review')
@@ -46,6 +46,16 @@ async function main(){
     assert.equal((await readEchoWorkReceipts(owner,spec)).length,1)
     assert.equal((await readEchoWorkReceipts(other,spec)).length,0)
     const late=await fixture()
+    const observation={text:'I read the receipt myself today.',version:0}
+    assert.equal((await receiptReflection(owner,spec,late.id,observation)).status,404)
+    assert.equal((await receiptReflection(other,spec,proposal.id,observation)).status,404)
+    assert.equal((await receiptReflection(owner,{...spec,key:'another_workshop'},proposal.id)).status,404)
+    assert.deepEqual((await receiptReflection(owner,spec,proposal.id,observation)).body,{text:observation.text,version:1})
+    assert.equal((await receiptReflection(owner,spec,proposal.id,observation)).status,200)
+    assert.equal((await receiptReflection(owner,spec,proposal.id,{text:'stale',version:0})).status,409)
+    assert.deepEqual((await receiptReflection(owner,spec,proposal.id)).body,{text:observation.text,version:1})
+    assert.deepEqual((await receiptReflection(owner,spec,proposal.id,{text:'',version:1})).body,{text:'',version:2})
+    assert.equal((await readEchoWorkReceipts(owner,spec,proposal.id)).length,0)
     await sql`UPDATE weave_echo_work_operations SET expires_at=now()-interval '1 second' WHERE id=${late.id}`
     assert.equal((await confirmEchoWork(owner,late.id,spec,apply)).kind,'expired')
     const invalid=await fixture()
