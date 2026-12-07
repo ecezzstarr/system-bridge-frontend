@@ -41,7 +41,7 @@ function PrivateCreativeImage({assetId}:{assetId:string}){
     active.current=controller
     setStatus('loading')
     try{
-      const response=await fetch('/api/image-workshop/assets/'+encodeURIComponent(assetId),{
+      const response=await fetch(`/api/image-workshop/assets/${encodeURIComponent(assetId)}`,{
         headers:headers(),cache:'no-store',signal:controller.signal,
       })
       if(!response.ok||response.headers.get('content-type')?.split(';')[0]!=='image/png')throw Error()
