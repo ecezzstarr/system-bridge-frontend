@@ -36,3 +36,15 @@
 .empty .startHint{margin-top:.65rem;font-size:.75rem;color:#665943}
 .starters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.85rem}
 .starters button:first-child{background:#f6edd9;border-color:#d6bd8b}
+
+/* Primary workspace: a calm conversation, with the tools floating above +. */
+:global([data-flame-primary-workspace]) .composer{border-radius:1.6rem;background:#f1efec;box-shadow:none;border-color:#e5e1db}
+:global([data-flame-primary-workspace]) .toolsButton{background:#e8e5e0;border-color:transparent;color:#382e23}
+:global([data-flame-primary-workspace]) .send:not(:disabled){background:#342920}
+:global([data-flame-primary-workspace]) .toolTray{width:min(100%,21rem);border-color:#e2dcd3;background:#fff;box-shadow:0 .4rem 1.4rem #2c1d151a}
+:global([data-flame-primary-workspace]) .identity{background:#fffefa}
+.toolHeading{font-weight:650;font-size:.78rem;padding:.32rem .4rem;color:#5e574f}
+.toolRows button{width:100%;display:block;text-align:left;min-height:44px;padding:.45rem .45rem;border-bottom:1px solid #ede9e3;font-size:.88rem}
+.toolRows button:hover{background:#f6f3ed}
+.toolDetails{padding:.35rem .4rem;font-size:.8rem}
+.toolDetails>summary{cursor:pointer;min-height:37px;padding-block:.5rem}

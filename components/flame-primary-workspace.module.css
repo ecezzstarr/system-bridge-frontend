@@ -37,3 +37,12 @@
 .workspaceTools{margin-block-start:.75rem;border-top:1px solid var(--seam);padding-block-start:.35rem}
 .secondaryAction{min-height:44px;padding-inline:.55rem;border-radius:.45rem;color:var(--muted-text);font-size:.875rem;font-weight:550;text-decoration:underline;text-underline-offset:.2em}
 .secondaryAction:hover{color:var(--foreground)}
+
+.workspace{
+ background:#fffdf9;
+ border-color:#e7e1d6;
+ box-shadow:none;
+}
+.frontage{align-items:flex-start}
+.frontage h1{font-family:inherit}
+.signalBar{width:.16rem;background:#b39565}

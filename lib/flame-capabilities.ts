@@ -16,6 +16,8 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
  {id:'describe',title:'Describe me',detail:'Revisit the experience you chose to record, without inferred identity or feelings.',available:true,command:'describe me'},
  {id:'teach',title:'Understand Weave',detail:'Learn about departments, positions and participation.',available:true,command:'What is Weave?'},
  {id:'web',title:'Public research',detail:'Search a public topic; source excerpts need verification.',available:webConfigured,command:'web search: ',compose:true},
+ {id:'create-image',title:'Create an image',detail:'Prepare a brief for the configured image tool. Review units and processing before proceeding.',available:creative.image,href:'/image-workshop/production'},
+ {id:'create-post',title:'Prepare a post',detail:'Draft text without publishing it. Review units and processing before proceeding.',available:creative.text,href:'/image-workshop/production'},
  {id:'creative',title:'Creative Production',detail:'A Time provides image and writing tools. External processing requires your consent.',available:creative.image||creative.text,href:'/image-workshop/production'},
  ]
  if(role!=='admin')for(const design of flameVisualBriefsFor(role))actions.push({

@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_WORKSHOPS,EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import {liveConversationHref,liveConversationIntent} from '@/lib/flame-live-conversations'
 import styles from './flame-primary-workspace.module.css'
+import {useFlameAvailability} from '@/components/use-flame-availability'
 import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
 
 type Turn={role:'user'|'eight';content:string}
@@ -22,6 +23,8 @@ export function EightPrimaryConsole(){
  const [tools,setTools]=useState(false)
  const [turns,setTurns]=useState<Turn[]>([])
  const [operator,setOperator]=useState<boolean|null>(null)
+ const refreshOperator=useCallback((data:{operator?:boolean}|null)=>setOperator(data?.operator===true),[])
+ useFlameAvailability('/api/eight/dev?view=availability',operator!==null,refreshOperator)
  const [status,setStatus]=useState('')
  const [busy,setBusy]=useState(false)
  const field=useRef<HTMLTextAreaElement>(null)
@@ -64,7 +67,7 @@ export function EightPrimaryConsole(){
      <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>
     </article>):<div className={chat.empty} data-flame-getting-started><h3>What would you like to do?</h3><p className="mt-2">Ask Eight about a release, name a workshop, or describe the Flame you want to develop.</p>
      {operator===true&&<div className={chat.starters} aria-label="Prepare an Eight request">
-      {[['Inspect release','check production status'],['Research a public topic','web search: ']].map(([label,command])=><button key={label} type="button" disabled={busy} className={chat.chip} onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
+      {[['Inspect release','check production status'],['What can Eight do?','what can eight do']].map(([label,command])=><button key={label} type="button" disabled={busy} className={chat.chip} onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
      </div>}
      <p className={chat.startHint}>Type below, or use the plus button to find a workshop.</p>
     </div>}
@@ -74,6 +77,7 @@ export function EightPrimaryConsole(){
   </div>
   <FlameChatComposer label="Message Eight" sendLabel="Send message to Eight" field={field} draft={input} onChange={setInput} onSend={()=>void send()} busy={busy}
    toolsOpen={tools} onToggleTools={()=>setTools(open=>!open)} tools={<>
+    <p className={chat.toolHeading}>Tools &amp; workshops</p>
     <p className={styles.secondary}>{operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…'}</p>
     <Link href={liveConversationHref} className={chat.chip+' my-2'}>Start or join a live conversation</Link>
     <nav aria-label="A Time workshops" className={styles.stations}>
