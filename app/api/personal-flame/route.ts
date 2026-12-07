@@ -114,6 +114,12 @@ export async function POST(request:NextRequest){
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
 
+    const task = flameTaskCommand(message)
+    if (task) {
+      if (body?.previewOnly === true) return reply({movement:null})
+      return reply({taskResult:await handleFlameTask(user.id,task),movement:null})
+    }
+
     const requestedOperation=adapter?.match(message)
     if(adapter&&requestedOperation){
       const reviewed=await requestedOperation(request,user.id)
@@ -210,11 +216,6 @@ export async function POST(request:NextRequest){
           VALUES(${user.id}::uuid,${message},${guidance.guidance},'native',${JSON.stringify(movement)}::jsonb)`
         return reply({messages:await history(user.id,role),mode:'native',movement})
       })
-    }
-    const task = flameTaskCommand(message)
-    if (task) {
-      if (body?.previewOnly === true) return reply({movement:null})
-      return reply({taskResult:await handleFlameTask(user.id,task),movement:null})
     }
     await ensureSchema()
     const historyRole=await departmentHistoryRole(request,user.id,user.role)
