@@ -145,7 +145,8 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     }else{
       const workspace=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await workspace.getByRole('heading',{name:'Work with Flame',exact:true}).waitFor({state:'visible'})
-      await workspace.getByRole('textbox',{name:'Message Echo',exact:true}).waitFor({state:'visible'})
+      const composerName=role==='admin'?'Message Eight':'Message Echo'
+      await workspace.getByRole('textbox',{name:composerName,exact:true}).waitFor({state:'visible'})
       const tools=workspace.locator('[data-flame-manual-tools="'+role+'"]')
       const legacy={
         admin:'[data-admin-workplace]',agent:'[data-agent-workplace]',
@@ -156,7 +157,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       await tools.locator(legacy).waitFor({state:'visible'})
       await workspace.getByRole('button',{name:'Hide workshop tools',exact:true}).tap()
       await tools.locator(legacy).waitFor({state:'detached'})
-      assert.equal(await workspace.getByRole('textbox',{name:'Message Echo',exact:true}).isVisible(),true,role+' keeps its one conversation mounted')
+      assert.equal(await workspace.getByRole('textbox',{name:composerName,exact:true}).isVisible(),true,role+' keeps its primary conversation mounted')
     }
     await context.close()
   }
@@ -288,6 +289,7 @@ async function checkEchoWorkspaces(browser) {
       },role)
       let loads=0
       let executions=0
+      let humanSends=0
       let hope={focus:null,due:0}
       const prospectId='88888888-8888-4888-8888-888888888888'
       const work={
@@ -306,6 +308,20 @@ async function checkEchoWorkspaces(browser) {
       const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
       await context.route('**/api/**',route=>{
         const request=route.request()
+        const endpoint=new URL(request.url()).pathname
+        if(endpoint==='/api/company-guidance'||endpoint==='/api/client/messages'){
+          assert.equal(endpoint,role==='client'?'/api/client/messages':'/api/company-guidance')
+          if(request.method()==='GET')return route.fulfill({json:{messages:[]}})
+          assert.deepEqual(request.postDataJSON(),{position:'admin',content:'A private question for staff.'})
+          humanSends++
+          return route.fulfill({json:{success:true,message:{id:'human-test',content:'A private question for staff.',userId:'11111111-1111-4111-8111-111111111111',sender_type:role}}})
+        }
+        if(new URL(request.url()).pathname==='/api/eight/dev'){
+          assert.equal(role,'admin')
+          if(request.method()==='GET')return route.fulfill({json:{history:[],operator:true}})
+          assert.deepEqual(request.postDataJSON(),{command:'check production status'})
+          return route.fulfill({json:{message:'Release fixture verified',mode:'native'}})
+        }
         if(new URL(request.url()).pathname==='/api/personal-flame'){
           if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[],hope:role==='bridger'?hope:null,departmentWork}})}
           const body=request.postDataJSON()
@@ -356,6 +372,18 @@ async function checkEchoWorkspaces(browser) {
       await surface.getByRole('heading',{name:'Work with Flame'}).waitFor()
       assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
       assert.equal(await page.getByRole('button',{name:'Talk to Echo',exact:true}).count(),0)
+      if(role==='admin'){
+        const eight=surface.getByRole('textbox',{name:'Message Eight',exact:true})
+        await eight.waitFor()
+        assert.equal(loads,0,'A Time does not load Echo until requested')
+        assert.deepEqual(await surface.getByRole('navigation',{name:'A Time workshops'}).getByRole('link').count(),8)
+        assert.equal(await surface.getByRole('link',{name:/Native Foundry/}).getAttribute('href'),'/admin/native-foundry')
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+        await eight.fill('check production status')
+        await surface.getByRole('button',{name:'Send message to Eight'}).tap()
+        await surface.getByText('Release fixture verified',{exact:true}).waitFor()
+        await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
+      }
       const composer=surface.getByRole('textbox',{name:'Message Echo',exact:true})
       await composer.waitFor()
       await surface.getByText(department,{exact:false}).first().waitFor()
@@ -363,6 +391,18 @@ async function checkEchoWorkspaces(browser) {
       await page.waitForFunction(()=>document.querySelector('[data-flame-primary-workspace] [aria-label="Message Echo"]')?.disabled===false)
       assert.equal(loads,1)
       assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
+      if(role==='bridger'||role==='client'){
+        await composer.fill('Talk to Administrations')
+        await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        const human=surface.getByRole('textbox',{name:'Message for Weave staff',exact:true})
+        await human.waitFor()
+        assert.equal(humanSends,0,'Opening human contact must not send the Echo instruction')
+        await human.fill('A private question for staff.')
+        await surface.getByRole('button',{name:'Send to Weave staff',exact:true}).tap()
+        await surface.getByText('Message sent to the human thread.',{exact:true}).waitFor()
+        assert.equal(humanSends,1)
+        await surface.getByRole('button',{name:'Close Weave contacts',exact:true}).tap()
+      }
       if(role==='bridger'){
         await composer.fill('claim my daily free prospect')
         await surface.getByRole('button',{name:'Send message',exact:true}).tap()
@@ -395,6 +435,7 @@ async function checkEchoWorkspaces(browser) {
         await say(work[1])
         await surface.getByText('Saved next step: '+work[4],{exact:true}).waitFor()
         await page.reload({waitUntil:'domcontentloaded'})
+        if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
         await surface.getByRole('button',{name:work[3],exact:true}).tap()
         await surface.getByText('Resumed: '+work[4],{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
@@ -451,6 +492,7 @@ async function checkDepartmentWorkReceipts(browser) {
       const path='/'+role+'/dashboard'
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
+      if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
       async function requestReview(){
         await surface.getByRole('textbox',{name:'Message Echo'}).fill(command)
         await surface.getByRole('button',{name:'Send message'}).tap()
@@ -467,6 +509,7 @@ async function checkDepartmentWorkReceipts(browser) {
       assert.equal(confirmed,1)
       assert.equal(new URL(page.url()).pathname,path)
       await page.reload({waitUntil:'domcontentloaded'})
+      if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
       await surface.getByRole('button',{name:'Activity',exact:true}).tap()
       const historyReceipt=surface.getByRole('complementary',{name:'Verified work receipt'})
       await historyReceipt.getByText(source,{exact:false}).waitFor()

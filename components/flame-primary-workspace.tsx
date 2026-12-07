@@ -2,6 +2,8 @@
 
 import {useId,useState,type ReactNode} from 'react'
 import {useAuth} from '@/lib/auth-provider'
+import {EightPrimaryConsole} from '@/components/eight-primary-console'
+import styles from './flame-primary-workspace.module.css'
 import {PersonalFlame} from '@/components/personal-flame'
 
 type WorkspaceRole='agent'|'bridger'|'admin'|'client'
@@ -21,13 +23,24 @@ export function FlamePrimaryWorkspace({role,children}:{role:WorkspaceRole;childr
 
 function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode}){
   const [showTools,setShowTools]=useState(false)
+  const [showPersonal,setShowPersonal]=useState(false)
+  const personalId=useId()
   const toolsId=useId()
-  return <div data-flame-primary-workspace={role} className="mx-auto w-full max-w-4xl px-3 pb-6 text-foreground sm:px-6">
-    <header className="px-1 pb-3 pt-4 sm:pb-4 sm:pt-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[.13em] text-primary">{departments[role]}</p>
-      <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Work with Flame</h1>
+  return <div className="mx-auto w-full max-w-5xl px-2 pb-6 pt-3 sm:px-5">
+   <div data-flame-primary-workspace={role} className={styles.workspace}>
+    <header className={styles.frontage}>
+      <span className={styles.signalBar} aria-hidden="true"/>
+      <div><p className={styles.kicker}>{departments[role]}</p>
+      <h1>Work with Flame</h1></div>
     </header>
-    <PersonalFlame primary/>
+    {role==='admin'?<EightPrimaryConsole/>:<PersonalFlame primary/>}
+    {role==='admin'&&<div className="mt-2">
+      <button type="button" aria-expanded={showPersonal} aria-controls={personalId}
+        onClick={()=>setShowPersonal(open=>!open)} className="min-h-11 rounded px-2 text-xs text-muted-foreground underline underline-offset-4">
+        {showPersonal?'Close Echo':'Personal Echo'}
+      </button>
+      <div id={personalId} hidden={!showPersonal}>{showPersonal&&<PersonalFlame primary/>}</div>
+    </div>}
     <div className="mt-2 px-1">
       <button type="button" aria-expanded={showTools} aria-controls={toolsId}
         onClick={()=>setShowTools(open=>!open)}
@@ -38,5 +51,6 @@ function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode})
         {showTools&&children}
       </div>
     </div>
+   </div>
   </div>
 }

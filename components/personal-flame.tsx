@@ -12,6 +12,9 @@ import {echoWalletTool,echoWalletSecretMention,type EchoWalletTool} from '@/lib/
 import {EchoWalletWorkspace} from '@/components/echo-wallet-workspace'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import {flameHandoffOwner,prepareHandoff,getFlameDraft,setFlameDraft} from '@/lib/flame-workshop-handoff'
+import Link from 'next/link'
+import {FlameContactThread} from '@/components/flame-human-contact'
+import {flameHumanContacts,flameHumanContactIntent,type FlameHumanContact} from '@/lib/flame-human-contact'
 import { ReceiptReflection } from '@/components/receipt-reflection'
 import { getClientToken } from '@/lib/client-auth'
 import type { FlameCapabilities } from '@/lib/flame-capabilities'
@@ -64,6 +67,9 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const pathname=usePathname()
   const {user}=useAuth()
   const {isVisible}=useEnvironmentOrganizer()
+  const [humanMenu,setHumanMenu]=useState(false)
+  const [humanContact,setHumanContact]=useState<FlameHumanContact|null>(null)
+  const humanContacts=flameHumanContacts(user?.role)
   const [walletTool,setWalletTool]=useState<Exclude<EchoWalletTool,'usage'>|null>(null)
   const [section,setSection]=useState<'conversation'|'activity'|'words'|'usage'|'model'>('conversation')
   const [movement,setMovement]=useState<FlameMovement|null>(null)
@@ -166,6 +172,15 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   }
   async function send(value:string){
     if(!value.trim())return
+    const human=flameHumanContactIntent(user?.role,value)
+    if(human!==undefined){
+      if(busy||executionRef.current)return
+      setError(human?'':'No direct thread for that department is available to this account. Check the contacts you can reach.')
+      setHumanContact(human);setHumanMenu(humanContacts.length>0);setSection('conversation')
+      // This switches surfaces only. Never submit the instruction or copy any conversation.
+      if(human)updateInput('')
+      return
+    }
     const tool=echoWalletTool(value)
     if(tool){updateInput('');openWalletTool(tool);return}
     if(echoWalletSecretMention(value)){
@@ -312,6 +327,17 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
         <div ref={end}/>
       </div>
+      {humanContacts.length>0&&<div className="mx-4 my-2 rounded-lg border border-border px-3 py-2">
+        <button type="button" aria-expanded={humanMenu} onClick={()=>{setHumanMenu(open=>!open);setHumanContact(null)}} className="min-h-11 text-left text-sm font-medium">
+          {humanMenu?'Close Weave contacts':'Talk to Weave staff'}
+        </button>
+        {humanMenu&&<div aria-label="Authorized human contacts" className="space-y-2">
+          <div className="flex flex-wrap gap-2">{humanContacts.map(contact=><button type="button" key={contact.id} aria-pressed={contact.id===humanContact?.id} onClick={()=>setHumanContact(contact)} className="min-h-11 rounded-lg border border-border px-2 text-xs">{contact.label}</button>)}</div>
+          {humanContact&&(humanContact.thread&&user?.id
+            ?<FlameContactThread key={user.id+humanContact.id} ownerId={user.id} contact={{...humanContact,thread:humanContact.thread}}/>
+            :<Link href={humanContact.href} className="inline-flex min-h-11 items-center text-sm underline">Choose an authorized contact · {humanContact.label}</Link>)}
+        </div>}
+      </div>}
       {walletTool&&<EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/>}
       <footer className="shrink-0 border-t border-border px-4 pb-4 pt-3 sm:px-8">
         <div className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-2" aria-label="Wallet and prepaid usage">
@@ -353,6 +379,7 @@ export function FlameWorkshopConsole(){
  const pathname=usePathname()
  // Department dashboards already mount the primary conversation.
  if(pathname&&/^\/(?:agent|bridger|admin|client)\/dashboard\/?$/.test(pathname))return null
+ if(user?.role==='admin'&&pathname?.startsWith('/admin/'))return null
  if(!isAuthenticated||!user?.id||!pathname||pathname==='/flame'||!['admin','bridger','agent','client','legion'].includes(user.role||''))return null
  return <FlameWorkshopConsoleAccount key={flameHandoffOwner(user.id,user.role||'')}/>
 }
