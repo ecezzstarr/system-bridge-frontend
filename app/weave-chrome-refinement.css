@@ -100,7 +100,8 @@ a.weave-work-door[data-flame-event-system-switch-entry] {
 }
 html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[aria-pressed="true"] {
   background: var(--weave-door-selected);
-  box-shadow: inset 0 -3px var(--weave-door-gold);
+  color: #47351d;
+  box-shadow: inset 0 -2px var(--weave-door-gold);
 }
 .weave-company-home:focus-visible, a.weave-work-door:focus-visible,
 [data-weave-flame-tabs] button:focus-visible {

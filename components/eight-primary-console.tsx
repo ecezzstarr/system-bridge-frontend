@@ -62,10 +62,11 @@ export function EightPrimaryConsole(){
    <div className={chat.log}>
     {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role} className={turn.role==='user'?chat.bubble:chat.reply}>
      <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>
-    </article>):<div className={chat.empty}><h3>What shall we work on?</h3><p>Ask about a workshop, a release or a Flame you want to develop.</p>
-     {operator===true&&<div className="mt-3 flex flex-wrap gap-2" aria-label="Prepare an Eight request">
+    </article>):<div className={chat.empty} data-flame-getting-started><h3>What would you like to do?</h3><p className="mt-2">Ask Eight about a release, name a workshop, or describe the Flame you want to develop.</p>
+     {operator===true&&<div className={chat.starters} aria-label="Prepare an Eight request">
       {[['Inspect release','check production status'],['Research a public topic','web search: ']].map(([label,command])=><button key={label} type="button" disabled={busy} className={chat.chip} onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
      </div>}
+     <p className={chat.startHint}>Type below, or use the plus button to find a workshop.</p>
     </div>}
     <p role="status" className={styles.secondary}>{busy?'Eight is working…':status}</p>
     <div ref={end}/>

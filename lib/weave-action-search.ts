@@ -203,7 +203,7 @@ const TASKS:Record<string,{keywords:string;requirements:string;nextStep:string}>
   },
 }
 
-const baseNotes={
+export const fallbackWeaveActionNotes={
   requirements:'Open with the correct company position. Any payment, job or other action needs its own verification.',
   nextStep:'Open the original operating page, read its current status and follow the displayed instructions.',
 }
@@ -336,8 +336,8 @@ export function getWeaveSearchDirectory(role:WeaveSearchRole){
     return {...e,
       department:e.department,
       access:e.access||'available',
-      requirements:notes?.requirements||baseNotes.requirements,
-      nextStep:notes?.nextStep||baseNotes.nextStep,
+      requirements:notes?.requirements||fallbackWeaveActionNotes.requirements,
+      nextStep:notes?.nextStep||fallbackWeaveActionNotes.nextStep,
       keywords:notes?.keywords||'',
     } as WeaveSearchDestination
   })
@@ -403,6 +403,6 @@ export function findNamedFlamePage(role:string,input:string){
   return {entries:unique.map(entry=>{
     const notes=TASKS[entry.href.split('#')[0]]
     const title=entry.href==='/echo'?'Echo Insights':entry.href==='/flame'?'Flame Workspace':entry.title
-    return {title:unique.length>1?title+' · '+entry.department:title,href:entry.href,detail:notes?.nextStep||baseNotes.nextStep,requirements:notes?.requirements||baseNotes.requirements}
+    return {title:unique.length>1?title+' · '+entry.department:title,href:entry.href,detail:notes?.nextStep||fallbackWeaveActionNotes.nextStep,requirements:notes?.requirements||fallbackWeaveActionNotes.requirements}
   })}
 }

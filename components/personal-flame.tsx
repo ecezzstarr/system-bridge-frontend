@@ -19,6 +19,7 @@ import {flameHumanContacts,flameHumanContactIntent,type FlameHumanContact} from 
 import { ReceiptReflection } from '@/components/receipt-reflection'
 import { getClientToken } from '@/lib/client-auth'
 import type { FlameCapabilities } from '@/lib/flame-capabilities'
+import {fallbackWeaveActionNotes} from '@/lib/weave-action-search'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
 import type {EchoWorkReceipt,EchoWorkReview} from '@/lib/echo-work-receipt'
 
@@ -284,7 +285,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
     finally{setBusy(false)}
   }
   const tabs = [
-    {id:'conversation',label:'Talk',icon:MessageSquare},
+    {id:'conversation',label:primary?'Chat':'Talk',icon:MessageSquare},
     {id:'activity',label:'Activity',icon:Activity},
     {id:'words',label:'Words',icon:BookOpen},
     {id:'usage',label:'Usage',icon:Wallet},
@@ -292,7 +293,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   ] as const
   const visibleTabs=primary?tabs.filter(tab=>['conversation','activity','usage'].includes(tab.id)):tabs
   const department=user?.role==='admin'?'A Time · Administrations':user?.role==='bridger'?'Hope · Bridger':user?.role==='agent'?'Stability · Agent':user?.role==='client'?'Dream Lovely · Client':'Personal presence'
-  const roleAction=user?.role==='admin'?{label:'Inspect production',value:'check production status'}:user?.role==='bridger'?{label:'Check prospect',value:'check daily free prospect'}:user?.role==='agent'?{label:'Inspect distribution',value:'check distribution status'}:user?.role==='client'?{label:'Inspect File Folder',value:'check file folder status'}:{label:'Find my work',value:'find my work'}
+  const roleAction=user?.role==='admin'?{label:'Check release status',value:'check production status'}:user?.role==='bridger'?{label:'Check my daily prospect',value:'check daily free prospect'}:user?.role==='agent'?{label:'Check distribution',value:'check distribution status'}:user?.role==='client'?{label:'Check my File Folder',value:'check file folder status'}:{label:'Find my work',value:'find my work'}
   const departmentAction=user?.role==='agent'?{start:'Show my outlets',startLabel:'Check my outlets',resume:'Resume my Stability work',resumeLabel:'Resume Stability work'}:
     user?.role==='client'?{start:'Review my File Folder builds',startLabel:'Review File Folder builds',resume:'Resume my File Folder work',resumeLabel:'Resume File Folder work'}:
     user?.role==='admin'?{start:'Show release status',startLabel:'Check release status',resume:'Resume my release review',resumeLabel:'Resume release review'}:null
@@ -300,6 +301,14 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
     user?.role==='agent'?{label:'Record an outlet receipt',prefix:'Record that '}:
     user?.role==='client'?{label:'Draft a Customer Door offer',prefix:'Save Customer Door draft: '}:
     user?.role==='admin'?{label:'Start an entry-loan review',prefix:'Mark entry loan '}:null
+  const starterCopy=user?.role==='bridger'?'Ask Echo what to do first, where to find prospects, or how to prepare an outreach draft.':
+    user?.role==='agent'?'Ask Echo about your outlets, distribution work, or what to do next.':
+    user?.role==='client'?'Ask Echo about your File Folder, a build, or the next step for your Customer Door.':
+    'Ask Echo about your work or name the workshop you want to open.'
+  function prepareStarter(prompt:string){
+    updateInput(prompt)
+    field.current?.focus()
+  }
   const inlineClaim=Boolean(preview&&canConfirmInline(user?.role,preview.message)&&preview.movement.kind==='execution')
   const activity=messages.filter(m=>m.role==='assistant'&&m.movement)
   return <section className={chat.chat+' mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border '+(compact?'min-h-[23rem] max-h-[80dvh]':chat.primary)} aria-label="Echo workspace conversation">
@@ -326,8 +335,17 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
         <button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>void send(departmentWork.focus?departmentAction.resume:departmentAction.start)}>{departmentWork.focus?departmentAction.resumeLabel:departmentAction.startLabel}</button>
       </div>}
       <div className={chat.log} aria-live="polite">
-        {!messages.length&&!pendingMessage&&!busy&&<div className={chat.empty}><h3 className="text-xl font-semibold tracking-tight">What shall we work on?</h3><p className="mt-2 text-sm text-muted-foreground">Ask for the work you need or name the workshop you want to open.</p><div className="mt-4 flex flex-wrap gap-2">{primary&&workStarter?<><button type="button" onClick={()=>{updateInput(workStarter.prefix);field.current?.focus()}} className="min-h-11 rounded-xl border border-border px-3 text-sm">{workStarter.label}</button><button type="button" onClick={()=>{updateInput('Explain my department');field.current?.focus()}} className="min-h-11 rounded-xl border border-border px-3 text-sm">Understand my work</button></>: [roleAction,{label:'Find my work',value:'find my work'}].map(v=><button key={v.value} type="button" onClick={()=>void send(v.value)} className="rounded-lg border border-border px-3 py-2 text-sm">{v.label}</button>)}</div></div>}
-        <div className="grid gap-4">{messages.map((m,i)=><article key={i} className={m.role==='user'?chat.bubble:chat.reply}><p className={chat.speaker}>{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p>{!m.movement?.receipt&&<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}{m.movement?.creativeImage&&<PrivateCreativeImage key={(user?.id||'')+m.movement.creativeImage.assetId} assetId={m.movement.creativeImage.assetId}/>}{m.movement?.receipt?<WorkReceipt receipt={m.movement.receipt} navigate={navigate}/>:m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.guidanceSources?'Weave guidance':m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.guidanceSources&&<details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Sources</summary><ul className="mt-1 list-inside list-disc">{m.movement.guidanceSources.map(source=><li key={source.id}>{source.title}</li>)}</ul></details>}{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button><p className="mt-1 text-xs text-muted-foreground">{d.detail}</p><p className="text-xs text-muted-foreground">{d.requirements}</p></div>)}</div>}</article>)}</div>
+        {!messages.length&&!pendingMessage&&!busy&&<div className={chat.empty} data-flame-getting-started>
+          <h3>What would you like to do?</h3>
+          <p className="mt-2">{starterCopy}</p>
+          <div className={chat.starters} aria-label="Suggested requests">
+            <button type="button" className={chat.chip} onClick={()=>prepareStarter('Explain my department')}>Help me get started</button>
+            <button type="button" className={chat.chip} onClick={()=>prepareStarter(roleAction.value)}>{roleAction.label}</button>
+            {primary&&workStarter&&<button type="button" className={chat.chip} onClick={()=>prepareStarter(workStarter.prefix)}>{workStarter.label}</button>}
+          </div>
+          <p className={chat.startHint}>Choose an example or type below. You decide when to send.</p>
+        </div>}
+        <div className="grid gap-4">{messages.map((m,i)=><article key={i} className={m.role==='user'?chat.bubble:chat.reply}><p className={chat.speaker}>{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p>{!m.movement?.receipt&&<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}{m.movement?.creativeImage&&<PrivateCreativeImage key={(user?.id||'')+m.movement.creativeImage.assetId} assetId={m.movement.creativeImage.assetId}/>}{m.movement?.receipt?<WorkReceipt receipt={m.movement.receipt} navigate={navigate}/>:m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.guidanceSources?'Weave guidance':m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.guidanceSources&&<details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Sources</summary><ul className="mt-1 list-inside list-disc">{m.movement.guidanceSources.map(source=><li key={source.id}>{source.title}</li>)}</ul></details>}{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button>{d.detail&&d.detail!==fallbackWeaveActionNotes.nextStep&&<p className="mt-1 text-xs text-muted-foreground">{d.detail}</p>}{d.requirements&&d.requirements!==fallbackWeaveActionNotes.requirements&&<p className="text-xs text-muted-foreground">{d.requirements}</p>}</div>)}</div>}</article>)}</div>
         {owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Echo · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
         {pendingMessage&&<article className={chat.bubble+' whitespace-pre-wrap break-words text-sm'}><p className="mb-1 text-xs text-muted-foreground">You · processing</p>{pendingMessage}</article>}
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
@@ -408,7 +426,7 @@ export function FlameWorkshopConsole(){
  if(!isAuthenticated||!user?.id||!pathname||pathname==='/flame'||!['admin','bridger','agent','client','legion'].includes(user.role||''))return null
  return <FlameWorkshopConsoleAccount key={flameHandoffOwner(user.id,user.role||'')}/>
 }
-function InlineLiveSound(){
+export function InlineLiveSound(){
  const [available,setAvailable]=useState(false)
  const [playing,setPlaying]=useState(false)
  useEffect(()=>{

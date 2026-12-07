@@ -4,7 +4,7 @@ import {useId,useState,type ReactNode} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 import {EightPrimaryConsole} from '@/components/eight-primary-console'
 import styles from './flame-primary-workspace.module.css'
-import {PersonalFlame} from '@/components/personal-flame'
+import {InlineLiveSound,PersonalFlame} from '@/components/personal-flame'
 
 type WorkspaceRole='agent'|'bridger'|'admin'|'client'
 const departments:Record<WorkspaceRole,string>={
@@ -30,8 +30,10 @@ function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode})
    <div data-flame-primary-workspace={role} data-weave-workspace-standard="department" className={styles.workspace}>
     <header className={styles.frontage}>
       <span className={styles.signalBar} aria-hidden="true"/>
-      <div><p className={styles.kicker}>{departments[role]}</p>
-      <h1>Work with Flame</h1></div>
+      <div className={styles.frontageText}><p className={styles.kicker}>{departments[role]}</p>
+      <h1>Work with Flame</h1>
+      <p className={styles.frontageHint}>Tell {role==='admin'?'Eight':'Echo'} what you need, or name a workshop.</p></div>
+      <InlineLiveSound/>
     </header>
     {role==='admin'?<EightPrimaryConsole/>:<PersonalFlame primary/>}
     {role==='admin'&&<div className="mt-2">
