@@ -1,3 +1,4 @@
+import {findNamedFlamePage} from '@/lib/weave-action-search'
 import {sql} from '@/lib/db'
 import type {FlameDirection,FlameMovement} from '@/lib/flame-environment'
 import {normalizeEnvironmentPageRoute,WEAVE_ENVIRONMENT_REGISTRY} from '@/lib/weave-environment-registry'
@@ -30,4 +31,10 @@ export async function echoNamedPage(entries:FlameDirection[]):Promise<FlameMovem
   }catch{
     return {kind:'navigation',state:'blocked',summary:'I could not verify that page is available right now. Try again shortly.',directions:[]}
   }
+}
+
+/** Role comes from the caller's verified session, not from the message body. */
+export async function resolveFlamePlace(role:string,message:string){
+  const match=findNamedFlamePage(role,message)
+  return match?await echoNamedPage(match.entries):null
 }

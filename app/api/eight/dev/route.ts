@@ -1,3 +1,4 @@
+import {resolveFlamePlace} from '@/lib/echo-named-page'
 import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { NextRequest, NextResponse } from 'next/server'
@@ -268,7 +269,9 @@ export async function POST(request: NextRequest) {
     }
 
     const guide=eightWorkshopGuide(command)
-    if(guide)return NextResponse.json({...guide,mode:'native'},{headers:privateResponse})
+    if(guide&&!guide.navigate)return NextResponse.json({...guide,mode:'native'},{headers:privateResponse})
+    const place=await resolveFlamePlace(authUser.role,command)
+    if(place)return NextResponse.json({message:place.summary,navigate:place.navigate,directions:place.directions,mode:'native'},{headers:privateResponse})
 
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)

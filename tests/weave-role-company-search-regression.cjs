@@ -41,7 +41,7 @@ function load(file){
   vm.runInNewContext(compiled,{exports:output,require:req},{filename:file})
   return output
 }
-const {getWeaveSearchDirectory,searchWeaveActions}=load('lib/weave-action-search.ts')
+const {getWeaveSearchDirectory,searchWeaveActions,suggestWeavePlaces,findNamedFlamePage}=load('lib/weave-action-search.ts')
 function urls(role,q){return searchWeaveActions(role,q,30).map(v=>v.href)}
 for(const role of ['agent','bridger','client','admin','legion']){
   const d=getWeaveSearchDirectory(role)
@@ -78,3 +78,23 @@ assert(read('lib/weave-loading-guidance.ts').includes('clientOperatingGuideForPa
   read('lib/weave-loading-guidance.ts').includes('adminOperatingGuideForPath'),
   'Both added roles have task-aware guides')
 console.log('WEAVE novice company search: role scoping, intent matching, explanations, preserved original routes and four-role guidance passed')
+
+for(const [role,input,href] of [
+  ['agent','Open the Dist','/agent/distribution'],
+  ['bridger','pros mar','/weave/market/prospects'],
+  ['client','construct ya','/client/system-switch#studio:formation_yard'],
+  ['admin','deploy work','/admin/release-workshop'],
+  ['legion','my leg','/weave/lifestyles/legion'],
+]){
+  const places=suggestWeavePlaces(role,input)
+  assert(places.some(place=>place.href===href),role+' finds '+href+' before submitting.')
+  assert(places.length<=4)
+  assert(!suggestWeavePlaces(role,input,path=>path!==href).some(place=>place.href===href),'Organizer can hide a place from completion.')
+}
+assert.equal(suggestWeavePlaces('bridger','release work').length,0)
+assert.equal(suggestWeavePlaces('agent','client system switch').length,0)
+assert.equal(suggestWeavePlaces('legion','prospect market').length,0)
+assert.equal(suggestWeavePlaces('client','I am preparing a message for our Tuesday customer meeting.').length,0)
+assert.equal(findNamedFlamePage('admin','Please open the Deployment Workshop')?.entries[0]?.href,'/admin/release-workshop')
+assert.equal(findNamedFlamePage('admin','build a flame'),null)
+console.log('Flame place suggestions: partial titles, department scope, no guessing from prose and hidden pages passed')

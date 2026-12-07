@@ -1,6 +1,7 @@
+import {resolveFlamePlace} from '@/lib/echo-named-page'
 import { NextRequest, NextResponse } from 'next/server'
 import { chatWithRiver, getPageHelp, RiverContext } from '@/lib/river-assistant'
-import { requireApiUser } from '@/lib/api-auth'
+import { getAuthUser } from '@/lib/auth-api'
 
 const SYSTEM_NAME = 'WEAVE of Presence — System Switch · Bridge of Radiance'
 
@@ -26,7 +27,7 @@ function getSystemArea(pathname?: unknown): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireApiUser(request)
+    const user = await getAuthUser(request)
     const session = user ? { user } : null
     const body = await request.json()
     const { messages, page, pathname } = body
@@ -66,6 +67,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Valid messages required' }, { status: 400 })
     }
 
+    const last=safeMessages.at(-1)
+    if(user&&last?.role==='user'){
+      const place=await resolveFlamePlace(user.role,last.content)
+      if(place)return NextResponse.json({success:true,response:place.summary,directions:place.directions,navigate:place.navigate},
+        {headers:{'Cache-Control':'private, no-store'}})
+    }
     const response = await chatWithRiver(safeMessages, userContext)
     return NextResponse.json({ success: true, response })
   } catch (error) {

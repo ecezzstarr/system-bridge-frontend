@@ -391,6 +391,10 @@ async function checkEchoWorkspaces(browser) {
       if(role==='admin'){
         const eight=surface.getByRole('textbox',{name:'Message Eight',exact:true})
         await eight.waitFor()
+        await eight.fill('Open the Rele')
+        await surface.getByRole('navigation',{name:'Suggested Weave places'}).getByRole('link',{name:/Release Workshop/}).first().waitFor()
+        assert.equal(new URL(page.url()).pathname,path,'Typing a workshop must not navigate or send.')
+        await eight.fill('')
         await surface.getByRole('heading',{name:'What would you like to do?'}).waitFor({state:'visible'})
         await surface.getByRole('button',{name:'Inspect release',exact:true}).tap()
         assert.equal(await eight.inputValue(),'check production status')
@@ -415,6 +419,14 @@ async function checkEchoWorkspaces(browser) {
       assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
       const talk=surface.getByRole('region',{name:'Echo workspace conversation',exact:true})
       assert.equal(await talk.locator('[data-flame-chat-composer]').count(),1)
+      await composer.fill('open Notif')
+      await talk.getByRole('navigation',{name:'Suggested Weave places'}).getByRole('link',{name:/Notifications/}).waitFor()
+      assert.equal(new URL(page.url()).pathname,path,'Typing a page must not navigate or send.')
+      if(role==='bridger'){
+        await composer.fill('release workshop')
+        assert.equal(await talk.getByRole('navigation',{name:'Suggested Weave places'}).count(),0,'Hope does not autocomplete A Time pages.')
+      }
+      await composer.fill('')
       const chatColors=await talk.evaluate(element=>{
         const rgb=value=>value.match(/\d+/g).slice(0,3).map(Number)
         const tab=element.querySelector('[data-weave-flame-tabs] button[aria-pressed=true]')

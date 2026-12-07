@@ -1,17 +1,23 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import {FlamePlaceDirections,FlamePlaceSuggestions,isFlamePlaceHref} from '@/components/flame-place-suggestions'
+import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
+import type {FlameDirection} from '@/lib/flame-environment'
+import { usePathname,useRouter } from 'next/navigation'
 import { MessageCircle, X, Send, Loader2, Minimize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface Message {
   role: 'user' | 'assistant'
   content: string
+  directions?: FlameDirection[]
 }
 
 export function RiverChat() {
   const pathname = usePathname()
+  const router=useRouter()
+  const {isVisible}=useEnvironmentOrganizer()
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
@@ -46,7 +52,8 @@ export function RiverChat() {
 
       const data = await response.json()
       if (data.success && data.response) {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.response }])
+        setMessages(prev => [...prev, { role: 'assistant', content: data.response, directions:Array.isArray(data.directions)?data.directions:undefined }])
+        if(isFlamePlaceHref(data.navigate)&&isVisible(data.navigate))router.push(data.navigate)
       } else {
         setMessages(prev => [...prev, { role: 'assistant', content: 'I could not process that. Please try again.' }])
       }
@@ -58,7 +65,7 @@ export function RiverChat() {
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       sendMessage()
     }
@@ -130,6 +137,7 @@ export function RiverChat() {
                     }`}
                   >
                     {msg.content}
+                    {msg.directions&&<FlamePlaceDirections directions={msg.directions}/>}
                   </div>
                 </div>
               ))}
@@ -144,6 +152,7 @@ export function RiverChat() {
             </div>
 
             <div className="p-3 border-t border-slate-700 bg-slate-900">
+              <FlamePlaceSuggestions currentPath={pathname} draft={input} disabled={isLoading} onOpen={()=>setInput('')}/>
               <div className="flex items-center gap-2">
                 <input
                   type="text"

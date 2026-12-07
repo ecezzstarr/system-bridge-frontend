@@ -86,7 +86,8 @@ const dependencies={
  '@/lib/bridger-workplace-catalog':{BRIDGER_WORKPLACE_SPACES:[]},
  '@/lib/weave-role-districts':{getRoleDistricts:()=>[]},
  '@/lib/weave-phone-setup':{PHONE_SETUP_ROUTE:'/admin/phone-setup'},
- '@/lib/company-guidance-access':{canAccessEnvironmentRoute:()=>true},
+ '@/lib/company-guidance-access':loadModule(read('lib/company-guidance-access.ts'),{}),
+ '@/lib/eight-workshop-directory':loadModule(read('lib/eight-workshop-directory.ts'),{}),
  '@/lib/weave-environment-registry':{WEAVE_ENVIRONMENT_REGISTRY:[]},
 }
 const search=loadModule(read('lib/weave-action-search.ts'),dependencies)
