@@ -1,6 +1,7 @@
 "use client"
 
 import {openEchoInWorkspace} from '@/lib/echo-workspace'
+import {EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import { useUsdValue } from '@/components/usd-value'
 
 import Link from "next/link"
@@ -31,7 +32,16 @@ export function AppHeader({ user }: AppHeaderProps) {
   const { user: authUser, logout } = useAuth()
   const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
   const [accountOpen, setAccountOpen] = useState(false)
-  const openEcho=()=>{if(!openEchoInWorkspace())router.push('/flame')}
+  const isAdministrator=authUser?.role==='admin'
+  const flameName=isAdministrator?'Eight':'Echo'
+  const openFlame=()=>{
+    if(isAdministrator){
+      if(document.querySelector('[data-eight-primary-console]'))window.dispatchEvent(new Event(EIGHT_WORKSPACE_OPEN))
+      else router.push('/admin/dashboard')
+      return
+    }
+    if(!openEchoInWorkspace())router.push('/flame')
+  }
   const [flameCoinBalance, setFlameCoinBalance] = useState<number | null>(null)
   const [carrierOpen, setCarrierOpen] = useState(false)
 
@@ -133,9 +143,9 @@ export function AppHeader({ user }: AppHeaderProps) {
         <p className="mt-0.5 text-[8px] font-black uppercase tracking-[.14em] text-slate-500">{positionLabel} position</p>
       </div>
       {['agent', 'bridger', 'client', 'admin'].includes(effectiveUser.role) && (
-        <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department buildings</a>
+        <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department workspace</a>
       )}
-      <a href="/" className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Open World · Company Grounds</a>
+      <a href="/" className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Company Grounds</a>
       <AmbiencePreferenceControl />
       <button
         type="button"
@@ -242,7 +252,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <Wallet className="h-4 w-4 text-cyan-300" />
         </Button>
 
-        {authUser?.id&&<button type="button" onClick={openEcho} aria-label="Open Echo workspace" className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
+        {authUser?.id&&<button type="button" onClick={openFlame} aria-label={`Open ${flameName} workspace`} className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
         <div className="shrink-0" data-phone-chrome="signal">
           <NotificationBell position="phone" />
         </div>
@@ -301,7 +311,7 @@ export function AppHeader({ user }: AppHeaderProps) {
             {accountOpen && renderAccountMenu('right')}
           </div>
 
-          {authUser?.id&&<button type="button" onClick={openEcho} aria-label="Open Echo workspace" className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>Echo</button>}
+          {authUser?.id&&<button type="button" onClick={openFlame} aria-label={`Open ${flameName} workspace`} className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>{flameName}</button>}
           <NotificationBell position="desktop" />
         </div>
       </div>

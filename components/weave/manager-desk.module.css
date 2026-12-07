@@ -2,19 +2,20 @@
 .desk {
   display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); align-items:center;
   gap:clamp(.85rem,3vw,1.5rem); padding:clamp(1rem,3.8vw,2rem);
-  border:1px solid #cfbb96; border-radius:1rem; color:#243849;
-  background:radial-gradient(ellipse at 10% 0%,#fffefa,transparent 72%),
-    repeating-linear-gradient(122deg,#a180420d 0 1px,transparent 1px 11px),#f3ebd9;
+  border:1px solid var(--weave-work-light-line,#cfd6da);
+  border-radius:var(--weave-work-radius,.875rem);
+  color:var(--weave-work-ink,#253745);
+  background:linear-gradient(135deg,#fffefa,#f3f5f5);
 }
 .desk:not(:has(.signal)) {grid-template-columns:minmax(0,1fr)}
 .desk :is(p,h1) {margin:0}
 .main,.signal {min-inline-size:0;overflow-wrap:anywhere}
-.location {font-size:.8rem;font-weight:700;letter-spacing:.04em;color:#705023}
-.desk h1 {margin:.32rem 0 .55rem;font:600 clamp(1.65rem,4vw,2.85rem)/1.15 Georgia,serif;letter-spacing:-.025em}
+.location {font-size:.8rem;font-weight:700;letter-spacing:.04em;color:var(--weave-work-gold,#6d512a)}
+.desk h1 {margin:.32rem 0 .55rem;font-size:clamp(1.65rem,4vw,2.5rem);font-weight:700;line-height:1.18;letter-spacing:-.025em}
 .greeting {font-weight:700}
-.description {max-inline-size:55ch;font-size:.95rem;color:#41566a}
+.desk .description {max-inline-size:55ch;margin-block-start:.3rem;font-size:.95rem;color:#41566a}
 .signal {
-  padding:.9rem;border:1px solid #d8c8ab;border-radius:.8rem;background:#fffcf4;
+  padding:.9rem;border:1px solid var(--weave-work-light-line,#cfd6da);border-radius:.625rem;background:#fffefa;
   display:grid;gap:.32rem;font-size:.9rem;
 }
 .signal strong {font-size:1rem}

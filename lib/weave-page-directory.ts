@@ -95,6 +95,7 @@ const entrances:readonly (readonly [string,string,string])[]=[
   ['/enterprise','Enterprise Territory','Discover Client enterprises and the public doors they have commissioned.'],
   ['/file-folder','Your File Folder','Choose the environment for your business and review its purchase and verification requirements.'],
   ['/file-folder-preview','The File Folder Collection','Explore Standard, Pro, Premium and Plus: distinct places for the business you are building.'],
+  ['/flame-conversations','Live conversations','Invite an authorized Weave contact, then accept or decline a private human conversation.'],
   ['/flame-event','Burning River · The River that Burns','Enter the current company event and discover the work carried by its people and departments.'],
   ['/flame-event/world','Burning River · Open World','Explore the shared event world, public Client places and published Customer Doors.'],
   ['/image-service/[code]','Image Production · Customer Door','Describe the work you need and send your request to this producer under the displayed terms.'],

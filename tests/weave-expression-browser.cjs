@@ -145,7 +145,8 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     }else{
       const workspace=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await workspace.getByRole('heading',{name:'Work with Flame',exact:true}).waitFor({state:'visible'})
-      await workspace.getByRole('textbox',{name:'Message Echo',exact:true}).waitFor({state:'visible'})
+      const composerName=role==='admin'?'Message Eight':'Message Echo'
+      await workspace.getByRole('textbox',{name:composerName,exact:true}).waitFor({state:'visible'})
       const tools=workspace.locator('[data-flame-manual-tools="'+role+'"]')
       const legacy={
         admin:'[data-admin-workplace]',agent:'[data-agent-workplace]',
@@ -156,7 +157,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       await tools.locator(legacy).waitFor({state:'visible'})
       await workspace.getByRole('button',{name:'Hide workshop tools',exact:true}).tap()
       await tools.locator(legacy).waitFor({state:'detached'})
-      assert.equal(await workspace.getByRole('textbox',{name:'Message Echo',exact:true}).isVisible(),true,role+' keeps its one conversation mounted')
+      assert.equal(await workspace.getByRole('textbox',{name:composerName,exact:true}).isVisible(),true,role+' keeps its primary conversation mounted')
     }
     await context.close()
   }
@@ -216,7 +217,7 @@ async function checkWorkspaceRecovery(browser) {
       const url=new URL(route.request().url())
       if(url.pathname==='/api/regional-manager/workspace'){
         if(!regionReady)return route.fulfill({status:503,json:{error:'Unable to read regional records'}})
-        return route.fulfill({json:{mode:'member',team:[],tasks:[],checkins:[],supportQueue:[],summary:null,metrics:null}})
+        return route.fulfill({json:{mode:'member',managerId:'22222222-2222-4222-8222-222222222222',membership:null,team:[],tasks:[],checkins:[],supportAvailable:true,supportQueue:[],summary:null,metrics:null}})
       }
       return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
     })
@@ -224,8 +225,12 @@ async function checkWorkspaceRecovery(browser) {
     await page.goto(origin+'/weave/lifestyles/regional-manager/workspace',{waitUntil:'domcontentloaded'})
     const retry=page.getByRole('button',{name:'Retry regional workspace'})
     await retry.waitFor()
+    await page.bringToFront()
     regionReady=true
-    await retry.tap()
+    await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==='/api/regional-manager/workspace'&&response.ok()),
+      retry.tap(),
+    ])
     await page.getByRole('heading',{name:'My Regional Work & Check-in'}).waitFor()
   } finally { await manager.close() }
   console.log('PASS: signed-in Agent and Bridger workspace retry, lightweight status, and exclusive-role routing')
@@ -265,6 +270,9 @@ async function checkInsideEachDepartment(browser) {
       await page.goto(origin+entry,{waitUntil:'domcontentloaded'})
       const retry=page.getByRole('button',{name:retryText,exact:true})
       await retry.waitFor()
+      const workroom=page.locator('[data-weave-workspace-standard="workshop"]')
+      await workroom.getByRole('navigation',{name:'Workshop location'}).locator('[aria-current="page"]').waitFor()
+      await workroom.locator('[data-weave-workshop-guide-art]').waitFor({state:'hidden'})
       success=true
       const response=page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.ok())
       await retry.tap()
@@ -288,6 +296,7 @@ async function checkEchoWorkspaces(browser) {
       },role)
       let loads=0
       let executions=0
+      let humanSends=0
       let hope={focus:null,due:0}
       const prospectId='88888888-8888-4888-8888-888888888888'
       const work={
@@ -306,6 +315,20 @@ async function checkEchoWorkspaces(browser) {
       const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
       await context.route('**/api/**',route=>{
         const request=route.request()
+        const endpoint=new URL(request.url()).pathname
+        if(endpoint==='/api/company-guidance'||endpoint==='/api/client/messages'){
+          assert.equal(endpoint,role==='client'?'/api/client/messages':'/api/company-guidance')
+          if(request.method()==='GET')return route.fulfill({json:{messages:[]}})
+          assert.deepEqual(request.postDataJSON(),{position:'admin',content:'A private question for staff.'})
+          humanSends++
+          return route.fulfill({json:{success:true,message:{id:'human-test',content:'A private question for staff.',userId:'11111111-1111-4111-8111-111111111111',sender_type:role}}})
+        }
+        if(new URL(request.url()).pathname==='/api/eight/dev'){
+          assert.equal(role,'admin')
+          if(request.method()==='GET')return route.fulfill({json:{history:[],operator:true}})
+          assert.deepEqual(request.postDataJSON(),{command:'check production status'})
+          return route.fulfill({json:{message:'Release fixture verified',mode:'native'}})
+        }
         if(new URL(request.url()).pathname==='/api/personal-flame'){
           if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[],hope:role==='bridger'?hope:null,departmentWork}})}
           const body=request.postDataJSON()
@@ -354,8 +377,31 @@ async function checkEchoWorkspaces(browser) {
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await surface.getByRole('heading',{name:'Work with Flame'}).waitFor()
+      assert.equal(await surface.getAttribute('data-weave-workspace-standard'),'department')
+      const frame=await surface.evaluate(element=>({
+        radius:parseFloat(getComputedStyle(element).borderRadius),
+        rem:parseFloat(getComputedStyle(document.documentElement).fontSize),
+        accent:getComputedStyle(element).getPropertyValue('--weave-work-brass').trim(),
+      }))
+      assert.ok(Math.abs(frame.radius-frame.rem*.875)<.01,department+' uses the shared .875rem corporate frame at its current text scale')
+      assert.equal(frame.accent,'#e4c18a',department+' inherits the company material palette')
       assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
       assert.equal(await page.getByRole('button',{name:'Talk to Echo',exact:true}).count(),0)
+      if(role==='admin'){
+        const eight=surface.getByRole('textbox',{name:'Message Eight',exact:true})
+        await eight.waitFor()
+        assert.equal(loads,0,'A Time does not load Echo until requested')
+        assert.equal(await surface.getByRole('navigation',{name:'A Time workshops'}).count(),0,'Eight starts with the conversation, not the workshop directory')
+        await surface.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+        assert.equal(await surface.getByRole('navigation',{name:'A Time workshops'}).getByRole('link').count(),8)
+        assert.equal(await surface.getByRole('link',{name:/Native Foundry/}).getAttribute('href'),'/admin/native-foundry')
+        await surface.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+        await eight.fill('check production status')
+        await surface.getByRole('button',{name:'Send message to Eight'}).tap()
+        await surface.getByText('Release fixture verified',{exact:true}).waitFor()
+        await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
+      }
       const composer=surface.getByRole('textbox',{name:'Message Echo',exact:true})
       await composer.waitFor()
       await surface.getByText(department,{exact:false}).first().waitFor()
@@ -363,6 +409,26 @@ async function checkEchoWorkspaces(browser) {
       await page.waitForFunction(()=>document.querySelector('[data-flame-primary-workspace] [aria-label="Message Echo"]')?.disabled===false)
       assert.equal(loads,1)
       assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
+      const talk=surface.getByRole('region',{name:'Echo workspace conversation',exact:true})
+      assert.equal(await talk.locator('[data-flame-chat-composer]').count(),1)
+      assert.equal(await page.locator('[data-weave-guide-bubble]:visible').count(),0,'No fixed guide can intercept the mobile composer')
+      assert.equal(await talk.getByRole('button',{name:'Deposit',exact:true}).count(),0)
+      await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+      await talk.getByRole('button',{name:'Deposit',exact:true}).waitFor()
+      await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+      if(role==='bridger'||role==='client'){
+        await composer.fill('Talk to Administrations')
+        await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        const human=surface.getByRole('textbox',{name:'Message for Weave staff',exact:true})
+        await human.waitFor()
+        assert.equal(humanSends,0,'Opening human contact must not send the Echo instruction')
+        await human.fill('A private question for staff.')
+        await surface.getByRole('button',{name:'Send to Weave staff',exact:true}).tap()
+        await surface.getByText('Message sent to the human thread.',{exact:true}).waitFor()
+        assert.equal(humanSends,1)
+        await surface.getByRole('button',{name:'Close Weave contacts',exact:true}).tap()
+      }
       if(role==='bridger'){
         await composer.fill('claim my daily free prospect')
         await surface.getByRole('button',{name:'Send message',exact:true}).tap()
@@ -395,6 +461,7 @@ async function checkEchoWorkspaces(browser) {
         await say(work[1])
         await surface.getByText('Saved next step: '+work[4],{exact:true}).waitFor()
         await page.reload({waitUntil:'domcontentloaded'})
+        if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
         await surface.getByRole('button',{name:work[3],exact:true}).tap()
         await surface.getByText('Resumed: '+work[4],{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
@@ -451,9 +518,10 @@ async function checkDepartmentWorkReceipts(browser) {
       const path='/'+role+'/dashboard'
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
+      if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
       async function requestReview(){
         await surface.getByRole('textbox',{name:'Message Echo'}).fill(command)
-        await surface.getByRole('button',{name:'Send message'}).tap()
+        await surface.getByRole('button',{name:'Send message',exact:true}).tap()
         const review=surface.getByRole('complementary',{name:'Review workshop operation'})
         await review.getByText('Review is free.',{exact:false}).waitFor()
         return review
@@ -467,6 +535,7 @@ async function checkDepartmentWorkReceipts(browser) {
       assert.equal(confirmed,1)
       assert.equal(new URL(page.url()).pathname,path)
       await page.reload({waitUntil:'domcontentloaded'})
+      if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
       await surface.getByRole('button',{name:'Activity',exact:true}).tap()
       const historyReceipt=surface.getByRole('complementary',{name:'Verified work receipt'})
       await historyReceipt.getByText(source,{exact:false}).waitFor()
@@ -474,6 +543,65 @@ async function checkDepartmentWorkReceipts(browser) {
     }finally{await context.close()}
   }
   console.log('PASS: Android-size Flame-first work review, confirmation, unit receipt and Activity recovery in all four departments')
+}
+
+async function checkLiveFlameConversations(browser){
+  const starter='11111111-1111-4111-8111-111111111111'
+  const recipient='22222222-2222-4222-8222-222222222222'
+  const id='33333333-3333-4333-8333-333333333333'
+  let state=null
+  let messages=[]
+  let opened=0
+  const contexts=[]
+  async function setup(role,user){
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
+    contexts.push(context)
+    await context.addInitScript(({role,user})=>{
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user',JSON.stringify({id:user,role,name:role}))
+    },{role,user})
+    await context.route('**/api/**',async route=>{
+      const req=route.request(),url=new URL(req.url())
+      if(url.pathname!=='/api/flame-conversations')return route.fulfill({json:{success:true,sessionValid:true,items:[],active:false,needsAcceptance:false,employment:{active:false}}})
+      const other={name:role==='admin'?'Bridger fixture':'Administrator fixture',role:role==='admin'?'bridger':'admin'}
+      if(req.method()==='GET'){
+        if(url.searchParams.has('people'))return route.fulfill({json:{contacts:[{id:recipient,...other,channel:'Administrations'}]}})
+        const room={id,state,starter_id:starter,recipient_id:recipient,other,channel:'Administrations'}
+        return route.fulfill({json:url.searchParams.has('conversation')?{room,messages}:{rooms:state?[room]:[]}})
+      }
+      const body=req.postDataJSON()
+      if(body.action==='invite'){
+        assert.equal(user,starter);assert.equal(body.recipientId,recipient);assert.deepEqual(Object.keys(body).sort(),['action','recipientId','requestId'])
+        state='pending';opened++
+      }else if(body.action==='accept'){assert.equal(user,recipient);state='accepted'}
+      else if(body.action==='message'){assert.equal(state,'accepted');messages=[{id:'1',author_id:user,body:body.content}]}
+      return route.fulfill({json:{id,state}})
+    })
+    return context.newPage()
+  }
+  try{
+    const originator=await setup('bridger',starter),receiver=await setup('admin',recipient)
+    await originator.bringToFront()
+    await originator.goto(origin+'/flame-conversations')
+    await originator.getByRole('button',{name:'Invite Administrator fixture',exact:true}).tap()
+    await originator.getByText('Waiting for acceptance',{exact:false}).first().waitFor()
+    assert.equal(await originator.getByRole('textbox',{name:'Message your contact'}).count(),0)
+    assert.equal(opened,1)
+    // Open the same URL carried by the notification.
+    await receiver.bringToFront()
+    await receiver.goto(origin+'/flame-conversations?conversation='+id)
+    await receiver.getByRole('button',{name:'Accept and join'}).tap()
+    await originator.bringToFront()
+    const field=originator.getByRole('textbox',{name:'Message your contact'})
+    await field.waitFor()
+    await field.fill('Hello from the live room')
+    await originator.getByRole('button',{name:'Send message',exact:true}).tap()
+    await receiver.bringToFront()
+    await receiver.getByText('Hello from the live room',{exact:false}).waitFor()
+    assert.equal(messages.length,1)
+    assert.equal(await originator.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+  }finally{for(const context of contexts)await context.close()}
+  console.log('PASS: Android-size private live invitation, acceptance and two-party chat')
 }
 
 async function checkEchoWalletConversation(browser) {
@@ -613,6 +741,7 @@ async function main() {
     await checkInsideEachDepartment(browser)
     await checkEchoWorkspaces(browser)
     await checkDepartmentWorkReceipts(browser)
+    await checkLiveFlameConversations(browser)
     await checkEchoWalletConversation(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {

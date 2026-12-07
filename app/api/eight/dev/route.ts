@@ -1,3 +1,4 @@
+import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
@@ -177,14 +178,33 @@ async function saveMessage(userId: string, role: 'user' | 'eight', content: stri
   }
 }
 
+const privateResponse={'Cache-Control':'private, no-store'}
+let eightHistorySchema:Promise<void>|undefined
+function ensureEightHistory(){
+  if(!eightHistorySchema)eightHistorySchema=(async()=>{
+    await sql`CREATE TABLE IF NOT EXISTS eight_conversations (
+      user_id uuid NOT NULL, role text NOT NULL, content text NOT NULL,
+      code_blocks jsonb, created_at timestamptz NOT NULL DEFAULT NOW()
+    )`
+    await sql`CREATE INDEX IF NOT EXISTS eight_conversations_owner_time
+      ON eight_conversations(user_id,created_at DESC)`
+  })().catch(error=>{eightHistorySchema=undefined;throw error})
+  return eightHistorySchema
+}
+
 // GET - load persisted conversation history for a user (memory across sessions)
 export async function GET(request: NextRequest) {
   const authUser = await getAuthUser(request)
   if (!authUser || authUser.role !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403,headers:privateResponse })
   }
   const userId = authUser.id
+  const workshop=await requireWorkshopAuthorization(request)
+  if(!workshop.authorized||String(workshop.session.user.id)!==String(userId)){
+    return NextResponse.json({history:[],operator:false},{headers:privateResponse})
+  }
   try {
+    await ensureEightHistory()
     const rows = await sql`
       SELECT role, content, code_blocks, created_at
       FROM eight_conversations
@@ -198,10 +218,10 @@ export async function GET(request: NextRequest) {
       codeBlocks: r.code_blocks || undefined,
       timestamp: r.created_at,
     }))
-    return NextResponse.json({ history })
+    return NextResponse.json({ history,operator:true },{headers:privateResponse})
   } catch (err) {
     console.error('Failed to load Eight conversation history:', err)
-    return NextResponse.json({ history: [] })
+    return NextResponse.json({ error:'Eight history is unavailable.' },{status:503,headers:privateResponse})
   }
 }
 
@@ -237,7 +257,7 @@ export async function POST(request: NextRequest) {
   try {
     const authUser = await getAuthUser(request)
     if (!authUser || authUser.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403,headers:privateResponse })
     }
 
     const { command, conversationHistory } = await request.json()
@@ -247,9 +267,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Command required' }, { status: 400 })
     }
 
+    const guide=eightWorkshopGuide(command)
+    if(guide)return NextResponse.json({...guide,mode:'native'},{headers:privateResponse})
+
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)
     if (!workshop.authorized || String(workshop.session.user.id) !== String(userId)) return NextResponse.json({error:'Appointed Code Workshop operator required'},{status:403})
+    await ensureEightHistory()
     const institutional = {actorId:String(userId),topic:publicResearchTopic(command)}
 
     const messages: Array<{ role: string; content: string }> = []
@@ -351,14 +375,11 @@ export async function POST(request: NextRequest) {
       cost: 0,
       paid: true,
       free: true,
-    })
+    },{headers:privateResponse})
   } catch (error) {
     console.error('Eight dev error:', error)
     return NextResponse.json({
-      message: `Error: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      codeBlocks: [],
-      cost: 0,
-      paid: false,
-    }, { status: 200 })
+      error: 'Eight could not confirm this request.'
+    }, { status: 503,headers:privateResponse })
   }
 }

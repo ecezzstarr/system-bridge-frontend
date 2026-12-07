@@ -5,9 +5,9 @@ export function ManagerDesk({name,position,description,signal,children}:{
   name?:string|null;position:string;description:string;signal?:ReactNode;children?:ReactNode
 }){
   const firstName=name?.trim().split(/\s+/)[0]
-  return <header className={styles.desk} data-weave-manager-desk>
+  return <header className={styles.desk} data-weave-manager-desk data-weave-workspace-standard="management">
     <div className={styles.main}>
-      <p className={styles.location}>WEAVE OF PRESENCE <span aria-hidden>·</span> YOUR DESK</p>
+      <p className={styles.location}>Weave of Presence Ltd <span aria-hidden>·</span> Management</p>
       <h1>{position}</h1>
       <p className={styles.greeting}>{firstName?`Welcome back, ${firstName}.`:'Welcome to your workspace.'}</p>
       <p className={styles.description}>{description}</p>

@@ -1,0 +1,47 @@
+.workspace{
+ --well:#10141a;--plate:#1c222a;--seam:#424b58;--muted-text:#b6c3cf;
+ --signal:var(--weave-work-brass,#e4c18a);--foreground:#eff4f8;--background:#131920;--border:#48515e;
+ --muted:#222a34;--muted-foreground:#b6c3cf;--primary:#f4ca88;--ring:#f4ca88;
+ color-scheme:dark;color:var(--foreground);max-width:64rem;margin-inline:auto;
+ border:1px solid var(--weave-work-dark-line,#3b4655);
+ border-radius:var(--weave-work-radius,.875rem);padding:clamp(.65rem,2.5vw,1.5rem);
+ background:linear-gradient(145deg,#202831,#141b23 56%,#171e26);
+ box-shadow:0 8px 24px #0003;
+}
+.workspace[data-flame-primary-workspace="admin"]{--signal:#e9c284}
+.workspace[data-flame-primary-workspace="agent"]{--signal:#abc6b9}
+.workspace[data-flame-primary-workspace="bridger"]{--signal:#d5aea0}
+.workspace[data-flame-primary-workspace="client"]{--signal:#c1b7d5}
+.frontage{
+ display:flex;gap:.75rem;align-items:center;padding:.1rem .15rem .9rem;
+}
+.frontage h1{font-size:clamp(1.15rem,4vw,1.6rem);font-weight:650;letter-spacing:-.025em}
+.signalBar{
+ flex:none;width:.34rem;height:2.5rem;border-radius:3px;background:var(--signal);
+
+}
+.kicker{font-size:.8125rem;line-height:1.5;letter-spacing:.02em;color:var(--signal);font-weight:650}
+.console{
+ background:var(--well);border:1px solid var(--seam);border-radius:1rem;overflow:hidden;
+ box-shadow:inset 0 1px 0 #ffffff12,0 10px 20px #0004;
+}
+.secondary{color:var(--muted-text);font-size:.84rem;line-height:1.5}
+.stations{display:grid;gap:1px;background:var(--seam);border-top:1px solid var(--seam)}
+.stations a{display:flex;gap:.8rem;align-items:center;justify-content:space-between;min-height:3.2rem;padding:.75rem .9rem;background:linear-gradient(105deg,#262a31,#191e26)}
+.stations a:hover{background:#303946}
+.stations a svg{color:var(--signal);flex:none}
+.stations strong,.stations small{display:block}
+.stations strong{font-size:.88rem;font-weight:620}
+.stations small{font-size:.76rem;color:var(--muted-text);margin-top:.22rem}
+.workspace :is(button,a,textarea):focus-visible{outline:2px solid #ffe0a4;outline-offset:2px}
+@media(min-width:40rem){.stations{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(forced-colors:active){.workspace,.console,.stations a{border:1px solid CanvasText}}
+
+.workspace [aria-label="Echo workspace conversation"]{
+ background:#151c24;
+ box-shadow:none;
+}
+
+.workspaceTools{margin-block-start:.75rem;border-top:1px solid var(--seam);padding-block-start:.35rem}
+.secondaryAction{min-height:44px;padding-inline:.55rem;border-radius:.45rem;color:var(--muted-text);font-size:.875rem;font-weight:550;text-decoration:underline;text-underline-offset:.2em}
+.secondaryAction:hover{color:var(--foreground)}

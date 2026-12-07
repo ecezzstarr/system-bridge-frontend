@@ -2,14 +2,16 @@
 
 import {useId,useState,type ReactNode} from 'react'
 import {useAuth} from '@/lib/auth-provider'
+import {EightPrimaryConsole} from '@/components/eight-primary-console'
+import styles from './flame-primary-workspace.module.css'
 import {PersonalFlame} from '@/components/personal-flame'
 
 type WorkspaceRole='agent'|'bridger'|'admin'|'client'
 const departments:Record<WorkspaceRole,string>={
-  agent:'Stability',
-  bridger:'Hope',
-  admin:'A Time',
-  client:'Dream Lovely',
+  agent:'Stability · Agent',
+  bridger:'Hope · Bridger',
+  admin:'A Time · Administrations',
+  client:'Dream Lovely · Client',
 }
 
 /** The authorized account has one work conversation; the existing manual tools are opt-in. */
@@ -21,22 +23,34 @@ export function FlamePrimaryWorkspace({role,children}:{role:WorkspaceRole;childr
 
 function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode}){
   const [showTools,setShowTools]=useState(false)
+  const [showPersonal,setShowPersonal]=useState(false)
+  const personalId=useId()
   const toolsId=useId()
-  return <div data-flame-primary-workspace={role} className="mx-auto w-full max-w-4xl px-3 pb-6 text-foreground sm:px-6">
-    <header className="px-1 pb-3 pt-4 sm:pb-4 sm:pt-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[.13em] text-primary">{departments[role]}</p>
-      <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Work with Flame</h1>
+  return <div className="mx-auto w-full max-w-5xl px-2 pb-6 pt-3 sm:px-5">
+   <div data-flame-primary-workspace={role} data-weave-workspace-standard="department" className={styles.workspace}>
+    <header className={styles.frontage}>
+      <span className={styles.signalBar} aria-hidden="true"/>
+      <div><p className={styles.kicker}>{departments[role]}</p>
+      <h1>Work with Flame</h1></div>
     </header>
-    <PersonalFlame primary/>
-    <div className="mt-2 px-1">
+    {role==='admin'?<EightPrimaryConsole/>:<PersonalFlame primary/>}
+    {role==='admin'&&<div className="mt-2">
+      <button type="button" aria-expanded={showPersonal} aria-controls={personalId}
+        onClick={()=>setShowPersonal(open=>!open)} className="min-h-11 rounded px-2 text-xs text-muted-foreground underline underline-offset-4">
+        {showPersonal?'Close Echo':'Personal Echo'}
+      </button>
+      <div id={personalId} hidden={!showPersonal}>{showPersonal&&<PersonalFlame primary/>}</div>
+    </div>}
+    <div className={styles.workspaceTools}>
       <button type="button" aria-expanded={showTools} aria-controls={toolsId}
         onClick={()=>setShowTools(open=>!open)}
-        className="min-h-11 rounded px-2 text-xs font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        className={'min-h-11 focus-visible:outline-ring '+styles.secondaryAction}>
         {showTools?'Hide workshop tools':'Other workshop tools'}
       </button>
       <div id={toolsId} hidden={!showTools} className="mt-3" data-flame-manual-tools={role}>
         {showTools&&children}
       </div>
     </div>
+   </div>
   </div>
 }
