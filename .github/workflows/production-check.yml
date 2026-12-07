@@ -59,6 +59,7 @@ jobs:
           node --import tsx --test tests/echo-stability-work.test.ts tests/echo-client-work.test.ts
           node --import tsx tests/echo-time-work.test.ts
           node --import tsx tests/echo-named-page.test.ts
+          node --import tsx tests/echo-earning-guide.test.ts
 
       - name: Company-owned Flame and personal interaction regression
         run: |

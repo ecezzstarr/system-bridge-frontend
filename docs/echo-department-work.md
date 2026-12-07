@@ -16,3 +16,9 @@ This release does not send private drafts, mark delivery, complete builds, deplo
 ## Open a door from conversation
 
 A person can type an exact workshop or page name without “open,” such as **My Prospects**, **Distribution**, **File Folder** or **Release Workshop**. **Workspace** returns them to their current department. This is unmetered navigation: the destination still verifies the person's access. If a name refers to two registered pages, Echo offers labelled choices instead of opening either. A known door outside the role, or hidden by the Environment Organizer, is not opened.
+
+## Learn how the work turns into earnings
+
+Ask **How can I earn at Weave?** Flame uses the signed-in position to explain what to do, what must be verified, and a practical first step. It does not quote generic payout rates or infer an individual's balance from activity. A contact is not commission, stock is not payment collected, a placed order is not settled revenue, and recorded work is not payroll approval. Any shown workshop is a suggestion; Flame does not open it or submit work automatically.
+
+**Can I use Flame without a job?** explains the difference between personal or Client access and an approved appointment. It does not assign a role or grant staff permissions. Account-only records still require sign-in.
