@@ -499,7 +499,7 @@ async function checkDepartmentWorkReceipts(browser) {
       if(role==='admin')await surface.getByRole('button',{name:'Personal Echo',exact:true}).tap()
       async function requestReview(){
         await surface.getByRole('textbox',{name:'Message Echo'}).fill(command)
-        await surface.getByRole('button',{name:'Send message'}).tap()
+        await surface.getByRole('button',{name:'Send message',exact:true}).tap()
         const review=surface.getByRole('complementary',{name:'Review workshop operation'})
         await review.getByText('Review is free.',{exact:false}).waitFor()
         return review
