@@ -51,10 +51,13 @@ jobs:
           npx --no-install tsx tests/weave-official-app-distribution.ts
           node tests/pwa-freshness.cjs
 
-      - name: Echo Hope work continuity against PostgreSQL
+      - name: Echo departmental workflow verification
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: npx --no-install tsx tests/echo-hope-continuity.test.ts
+        run: |
+          node --import tsx tests/echo-hope-continuity.test.ts
+          node --import tsx --test tests/echo-stability-work.test.ts tests/echo-client-work.test.ts
+          node --import tsx tests/echo-time-work.test.ts
 
       - name: Company-owned Flame and personal interaction regression
         run: |
