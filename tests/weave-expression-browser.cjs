@@ -400,6 +400,7 @@ async function checkEchoWorkspaces(browser) {
       assert.equal(await page.getByRole('textbox',{name:'Message Echo',exact:true}).count(),1)
       const talk=surface.getByRole('region',{name:'Echo workspace conversation',exact:true})
       assert.equal(await talk.locator('[data-flame-chat-composer]').count(),1)
+      assert.equal(await page.locator('[data-weave-guide-bubble]:visible').count(),0,'No fixed guide can intercept the mobile composer')
       assert.equal(await talk.getByRole('button',{name:'Deposit',exact:true}).count(),0)
       await talk.getByRole('button',{name:'Conversation tools',exact:true}).tap()
       await talk.getByRole('button',{name:'Deposit',exact:true}).waitFor()
