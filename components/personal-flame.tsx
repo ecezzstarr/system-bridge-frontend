@@ -13,6 +13,7 @@ import {EchoWalletWorkspace} from '@/components/echo-wallet-workspace'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import {flameHandoffOwner,prepareHandoff,getFlameDraft,setFlameDraft} from '@/lib/flame-workshop-handoff'
 import Link from 'next/link'
+import {liveConversationHref,liveConversationIntent} from '@/lib/flame-live-conversations'
 import {FlameContactThread} from '@/components/flame-human-contact'
 import {flameHumanContacts,flameHumanContactIntent,type FlameHumanContact} from '@/lib/flame-human-contact'
 import { ReceiptReflection } from '@/components/receipt-reflection'
@@ -172,6 +173,9 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   }
   async function send(value:string){
     if(!value.trim())return
+    if(!busy&&!executionRef.current&&humanContacts.length&&liveConversationIntent(value)){
+      router.push(liveConversationHref);return
+    }
     const human=flameHumanContactIntent(user?.role,value)
     if(human!==undefined){
       if(busy||executionRef.current)return
@@ -331,6 +335,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
         <button type="button" aria-expanded={humanMenu} onClick={()=>{setHumanMenu(open=>!open);setHumanContact(null)}} className="min-h-11 text-left text-sm font-medium">
           {humanMenu?'Close Weave contacts':'Talk to Weave staff'}
         </button>
+        {' · '}<Link href={liveConversationHref} className="inline-flex min-h-11 items-center px-1 text-sm underline">Start a live conversation</Link>
         {humanMenu&&<div aria-label="Authorized human contacts" className="space-y-2">
           <div className="flex flex-wrap gap-2">{humanContacts.map(contact=><button type="button" key={contact.id} aria-pressed={contact.id===humanContact?.id} onClick={()=>setHumanContact(contact)} className="min-h-11 rounded-lg border border-border px-2 text-xs">{contact.label}</button>)}</div>
           {humanContact&&(humanContact.thread&&user?.id

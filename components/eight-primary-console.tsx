@@ -6,6 +6,7 @@ import {useEffect,useRef,useState} from 'react'
 import {ArrowUp,ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_WORKSHOPS,EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
+import {liveConversationHref,liveConversationIntent} from '@/lib/flame-live-conversations'
 import styles from './flame-primary-workspace.module.css'
 
 type Turn={role:'user'|'eight';content:string}
@@ -36,6 +37,7 @@ export function EightPrimaryConsole(){
  async function send(){
   const command=input.trim()
   if(!command||lock.current)return
+  if(liveConversationIntent(command)){router.push(liveConversationHref);return}
   if(/^advanced\s*:/i.test(command)){setStatus('Open Code Workshop to review and authorize outside model assistance.');return}
   const controller=new AbortController()
   lock.current=controller;setBusy(true);setStatus('')
@@ -72,6 +74,7 @@ export function EightPrimaryConsole(){
    </form>
    <p role="status" className={styles.secondary}>{busy?'Eight is working…':status||(operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…')}</p>
   </div>
+  <div className="px-3 pb-2"><Link href={liveConversationHref} className="inline-flex min-h-11 items-center text-sm underline">Start or join a live conversation</Link></div>
   <nav aria-label="A Time workshops" className={styles.stations}>
    {EIGHT_WORKSHOPS.map(workshop=><Link key={workshop.id} href={workshop.href}><span><strong>{workshop.label}</strong><small>{workshop.detail}</small></span><ArrowUpRight aria-hidden="true" size={16}/></Link>)}
   </nav>

@@ -217,7 +217,7 @@ async function checkWorkspaceRecovery(browser) {
       const url=new URL(route.request().url())
       if(url.pathname==='/api/regional-manager/workspace'){
         if(!regionReady)return route.fulfill({status:503,json:{error:'Unable to read regional records'}})
-        return route.fulfill({json:{mode:'member',team:[],tasks:[],checkins:[],supportQueue:[],summary:null,metrics:null}})
+        return route.fulfill({json:{mode:'member',managerId:'22222222-2222-4222-8222-222222222222',membership:null,team:[],tasks:[],checkins:[],supportAvailable:true,supportQueue:[],summary:null,metrics:null}})
       }
       return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
     })
@@ -225,8 +225,12 @@ async function checkWorkspaceRecovery(browser) {
     await page.goto(origin+'/weave/lifestyles/regional-manager/workspace',{waitUntil:'domcontentloaded'})
     const retry=page.getByRole('button',{name:'Retry regional workspace'})
     await retry.waitFor()
+    await page.bringToFront()
     regionReady=true
-    await retry.tap()
+    await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==='/api/regional-manager/workspace'&&response.ok()),
+      retry.tap(),
+    ])
     await page.getByRole('heading',{name:'My Regional Work & Check-in'}).waitFor()
   } finally { await manager.close() }
   console.log('PASS: signed-in Agent and Bridger workspace retry, lightweight status, and exclusive-role routing')
@@ -519,6 +523,65 @@ async function checkDepartmentWorkReceipts(browser) {
   console.log('PASS: Android-size Flame-first work review, confirmation, unit receipt and Activity recovery in all four departments')
 }
 
+async function checkLiveFlameConversations(browser){
+  const starter='11111111-1111-4111-8111-111111111111'
+  const recipient='22222222-2222-4222-8222-222222222222'
+  const id='33333333-3333-4333-8333-333333333333'
+  let state=null
+  let messages=[]
+  let opened=0
+  const contexts=[]
+  async function setup(role,user){
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
+    contexts.push(context)
+    await context.addInitScript(({role,user})=>{
+      localStorage.setItem('ssb_auth_token','presentation-fixture')
+      localStorage.setItem('ssb_auth_user',JSON.stringify({id:user,role,name:role}))
+    },{role,user})
+    await context.route('**/api/**',async route=>{
+      const req=route.request(),url=new URL(req.url())
+      if(url.pathname!=='/api/flame-conversations')return route.fulfill({json:{success:true,sessionValid:true,items:[],active:false}})
+      const other={name:role==='admin'?'Bridger fixture':'Administrator fixture',role:role==='admin'?'bridger':'admin'}
+      if(req.method()==='GET'){
+        if(url.searchParams.has('people'))return route.fulfill({json:{contacts:[{id:recipient,...other,channel:'Administrations'}]}})
+        const room={id,state,starter_id:starter,recipient_id:recipient,other,channel:'Administrations'}
+        return route.fulfill({json:url.searchParams.has('conversation')?{room,messages}:{rooms:state?[room]:[]}})
+      }
+      const body=req.postDataJSON()
+      if(body.action==='invite'){
+        assert.equal(user,starter);assert.equal(body.recipientId,recipient);assert.deepEqual(Object.keys(body).sort(),['action','recipientId','requestId'])
+        state='pending';opened++
+      }else if(body.action==='accept'){assert.equal(user,recipient);state='accepted'}
+      else if(body.action==='message'){assert.equal(state,'accepted');messages=[{id:'1',author_id:user,body:body.content}]}
+      return route.fulfill({json:{id,state}})
+    })
+    return context.newPage()
+  }
+  try{
+    const originator=await setup('bridger',starter),receiver=await setup('admin',recipient)
+    await originator.bringToFront()
+    await originator.goto(origin+'/flame-conversations')
+    await originator.getByRole('button',{name:'Invite Administrator fixture',exact:true}).tap()
+    await originator.getByText('Waiting for acceptance',{exact:false}).first().waitFor()
+    assert.equal(await originator.getByRole('textbox',{name:'Message your contact'}).count(),0)
+    assert.equal(opened,1)
+    // Open the same URL carried by the notification.
+    await receiver.bringToFront()
+    await receiver.goto(origin+'/flame-conversations?conversation='+id)
+    await receiver.getByRole('button',{name:'Accept and join'}).tap()
+    await originator.bringToFront()
+    const field=originator.getByRole('textbox',{name:'Message your contact'})
+    await field.waitFor()
+    await field.fill('Hello from the live room')
+    await originator.getByRole('button',{name:'Send message',exact:true}).tap()
+    await receiver.bringToFront()
+    await receiver.getByText('Hello from the live room',{exact:false}).waitFor()
+    assert.equal(messages.length,1)
+    assert.equal(await originator.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+  }finally{for(const context of contexts)await context.close()}
+  console.log('PASS: Android-size private live invitation, acceptance and two-party chat')
+}
+
 async function checkEchoWalletConversation(browser) {
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
   const writes=[]
@@ -656,6 +719,7 @@ async function main() {
     await checkInsideEachDepartment(browser)
     await checkEchoWorkspaces(browser)
     await checkDepartmentWorkReceipts(browser)
+    await checkLiveFlameConversations(browser)
     await checkEchoWalletConversation(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {
