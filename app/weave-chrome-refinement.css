@@ -120,3 +120,17 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[ar
   [data-weave-guide-bubble] {
   display: none;
 }
+
+/* Shared materials stay inside the company app. Grounds, Event and private
+   3D estates keep their own surfaces and authored visual identity. */
+:is(.weave-app-shell,.weave-client-shell) {
+  --weave-work-dark-line:#3b4655;
+  --weave-work-light-line:#cfd6da;
+  --weave-work-ink:#253745;
+  --weave-work-gold:#6d512a;
+  --weave-work-brass:#e4c18a;
+  --weave-work-radius:.875rem;
+}
+:is(.weave-app-shell,.weave-client-shell):has([data-weave-workspace-standard]) .weave-header {
+  border-radius:var(--weave-work-radius);
+}

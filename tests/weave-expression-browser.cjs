@@ -270,6 +270,9 @@ async function checkInsideEachDepartment(browser) {
       await page.goto(origin+entry,{waitUntil:'domcontentloaded'})
       const retry=page.getByRole('button',{name:retryText,exact:true})
       await retry.waitFor()
+      const workroom=page.locator('[data-weave-workspace-standard="workshop"]')
+      await workroom.getByRole('navigation',{name:'Workshop location'}).locator('[aria-current="page"]').waitFor()
+      await workroom.locator('[data-weave-workshop-guide-art]').waitFor({state:'hidden'})
       success=true
       const response=page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.ok())
       await retry.tap()
@@ -374,6 +377,10 @@ async function checkEchoWorkspaces(browser) {
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await surface.getByRole('heading',{name:'Work with Flame'}).waitFor()
+      assert.equal(await surface.getAttribute('data-weave-workspace-standard'),'department')
+      const frame=await surface.evaluate(element=>({radius:getComputedStyle(element).borderRadius,accent:getComputedStyle(element).getPropertyValue('--weave-work-brass').trim()}))
+      assert.equal(frame.radius,'14px',department+' uses the common corporate frame')
+      assert.equal(frame.accent,'#e4c18a',department+' inherits the company material palette')
       assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
       assert.equal(await page.getByRole('button',{name:'Talk to Echo',exact:true}).count(),0)
       if(role==='admin'){
