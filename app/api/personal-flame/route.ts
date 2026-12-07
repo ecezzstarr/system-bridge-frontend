@@ -1,3 +1,5 @@
+import {echoHopeIntent} from '@/lib/echo-hope-intent'
+import {echoHopeSnapshot,echoHopeTurn} from '@/lib/echo-hope-work'
 import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
 import { flameTaskCommand } from '@/lib/flame-task-command'
 import { handleFlameTask } from '@/lib/flame-task-records'
@@ -25,6 +27,7 @@ async function ensureSchema(){
     mode text NOT NULL CHECK(mode IN ('native','model')), created_at timestamptz NOT NULL DEFAULT NOW()
   )`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS movement jsonb`
+  await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS private_work boolean NOT NULL DEFAULT false`
   await sql`CREATE INDEX IF NOT EXISTS weave_personal_flame_turns_user_time ON weave_personal_flame_turns(user_id,created_at DESC)`
   await sql`CREATE TABLE IF NOT EXISTS weave_personal_flame_usage (
     user_id uuid NOT NULL, usage_day date NOT NULL, requests integer NOT NULL DEFAULT 0,
@@ -44,7 +47,7 @@ export async function GET(request:NextRequest){
   if(!user)return reply({error:'Active WEAVE login required.'},401)
   try{
     await ensureSchema()
-    return reply({identity:{name:'Echo',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages:await history(user.id)})
+    return reply({identity:{name:'Echo',owner:'WEAVE',scope:'personal'},capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role)),messages:await history(user.id),hope:user.role==='bridger'?await echoHopeSnapshot(user.id).catch(()=>null):null})
   }catch{return reply({error:'Echo conversation records are temporarily unavailable.'},503)}
 }
 export async function POST(request:NextRequest){
@@ -59,6 +62,18 @@ export async function POST(request:NextRequest){
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
 
+    const hope = user.role==='bridger'?echoHopeIntent(message):null
+    if(hope){
+      if(body?.previewOnly===true)return reply({movement:null})
+      if(typeof body?.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(body.requestId))
+        return reply({error:'A valid interaction reference is required.'},400)
+      await ensureSchema()
+      return await withFlameUsage(user.id,user.role,'workshop_operation',async()=>{
+        const result=await echoHopeTurn(user.id,body.requestId,message,hope,typeof body.hopeFocus==='string'?body.hopeFocus:null)
+        if(result.conflict)return reply({error:'This interaction reference is already in use.'},409)
+        return reply({messages:await history(user.id),movement:null,hope:await echoHopeSnapshot(user.id).catch(()=>null),hopePerformed:result.performed})
+      },b=>b.hopePerformed===true)
+    }
     const task = flameTaskCommand(message)
     if (task) {
       if (body?.previewOnly === true) return reply({movement:null})

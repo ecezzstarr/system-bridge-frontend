@@ -275,13 +275,29 @@ async function checkEchoWorkspaces(browser) {
       },role)
       let loads=0
       let executions=0
+      let hope={focus:null,due:0}
+      const prospectId='88888888-8888-4888-8888-888888888888'
       const operation={kind:'execution',state:'ready',summary:'A free prospect can be claimed.',directions:[]}
       await context.route('**/api/**',route=>{
         const request=route.request()
         if(new URL(request.url()).pathname==='/api/personal-flame'){
-          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[]}})}
+          if(request.method()==='GET'){loads++;return route.fulfill({json:{messages:[],hope:role==='bridger'?hope:null}})}
           const body=request.postDataJSON()
-          if(body.previewOnly)return route.fulfill({json:{movement:operation}})
+          const isClaim=body.message==='claim my daily free prospect'
+          if(body.previewOnly)return route.fulfill({json:{movement:isClaim?operation:null}})
+          if(!isClaim){
+            let content
+            if(body.message==='Work on Ada’s Shop'){
+              hope={...hope,focus:prospectId};content='Working on Ada’s Shop.'
+            }else if(body.message==='She is interested; follow up today'){
+              assert.equal(body.hopeFocus,prospectId)
+              hope={...hope,due:1};content='Follow-up saved for Ada’s Shop.'
+            }else if(body.message==='Resume my Hope work'){
+              assert.equal(body.hopeFocus,prospectId)
+              content='Working on Ada’s Shop. Follow-up: today.'
+            }else throw Error('Unexpected Echo interaction: '+body.message)
+            return route.fulfill({json:{movement:null,hope,messages:[{role:'assistant',content}]}})
+          }
           executions++
           const movement={...operation,state:'verified'}
           return route.fulfill({json:{movement,messages:[{role:'assistant',content:'Prospect claimed. No message was sent.',movement}]}})
@@ -312,11 +328,24 @@ async function checkEchoWorkspaces(browser) {
         await confirm.tap()
         await surface.getByText('Prospect claimed. No message was sent.').waitFor()
         assert.equal(executions,1)
+        const say=async message=>{
+          await composer.fill(message)
+          await surface.getByRole('button',{name:'Send message',exact:true}).tap()
+        }
+        await say('Work on Ada’s Shop')
+        await surface.getByText('Working on Ada’s Shop.',{exact:true}).waitFor()
+        await say('She is interested; follow up today')
+        await surface.getByText('Follow-up saved for Ada’s Shop.',{exact:true}).waitFor()
+        await page.reload({waitUntil:'domcontentloaded'})
+        await surface.getByRole('button',{name:'Talk to Echo',exact:true}).tap()
+        await surface.getByRole('button',{name:'1 Hope follow-up due',exact:true}).waitFor()
+        await surface.getByRole('button',{name:'Resume Hope work',exact:true}).tap()
+        await surface.getByText('Working on Ada’s Shop. Follow-up: today.',{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
       }
     } finally {await context.close()}
   }
-  console.log('PASS: one in-place Echo conversation in all four workspaces, with an explicitly confirmed Bridger claim')
+  console.log('PASS: Echo in all four workspaces; Hope claim confirmation, conversational follow-up and reload continuity')
 }
 
 async function checkEchoWalletConversation(browser) {

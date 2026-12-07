@@ -40,6 +40,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     if(!/^\/(?!\/)[a-zA-Z0-9_/#:.?=&-]*$/.test(href))return
     setDestination(href);router.push(href)
   }
+  const [hope,setHope]=useState<{due:number;focus:string|null}|null>(null)
   const [messages,setMessages]=useState<PersonalFlameMessage[]>([])
   const [taskNotice,setTaskNotice]=useState<{owner:string;text:string}|null>(null)
   const owner=user?.id?flameHandoffOwner(user.id,user.role||''):''
@@ -83,7 +84,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
       setBusy(false)
     },20000)
     fetch('/api/personal-flame',{headers:headers(),cache:'no-store',signal:controller.signal})
-      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(active&&!controller.signal.aborted){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setConnected(true)}})
+      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(active&&!controller.signal.aborted){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setHope(b.hope||null);setConnected(true)}})
       .catch(e=>{if(active&&!controller.signal.aborted)setError(e.message||'Unable to open Echo.')})
       .finally(()=>{window.clearTimeout(timer);if(active&&!controller.signal.aborted)setBusy(false)})
     return ()=>{active=false;window.clearTimeout(timer);controller.abort()}
@@ -100,11 +101,12 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
   useEffect(()=>{const el=conversationScroll.current;if(el)el.scrollTop=el.scrollHeight},[messages,pendingMessage,section,taskNotice])
   async function execute(value:string){
     try{
-      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:crypto.randomUUID()})})
+      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:crypto.randomUUID(),hopeFocus:hope?.focus??null})})
       const b=await r.json();if(!r.ok){if(r.status===402){setUsageRequired(true);updateInput(value);return}throw Error(b.error)}
       if(typeof b.taskResult==='string'){
         setTaskNotice({owner,text:b.taskResult});setUsageRequired(false);setConnected(true);updateInput('');return
       }
+      if(Object.hasOwn(b,'hope'))setHope(b.hope||null)
       setUsageRequired(false);setConnected(true);if(b.capabilities)setCapabilities(b.capabilities);setMessages(b.messages||[]);updateInput('');setMovement(b.movement||null)
       if(b.movement?.state==='verified')window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
       if(b.movement?.kind==='navigation'&&b.movement.navigate)navigate(b.movement.navigate)
@@ -151,7 +153,7 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
     setPreview(null);updateInput('');navigate(handoff.href)
   }
   async function clear(){
-    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your tracked tasks, external provider records or backups.'))return
+    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your Hope work, tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
     try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
@@ -184,6 +186,10 @@ export function PersonalFlame({compact=false}:{compact?:boolean}={}){
         <div className="mt-2 flex flex-wrap gap-2">{WORKSHOP_DOCUMENTATION.map(doc=><button key={doc.key} type="button" disabled={busy} onClick={()=>{setLearningTopic(doc.key);updateInput('Explain '+doc.key);field.current?.focus()}} className={'rounded-lg border border-border px-3 py-2 text-xs '+(learningTopic===doc.key?'bg-muted font-semibold':'')}>{doc.title}</button>)}</div>
       </details>}
       {!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Echo</button></div>}
+      {user?.role==='bridger'&&hope&&<div className="mx-4 mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Return to Hope work">
+        <button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>hope.focus?void send('Resume my Hope work'):(updateInput('Work on '),field.current?.focus())}>{hope.focus?'Resume Hope work':'Work on a prospect'}</button>
+        {hope.due>0&&<button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>void send('Show my due follow-ups')}>{hope.due} Hope {hope.due===1?'follow-up':'follow-ups'} due</button>}
+      </div>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
       {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Echo operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{inlineClaim?'This claims one free daily prospect without sending a message. Standard Echo usage may apply. Nothing has been claimed yet.':preview.movement.summary+' No operation has been submitted. The original workshop checks authorization and applicable charges.'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">{inlineClaim?'Confirm free prospect claim':'Open workshop'}</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
       {capabilities&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-medium">What Echo can do</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">{capabilities.actions.map(a=><button key={a.id} type="button" disabled={busy||!a.available} onClick={()=>a.href?navigate(a.href):a.compose?updateInput(a.command||''):void send(a.command||'')} className="rounded-lg border border-border p-3 text-left disabled:opacity-50"><span className="block text-sm font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span><span className="mt-1 block text-xs">{a.available?'Available to request':'Not configured'}</span></button>)}</div><p className="mt-2 text-xs text-muted-foreground">{capabilities.modelStatus}. Provider configuration is not proof of live service health.</p></details>}
