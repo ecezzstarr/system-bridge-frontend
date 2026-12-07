@@ -37,3 +37,9 @@ These examples act on actual workshop records after an explicit review:
 | A Time | `Mark entry loan ENTRY-A-00000000ABCD under review` | Moves the exact eligible pending request to Under review. It does not approve a loan, release a code, or verify a payment. |
 
 Review is free. A review holds an exact proposal for five minutes; the confirm request uses only its reference. Confirming work, deducting applicable prepaid units and storing the receipt commit together. If the record is stale or the transaction fails, none are committed. Retrying the same confirmation returns its saved receipt. Administrations remain exempt from usage charges. The receipt shows the source record, units and a next step in conversation and under Activity.
+
+## Guidance in the conversation
+
+Flame retrieves relevant, approved institutional guidance and registered workshop documentation in the conversation. It identifies the sources and offers only routes available to the signed-in position. Guidance does not grant a position, authorize an action, or imply that a price, balance, eligibility decision or operation has been confirmed. The training-workshop corpus and evaluation holdouts are not runtime guidance. Imports marked approval-ready still require their appointed review; external-model assistance remains a separate, optional setting.
+
+The work surface is Flame. Manual controls remain available only so existing work is not lost during the transition. A manual action should not be retired until the equivalent authorized Flame operation can be completed from the signed-in conversation, has clear review and verification, and has passed phone and recovery checks for the affected position. Public Company Grounds, secure provider authorization and real user approvals are not removed.

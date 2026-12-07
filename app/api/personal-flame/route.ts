@@ -1,3 +1,4 @@
+import {echoCorpusGuidance} from '@/lib/echo-corpus-guidance'
 import {echoOperationAdapter} from '@/lib/echo-operation-adapters'
 import {prepareEchoWork,confirmEchoWork,readEchoWorkReceipts} from '@/lib/echo-work-operations'
 import {echoEarningGuide,echoPositionGuide} from '@/lib/echo-earning-guide'
@@ -197,6 +198,18 @@ export async function POST(request:NextRequest){
       await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
         VALUES(${user.id}::uuid,${message},${movement.summary},'native',${JSON.stringify(movement)}::jsonb)`
       return reply({messages:await history(user.id,role),mode:'native',movement})
+    }
+    const guidance=echoCorpusGuidance(message,user.role)
+    if(guidance){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      return await withFlameUsage(user.id,user.role,'native_reply',async()=>{
+        const movement:FlameMovement={kind:'navigation',state:'ready',summary:'Company guidance. No workshop action was submitted.',directions:guidance.directions,guidanceSources:guidance.sources}
+        await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
+          VALUES(${user.id}::uuid,${message},${guidance.guidance},'native',${JSON.stringify(movement)}::jsonb)`
+        return reply({messages:await history(user.id,role),mode:'native',movement})
+      })
     }
     const task = flameTaskCommand(message)
     if (task) {

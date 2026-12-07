@@ -140,11 +140,24 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     const work = entrance.locator('[data-country-event-entrance="workspace"]')
     await work.tap()
     await page.waitForURL(new URL(destination,origin).href)
-    const rendered = {
-      visitor:'form input[type="password"]',admin:'[data-admin-regional-operations]',
-      agent:'[data-agent-workplace]',bridger:'[data-bridger-workplace]',client:'[data-department="dream-lovely"]',
+    if(role==='visitor'){
+      await page.locator('form input[type="password"]').first().waitFor({state:'visible'})
+    }else{
+      const workspace=page.locator('[data-flame-primary-workspace="'+role+'"]')
+      await workspace.getByRole('heading',{name:'Work with Flame',exact:true}).waitFor({state:'visible'})
+      await workspace.getByRole('textbox',{name:'Message Echo',exact:true}).waitFor({state:'visible'})
+      const tools=workspace.locator('[data-flame-manual-tools="'+role+'"]')
+      const legacy={
+        admin:'[data-admin-workplace]',agent:'[data-agent-workplace]',
+        bridger:'[data-bridger-workplace]',client:'[data-department="dream-lovely"]',
+      }[role]
+      assert.equal(await tools.locator(legacy).count(),0,role+' opens its conversation without rendering the manual workshop')
+      await workspace.getByRole('button',{name:'Other workshop tools',exact:true}).tap()
+      await tools.locator(legacy).waitFor({state:'visible'})
+      await workspace.getByRole('button',{name:'Hide workshop tools',exact:true}).tap()
+      await tools.locator(legacy).waitFor({state:'detached'})
+      assert.equal(await workspace.getByRole('textbox',{name:'Message Echo',exact:true}).isVisible(),true,role+' keeps its one conversation mounted')
     }
-    await page.locator(rendered[role]).first().waitFor({state:'visible'})
     await context.close()
   }
   console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
@@ -173,21 +186,21 @@ async function checkWorkspaceRecovery(browser) {
     })
     try {
       const page=await context.newPage()
-      const dashboard='[data-'+role+'-workplace]'
+      const dashboard=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await page.goto(origin+'/'+role+'/dashboard',{waitUntil:'domcontentloaded'})
       const retry=page.getByRole('button',{name:'Retry workspace check'})
       await retry.waitFor()
-      assert.equal(await page.locator(dashboard).count(),0,'Unknown position must not open protected work')
+      assert.equal(await dashboard.count(),0,'Unknown position must not open protected work')
       allowPosition=true
       await retry.tap()
-      await page.locator(dashboard).waitFor()
+      await dashboard.getByRole('textbox',{name:'Message Echo',exact:true}).waitFor({state:'visible'})
       assert.equal(requests,2,'one position request and one explicit retry')
       assert.equal(catalogRequests,0,'dashboard never downloads the Legion marketplace')
 
       exclusive=true
       await page.evaluate(()=>window.dispatchEvent(new Event('weave:legion-position-changed')))
       await page.waitForURL(origin+'/weave/lifestyles/legion')
-      assert.equal(await page.locator(dashboard).count(),0,'exclusive Legion remains redirected to its own work')
+      assert.equal(await dashboard.count(),0,'exclusive Legion remains redirected to its own work')
     } finally { await context.close() }
   }
   const manager=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
