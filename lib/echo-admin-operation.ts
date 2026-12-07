@@ -22,7 +22,7 @@ export function echoAdminOperationIntent(message:string):Intent|null{
   const matched=/^(?:mark (?:the )?entry[- ]loan(?: request)?\s+([a-f0-9-]+|ENTRY-[AB]-[A-F0-9]{12})\s+(?:as )?under review|(?:start review (?:on|for)|review) (?:the )?entry[- ]loan(?: request)?\s+([a-f0-9-]+|ENTRY-[AB]-[A-F0-9]{12}))[.!]?$/i.exec(text)
   const ref=matched?.[1]||matched?.[2]
   if(ticketNumber(ref))return{kind:'review_entry_loan',reference:ref.toUpperCase()}
-  if(uuid(ref))return{kind:'review_entry_loan',reference:ref.toLowerCase()}
+  if(uuid(ref))return{kind:'review_entry_loan',reference:String(ref).toLowerCase()}
   return null
 }
 

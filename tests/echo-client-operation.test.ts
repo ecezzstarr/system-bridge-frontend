@@ -80,7 +80,7 @@ test('private owner listings distinguish Echo drafts; public purchase and displa
   const publicWorld=readFileSync('app/api/public/client-world/[slug]/route.ts','utf8')
   const ownerStore=readFileSync('app/api/client/business-store/route.ts','utf8')
   const ownerUi=readFileSync('components/system-switch/client-customer-door-panel.tsx','utf8')
-  assert.match(checkout,/store_id=.*AND enabled=true/s)
+  assert.match(checkout,/store_id=[\s\S]*AND enabled=true/)
   assert.match(publicStore,/AND enabled=true/)
   assert.match(publicWorld,/FROM client_store_items\s+WHERE store_id=.*AND enabled=true/)
   assert.match(ownerStore,/i\.enabled=false AND to_jsonb\(i\)->>'echo_private_draft'='true'/)
