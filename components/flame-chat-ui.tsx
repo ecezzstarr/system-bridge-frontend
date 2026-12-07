@@ -29,7 +29,7 @@ export function FlameChatComposer({label,sendLabel='Send message',draft,onChange
   {toolsOpen&&tools&&<div className={styles.toolTray} aria-label="Conversation tools">{tools}</div>}
   <form onSubmit={submit} className={styles.composer} data-flame-chat-composer>
    {onToggleTools&&<button type="button" className={styles.toolsButton} aria-label="Conversation tools" aria-expanded={toolsOpen} onClick={onToggleTools}><Plus size={20}/></button>}
-   <textarea rows={1} aria-label={label} placeholder={label+'…'} value={draft} onChange={e=>onChange(e.target.value)} disabled={busy} ref={field} maxLength={maxLength}/>
+   <textarea data-flame-composer-input rows={1} aria-label={label} placeholder={label+'…'} value={draft} onChange={e=>onChange(e.target.value)} disabled={busy} ref={field} maxLength={maxLength}/>
    <button type="submit" className={styles.send} aria-label={sendLabel} disabled={busy||!draft.trim()}><ArrowUp size={20}/></button>
   </form>
  </div>
