@@ -25,3 +25,6 @@ for(const [role,file,legacy] of [
   assert.ok(page.indexOf('<'+legacy+' ')>page.indexOf('<FlamePrimaryWorkspace '),role+' keeps its original manual surface')
 }
 console.log('Flame leads all four signed-in departments; manual tools stay available and mount only on request')
+
+const flameConsole=fs.readFileSync('components/personal-flame.tsx','utf8')
+assert(flameConsole.includes("dashboard\\/?$/.test(pathname))return null"),'The app shell does not mount a second Flame launcher on a primary dashboard.')

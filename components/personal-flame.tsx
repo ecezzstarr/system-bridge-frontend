@@ -304,6 +304,8 @@ export function PersonalFlameBuilding(){
 export function FlameWorkshopConsole(){
  const {user,isAuthenticated}=useAuth()
  const pathname=usePathname()
+ // Department dashboards already mount the primary conversation.
+ if(pathname&&/^\/(?:agent|bridger|admin|client)\/dashboard\/?$/.test(pathname))return null
  if(!isAuthenticated||!user?.id||!pathname||pathname==='/flame'||!['admin','bridger','agent','client','legion'].includes(user.role||''))return null
  return <FlameWorkshopConsoleAccount key={flameHandoffOwner(user.id,user.role||'')}/>
 }
