@@ -1,6 +1,8 @@
 'use client'
 import {useLayoutEffect,type FormEvent,type ReactNode,type RefObject} from 'react'
 import {ArrowUp,Flame,Plus,UserRound} from 'lucide-react'
+import {FlamePlaceSuggestions} from '@/components/flame-place-suggestions'
+import {usePathname} from 'next/navigation'
 import styles from './flame-chat-ui.module.css'
 
 export function FlameChatIdentity({name,detail,tools,human=false,state}:{name:string;detail:string;tools?:ReactNode;human?:boolean;state?:'processing'|'blocked'|'ready'|'unverified'}){
@@ -11,10 +13,11 @@ export function FlameChatIdentity({name,detail,tools,human=false,state}:{name:st
  </header>
 }
 
-export function FlameChatComposer({label,sendLabel='Send message',draft,onChange,onSend,busy,field,tools,toolsOpen=false,onToggleTools,maxLength=4000}:{
+export function FlameChatComposer({label,sendLabel='Send message',draft,onChange,onSend,busy,field,tools,toolsOpen=false,onToggleTools,maxLength=4000,placeSuggestions=false}:{
  label:string;sendLabel?:string;draft:string;onChange:(draft:string)=>void;onSend:()=>void;busy:boolean
- field:RefObject<HTMLTextAreaElement|null>;tools?:ReactNode;toolsOpen?:boolean;onToggleTools?:()=>void;maxLength?:number
+ field:RefObject<HTMLTextAreaElement|null>;tools?:ReactNode;toolsOpen?:boolean;onToggleTools?:()=>void;maxLength?:number;placeSuggestions?:boolean
 }){
+ const pathname=usePathname()
  useLayoutEffect(()=>{
   const element=field.current
   if(!element)return
@@ -32,6 +35,7 @@ export function FlameChatComposer({label,sendLabel='Send message',draft,onChange
    <textarea data-flame-composer-input rows={1} aria-label={label} placeholder={label+'…'} value={draft} onChange={e=>onChange(e.target.value)} disabled={busy} ref={field} maxLength={maxLength}/>
    <button type="submit" className={styles.send} aria-label={sendLabel} disabled={busy||!draft.trim()}><ArrowUp size={20}/></button>
   </form>
+  {placeSuggestions&&<FlamePlaceSuggestions currentPath={pathname} draft={draft} disabled={busy||toolsOpen} onOpen={()=>onChange('')}/>}
  </div>
 }
 

@@ -4,6 +4,10 @@ import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscr
 
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Send, Sparkles } from 'lucide-react'
+import {FlamePlaceDirections,FlamePlaceSuggestions,isFlamePlaceHref} from '@/components/flame-place-suggestions'
+import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
+import {usePathname,useRouter} from 'next/navigation'
+import type {FlameMovement} from '@/lib/flame-environment'
 import { getClientToken } from '@/lib/client-auth'
 
 type SupportMessage = {
@@ -14,6 +18,10 @@ type SupportMessage = {
 }
 
 export function ClientBridgeAiSupport() {
+  const router=useRouter()
+  const pathname=usePathname()
+  const {isVisible}=useEnvironmentOrganizer()
+  const [place,setPlace]=useState<FlameMovement|null>(null)
   const [messages,setMessages]=useState<SupportMessage[]>([])
   const [identity,setIdentity]=useState<any>(null)
   const [input,setInput]=useState('')
@@ -77,6 +85,7 @@ export function ClientBridgeAiSupport() {
     setInput('')
     setSending(true)
     setError('')
+    setPlace(null)
     try{
       const token=getClientToken()
       const response=await fetch('/api/client/bridge-ai',{
@@ -89,6 +98,11 @@ export function ClientBridgeAiSupport() {
       })
       const body=await response.json()
       if(!response.ok)throw new Error(body.error||'Bridge AI support is unavailable')
+      if(body.place){
+        setMessages(current=>current.filter(item=>item!==optimistic))
+        setPlace(body.place)
+        if(isFlamePlaceHref(body.place.navigate)&&isVisible(body.place.navigate))router.push(body.place.navigate)
+      }
       if(body.message)setMessages(current=>[...current,body.message])
     }catch(e:any){
       setError(e?.message||'Bridge AI support is unavailable')
@@ -154,12 +168,14 @@ export function ClientBridgeAiSupport() {
 
         </div>
         {error&&<p className="mb-2 text-xs font-bold text-rose-300">{error}</p>}
+        {place&&<div role="status" className="mb-2 text-sm text-slate-200">{place.summary}<FlamePlaceDirections directions={place.directions}/></div>}
+        <FlamePlaceSuggestions currentPath={pathname} draft={input} disabled={loading||sending} onOpen={()=>setInput('')}/>
         <div className="flex gap-2">
           <textarea
             value={input}
             onChange={event=>setInput(event.target.value)}
             onKeyDown={event=>{
-              if(event.key==='Enter'&&!event.shiftKey){
+              if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){
                 event.preventDefault()
                 void send()
               }

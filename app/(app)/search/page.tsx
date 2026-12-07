@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import {FlamePlaceSuggestions} from '@/components/flame-place-suggestions'
 import {useEffect,useState,type FormEvent} from 'react'
 import {useRouter,useSearchParams} from 'next/navigation'
 import {ArrowRight,BookOpen,CheckCircle2,Compass,Search,ShieldCheck} from 'lucide-react'
@@ -96,6 +97,7 @@ export default function WeaveCompanySearchPage(){
         </label>
         <button type="submit" className="min-h-14 rounded-xl bg-sky-200 px-7 py-3 text-base font-semibold text-[#071a2a]">Find my next step</button>
       </form>
+      <div className="mt-2 sm:max-w-xl"><FlamePlaceSuggestions draft={draft} disabled={draft===query} currentPath="/search"/></div>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Example tasks">
         {suggestions.map(q=><button key={q} type="button" onClick={()=>{setDraft(q);router.push('/search?q='+encodeURIComponent(q))}}
           className="rounded-full border border-sky-300/20 bg-sky-200/[.04] px-3 py-2 text-sm text-sky-100 hover:border-sky-200/50">{q}</button>)}

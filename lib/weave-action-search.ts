@@ -9,7 +9,8 @@ import {ADMIN_SPACES} from '@/lib/admin-workplace-catalog'
 import {getRoleDistricts} from '@/lib/weave-role-districts'
 import {WEAVE_ENVIRONMENT_REGISTRY} from '@/lib/weave-environment-registry'
 import {PHONE_SETUP_ROUTE} from '@/lib/weave-phone-setup'
-import {canAccessEnvironmentRoute} from '@/lib/company-guidance-access'
+import {canAccessEnvironmentRoute,canEnterDepartmentPath} from '@/lib/company-guidance-access'
+import {EIGHT_WORKSHOPS} from '@/lib/eight-workshop-directory'
 
 export type WeaveSearchRole='agent'|'bridger'|'client'|'admin'|'legion'
 export type WeaveSearchDestination={
@@ -283,7 +284,13 @@ function entriesFor(role:WeaveSearchRole,includeAlternateNames=false):SearchEntr
       department:surface.area,
     })
   }
-  entries.push(...sharedPaths)
+  entries.push(...sharedPaths,
+    {title:'Notifications',href:'/notifications',description:'Read your company notifications.',department:'WEAVE · Communication'},
+    {title:'Live conversations',href:'/flame-conversations',description:'Find or respond to a live conversation invitation.',department:'WEAVE · Communication'},
+  )
+  if(role==='admin')for(const place of EIGHT_WORKSHOPS)entries.push({
+    title:place.label,href:place.href,description:place.detail,department:'A Time · Workshops',
+  })
   if(role==='client')entries.push(
     {title:'My Company Position',href:'/client/staff-workspace',description:'Review an independently approved Client staff appointment and salary terms.',department:'Dream Lovely · Client employment',access:'approval'},
     {title:'Pro File Folder Activation',href:'/client/pro-activation',description:'Verify Pro appointment, agreement and payment under Administrations controls.',department:'Dream Lovely · Pro activation',access:'approval'},
@@ -299,7 +306,8 @@ function entriesFor(role:WeaveSearchRole,includeAlternateNames=false):SearchEntr
     const target=departmentRedirectTarget(e.href)
     if(target && !target.includes('?tab='))continue
     const href=target||e.href
-    if(!safeHref(href)||!canAccessEnvironmentRoute(href,role))continue
+    if(!safeHref(href)||!canAccessEnvironmentRoute(href,role)||!canEnterDepartmentPath(href,role))continue
+    if(role!=='client'&&/^\/client(?:\/|$)/.test(href))continue
     // Keep the original role-specific operating description before generic names.
     const key=includeAlternateNames?href+'|'+e.title:href
     if(!unique.has(key))unique.set(key,target?{...e,href}:e)
@@ -376,10 +384,14 @@ const extraPageNames:Record<string,readonly string[]>={
   '/client/system-switch':['My File Folder'],
   '/admin/release-workshop':['Production Release Workshop'],
   '/distribution-studio':['Social Studio'],
+  '/image-workshop':['Image Workshop','Image House'],
 }
 const directoryRoles:WeaveSearchRole[]=['agent','bridger','client','admin','legion']
+function pageAliases(href:string){
+  return [...(extraPageNames[href]||[]),...EIGHT_WORKSHOPS.filter(place=>place.href===href).flatMap(place=>[...place.aliases]).filter(alias=>!alias.startsWith('build '))]
+}
 function exactPageName(value:string){
-  const stripped=value.trim().replace(/^(?:flame|echo),\s*/i,'').replace(/^(?:(?:please|could you|can you|would you)\s+)?(?:open|go to|take me to|navigate to|bring me to)\s+/i,'').replace(/\s+please[.!?]*$/i,'')
+  const stripped=value.trim().replace(/^(?:flame|echo),\s*/i,'').replace(/^(?:(?:please|could you|can you|would you)\s+)?(?:open|go to|take me to|navigate to|bring me to)\s+(?:the\s+)?/i,'').replace(/\s+please[.!?]*$/i,'')
   if(!stripped||stripped.length>120||!/^[A-Za-z0-9 &+.'’·“”"!?\-]+$/.test(stripped.normalize('NFKD').replace(/[\u0300-\u036f]/g,'')))return []
   const name=normalize(stripped)
   return [name,...(name.endsWith(' page')?[name.slice(0,-5)]:[])]
@@ -392,7 +404,7 @@ export function findNamedFlamePage(role:string,input:string){
     const title=normalize(entry.title)
     // Echo is the workspace Flame, not the separate Insights page.
     return ((entry.href!='/echo'||title!=='echo')&&names.includes(title))||
-      (extraPageNames[entry.href]||[]).some(alias=>names.includes(normalize(alias)))
+      pageAliases(entry.href).some(alias=>names.includes(normalize(alias)))
   })
   const matched=matches(role)
   if(!matched.length){
@@ -405,4 +417,25 @@ export function findNamedFlamePage(role:string,input:string){
     const title=entry.href==='/echo'?'Echo Insights':entry.href==='/flame'?'Flame Workspace':entry.title
     return {title:unique.length>1?title+' · '+entry.department:title,href:entry.href,detail:notes?.nextStep||fallbackWeaveActionNotes.nextStep,requirements:notes?.requirements||fallbackWeaveActionNotes.requirements}
   })}
+}
+
+
+/** Prefix completion only for named places, not arbitrary conversational history.
+ * Every word must match a title/alias word, so a prose draft does not trigger noisy results. */
+export function suggestWeavePlaces(role:string,input:string,isVisible:(href:string)=>boolean=()=>true){
+  if(!isWeaveSearchRole(role))return []
+  const [query]=exactPageName(input)
+  if(!query||query.length<3)return []
+  const words=query.split(' ')
+  if(words.length>7)return []
+  const ranked=entriesFor(role,true).filter(entry=>isVisible(entry.href)).flatMap(entry=>{
+    const label=entry.href==='/echo'?'Echo Insights':entry.title
+    const names=[label,...pageAliases(entry.href)].map(normalize)
+    const score=Math.max(0,...names.map(name=>
+      name===query?100:name.startsWith(query)?75:words.every(word=>name.split(' ').some(part=>part.startsWith(word)))?35:0))
+    return score?[{title:label,href:entry.href,department:entry.department,score}]:[]
+  }).sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title))
+  const used=new Set<string>()
+  return ranked.filter(place=>!used.has(place.href)&&used.add(place.href)).slice(0,4)
+    .map(({score,...place})=>place)
 }

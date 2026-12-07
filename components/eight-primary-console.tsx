@@ -8,9 +8,12 @@ import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_WORKSHOPS,EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import {liveConversationHref,liveConversationIntent} from '@/lib/flame-live-conversations'
 import styles from './flame-primary-workspace.module.css'
+import {FlamePlaceDirections,isFlamePlaceHref} from '@/components/flame-place-suggestions'
+import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
+import type {FlameDirection} from '@/lib/flame-environment'
 import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
 
-type Turn={role:'user'|'eight';content:string}
+type Turn={directions?:FlameDirection[];role:'user'|'eight';content:string}
 const headers=()=>{
  const token=getClientToken()
  return {'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}
@@ -18,6 +21,7 @@ const headers=()=>{
 
 export function EightPrimaryConsole(){
  const router=useRouter()
+ const {isVisible}=useEnvironmentOrganizer()
  const [input,setInput]=useState('')
  const [tools,setTools]=useState(false)
  const [turns,setTurns]=useState<Turn[]>([])
@@ -48,10 +52,9 @@ export function EightPrimaryConsole(){
    const result=await response.json()
    if(!response.ok||typeof result.message!=='string')throw Error(result.error||'Eight did not confirm a result.')
    if(controller.signal.aborted)return
-   setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message}])
+   setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message,directions:Array.isArray(result.directions)?result.directions:undefined}])
    setInput('')
-   const destination=EIGHT_WORKSHOPS.find(w=>w.href===result.navigate)
-   if(destination)router.push(destination.href)
+   if(isFlamePlaceHref(result.navigate)&&isVisible(result.navigate))router.push(result.navigate)
    else requestAnimationFrame(()=>end.current?.scrollIntoView({block:'nearest'}))
   }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Eight is unavailable.')}
   finally{if(lock.current===controller){lock.current=null;if(!controller.signal.aborted)setBusy(false)}}
@@ -61,7 +64,7 @@ export function EightPrimaryConsole(){
   <div className={chat.scroll} aria-label="Eight conversation" aria-live="polite">
    <div className={chat.log}>
     {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role} className={turn.role==='user'?chat.bubble:chat.reply}>
-     <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>
+     <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>{turn.directions&&<FlamePlaceDirections directions={turn.directions}/>}
     </article>):<div className={chat.empty} data-flame-getting-started><h3>What would you like to do?</h3><p className="mt-2">Ask Eight about a release, name a workshop, or describe the Flame you want to develop.</p>
      {operator===true&&<div className={chat.starters} aria-label="Prepare an Eight request">
       {[['Inspect release','check production status'],['Research a public topic','web search: ']].map(([label,command])=><button key={label} type="button" disabled={busy} className={chat.chip} onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
@@ -72,7 +75,7 @@ export function EightPrimaryConsole(){
     <div ref={end}/>
    </div>
   </div>
-  <FlameChatComposer label="Message Eight" sendLabel="Send message to Eight" field={field} draft={input} onChange={setInput} onSend={()=>void send()} busy={busy}
+  <FlameChatComposer placeSuggestions label="Message Eight" sendLabel="Send message to Eight" field={field} draft={input} onChange={setInput} onSend={()=>void send()} busy={busy}
    toolsOpen={tools} onToggleTools={()=>setTools(open=>!open)} tools={<>
     <p className={styles.secondary}>{operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…'}</p>
     <Link href={liveConversationHref} className={chat.chip+' my-2'}>Start or join a live conversation</Link>

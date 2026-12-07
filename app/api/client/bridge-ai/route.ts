@@ -1,3 +1,4 @@
+import {resolveFlamePlace} from '@/lib/echo-named-page'
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { withFlameUsage, flameUsageStatus } from '@/lib/flame-usage'
@@ -221,6 +222,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const message = typeof body.message === 'string' ? body.message.trim().slice(0, 6000) : ''
     if (!message) return NextResponse.json({ error: 'Message required' }, { status: 400 })
+
+    // Navigation is private and does not publish a support message or debit usage.
+    const place=await resolveFlamePlace('client',message)
+    if(place)return NextResponse.json({success:true,place},{headers:{'Cache-Control':'private, no-store'}})
 
     // Only the Client's authenticated request can trigger an operation or usage debit.
     // WEAVE owns Flame; the Client owns the File Folder and decides what to build.

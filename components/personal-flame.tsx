@@ -363,7 +363,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
       </div>
       {showLatest&&<button type="button" className={chat.chip+' mx-auto mt-1'} onClick={jumpToLatest}>Jump to latest</button>}
       {walletTool&&<div className="max-h-[48dvh] shrink-0 overflow-y-auto"><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/></div>}
-      <FlameChatComposer label="Message Echo" field={field} draft={input} onChange={updateInput} onSend={()=>void send(input)} busy={busy}
+      <FlameChatComposer placeSuggestions label="Message Echo" field={field} draft={input} onChange={updateInput} onSend={()=>void send(input)} busy={busy}
         toolsOpen={composerTools} onToggleTools={()=>setComposerTools(open=>!open)} tools={<>
           <div className="flex flex-wrap gap-2" aria-label="Wallet and prepaid usage">
           {user?.role&&['agent','bridger','admin','client'].includes(user.role)&&([{id:'deposit',label:'Deposit'},{id:'withdraw',label:'Withdraw'},{id:'history',label:'Wallet status'}] as const).map(({id,label})=><button key={id} type="button" onClick={()=>{setComposerTools(false);openWalletTool(id)}} className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium">{label}</button>)}
