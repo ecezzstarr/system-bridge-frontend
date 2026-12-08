@@ -998,9 +998,13 @@ async function main() {
         }
         if (route === '/file-folder-preview') {
           assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
-          await page.getByRole('button', { name: /^Pro Verified/ }).click()
+          await page.getByRole('button', { name: 'Pro', exact: true }).click()
           assert.equal(await page.getByRole('link', { name: 'Ask about a Pro offer' }).getAttribute('href'), '/support')
-          await page.getByRole('button', { name: /^Standard From/ }).click()
+          await page.getByRole('button', { name: 'Standard', exact: true }).click()
+          for (const [action, id] of [['Buy & sell','trade'], ['Offer a service','serve'], ['Create & build','create'], ['Make','make']]) {
+            await page.getByRole('button', { name: action, exact: true }).click()
+            assert.equal(await page.locator('#opportunity-example').getAttribute('data-preview-opportunity'), id)
+          }
           await page.getByRole('button', { name: 'Try sample numbers' }).click()
           await page.getByLabel('Your File Folder budget (₦)').fill('65000')
           await page.getByText('₦9,000.00', { exact: true }).waitFor()
@@ -1008,11 +1012,19 @@ async function main() {
           await page.getByText('Those orders exceed your capacity', { exact: false }).waitFor()
           await page.getByRole('button', { name: 'Buy and resell' }).click()
           assert.equal(await page.getByLabel('Landed cost per item (₦)').inputValue(), '')
+          for (const [action, id] of [['Buy & sell','trade'], ['Offer a service','serve'], ['Create & build','create'], ['Make','make']]) {
+            await page.getByRole('button', { name: action, exact: true }).click()
+            assert.equal(await page.locator('#opportunity-example').getAttribute('data-preview-opportunity'), id)
+          }
           await page.getByRole('button', { name: 'Try sample numbers' }).click()
           await page.getByLabel('Your File Folder budget (₦)').fill('65000')
           await page.getByText('₦7,000.00', { exact: true }).waitFor()
           await page.getByRole('button', { name: 'Provide a service' }).click()
           assert.equal(await page.getByLabel('Direct cost per job (₦)').inputValue(), '')
+          for (const [action, id] of [['Buy & sell','trade'], ['Offer a service','serve'], ['Create & build','create'], ['Make','make']]) {
+            await page.getByRole('button', { name: action, exact: true }).click()
+            assert.equal(await page.locator('#opportunity-example').getAttribute('data-preview-opportunity'), id)
+          }
           await page.getByRole('button', { name: 'Try sample numbers' }).click()
           await page.getByLabel('Your File Folder budget (₦)').fill('65000')
           await page.getByText('₦93,000.00', { exact: true }).waitFor()

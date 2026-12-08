@@ -33,10 +33,11 @@ assert(model.includes("tier==='plus'")&&model.includes('FileFolderLuxuryMaterial
  'Plus concept must use its approved marble and gold PBR implementation')
 assert(model.includes('CityMaterial'),'Other tiers retain repository-owned physical texture atlas')
 
-assert(page.includes("tier.id === 'plus' || tier.id === 'pro'")&&
- page.includes('tier.image')&&page.includes('mechanizedTier===tier.id')&&
+assert(['<OpenWorkshop/>','<OperationsCampus/>','<FabricationEstate/>','<ConnectedEnterprise/>'].every(landmark=>model.includes(landmark)),
+ 'Every exterior must have its own building layout, not just a different material')
+assert(page.includes('tier.image')&&page.includes('mechanizedTier===tier.id')&&
  page.includes('View tier artwork')&&page.includes('Explore mechanized 3D'),
- 'Preserve approved Pro/Plus artwork while making models optional for all four tiers')
+ 'Keep artwork and 3D as separate public views for all four tiers')
 assert(pro.includes('PRO_FILE_FOLDER_REFERENCE.posterAssetPath')&&
  pro.includes('viewMechanized')&&pro.includes('<FileFolderMechanizedPreview tier="pro"/>'),
  'Bridger and public Pro prospect previews must use the same approved art and optional 3D model')

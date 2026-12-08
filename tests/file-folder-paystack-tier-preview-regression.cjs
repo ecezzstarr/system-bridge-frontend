@@ -25,8 +25,11 @@ assert.ok(preview.includes("id: 'standard'") && preview.includes("id: 'pro'") &&
   'Preview describes all four File Folder types separately')
 assert.ok(preview.includes('Systems in this environment') && preview.includes('href="/client/login"'),
   'The public preview distinguishes tier systems from private Client sign-in')
-assert.ok(preview.includes('/weave/plus-file-folder-white-official.webp') && preview.includes('/weave/file-folder/assets/customer-door.svg') && preview.includes('/weave/file-folder/assets/enterprise-expansion.svg'),
-  'Preview uses repository-owned, tier-appropriate visual assets')
+for (const tier of ['standard','pro','premium','plus']) {
+  const asset = '/weave/file-folder-preview/' + tier + '.webp'
+  assert.ok(preview.includes(asset) && fs.statSync(path.join(root, 'public', asset)).size > 10000,
+    'Preview has a full, tier-specific architectural image: ' + tier)
+}
 assert.ok(bridgePurchase.includes("paymentMethod: 'paystack'") && bridgePurchase.includes('Continue to Paystack'),
   'Bridge AI purchase crossing has a Paystack checkout path')
 assert.ok(bridgeArrival.includes('FileFolderPurchase') && bridgeArrival.includes('Purchase a Client File Folder'),

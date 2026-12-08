@@ -79,76 +79,83 @@ function MechanizedGear({tier,position,speed,reducedMotion}:{
  </group>
 }
 
+function Panel({tier, at, size, kind='structure', tilt=0, yaw=0}:{
+ tier:PublicFileFolderTier; at:[number,number,number]; size:[number,number,number];
+ kind?:'structure'|'metal'|'glass'|'floor'; tilt?:number; yaw?:number
+}){
+ return <mesh position={at} rotation={[0,yaw,tilt]} castShadow receiveShadow>
+  <boxGeometry args={size}/><Surface tier={tier} kind={kind}/>
+ </mesh>
+}
+
+function OpenWorkshop(){
+ const tier='standard'
+ return <>
+  <Panel tier={tier} at={[0,.15,0]} size={[6,.3,4.3]} kind="floor"/>
+  <Panel tier={tier} at={[0,1.55,-1.75]} size={[5.2,2.45,.28]}/>
+  {[-2.35,2.35].map(x=><group key={x}>
+    <Panel tier={tier} at={[x,1.53,.13]} size={[.18,2.55,.18]} kind="metal"/>
+    <Panel tier={tier} at={[x,1.45,-.95]} size={[.12,1.64,1.37]} kind="glass"/>
+    <Panel tier={tier} at={[x*.54,2.82,-.28]} size={[2.72,.22,3.95]} kind="metal" tilt={x>0?-.17:.17}/>
+  </group>)}
+  <Panel tier={tier} at={[0,.85,-.05]} size={[2.36,.25,.7]} kind="metal"/>
+  <Panel tier={tier} at={[0,.48,-.1]} size={[1.83,.5,.47]}/>
+  <Panel tier={tier} at={[0,.09,3]} size={[1.8,.16,2.1]} kind="floor"/>
+ </>
+}
+
+function OperationsCampus(){
+ const tier='pro'
+ return <>
+  <Panel tier={tier} at={[0,.13,0]} size={[6.7,.26,4.5]} kind="floor"/>
+  <Panel tier={tier} at={[-1.95,2.07,-.35]} size={[2.25,3.9,3.34]}/>
+  <Panel tier={tier} at={[2.1,1.28,.1]} size={[2.25,2.3,2.65]}/>
+  {[[1.16,1.41],[2.01,1.41],[2.89,1.41],[3.48,1.41]].map(([y,z])=>
+    <Panel key={y} tier={tier} at={[-1.95,y,z]} size={[1.96,.37,.11]} kind="glass"/>)}
+  <Panel tier={tier} at={[2.1,1.36,1.48]} size={[1.87,1.05,.13]} kind="glass"/>
+  <Panel tier={tier} at={[.06,2.25,.35]} size={[2.1,.73,1.1]} kind="glass"/>
+  <Panel tier={tier} at={[.06,1.84,.35]} size={[2.15,.16,1.17]} kind="metal"/>
+  <Panel tier={tier} at={[-1.95,4.06,-.35]} size={[2.38,.14,3.48]} kind="metal"/>
+  <Panel tier={tier} at={[2.1,2.48,.1]} size={[2.42,.14,2.78]} kind="metal"/>
+ </>
+}
+
+function FabricationEstate(){
+ const tier='premium'
+ return <>
+  <Panel tier={tier} at={[0,.14,0]} size={[7.1,.28,4.85]} kind="floor"/>
+  <Panel tier={tier} at={[0,1.93,-1.94]} size={[6.55,3.54,.36]}/>
+  {[-2.92,-1.0,1.0,2.92].map(x=><group key={x}>
+    <Panel tier={tier} at={[x,1.8,1.54]} size={[.19,3.3,.2]} kind="metal"/>
+    <Panel tier={tier} at={[x,3.48,-.13]} size={[.25,.22,3.6]} kind="metal"/>
+  </group>)}
+  <Panel tier={tier} at={[0,3.62,-.65]} size={[6.4,.22,2.58]}/>
+  <Panel tier={tier} at={[0,2.87,.75]} size={[6.0,.2,.12]} kind="metal"/>
+  <Panel tier={tier} at={[0,2.42,.75]} size={[.12,.9,.12]} kind="metal"/>
+  <Panel tier={tier} at={[0,1.9,.75]} size={[.65,.2,.36]} kind="glass"/>
+  {[-1.87,0,1.87].map(x=><Panel key={x} tier={tier} at={[x,.43,1.05]} size={[1.27,.35,1.36]} kind="metal"/>)}
+ </>
+}
+
+function ConnectedEnterprise(){
+ const tier='plus'
+ return <>
+  <Panel tier={tier} at={[0,.14,0]} size={[7.5,.28,4.8]} kind="floor"/>
+  {[-1,1].map(side=><group key={side}>
+    <Panel tier={tier} at={[side*1.98,1.28,-.64]} size={[2.55,2.3,1.56]} yaw={side*.26}/>
+    <Panel tier={tier} at={[side*2.61,1.02,.69]} size={[1.16,1.78,2.17]} yaw={side*.36}/>
+    <Panel tier={tier} at={[side*2.65,1.96,.69]} size={[1.32,.15,2.34]} kind="metal" yaw={side*.36}/>
+    <Panel tier={tier} at={[side*2.48,1.19,1.76]} size={[.69,.89,.1]} kind="glass" yaw={side*.36}/>
+  </group>)}
+  <Panel tier={tier} at={[0,1.41,-.54]} size={[2.35,2.56,2.17]} kind="glass"/>
+  <Panel tier={tier} at={[0,2.76,-.55]} size={[2.61,.18,2.32]} kind="metal"/>
+  <Panel tier={tier} at={[0,.52,.87]} size={[2.61,.17,.84]} kind="floor"/>
+ </>
+}
+
 function Landmark({tier}: {tier:PublicFileFolderTier}){
- const f=FINISH[tier]
- return <group position={[0,0,0]}>
-  <mesh castShadow receiveShadow position={[0,.18,0]}>
-   <cylinderGeometry args={[2.6,2.86,.52,44]}/>
-   <Surface tier={tier} kind="floor"/>
-  </mesh>
-  <mesh position={[0,.46,0]}>
-   <cylinderGeometry args={[2.47,2.56,.1,44]}/>
-   <Surface tier={tier} kind="metal"/>
-  </mesh>
-  {tier==='plus'?<group position={[0,2.4,0]}>
-   {[-1,1].map(side=><group key={side}
-     position={[side*1.02,0,.42]}
-     rotation={[0,side*.48,side*.12]}>
-    <mesh castShadow receiveShadow>
-     <boxGeometry args={[2.0,3.55,.2]}/>
-     <Surface tier={tier}/>
-    </mesh>
-    <mesh position={[0,1.83,.13]}>
-     <boxGeometry args={[2.02,.11,.1]}/>
-     <Surface tier={tier} kind="metal"/>
-    </mesh>
-    <mesh position={[0,-1.73,.13]}>
-     <boxGeometry args={[2.02,.11,.1]}/>
-     <Surface tier={tier} kind="metal"/>
-    </mesh>
-   </group>)}
-   <mesh position={[0,2.6,-1.1]} castShadow>
-    <cylinderGeometry args={[.5,.75,2.3,12]}/>
-    <Surface tier={tier}/>
-   </mesh>
-   <mesh position={[0,4.2,-1.1]}>
-    <coneGeometry args={[.64,1.13,12]}/>
-    <Surface tier={tier} kind="metal"/>
-   </mesh>
-  </group>:<group>
-   <mesh castShadow receiveShadow position={[0,1.2+f.height/2,0]}>
-    <cylinderGeometry args={[tier==='standard'?1.28:1.55,1.8,f.height,12]}/>
-    <Surface tier={tier}/>
-   </mesh>
-   <mesh castShadow position={[0,1.35+f.height,0]}>
-    <cylinderGeometry args={[1.78,1.66,.34,12]}/>
-    <Surface tier={tier} kind="metal"/>
-   </mesh>
-   <mesh position={[0,1.73+f.height,0]}>
-    <coneGeometry args={[1.55,tier==='premium'?1.8:1.34,12]}/>
-    <Surface tier={tier} kind="metal"/>
-   </mesh>
-   {[-1,1].map(side=><mesh key={side} position={[side*1.56,2.35,.1]} castShadow>
-    <cylinderGeometry args={[.28,.38,2.0,10]}/>
-    <Surface tier={tier} kind="metal"/>
-   </mesh>)}
-  </group>}
-  <mesh position={[0,1.25,1.72]}>
-   <boxGeometry args={[1.12,1.56,.16]}/>
-   <Surface tier={tier} kind="glass"/>
-  </mesh>
-  <mesh position={[0,.7,1.83]}>
-   <boxGeometry args={[1.4,.13,.21]}/>
-   <Surface tier={tier} kind="metal"/>
-  </mesh>
-  <mesh position={[0,.3,1.91]}>
-   <boxGeometry args={[1.65,.14,.2]}/>
-   <Surface tier={tier} kind="metal"/>
-  </mesh>
-  <mesh position={[0,tier==='plus'?6.4:f.height+3.1,0]}>
-   <octahedronGeometry args={[.24,1]}/>
-   <meshStandardMaterial color={f.glow} emissive={f.glow} emissiveIntensity={.9}/>
-  </mesh>
+ return <group>
+  {tier==='standard'?<OpenWorkshop/>:tier==='pro'?<OperationsCampus/>:tier==='premium'?<FabricationEstate/>:<ConnectedEnterprise/>}
  </group>
 }
 
@@ -156,7 +163,7 @@ function WorkingDistrict({tier,index}: {tier:PublicFileFolderTier;index:number})
  const f=FINISH[tier]
  const a=index/f.stations*Math.PI*2+.32
  const x=Math.sin(a)*5.5,z=Math.cos(a)*5.5
- const h=tier==='standard'?1.7+tier.length*.08:tier==='pro'?2.7:index%2?3.3:2.7
+ const h=tier==='standard'?1.22:tier==='pro'?1.88:tier==='premium'?1.54:1.68
  return <group position={[x,0,z]} rotation={[0,-a,0]}>
   <mesh receiveShadow position={[0,-.02,0]}>
    <cylinderGeometry args={[1.45,1.55,.3,16]}/>
@@ -253,7 +260,7 @@ class SceneRecovery extends Component<{children:ReactNode},{failed:boolean}>{
  render(){
   return this.state.failed
    ? <div role="status" className="flex h-full items-center justify-center bg-slate-900 p-5 text-center text-sm text-white">
-      The 3D model is unavailable on this device. Return to the approved tier artwork.
+      The 3D model is unavailable on this device. Return to the tier artwork.
      </div>
    : this.props.children
  }
