@@ -132,6 +132,10 @@ export default function SunshineWorkshop(){
     </header>
     {loading&&<p className="text-sm text-slate-300">Opening personal continuity records…</p>}
     {error&&<p role="alert" className="rounded-xl border border-rose-300/30 p-4 text-sm text-rose-100">{error}</p>}
+    <Link href="/weave/lifestyles/sunshine/presence" className="inline-flex min-h-11 items-center rounded-lg border border-cyan-200/40 px-4 text-sm text-cyan-100">
+      Open or resume a Sunshine support case
+    </Link>
+
     {notice&&<p role="status" className="rounded-xl border border-cyan-300/30 p-4 text-sm text-cyan-100">{notice}</p>}
     {isInitialized&&!loading&&token&&<>
       <section className="rounded-2xl border border-amber-200/25 bg-[#102329] p-5" data-sunshine-earn-first>

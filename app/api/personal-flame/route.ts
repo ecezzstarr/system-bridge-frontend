@@ -1,3 +1,4 @@
+import { SUNSHINE_PRESENCE_PATH, presenceRoles, sunshinePresenceIntent } from '@/lib/sunshine-presence'
 import {FLAME_INSTITUTION} from '@/lib/company-flame'
 import {echoCorpusGuidance} from '@/lib/echo-corpus-guidance'
 import {echoOperationAdapter} from '@/lib/echo-operation-adapters'
@@ -134,6 +135,19 @@ export async function POST(request:NextRequest){
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if ((presenceRoles as readonly string[]).includes(user.role) && sunshinePresenceIntent(message)) {
+      // Do not store the personal disclosure or send it to River/any other model.
+      if (body?.previewOnly === true) return reply({movement:null})
+      const text = 'You can save a private Sunshine support case and choose what Administrations sees. Nothing has been sent. This does not apply for funding.'
+      const movement:FlameMovement = {kind:'navigation',state:'ready',summary:text,directions:[{
+        title:'Open Sunshine support',href:SUNSHINE_PRESENCE_PATH,detail:'Save or resume a private support case.',requirements:'Only the summary you choose to share goes to Administrations.'
+      }]}
+      await ensureSchema()
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement,private_work)
+        VALUES(${user.id}::uuid,'Sunshine support',${text},'native',${JSON.stringify(movement)}::jsonb,true)`
+      return reply({messages:await history(user.id,await departmentHistoryRole(request,user.id,user.role)),mode:'native',movement})
+    }
 
     const requestedOperation=adapter?.match(message)
     if(adapter&&requestedOperation){
