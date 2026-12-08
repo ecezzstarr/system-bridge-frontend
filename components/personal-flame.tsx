@@ -1,5 +1,5 @@
 'use client'
-import { useCallback,useEffect,useId,useRef,useState } from 'react'
+import { useCallback,useEffect,useLayoutEffect,useId,useRef,useState } from 'react'
 import {LaunchMovement} from '@/components/flame/launch-movement'
 import {FLAME_LAUNCH_PATH} from '@/lib/flame-launch'
 import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
@@ -68,9 +68,11 @@ function PrivateCreativeImage({assetId}:{assetId:string}){
   {status==='error'&&<p role="status" className="text-sm text-muted-foreground">Image unavailable. Check your workshop record.</p>}</div>
 }
 
-export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;primary?:boolean}={}){
+export function PersonalFlame({compact=false,primary=false,active=true}:{compact?:boolean;primary?:boolean;active?:boolean}={}){
   const router=useRouter()
   const pathname=usePathname()
+  const activeRef=useRef(active)
+  useLayoutEffect(()=>{activeRef.current=active},[active])
   const {user}=useAuth()
   const {isVisible}=useEnvironmentOrganizer()
   const [humanMenu,setHumanMenu]=useState(false)
@@ -84,6 +86,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const executionRef=useRef(false)
   const pendingReference=useRef<{message:string;id:string;hopeFocus:string|null;departmentFocus:string|null}|null>(null)
   function navigate(href:string){
+    if(!activeRef.current)return
     if(!/^\/(?!\/)[a-zA-Z0-9_/#:.?=&-]*$/.test(href))return
     if(!isVisible(href)){setError('That page is no longer available from your workspace.');return}
     setDestination(href);router.push(href)
@@ -136,7 +139,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const [connectionAttempt,setConnectionAttempt]=useState(0)
   const [capabilities,setCapabilities]=useState<FlameCapabilities|null>(null)
   const refreshAvailability=useCallback((data:{capabilities?:FlameCapabilities}|null)=>setCapabilities(data?.capabilities??null),[])
-  useFlameAvailability('/api/personal-flame?view=availability',Boolean(owner&&connected),refreshAvailability)
+  useFlameAvailability('/api/personal-flame?view=availability',Boolean(active&&owner&&connected),refreshAvailability)
   const [operationReview,setOperationReview]=useState<EchoWorkReview|null>(null)
   const [operationNotice,setOperationNotice]=useState('')
   const [receiptsEnd,setReceiptsEnd]=useState(false)
@@ -146,11 +149,11 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   const end=useRef<HTMLDivElement>(null)
   const field=useRef<HTMLTextAreaElement>(null)
   useEffect(()=>{
-    if(!primary)return
+    if(!primary||!active)return
     const focus=()=>{setSection('conversation');window.requestAnimationFrame(()=>field.current?.focus())}
     window.addEventListener(ECHO_WORKSPACE_OPEN,focus)
     return ()=>window.removeEventListener(ECHO_WORKSPACE_OPEN,focus)
-  },[primary])
+  },[primary,active])
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
@@ -170,7 +173,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   },[connectionAttempt,owner])
   useEffect(()=>{
     let active=true
-    const refresh=()=>{if(executionRef.current)return;fetch('/api/personal-flame',{headers:headers(),cache:'no-store'}).then(async r=>{if(!r.ok)return;const b=await r.json();if(active&&!executionRef.current){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setHope(b.hope||null);setDepartmentWork(b.departmentWork||null)}}).catch(()=>{})}
+    const refresh=()=>{if(!activeRef.current||executionRef.current)return;fetch('/api/personal-flame',{headers:headers(),cache:'no-store'}).then(async r=>{if(!r.ok)return;const b=await r.json();if(active&&!executionRef.current){setMessages(b.messages||[]);setCapabilities(b.capabilities||null);setHope(b.hope||null);setDepartmentWork(b.departmentWork||null)}}).catch(()=>{})}
     const restored=()=>{const value=getFlameDraft(owner);if(value){setInput(value);setUsageRequired(true);setSection('conversation')}}
     window.addEventListener('weave:flame-workshop-confirmed',refresh)
     window.addEventListener('weave:flame-draft-restored',restored)
@@ -215,7 +218,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
     finally{setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;notifyFlameUsage()}
   }
   async function send(value:string){
-    if(!value.trim())return
+    if(!activeRef.current||!value.trim())return
     if(talk){
       if(busy||executionRef.current||!personal)return
       if(echoWalletSecretMention(value)){

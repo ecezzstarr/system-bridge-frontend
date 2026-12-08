@@ -46,3 +46,30 @@
 .frontage{align-items:flex-start}
 .frontage h1{font-family:inherit}
 .signalBar{width:.16rem;background:#b39565}
+
+.workspace,.console,.stations a span{min-width:0}
+.stations a span{overflow-wrap:anywhere}
+.flameSwitcher{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;
+ padding:.25rem;margin-block:0 .65rem;border:1px solid #e7e1d6;
+ border-radius:.85rem;background:#f4f0e8;
+}
+.flameSwitcher button{
+ min-width:0;min-height:44px;padding:.4rem .5rem;border:1px solid transparent;
+ border-radius:.65rem;text-align:start;color:#4d453a;overflow-wrap:anywhere;
+}
+.flameSwitcher button[aria-selected='true']{
+ border-color:#d3bb91;background:#fffdf9;color:#382e23;box-shadow:0 1px 3px #50371618;
+}
+.flameSwitcher strong,.flameSwitcher span{display:block}
+.flameSwitcher strong{font-size:.88rem;line-height:1.2}
+.flameSwitcher span{margin-top:.12rem;font-size:.68rem;line-height:1.28}
+.flamePanel{min-width:0}
+.flamePanel[hidden]{display:none!important}
+@media(max-width:39.99rem){
+ .workspace{padding:.6rem}
+ .frontage{align-items:center;gap:.55rem;padding-bottom:.65rem}
+}
+@media(forced-colors:active){
+ .flameSwitcher button[aria-selected='true']{border-color:Highlight}
+}

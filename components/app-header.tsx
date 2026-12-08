@@ -33,11 +33,13 @@ export function AppHeader({ user }: AppHeaderProps) {
   const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
   const [accountOpen, setAccountOpen] = useState(false)
   const isAdministrator=authUser?.role==='admin'
-  const flameName=isAdministrator?'Eight':'Echo'
+  const flameName=isAdministrator?'Flame':'Echo'
   const openFlame=()=>{
     if(isAdministrator){
-      if(document.querySelector('[data-eight-primary-console]'))window.dispatchEvent(new Event(EIGHT_WORKSPACE_OPEN))
-      else router.push('/admin/dashboard')
+      const workspace=document.querySelector<HTMLElement>('[data-flame-primary-workspace="admin"]')
+      if(!workspace){router.push('/admin/dashboard');return}
+      if(workspace.dataset.activeFlame==='echo')openEchoInWorkspace()
+      else window.dispatchEvent(new Event(EIGHT_WORKSPACE_OPEN))
       return
     }
     if(!openEchoInWorkspace())router.push('/flame')
@@ -265,7 +267,7 @@ export function AppHeader({ user }: AppHeaderProps) {
             Flame Live
           </div>
 
-          <div className="relative w-64 lg:w-96">
+          <div className="relative w-full min-w-0 max-w-64 lg:max-w-96">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               type="search"
@@ -283,7 +285,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex shrink-0 items-center gap-2 lg:gap-4">
           {lifestyleVisible && <Button variant="ghost" size="sm" data-lifestyle-entry="open-weave-desktop" className="h-8 gap-2 px-3 text-xs font-black text-yellow-100" onClick={() => router.push('/weave/lifestyles')}><Sparkles className="h-4 w-4" />Lifestyle</Button>}
           <Button
             variant="outline"

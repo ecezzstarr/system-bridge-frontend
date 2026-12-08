@@ -1,6 +1,6 @@
 'use client'
 
-import {useId,useState,type ReactNode} from 'react'
+import {useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 import {EightPrimaryConsole} from '@/components/eight-primary-console'
 import styles from './flame-primary-workspace.module.css'
@@ -14,7 +14,7 @@ const departments:Record<WorkspaceRole,string>={
   client:'Dream Lovely · Client',
 }
 
-/** The authorized account has one work conversation; the existing manual tools are opt-in. */
+/** One visible Flame at a time. Manual tools remain opt-in. */
 export function FlamePrimaryWorkspace({role,children}:{role:WorkspaceRole;children:ReactNode}){
   const {user,isAuthenticated}=useAuth()
   if(!isAuthenticated||!user?.id||user.role!==role)return null
@@ -23,26 +23,53 @@ export function FlamePrimaryWorkspace({role,children}:{role:WorkspaceRole;childr
 
 function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode}){
   const [showTools,setShowTools]=useState(false)
-  const [showPersonal,setShowPersonal]=useState(false)
-  const personalId=useId()
+  const [selected,setSelected]=useState<'eight'|'echo'>('eight')
+  const [echoVisited,setEchoVisited]=useState(false)
+  const eightTab=useRef<HTMLButtonElement>(null)
+  const echoTab=useRef<HTMLButtonElement>(null)
+  const tabId=useId()
+  const isAdmin=role==='admin'
+  const activeFlame=isAdmin?selected:'echo'
   const toolsId=useId()
-  return <div className="mx-auto w-full max-w-5xl px-2 pb-6 pt-3 sm:px-5">
-   <div data-flame-primary-workspace={role} data-weave-workspace-standard="department" className={styles.workspace}>
+  function selectFlame(flame:'eight'|'echo'){
+    if(flame==='echo')setEchoVisited(true)
+    setSelected(flame)
+  }
+  function moveTab(event:KeyboardEvent<HTMLButtonElement>){
+    const next=event.key==='Home'?'eight':event.key==='End'?'echo':
+      event.key==='ArrowLeft'||event.key==='ArrowRight'?(selected==='eight'?'echo':'eight'):null
+    if(!next)return
+    event.preventDefault()
+    selectFlame(next)
+    ;(next==='eight'?eightTab:echoTab).current?.focus()
+  }
+  return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-6 pt-3 sm:px-5">
+   <div data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-workspace-standard="department" className={styles.workspace}>
     <header className={styles.frontage}>
       <span className={styles.signalBar} aria-hidden="true"/>
       <div className={styles.frontageText}><p className={styles.kicker}>{departments[role]}</p>
       <h1>Work with Flame</h1>
-      <p className={styles.frontageHint}>Tell {role==='admin'?'Eight':'Echo'} what you need, or name a workshop.</p></div>
+      <p className={styles.frontageHint}>Tell {activeFlame==='eight'?'Eight':'Echo'} what you need, or name a workshop.</p></div>
       <InlineLiveSound/>
     </header>
-    {role==='admin'?<EightPrimaryConsole/>:<PersonalFlame primary/>}
-    {role==='admin'&&<div className="mt-2">
-      <button type="button" aria-expanded={showPersonal} aria-controls={personalId}
-        onClick={()=>setShowPersonal(open=>!open)} className="min-h-11 rounded px-2 text-xs text-muted-foreground underline underline-offset-4">
-        {showPersonal?'Close Echo':'Personal Echo'}
-      </button>
-      <div id={personalId} hidden={!showPersonal}>{showPersonal&&<PersonalFlame primary/>}</div>
-    </div>}
+    {isAdmin?<>
+      <div role="tablist" aria-label="Choose a Flame" className={styles.flameSwitcher}>
+        <button ref={eightTab} type="button" role="tab" id={tabId+'-eight-tab'} aria-controls={tabId+'-eight'}
+          aria-selected={selected==='eight'} tabIndex={selected==='eight'?0:-1} onClick={()=>selectFlame('eight')} onKeyDown={moveTab}>
+          <strong>Eight</strong><span>Development &amp; releases</span>
+        </button>
+        <button ref={echoTab} type="button" role="tab" id={tabId+'-echo-tab'} aria-controls={tabId+'-echo'}
+          aria-selected={selected==='echo'} tabIndex={selected==='echo'?0:-1} onClick={()=>selectFlame('echo')} onKeyDown={moveTab}>
+          <strong>Echo</strong><span>Conversation &amp; coordination</span>
+        </button>
+      </div>
+      <div role="tabpanel" id={tabId+'-eight'} aria-labelledby={tabId+'-eight-tab'} hidden={selected!=='eight'} className={styles.flamePanel}>
+        <EightPrimaryConsole active={selected==='eight'}/>
+      </div>
+      <div role="tabpanel" id={tabId+'-echo'} aria-labelledby={tabId+'-echo-tab'} hidden={selected!=='echo'} className={styles.flamePanel}>
+        {echoVisited&&<PersonalFlame primary active={selected==='echo'}/>}
+      </div>
+    </>:<PersonalFlame primary/>}
     <div className={styles.workspaceTools}>
       <button type="button" aria-expanded={showTools} aria-controls={toolsId}
         onClick={()=>setShowTools(open=>!open)}

@@ -48,3 +48,18 @@
 .toolRows button:hover{background:#f6f3ed}
 .toolDetails{padding:.35rem .4rem;font-size:.8rem}
 .toolDetails>summary{cursor:pointer;min-height:37px;padding-block:.5rem}
+
+/* Keep external replies, names and tool content inside the reading column. */
+.chat,.log,.composer,.composerDock,.toolTray,.identity>div{min-width:0}
+.log{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.identity>div{overflow-wrap:anywhere}
+.scroll{max-width:100%;overflow-x:hidden}
+.bubble{min-width:0}
+:global([data-flame-primary-workspace='admin']) .primary{
+ min-height:0;
+ height:clamp(17rem,calc(100dvh - 13rem),44rem);
+}
+@media(max-width:39.99rem){
+ .toolTray{max-height:min(31dvh,15rem)}
+ :global([data-flame-primary-workspace='admin']) .primary{height:clamp(17rem,calc(100dvh - 12.5rem),35rem)}
+}

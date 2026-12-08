@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_WORKSHOPS,EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
@@ -17,14 +17,16 @@ const headers=()=>{
  return {'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}
 }
 
-export function EightPrimaryConsole(){
+export function EightPrimaryConsole({active=true}:{active?:boolean}={}){
  const router=useRouter()
+ const activeRef=useRef(active)
+ useLayoutEffect(()=>{activeRef.current=active},[active])
  const [input,setInput]=useState('')
  const [tools,setTools]=useState(false)
  const [turns,setTurns]=useState<Turn[]>([])
  const [operator,setOperator]=useState<boolean|null>(null)
  const refreshOperator=useCallback((data:{operator?:boolean}|null)=>setOperator(data?.operator===true),[])
- useFlameAvailability('/api/eight/dev?view=availability',operator!==null,refreshOperator)
+ useFlameAvailability('/api/eight/dev?view=availability',active&&operator!==null,refreshOperator)
  const [status,setStatus]=useState('')
  const [busy,setBusy]=useState(false)
  const field=useRef<HTMLTextAreaElement>(null)
@@ -35,13 +37,17 @@ export function EightPrimaryConsole(){
   fetch('/api/eight/dev',{headers:headers(),cache:'no-store',signal:controller.signal})
    .then(async response=>{const data=await response.json();if(!response.ok)throw Error();if(!controller.signal.aborted){setOperator(data.operator===true);setTurns(Array.isArray(data.history)?data.history:[])}})
    .catch(()=>{if(!controller.signal.aborted)setStatus('Eight’s history is unavailable. You can still open a workshop below.')})
+  return ()=>{controller.abort();lock.current?.abort()}
+ },[])
+ useEffect(()=>{
+  if(!active)return
   const focus=()=>field.current?.focus()
   window.addEventListener(EIGHT_WORKSPACE_OPEN,focus)
-  return ()=>{controller.abort();lock.current?.abort();window.removeEventListener(EIGHT_WORKSPACE_OPEN,focus)}
- },[])
+  return ()=>window.removeEventListener(EIGHT_WORKSPACE_OPEN,focus)
+ },[active])
  async function send(){
   const command=input.trim()
-  if(!command||lock.current)return
+  if(!activeRef.current||!command||lock.current)return
   if(liveConversationIntent(command)){router.push(liveConversationHref);return}
   if(/^advanced\s*:/i.test(command)){setStatus('Open Code Workshop to review and authorize outside model assistance.');return}
   const controller=new AbortController()
@@ -54,8 +60,8 @@ export function EightPrimaryConsole(){
    setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message}])
    setInput('')
    const destination=EIGHT_WORKSHOPS.find(w=>w.href===result.navigate)
-   if(destination)router.push(destination.href)
-   else requestAnimationFrame(()=>end.current?.scrollIntoView({block:'nearest'}))
+   if(activeRef.current&&destination)router.push(destination.href)
+   else if(activeRef.current)requestAnimationFrame(()=>{if(activeRef.current)end.current?.scrollIntoView({block:'nearest'})})
   }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Eight is unavailable.')}
   finally{if(lock.current===controller){lock.current=null;if(!controller.signal.aborted)setBusy(false)}}
  }
