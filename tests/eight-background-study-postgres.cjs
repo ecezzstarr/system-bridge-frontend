@@ -120,10 +120,10 @@ async function run(){
     })
     assert.equal((await route.GET(new Request('https://example.invalid'))).status,401)
     const inbox=load('app/api/eight/study/route.ts',{'next/server':{NextResponse:Response},
-      '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:false})},'@/lib/eight-study':study})
+      '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:false})},'@/lib/eight-study':study,'@/lib/db':{getPool:()=>db}})
     assert.equal((await inbox.GET(new Request('https://example.invalid'))).status,403)
     const allowed=load('app/api/eight/study/route.ts',{'next/server':{NextResponse:Response},
-      '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:true})},'@/lib/eight-study':study})
+      '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:true})},'@/lib/eight-study':study,'@/lib/db':{getPool:()=>db}})
     const snapshot=await allowed.GET({nextUrl:new URL('https://example.invalid?view=operations')})
     assert.equal(snapshot.headers.get('cache-control'),'private, no-store')
     const signal=await snapshot.json()
