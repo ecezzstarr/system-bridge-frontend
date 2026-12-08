@@ -8,9 +8,8 @@ const FileFolderMechanizedPreview=dynamic(
  () => import('@/components/public/file-folder-mechanized-preview'),
  {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-[#fbfdf8]">Preparing the 3D model…</div>}
 )
-import { ArrowLeft, ArrowRight, DoorOpen } from 'lucide-react'
+import { ArrowRight, DoorOpen } from 'lucide-react'
 import { FileFolderBusinessPlanner } from '@/components/public/file-folder-business-planner'
-import { WeaveLogo } from '@/components/weave-logo'
 import { FILE_FOLDER_PRICING, type FileFolderTier } from '@/lib/file-folder-pricing'
 
 const tiers = [
@@ -126,7 +125,7 @@ export default function FileFolderPreviewPage() {
       <nav className="border-b border-stone-300 bg-[#fbfaf6]" aria-label="File Folder navigation">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Return to Weave
+            <img src="/weave-app-icons/192.png" width={25} height={25} alt="" className="rounded-md" /> Return to Weave
           </Link>
           <Link href="/client/login" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">Client sign in</Link>
         </div>
@@ -134,9 +133,12 @@ export default function FileFolderPreviewPage() {
 
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
         <header className="pb-5 pt-7 sm:pb-7 sm:pt-9">
-          <div className="flex items-center gap-2">
-            <WeaveLogo size="sm" showText={false} />
-            <p className="text-[10px] font-bold uppercase tracking-[.19em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="inline-flex rounded-lg bg-[#081426] px-2.5 py-1">
+              <img src="/weave-logo.svg" width={152} height={41}
+                alt="WEAVE of Presence, System Switch, Bridge of Radiance" className="block h-[41px] w-[152px] object-contain" />
+            </span>
+            <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>
           </div>
           <h1 className="mt-3 text-[clamp(1.8rem,5.2vw,3.4rem)] font-semibold leading-[1.09] tracking-tight">File Folder Preview</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700 sm:text-base">Explore the places where you can make, trade, offer a service or build something new. Look inside before you choose.</p>

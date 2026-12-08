@@ -9,6 +9,10 @@ const grounds = read('app/company-grounds/page.tsx')
 assert.ok(grounds.includes('href="/file-folder-preview"'), 'New Company Grounds routes visitors into tier previews')
 const purchase = read('app/file-folder/page.tsx')
 const preview = read('app/file-folder-preview/page.tsx')
+const manifest = read('app/manifest.ts')
+const icon = '/weave-app-icons/192.png'
+assert.ok(manifest.includes(icon) && preview.includes('src="' + icon + '"') && preview.includes('src="/weave-logo.svg"'),
+  'The preview uses the official wordmark and the same icon as the installable app')
 const bridgePurchase = read('components/bridge/file-folder-purchase.tsx')
 const bridgeArrival = read('components/bridge/bridger-bridge-radiance-arrival.tsx')
 const verify = read('app/api/bridge/file-folder/paystack/verify/route.ts')
