@@ -1,5 +1,6 @@
 'use client'
 
+import {WEAVE_ENTRY_COPY} from '@/lib/weave-entry-copy'
 import {BuildingRelief} from '@/components/world/building-relief'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -98,7 +99,7 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   data-unified-workplace="department-building-interiors" aria-label={label+' buildings'}>
   <header className={styles.header}>
    <div><Link href="/">Company Grounds</Link><h1>{departmentNames[role]}</h1>
-    <p>Talk to Echo to start your work, or open a workshop directly.</p>
+    <p>{WEAVE_ENTRY_COPY[role].directory}</p>
    </div>
    <input type="search" aria-label="Find a workshop"
     placeholder="Search workshops" value={query} onChange={event=>setQuery(event.target.value)}/>
@@ -108,22 +109,22 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
    <ol>{primary.map(door=><li key={door.href}>{entrance(door,door.action)}</li>)}</ol>
   </nav>}
   {studio&&<aside className={styles.studio} aria-label="Hope Social Studio" data-hope-publication-buildings="unified-social-studio">
-   <h2>Publishing · available anytime</h2>
+   <h2>Publish and promote</h2>
    <div className={styles.publicationBuildings}>
     {studio&&entrance(studio,studio.action)}
    </div>
   </aside>}
   {livePlots.length>0&&<section className={styles.route} aria-label="Live 3D company buildings" data-published-company-buildings={department}>
-   <h2>Live company buildings</h2>
+   <h2>Visit live 3D buildings</h2>
    <LiveCompanyMap buildings={livePlots}/>
   </section>}
   {newDoors.length>0&&<nav className={styles.route} aria-label="New company workshops">
-   <h2>New buildings from Administrations</h2>
+   <h2>New workshops</h2>
    <ul>{newDoors.map(door=><li key={door.href}>{entrance(door)}</li>)}</ul>
   </nav>}
   {other.length>0&&<details key={query.trim()?'search':'browse'} open={query.trim()?true:undefined}
    className={styles.directory} data-original-workstation-directory={department}>
-   <summary>{department==='hope'?'More Hope functions':'All other workshops'} ({other.length})</summary>
+   <summary>{department==='hope'?'More Hope workshops':'More workshops'} ({other.length})</summary>
    {Array.from(groups,([area,entries])=><section key={area} className={styles.roomGroup}>
     <h3>{area}</h3>
     <ul className={styles.rooms}>{entries.map(door=><li key={door.href}>
@@ -135,6 +136,6 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
     </li>)}</ul>
    </section>)}
   </details>}
-  {!visible.length&&<p role="status" className={styles.empty}>No matching workshops. Try a different name or task.</p>}
+  {!visible.length&&<p role="status" className={styles.empty}>No workshops found. Try a name such as “Distribution” or describe the task.</p>}
  </section>
 }

@@ -2,14 +2,14 @@ export const EIGHT_WORKSPACE_OPEN='weave:eight-workspace-open'
 
 /** Eight can show these doors; each destination independently enforces access. */
 export const EIGHT_WORKSHOPS=[
- {id:'foundry',label:'Native Foundry',href:'/admin/native-foundry',detail:'Build department pages and bounded tools. Review drafts before publishing.',aliases:['flame foundry','native formation','formation workshop','build a flame','build different flames']},
- {id:'training',label:'Flame Training',href:'/admin/flame-training',detail:'Evaluate Weave One and manage the private training and deployment path.',aliases:['flame training and deployment','training workshop','train weave one']},
+ {id:'foundry',label:'Native Foundry',href:'/admin/native-foundry',detail:'Draft department pages and tools. Review them before publishing.',aliases:['flame foundry','native formation','formation workshop','build a flame','build different flames']},
+ {id:'training',label:'Flame Training',href:'/admin/flame-training',detail:'Test Weave One and manage private training and releases.',aliases:['flame training and deployment','training workshop','train weave one']},
  {id:'code',label:'Code Workshop',href:'/admin/code-workshop',detail:'Develop and review source changes with Eight.',aliases:['development workshop','source workshop']},
- {id:'release',label:'Release Workshop',href:'/admin/release-workshop',detail:'Track verified revisions, approved releases and rollback evidence.',aliases:['deployment workshop','release station']},
- {id:'registry',label:'Flame Registry',href:'/admin/origin-systems',detail:'Inspect distinct Flames and the state of their configured tools.',aliases:['origin systems','ai registry']},
+ {id:'release',label:'Release Workshop',href:'/admin/release-workshop',detail:'Check what passed, see what went live, or review a rollback.',aliases:['deployment workshop','release station']},
+ {id:'registry',label:'Flame Registry',href:'/admin/origin-systems',detail:'See each Flame and the tools it can use.',aliases:['origin systems','ai registry']},
  {id:'sunshine-support',label:'Sunshine support review',href:'/weave/lifestyles/sunshine/presence',detail:'Review participant-approved summaries and reply with a next step.',aliases:['sunshine support cases','sunshine case queue']},
- {id:'launch-review',label:'Customer Door launch review',href:'/flame/launch',detail:'Review an internally submitted offer and its department evidence.',aliases:['launch review','launch cases']},
- {id:'guidance',label:'Company Guidance inbox',href:'/admin/company-guidance',detail:'Read and answer staff requests routed to the company positions.',aliases:['guidance inbox','staff messages']},
+ {id:'launch-review',label:'Customer Door launch review',href:'/flame/launch',detail:'Check an offer and its supporting records before launch.',aliases:['launch review','launch cases']},
+ {id:'guidance',label:'Company Guidance inbox',href:'/admin/company-guidance',detail:'Read and reply to requests sent to your company position.',aliases:['guidance inbox','staff messages']},
  {id:'clients',label:'Client communications',href:'/communications?tab=clients',detail:'Read and reply in the authorized Client channels.',aliases:['client messages','client inbox']},
  {id:'river',label:'River Outreach',href:'/admin/river-call-settings',detail:'Manage River’s enabled calling service. Contact consent is still required.',aliases:['river call settings','river calling']},
 ] as const

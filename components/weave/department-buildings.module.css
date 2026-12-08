@@ -72,3 +72,6 @@
 @media(max-width:38rem) {
   .route :is(ol,ul) {grid-template-columns:minmax(0,1fr);gap:.65rem}
 }
+
+.header p,.caption > span,.empty{max-inline-size:64ch;font-size:.9375rem;line-height:1.5}
+.caption small{text-transform:none;font-size:.8125rem;line-height:1.35}

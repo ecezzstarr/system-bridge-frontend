@@ -397,6 +397,15 @@ async function checkEchoWorkspaces(browser) {
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
       await surface.getByRole('heading',{name:role==='admin'?'Operations console':'Work with Flame'}).waitFor()
+      const prompt={
+        admin:'Ask Eight to review a finding, check a release, or open a workshop.',
+        agent:'Ask Echo to find stock, open Distribution, or check a sale.',
+        bridger:'Ask Echo to find a prospect, draft a message, or plan a follow-up.',
+        client:'Ask Echo to open your File Folder, check a build, or find your Customer Door.',
+      }[role]
+      const hint=surface.getByText(prompt,{exact:true})
+      await hint.waitFor({state:'visible'})
+      assert.ok(await hint.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=15,role+' next-step instruction stays readable')
       assert.equal(await surface.getAttribute('data-weave-workspace-standard'),'department')
       const frame=await surface.evaluate(element=>({
         radius:parseFloat(getComputedStyle(element).borderRadius),
@@ -1034,6 +1043,9 @@ async function main() {
         }
         if (route === '/file-folder-preview') {
           assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
+          const intro=page.getByText('Compare four File Folders before you buy.',{exact:false})
+          await intro.waitFor({state:'visible'})
+          assert.ok(await intro.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=16,'Public instructions use comfortable body text')
           await page.getByRole('button', { name: 'Pro', exact: true }).click()
           assert.equal(await page.getByRole('link', { name: 'Ask about a Pro offer' }).getAttribute('href'), '/support')
           await page.getByRole('button', { name: 'Standard', exact: true }).click()

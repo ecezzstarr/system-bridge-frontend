@@ -130,3 +130,8 @@
 }
 .draftApproval p{margin-top:.25rem;color:#514635}
 .operations .stations{grid-template-columns:minmax(0,1fr)}
+
+.frontageHint{max-inline-size:62ch;font-size:.9375rem;line-height:1.45}
+.flameSwitcher span{font-size:.8125rem;line-height:1.35}
+.signalDispatch{font-size:.9375rem;line-height:1.5}
+.dispatchTime,.signalHeader span,.composerMode{font-size:.8125rem}

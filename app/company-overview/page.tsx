@@ -23,7 +23,7 @@ import { ReachRequestTracker } from '@/components/reach-delivery/request-tracker
 const departments = [
   { name: 'Stability', people: 'Agents', purpose: 'Serve customers and distribute products.' },
   { name: 'Hope', people: 'Bridgers', purpose: 'Introduce people to company opportunities.' },
-  { name: 'A Time', people: 'Administrations', purpose: 'Coordinate, verify and support work.' },
+  { name: 'A Time', people: 'Administrations', purpose: 'Organize company functions and verify the work they carry out.' },
   { name: 'Dream Lovely', people: 'Clients', purpose: 'Build businesses and serve customers.' },
 ] as const
 
@@ -94,7 +94,7 @@ export default function Home() {
               <p className="weave-home-credit mt-3">Interaction in Motion presents</p>
               <p className="weave-home-subject">System Switch — Bridge of Radiance</p>
               <p className="mx-auto mt-5 max-w-3xl text-base font-medium leading-7 text-[#29465b]" data-home-system-switch-explanation="website-to-3d">
-                Weave connects people, company tools and real work. System Switch is the entrance to a shared 3D Open World where visitors can find Client businesses and Customer Doors. Your own position determines which private workspaces you can enter.
+                Enter through System Switch to explore Weave in 3D. Visit public businesses through their Customer Doors. Sign in to use the private workspaces available to your role.
               </p>
               <div className="weave-home-departments mx-auto mt-9 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4" data-company-time-departments>
                 {departments.map(department => (
@@ -106,7 +106,7 @@ export default function Home() {
                 ))}
               </div>
               <p className="weave-home-department-summary mt-6 text-base font-medium leading-relaxed sm:text-lg">One company. Many people. Work moving through time.</p>
-              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Across borders, Agents serve customers, Bridgers connect people to opportunities, and Clients build businesses. Administrations coordinates and verifies the work so responsibilities, payments and progress can be recorded.</p>
+              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Across borders, Agents serve customers, Bridgers introduce people to Weave, and Clients build businesses. Administrations organizes the work and verifies what happened.</p>
               <div className="weave-home-loops mx-auto mt-9 grid max-w-4xl gap-3 text-left sm:grid-cols-3" data-company-time-loops>
                 <div className="weave-home-loop weave-home-loop-flame p-5">
                   <p className="weave-home-loop-label">Company Loop 1 · Flame Event</p>
@@ -198,7 +198,7 @@ export default function Home() {
                 <div className="weave-home-work-copy p-5 sm:p-7">
                   <p className="text-sm font-bold text-sky-200">What WEAVE Builds</p>
                   <h2 className="mt-3 text-2xl font-black leading-tight sm:text-3xl">From the work you know to the business you envision.</h2>
-                  <p className="mt-4 text-base leading-7 text-slate-200">Start with the work you already know. Weave offers distinct positions, company tools and business systems for carrying out tasks, reaching customers and keeping records. Each person remains responsible for the work they accept; Administrations supports and verifies company activity.</p>
+                  <p className="mt-4 text-base leading-7 text-slate-200">Start with work you already know. Use Weave’s tools to reach customers, carry out work, and keep records. You’re responsible for the work you accept.</p>
                   <div className="mt-6 grid gap-3 sm:grid-cols-3">
                     {systems.map(({ icon: Icon, title, copy }) => (
                       <article key={title} className="weave-home-system p-4">
@@ -213,7 +213,7 @@ export default function Home() {
                 <aside className="weave-home-client-entry p-5 sm:p-7" data-home-client-access>
                   <p className="text-sm font-bold text-amber-200">Client Access Point</p>
                   <h2 className="mt-3 text-2xl font-black sm:text-3xl">Already a WEAVE Client?</h2>
-                  <p className="mt-4 text-base leading-7 text-slate-200">Your business and records continue beyond each visit. Sign in with your registered account to open your File Folder, review Customer Door activity, manage ongoing work and communicate with authorized staff.</p>
+                  <p className="mt-4 text-base leading-7 text-slate-200">Sign in to open your File Folder, check Customer Door activity, and contact staff assigned to your business.</p>
                   <p className="mt-7 text-sm font-bold text-amber-200">Authorized Access</p>
                   <Link href="/client/login" className="mt-2 inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-amber-200/35 bg-amber-200/10 px-4 py-3 text-base font-bold text-white hover:bg-amber-200/15">
                     Open Client Portal <DoorOpen className="h-5 w-5" />

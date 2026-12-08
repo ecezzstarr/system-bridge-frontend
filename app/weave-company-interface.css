@@ -116,3 +116,22 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-system-store] a[href^
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+/* Shared reading hierarchy for editorial surfaces. Keep world lettering,
+   control sizes, art and the industrial finishes independent. */
+[data-weave-company-ui] {
+  --weave-copy-body: clamp(.9375rem, .91rem + .16vw, 1.0625rem);
+  --weave-copy-leading: 1.55;
+}
+.weave-company-description,
+.weave-company-card > p,
+.weave-company-page--reading :where(article,section) > :where(p,ul,ol),
+.weave-company-disclosure :where(p,li) {
+  font-size: var(--weave-copy-body, .9375rem);
+  line-height: var(--weave-copy-leading, 1.55);
+  max-inline-size: 68ch;
+  overflow-wrap: anywhere;
+}
+.weave-company-intro h1,
+.weave-company-card :where(h2,h3) { line-height: 1.2 }
+.weave-company-kicker { letter-spacing: .025em }

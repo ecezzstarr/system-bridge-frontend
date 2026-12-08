@@ -71,3 +71,7 @@
 @media(forced-colors:active){
  :global([data-flame-primary-workspace='admin']) .composer:focus-within{outline:2px solid Highlight}
 }
+
+/* Read replies at a comfortable size without changing the composer controls. */
+.bubble,.reply{font-size:1rem;line-height:1.55}
+.identity p,.speaker{font-size:.8125rem;line-height:1.4}
