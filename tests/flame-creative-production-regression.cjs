@@ -123,6 +123,59 @@ async function run(){
   const file=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
   assert.deepEqual(file.parseDiagnostics,[],p+' parses')
  }
+ const imageChat={}
+ vm.runInNewContext(compile('lib/echo-image-chat.ts'),{exports:imageChat})
+ assert.equal(imageChat.echoImageBrief('Echo, could you make an image of a market stall?'),'a market stall?')
+ assert.equal(imageChat.echoImageBrief('Create an image'),'')
+ assert.equal(imageChat.echoImageBrief('Do not generate an image of a market stall'),null)
+ assert.equal(imageChat.echoImageBrief('What do you think about generating an image?'),null)
+ const turns=new Map()
+ const personalRoute={}
+ let ready=true,activeUser=true,productionCalls=0
+ const account='12345678-1234-4234-8234-123456789efe'
+ const prompt='A green woven tote on a plain background'
+ const asset='12345678-1234-4234-8234-123456789cde'
+ const routeMods={...modules,
+  '@/lib/echo-image-chat':imageChat,
+  '@/lib/echo-operation-adapters':{echoOperationAdapter:()=>null},
+  '@/lib/auth-api':{getAuthUser:async()=>activeUser?{id:account,role:'client'}:null},
+  '@/lib/echo-wallet-intent':{echoWalletSecretMention:()=>false,echoWalletTool:()=>null},
+  '@/lib/weave-creative-production':{creativeAvailability:()=>({image:ready,costs:{image:50}}),runCreativeProduction:async(user,input)=>{
+    productionCalls++;assert.equal(user.id,account)
+    assert.equal(JSON.stringify(input),JSON.stringify({kind:'image',prompt,requestId:id,allowProvider:true}))
+    return new Response(JSON.stringify({assetId:asset}))
+  }},
+  '@/lib/db':{sql:async(parts,...values)=>{
+    const query=parts.join('?')
+    if(query.includes('INSERT INTO weave_personal_flame_turns')){
+      assert(query.includes('ON CONFLICT(creative_request_id) DO NOTHING'))
+      const [owner,instruction,response,movement,personal,requestId]=values
+      if(!turns.has(requestId))turns.set(requestId,{owner,instruction,response,movement:JSON.parse(movement),personal,mode:'native'})
+    }
+    if(query.includes('SELECT instruction,response'))return [...turns.values()].filter(t=>t.owner===values[0]&&t.personal===values[1])
+    return []
+  }},
+ }
+ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{exports:personalRoute,require:p=>routeMods[p],process:{env}})
+ const req=(echoImage,previewOnly=false)=>({json:async()=>({echoImage,conversationOnly:true,previewOnly,transcript:'Never send this'})})
+ activeUser=false
+ assert.equal((await personalRoute.POST(req({prompt},true))).status,401)
+ activeUser=true;ready=false
+ assert.equal((await personalRoute.POST(req({prompt},true))).status,503)
+ ready=true
+ assert.equal((await personalRoute.POST(req({prompt},true))).body.imageReview.units,50)
+ assert.equal((await personalRoute.POST(req({prompt:'password: very-secret'},true))).status,400)
+ assert.equal((await personalRoute.POST(req({prompt,requestId:id,units:50}))).status,409)
+ assert.equal((await personalRoute.POST(req({prompt,requestId:id,units:10,approveProvider:true}))).status,409)
+ assert.equal(productionCalls,0)
+ const approved={prompt,requestId:id,units:50,approveProvider:true}
+ const first=await personalRoute.POST(req(approved))
+ assert.equal(first.status,200)
+ assert.equal(first.body.messages.length,2)
+ assert.equal(first.body.messages[1].movement.creativeImage.assetId,asset)
+ assert.equal((await personalRoute.POST(req(approved))).body.messages.length,2)
+ const reopened=await personalRoute.GET({nextUrl:new URL('https://example.invalid/?view=conversation')})
+ assert.equal(reopened.body.messages[1].movement.creativeImage.assetId,asset)
  console.log('Creative production consent, disabled state and private workshop contract passed')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

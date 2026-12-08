@@ -16,6 +16,8 @@ import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
 import { flameTaskCommand } from '@/lib/flame-task-command'
 import { handleFlameTask } from '@/lib/flame-task-records'
 import {flameCapabilities,flameHelpReply,isFlameHelpQuestion} from '@/lib/flame-capabilities'
+import {validEchoImageBrief} from '@/lib/echo-image-chat'
+import {IMAGE_WORKSHOP_ROLES} from '@/lib/weave-image-workshop'
 import {creativeAvailability} from '@/lib/weave-creative-production'
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
@@ -45,6 +47,8 @@ async function initializeSchema(){
   )`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS movement jsonb`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS conversation_only boolean NOT NULL DEFAULT false`
+  await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS creative_request_id uuid`
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS weave_echo_creative_turn_once ON weave_personal_flame_turns(creative_request_id)`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS private_work boolean NOT NULL DEFAULT false`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS department_work_role text`
   await sql`CREATE TABLE IF NOT EXISTS weave_echo_department_requests(
@@ -120,6 +124,36 @@ export async function POST(request:NextRequest){
   if(!user)return reply({error:'Active WEAVE login required.'},401)
   try{
     const body=await request.json().catch(()=>null)
+    // This is not a chat-model turn. Only the reviewed visual brief reaches
+    // the existing metered creative pipeline. No transcript or attachments pass.
+    if(body?.echoImage!==undefined){
+      if(!IMAGE_WORKSHOP_ROLES.has(user.role))return reply({error:'Image creation is not available to this account.'},403)
+      const input=body.echoImage
+      if(!validEchoImageBrief(input?.prompt)||echoWalletSecretMention(input.prompt))
+        return reply({error:'Describe the image in 5 to 4,000 characters. Leave out account details and secrets.'},400)
+      const available=creativeAvailability(user.role)
+      if(!available.image)return reply({error:'Image creation is not enabled right now. You can keep chatting with Echo.'},503)
+      const conversationOnly=body.conversationOnly===true
+      if(body.previewOnly===true)return reply({imageReview:{prompt:input.prompt.trim(),units:available.costs.image}})
+      if(input.approveProvider!==true||input.units!==available.costs.image||
+        typeof input.requestId!=='string'||!interactionId.test(input.requestId))
+        return reply({error:'Review the image brief and current usage cost before generating.'},409)
+      const historyRole=conversationOnly?null:await departmentHistoryRole(request,user.id,user.role)
+      await ensureSchema()
+      const generated=await runCreativeProduction(user,{
+        kind:'image',prompt:input.prompt.trim(),requestId:input.requestId,allowProvider:true,
+      })
+      if(!generated.ok)return generated
+      const output=await generated.json()
+      if(typeof output.assetId!=='string'||!interactionId.test(output.assetId))
+        return reply({error:'The image could not be verified. Check your private Creative Workshop before starting another request.'},503)
+      const response='Your image is ready. I saved it privately; nothing was published.'
+      const movement:FlameMovement={kind:'execution',state:'verified',summary:'Private image saved.',directions:[],creativeImage:{assetId:output.assetId}}
+      await sql`INSERT INTO weave_personal_flame_turns (user_id,instruction,response,mode,movement,conversation_only,creative_request_id)
+        VALUES (${user.id}::uuid,${input.prompt.trim()},${response},'native',${JSON.stringify(movement)}::jsonb,${conversationOnly},${input.requestId}::uuid)
+        ON CONFLICT(creative_request_id) DO NOTHING`
+      return reply({messages:await history(user.id,historyRole,conversationOnly),movement,mode:'native'})
+    }
     const adapter=echoOperationAdapter(user.role)
     if(body?.olderReceipts!==undefined){
       if(!adapter||typeof body.olderReceipts!=='string'||!interactionId.test(body.olderReceipts))

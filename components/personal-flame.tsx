@@ -1,4 +1,5 @@
 'use client'
+import {echoImageBrief} from '@/lib/echo-image-chat'
 import { useCallback,useEffect,useLayoutEffect,useId,useRef,useState } from 'react'
 import {LaunchMovement} from '@/components/flame/launch-movement'
 import {FLAME_LAUNCH_PATH} from '@/lib/flame-launch'
@@ -146,6 +147,55 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   const [operationReceipts,setOperationReceipts]=useState<EchoWorkReceipt[]>([])
   const [preview,setPreview]=useState<{message:string;movement:FlameMovement}|null>(null)
   const [stage,setStage]=useState('')
+  const imageBriefId=useId()
+  const [imageDraft,setImageDraft]=useState<{owner:string;talk:boolean;value:string}|null>(null)
+  const [imageReview,setImageReview]=useState<{owner:string;talk:boolean;prompt:string;units:number;requestId:string}|null>(null)
+  const currentImageDraft=imageDraft?.owner===owner&&imageDraft.talk===talk?imageDraft:null
+  const currentImageReview=imageReview?.owner===owner&&imageReview.talk===talk?imageReview:null
+  function prepareImage(value=''){
+    if(!owner||busy||executionRef.current)return
+    setError('');setComposerTools(false);setImageReview(null);setImageDraft({owner,talk,value})
+    setSection('conversation');followChat.current=true
+  }
+  async function reviewImage(){
+    if(!currentImageDraft||busy||executionRef.current)return
+    executionRef.current=true;setBusy(true);setError('');setStage('Checking image availability')
+    try{
+      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({
+        echoImage:{prompt:currentImageDraft.value},conversationOnly:talk,previewOnly:true,
+      })})
+      const b=await r.json()
+      if(!r.ok||typeof b.imageReview?.prompt!=='string'||!Number.isSafeInteger(b.imageReview.units))
+        throw Error(b.error||'Unable to review this image request.')
+      setImageReview({owner,talk,prompt:b.imageReview.prompt,units:b.imageReview.units,requestId:crypto.randomUUID()})
+    }catch(e){setError(e instanceof Error?e.message:'Unable to review this image request.')}
+    finally{setBusy(false);setStage('');executionRef.current=false}
+  }
+  async function makeImage(){
+    const review=currentImageReview
+    if(!review||busy||executionRef.current)return
+    executionRef.current=true;setBusy(true);setError('');setStage('Creating your private image')
+    try{
+      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({
+        echoImage:{prompt:review.prompt,units:review.units,requestId:review.requestId,approveProvider:true},
+        conversationOnly:review.talk,
+      })})
+      const b=await r.json()
+      if(r.status===402){setUsageRequired(true);setImageReview(null);return}
+      if(!r.ok||!b.movement?.creativeImage||!Array.isArray(b.messages))
+        throw Error(b.error||'The image result could not be verified.')
+      if(review.talk){
+        setTalkState(current=>current?.owner===review.owner?{...current,messages:b.messages}:current)
+        setTalkDraft(current=>current?.owner===review.owner&&echoImageBrief(current.value)!==null?null:current)
+      }else{
+        setMessages(b.messages)
+        if(echoImageBrief(input)!==null)updateInput('')
+      }
+      followChat.current=true;setImageDraft(null);setImageReview(null)
+      setUsageRequired(false)
+    }catch(e){setError(e instanceof Error?e.message:'The image result could not be verified.')}
+    finally{setBusy(false);setStage('');executionRef.current=false;notifyFlameUsage()}
+  }
   const end=useRef<HTMLDivElement>(null)
   const field=useRef<HTMLTextAreaElement>(null)
   useEffect(()=>{
@@ -191,7 +241,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   useEffect(()=>{
     if(followChat.current||pendingMessage||preview||operationReview||usageRequired)jumpToLatest()
     else setShowLatest(true)
-  },[messages,personal?.messages,pendingMessage,section,taskNotice,preview,operationReview,usageRequired])
+  },[messages,personal?.messages,pendingMessage,section,taskNotice,preview,operationReview,usageRequired,currentImageDraft?.owner,currentImageReview])
   async function execute(value:string,conversationOnly=false){
     try{
       const context=pendingReference.current?.message===value?pendingReference.current:
@@ -219,6 +269,8 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   }
   async function send(value:string){
     if(!activeRef.current||!value.trim())return
+    const image=echoImageBrief(value)
+    if(image!==null){prepareImage(image);return}
     if(talk){
       if(busy||executionRef.current||!personal)return
       if(echoWalletSecretMention(value)){
@@ -350,6 +402,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   const contextTools=flameContextTools(user?.role??'',capabilities,isVisible)
   function selectAction(action:FlameCapability){
     setComposerTools(false)
+    if(action.id==='create-image'){prepareImage();return}
     if(action.href)navigate(action.href)
     else if(action.command)prepareStarter(action.command)
   }
@@ -357,6 +410,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   function switchConversation(personalMode:boolean){
     if(busy||executionRef.current||personalMode===talk)return
     setError('');setMovement(null);setPreview(null);setOperationReview(null);setOperationNotice('');setUsageRequired(false);setWalletTool(null);setComposerTools(false)
+    setImageDraft(null);setImageReview(null)
     setTalkOwner(personalMode?owner:null)
     // Consent covers this open personal conversation only.
     setTalkConsent(null)
@@ -373,9 +427,10 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<div className={chat.conversationPane}>
-      {owner&&connected&&<div className="flex shrink-0 gap-2 border-b border-border px-3 py-1" role="group" aria-label="Conversation type">
+      {owner&&connected&&<div className="flex shrink-0 flex-wrap gap-2 border-b border-border px-3 py-1" role="group" aria-label="Conversation type">
         <button type="button" aria-pressed={!talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(false)}>Weave tools</button>
         <button type="button" aria-pressed={talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(true)}>Just talk</button>
+        {talk&&personal&&<button type="button" disabled={busy} className={chat.chip} onClick={()=>prepareImage()}>Create an image</button>}
       </div>}
       <div ref={conversationScroll} className={chat.scroll}
         onScroll={e=>{const el=e.currentTarget;followChat.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;if(followChat.current)setShowLatest(false)}}>
@@ -409,10 +464,28 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
           </div>
           <p className={chat.startHint}>Choose an example or type below. You decide when to send.</p>
         </div>}
-        <div className="grid gap-4">{shownMessages.map((m,i)=><article key={i} className={m.role==='user'?chat.bubble:chat.reply}><p className={chat.speaker}>{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p>{!m.movement?.receipt&&<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}{!talk&&m.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH)&&!shownMessages.slice(i+1).some(turn=>turn.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH))&&<div className="mt-3"><LaunchMovement compact/></div>}{m.movement?.creativeImage&&<PrivateCreativeImage key={(user?.id||'')+m.movement.creativeImage.assetId} assetId={m.movement.creativeImage.assetId}/>}{m.movement?.receipt?<WorkReceipt receipt={m.movement.receipt} navigate={navigate}/>:m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.guidanceSources?'Weave guidance':m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.guidanceSources&&<details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Sources</summary><ul className="mt-1 list-inside list-disc">{m.movement.guidanceSources.map(source=><li key={source.id}>{source.title}</li>)}</ul></details>}{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button>{d.detail&&d.detail!==fallbackWeaveActionNotes.nextStep&&<p className="mt-1 text-xs text-muted-foreground">{d.detail}</p>}{d.requirements&&d.requirements!==fallbackWeaveActionNotes.requirements&&<p className="text-xs text-muted-foreground">{d.requirements}</p>}</div>)}</div>}</article>)}</div>
+        <div className="grid gap-4">{shownMessages.map((m,i)=><article key={i} className={m.role==='user'?chat.bubble:chat.reply}><p className={chat.speaker}>{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p>{!m.movement?.receipt&&<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}{!talk&&m.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH)&&!shownMessages.slice(i+1).some(turn=>turn.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH))&&<div className="mt-3"><LaunchMovement compact/></div>}{m.movement?.creativeImage&&<PrivateCreativeImage key={(user?.id||'')+m.movement.creativeImage.assetId} assetId={m.movement.creativeImage.assetId}/>}{m.movement?.creativeImage&&shownMessages[i-1]?.role==='user'&&<button type="button" disabled={busy} className="mt-1 min-h-11 text-left text-sm underline" onClick={()=>prepareImage(echoImageBrief(shownMessages[i-1].content)??shownMessages[i-1].content)}>Use this brief for a new image</button>}{m.movement?.receipt?<WorkReceipt receipt={m.movement.receipt} navigate={navigate}/>:m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.guidanceSources?'Weave guidance':m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.guidanceSources&&<details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Sources</summary><ul className="mt-1 list-inside list-disc">{m.movement.guidanceSources.map(source=><li key={source.id}>{source.title}</li>)}</ul></details>}{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button>{d.detail&&d.detail!==fallbackWeaveActionNotes.nextStep&&<p className="mt-1 text-xs text-muted-foreground">{d.detail}</p>}{d.requirements&&d.requirements!==fallbackWeaveActionNotes.requirements&&<p className="text-xs text-muted-foreground">{d.requirements}</p>}</div>)}</div>}</article>)}</div>
+        {talk&&personal&&shownMessages.at(-1)?.role==='assistant'&&!shownMessages.at(-1)?.movement?.creativeImage&&
+          <button type="button" disabled={busy} className={chat.chip+' justify-self-start'}
+            onClick={()=>prepareImage(shownMessages.at(-1)?.content.slice(0,4000)??'')}>Use Echo’s reply as an image brief</button>}
         {!talk&&owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Echo · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
         {pendingMessage&&<article className={chat.bubble+' whitespace-pre-wrap break-words text-sm'}><p className="mb-1 text-xs text-muted-foreground">You · processing</p>{pendingMessage}</article>}
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
+      {currentImageDraft&&<section className="mx-3 mt-3 rounded-xl border border-border p-3 text-sm" aria-label="Image brief">
+        <h3 className="font-semibold">Create an image with Echo</h3>
+        {currentImageReview?<><p className="mt-2 whitespace-pre-wrap break-words">{currentImageReview.prompt}</p>
+         <p className="mt-2 text-muted-foreground">Only this brief goes to the image provider. A successful image uses {currentImageReview.units} prepaid units and stays private.</p></>:
+         <><label htmlFor={imageBriefId} className="mt-2 block font-medium">Describe the image</label>
+         <textarea id={imageBriefId} className="mt-1 w-full rounded border border-border bg-background p-2 text-base" rows={3} maxLength={4000} disabled={busy}
+           value={currentImageDraft.value} onChange={e=>setImageDraft({owner,talk,value:e.target.value})}/></>}
+        <div className="mt-2 flex flex-wrap gap-2">
+         <button type="button" className={chat.chip} disabled={busy||currentImageDraft.value.trim().length<5} onClick={()=>void(currentImageReview?makeImage():reviewImage())}>
+          {currentImageReview?'Generate private image':'Review image request'}
+         </button>
+         {currentImageReview&&<button type="button" className={chat.chip} disabled={busy} onClick={()=>setImageReview(null)}>Edit brief</button>}
+         <button type="button" className={chat.chip} disabled={busy} onClick={()=>{setImageDraft(null);setImageReview(null);setError('')}}>Cancel image</button>
+        </div>
+      </section>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
       {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Echo operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{inlineClaim?'This claims one free daily prospect without sending a message. Standard Echo usage may apply. Nothing has been claimed yet.':preview.movement.summary+' No operation has been submitted. The original workshop checks authorization and applicable charges.'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">{inlineClaim?'Confirm free prospect claim':'Open workshop'}</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
       {operationReview&&<aside className="mx-4 mt-3 rounded-xl border border-amber-500/60 p-4 text-sm" aria-label="Review workshop operation">
@@ -461,8 +534,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
           {capabilities&&<details className="my-2"><summary className="cursor-pointer text-sm">Flame tools</summary>
             <div className="mt-2 flex flex-wrap gap-2">{capabilities.actions.filter(action=>action.available).map(action=><button key={action.id} type="button" className={chat.chip} disabled={busy} onClick={()=>{
               setComposerTools(false)
-              if(action.href)navigate(action.href)
-              else if(action.command){updateInput(action.command);field.current?.focus()}
+              selectAction(action)
             }}>{action.title}</button>)}</div>
           </details>}
           <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label>
