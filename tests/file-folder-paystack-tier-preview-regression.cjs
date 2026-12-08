@@ -23,8 +23,8 @@ assert.ok(purchase.includes("params.get('tier')") && purchase.includes("requeste
   'Tier-specific preview links select the corresponding purchase tier')
 assert.ok(preview.includes("id: 'standard'") && preview.includes("id: 'pro'") && preview.includes("id: 'premium'") && preview.includes("id: 'plus'"),
   'Preview describes all four File Folder types separately')
-assert.ok(preview.includes('Systems in this environment') && preview.includes('Enter live systems'),
-  'Each preview distinguishes its operating systems and links toward authenticated live systems')
+assert.ok(preview.includes('Systems in this environment') && preview.includes('href="/client/login"'),
+  'The public preview distinguishes tier systems from private Client sign-in')
 assert.ok(preview.includes('/weave/plus-file-folder-white-official.webp') && preview.includes('/weave/file-folder/assets/customer-door.svg') && preview.includes('/weave/file-folder/assets/enterprise-expansion.svg'),
   'Preview uses repository-owned, tier-appropriate visual assets')
 assert.ok(bridgePurchase.includes("paymentMethod: 'paystack'") && bridgePurchase.includes('Continue to Paystack'),
