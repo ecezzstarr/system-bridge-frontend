@@ -23,6 +23,7 @@ const nextConfig = {
   },
   typescript: { ignoreBuildErrors: false },
   images: { unoptimized: true },
+  outputFileTracingIncludes: { '/api/regional-manager/workspace': ['./private/regional-standard-kit/*'] },
   output: 'standalone',
 }
 export default nextConfig

@@ -7,6 +7,8 @@ import {useEffect,useRef,useState} from 'react'
 import {RegionalSystemSwitchGate} from '@/components/weave/regional-system-switch-gate'
 import {RegionalManagerCommandCenter,type RegionalPanel} from '@/components/weave/regional-manager-command-center'
 import {RegionalEntryLoanDesk} from '@/components/weave/regional-entry-loan-desk'
+import {RegionalStandardKitLibrary} from '@/components/weave/regional-standard-kit-library'
+import {canUseRegionalStandardKit} from '@/lib/regional-standard-kit'
 import {visiblePoll} from '@/lib/visible-poll'
 
 type Member={user_id:string;name:string;role:string;position:string;level:'direct'|'assistant';lead_user_id:string|null}
@@ -111,6 +113,7 @@ export default function RegionalDailyWorkspace(){
     }}>Retry regional workspace</button>}
   </main>
   const isManager=data.mode==='manager'
+  const hasLibrary=canUseRegionalStandardKit({kind:data.mode,member:data.membership})
   const direct=data.team.filter(x=>x.level==='direct')
   const support=data.checkins.filter(x=>['open','acknowledged'].includes(x.support_status))
   const localDay=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'})
@@ -138,6 +141,7 @@ export default function RegionalDailyWorkspace(){
       <div className="flex flex-wrap gap-3 text-sm text-cyan-200">
         {(isManager||data.membership?.position==='Bridger')&&<Link href="/weave/lifestyles/regional-manager/hope-outreach" className="font-semibold text-amber-100">Hope · Daily outreach control</Link>}
         {isManager&&<Link href="/weave/lifestyles/sunshine" data-regional-sunshine-oversight="true" className="font-semibold text-amber-100">Sunshine · Staff capital continuity</Link>}
+        {hasLibrary&&<a href="#regional-panel-library">Standard File Folder library</a>}
         <Link href="/communications">Team communications</Link>
         <Link href={isManager?'/weave/lifestyles/support':'/weave/lifestyles/support?managerId='+encodeURIComponent(data.managerId)}>Work support · private conversations</Link>
         <Link href="/weave/lifestyles/work">All approved positions</Link>
@@ -152,6 +156,7 @@ export default function RegionalDailyWorkspace(){
       todayCheckins={data.summary?.todayCheckins??0} missingCheckins={missingCheckins.length}
       supportCases={data.supportAvailable?waitingSupport.length:null} supportAvailable={data.supportAvailable}
       metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>setRefresh(value=>value+1)}/>}
+    {hasLibrary&&token&&(!isManager||activePanel==='library')&&<RegionalStandardKitLibrary token={token}/>}
     {(!isManager||activePanel==='gate')&&<div id="regional-panel-gate"><RegionalSystemSwitchGate /></div>}
     {isManager&&<>
       <section id="regional-panel-guide" data-regional-manager-daily-cycle="verify-direct-delegate-support-record" className={activePanel==='guide'?'rounded-2xl border border-amber-200/25 bg-gradient-to-br from-[#152531] to-[#0b1722] p-5 sm:p-6':'hidden'}>

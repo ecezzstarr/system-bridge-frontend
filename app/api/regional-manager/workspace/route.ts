@@ -1,3 +1,6 @@
+import {readFile} from 'node:fs/promises'
+import {join} from 'node:path'
+import {canUseRegionalStandardKit,REGIONAL_STANDARD_KIT} from '@/lib/regional-standard-kit'
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {sql,getPool} from '@/lib/db'
@@ -80,6 +83,19 @@ export async function GET(request:NextRequest){
     await ensureRegionalOperationsSchema()
     const ctx=await context(user)
     if(!ctx)return NextResponse.json({error:'No active regional appointment or team assignment; contact Administrations'},{status:403,headers})
+    const itemId=request.nextUrl.searchParams.get('libraryItem')
+    if(itemId!==null){
+      if(!canUseRegionalStandardKit(ctx))return NextResponse.json({error:'Regional Manager or assigned Distribution Manager position required'},{status:403,headers})
+      const item=REGIONAL_STANDARD_KIT.find(entry=>entry.id===itemId)
+      if(!item)return NextResponse.json({error:'Library item not found'},{status:404,headers})
+      // Read the fixed catalog filename, never a caller-supplied filesystem path.
+      const bytes=await readFile(join(process.cwd(),'private','regional-standard-kit',item.file))
+      return new NextResponse(new Uint8Array(bytes),{status:200,headers:{
+        ...headers,'Content-Type':item.type,'Content-Length':String(bytes.length),
+        'Content-Disposition':'attachment; filename="weave-'+item.file+'"',
+        'X-Content-Type-Options':'nosniff',
+      }})
+    }
     const pool=getPool()
     const [taskResult,checkinResult]=await Promise.all([
       pool.query(`SELECT t.id,t.regional_manager_user_id,t.assigned_user_id,

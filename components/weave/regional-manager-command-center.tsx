@@ -4,7 +4,7 @@ import { ManagerDesk, ManagerDeskAction } from '@/components/weave/manager-desk'
 import { regionalDeskSignal } from '@/lib/weave-manager-desk'
 import {ArrowRight, BarChart3, BookOpen, CalendarCheck2, CheckCircle2, ClipboardCheck, ClipboardList, Headphones, LayoutDashboard, Megaphone, PackageCheck, RefreshCw, ShieldCheck, Sun, Users, Wallet, AlertCircle, GraduationCap, Network, Sparkles, Clock3} from 'lucide-react'
 
-export type RegionalPanel='overview'|'guide'|'team'|'tasks'|'support'|'attention'|'reports'|'gate'
+export type RegionalPanel='overview'|'guide'|'team'|'tasks'|'support'|'attention'|'reports'|'gate'|'library'
 type Member={user_id:string;name:string;role:string;position:string;level:'direct'|'assistant';lead_user_id:string|null}
 type Task={status:string;assigned_user_id:string}
 type RegionalSummary={todayCheckins:number;tasksOpen:number;tasksCompleted:number;awaitingTaskReviews:number;needsHelp:number;outstandingSystemSwitchSupport:number|null;outstandingNgnSupport:number|null}
@@ -46,7 +46,8 @@ export function RegionalManagerCommandCenter({managerName,team,tasks,summary,tod
   {name:'Support',icon:Headphones,panel:'support' as RegionalPanel},
   {name:'Reports',icon:BarChart3,panel:'reports' as RegionalPanel},
   {name:'Training',icon:GraduationCap,panel:'guide' as RegionalPanel},
-  {name:'Resources',icon:BookOpen,href:'/weave/lifestyles/work'},
+  {name:'Library',icon:BookOpen,panel:'library' as RegionalPanel},
+  {name:'Resources',icon:Network,href:'/weave/lifestyles/work'},
  ]
  const toolNav=()=>(<nav aria-label="Regional Manager tools" className="grid grid-cols-2 gap-1 lg:grid-cols-1">
      {menu.map(x=>{
@@ -77,6 +78,7 @@ export function RegionalManagerCommandCenter({managerName,team,tasks,summary,tod
     <div className="p-3 sm:p-5">
      <ManagerDesk name={managerName} position="Regional Manager Workspace" description="Check on your team, make decisions on submitted work, and help people keep moving."
       signal={<><strong>{next.title}</strong><p>{next.detail}</p><ManagerDeskAction onClick={()=>go(next.panel)}>{next.action}</ManagerDeskAction></>}>
+      <button type="button" onClick={()=>go('library')} className={action}><BookOpen size={15}/> Standard File Folder library</button>
       <button type="button" onClick={onRefresh} className={action}><RefreshCw size={15}/> Refresh records</button>
      </ManagerDesk>
      <details className="mt-3 rounded-xl border border-[#cfbb96] bg-[#fffaf0] px-3 lg:hidden">
