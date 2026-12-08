@@ -11,6 +11,7 @@ import {FileFolderLuxuryMaterial} from '@/components/system-switch/file-folder-l
 import {EnterpriseWaterMaterial} from '@/components/system-switch/file-folder-enterprise-surfaces'
 import {EnterpriseWorkshopInterior} from '@/components/system-switch/file-folder-enterprise-interior'
 
+import {EnterpriseMaterialLighting} from '@/components/system-switch/file-folder-material-lighting'
 import {FileFolderWorkshopRoom} from '@/components/system-switch/file-folder-workshop-room'
 
 export type PublicFileFolderTier='standard'|'pro'|'premium'|'plus'
@@ -201,6 +202,7 @@ function ExhibitionScene({tier,reducedMotion}:{tier:PublicFileFolderTier;reduced
   if(ring.current&&!reducedMotion)ring.current.rotation.y+=Math.min(delta,.05)*.045
  })
  return <>
+  <EnterpriseMaterialLighting intensity={.48}/>
   <color attach="background" args={[f.sky]}/>
   <fog attach="fog" args={[f.sky,28,65]}/>
   <ambientLight intensity={1.3}/>

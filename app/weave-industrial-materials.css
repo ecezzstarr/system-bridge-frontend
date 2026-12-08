@@ -11,6 +11,8 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
   --weave-industry-chassis: linear-gradient(180deg,#fcfcfa 0%,#e8ecec 52%,#d9dfe1 100%);
   --weave-industry-brush: repeating-linear-gradient(0deg,#465c6a08 0px,#465c6a08 1px,transparent 1px,transparent 3px);
   --weave-industry-panel: linear-gradient(153deg,#fffefa 0%,#faf9f4 77%,#eeece4 100%);
+  --weave-industry-mineral: #31363b;
+  --weave-industry-glazing: #e2eef1;
   --weave-industry-shadow: 0 1px 0 #fff inset,0 -2px 0 #35465112 inset,0 3px 0 #33495710,0 8px 18px #263a4710;
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) :is(.weave-header,.weave-sidebar,.weave-client-nav):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {

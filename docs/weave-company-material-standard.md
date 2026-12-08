@@ -1,0 +1,44 @@
+# WEAVE company material standard — proposed source-level specification
+
+## Authority and scope
+
+The company's own approved architecture is the source, not a generic industrial theme. Use the official Company Grounds GLB and existing approved artwork without substituting invented logos, buildings or business activity. The shared identity derives from the official Plus white/gold architectural reference; Standard, Pro, Premium and Plus keep their individual approved environments and access rules.
+
+Source references:
+- docs/native-company-grounds.md
+- docs/plus-file-folder-official-world.md (approved 2026-10-23)
+- docs/premium-file-folder-official-world.md (approved 2026-10-24)
+- docs/standard-file-folder-official-world.md
+- lib/file-folder-world-presets.ts (Pro approved 2026-11-14)
+- docs/file-folder-luxury-mechanization-phase-1.md
+
+## Material hierarchy
+
+| Material family | Purpose | Existing source / implementation |
+| --- | --- | --- |
+| Porcelain, marble, enamel | Company foundations and clean institutional architecture; workshop reading surfaces | public/weave/file-folder/assets/plus-porcelain-marble.svg; FileFolderLuxuryMaterial |
+| Machined metal | Load-bearing frames, terminals, equipment rails, fabrication | city-material-atlas.png; CityMaterial; EnterpriseMaterial |
+| Brushed gold | Restrained signature trim, connection points, important entrances | plus-brushed-gold.svg; FileFolderLuxuryMaterial |
+| Architectural glazing | Visible interiors, partitions and instrument windows | EnterpriseMaterial glass; shared reflection lighting |
+| Mineral stone and graphite | Terrain, heavy foundations, technical work and Premium-specific identity | city-material-atlas.png; approved tier palettes |
+| Water and controlled light | Environmental continuity, movement and visible state | EnterpriseWaterMaterial and existing living shaders |
+
+These are visual material families, not specifications for actual physical construction, metal alloys or chemical formulation. Use material appropriate to the function and scale; avoid gold on every surface, generic neon decoration, ungrounded gears and fake live status.
+
+## Department interpretation
+
+- Hope: clear public-facing studio and communications infrastructure; glazing and precision frames.
+- Stability: practical production, storage, dispatch and physical-service work; durable mineral surfaces and metal equipment.
+- Dream Lovely: owner-controlled business worlds and public Customer Doors; material identity follows purchased tier, not a single company palette.
+- A Time: legible instrument panels, workbenches, code and operational control; matte surfaces and purposeful signals; preserve the actual workflows.
+- Flame: continuous company intelligence and visible equipment only where appropriate; never imply operational activity without records.
+
+## Rendering quality
+
+The installed Plus assets are 512px procedural SVGs, and the city atlas is cropped to bounded tiles. They are useful first-party sources but not a full scanned PBR asset library. Deriving relief from color is an approximation, not measured surface topography. This change calibrates the roughness multiplier to avoid double attenuation and reuses bounded 64px reflection lighting in public estate and workshop scenes. It does not claim photographic parity or replace the existing texture artwork.
+
+Future material acquisition should use reviewed first-party or licensed seamless base-color, normal, roughness and metalness maps, consistent physical scale, baked geometry where appropriate and compressed GPU formats with device-tier budgets. Keep color maps sRGB and normal/roughness maps linear. Avoid excessive transparent overlap and full-screen effects on phones. Preserve artwork provenance, role permissions, actual construction and business records.
+
+## Release acceptance
+
+Compare the actual Android and desktop scenes against the approved references, including grazing angles, reflection behavior, readable controls, tier distinction, slow-network fallback, reduced motion and GPU memory after repeated entry/exit. Verify CI and deployment separately. The existing Visual Systems Workshop controls Flame appearance and motion; it is not yet a general material import pipeline. No unsupported runtime import or publish capability is implied.
