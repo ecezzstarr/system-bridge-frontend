@@ -68,7 +68,8 @@ function PrivateCreativeImage({assetId}:{assetId:string}){
   {status==='error'&&<p role="status" className="text-sm text-muted-foreground">Image unavailable. Check your workshop record.</p>}</div>
 }
 
-export function PersonalFlame({compact=false,primary=false,active=true}:{compact?:boolean;primary?:boolean;active?:boolean}={}){
+type EchoSession={talk:boolean;talkDraft:string;setTalk:(value:boolean)=>void;setTalkDraft:(value:string)=>void}
+export function PersonalFlame({compact=false,primary=false,active=true,onBusyChange,echoSession}:{compact?:boolean;primary?:boolean;active?:boolean;onBusyChange?:(value:boolean)=>void;echoSession?:EchoSession}={}){
   const router=useRouter()
   const pathname=usePathname()
   const activeRef=useRef(active)
@@ -119,7 +120,8 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   const [talkState,setTalkState]=useState<{owner:string;messages:PersonalFlameMessage[];modelReady:boolean}|null>(null)
   const [talkLoadFailed,setTalkLoadFailed]=useState(false)
   const [talkDraft,setTalkDraft]=useState<{owner:string;value:string}|null>(null)
-  const talk=Boolean(owner&&talkOwner===owner)
+  const talk=Boolean(owner&&(echoSession?echoSession.talk:talkOwner===owner))
+  const personalDraft=echoSession?.talkDraft??(talkDraft?.owner===owner?talkDraft?.value??'':'')
   const personal=talkState?.owner===owner?talkState:null
   const talkAdvanced=Boolean(owner&&talkConsent===owner&&personal?.modelReady)
   useEffect(()=>{
@@ -132,6 +134,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
     return ()=>controller.abort()
   },[owner,talk])
   const [busy,setBusy]=useState(true)
+  useEffect(()=>{onBusyChange?.(busy&&executionRef.current)},[busy,onBusyChange])
   const [error,setError]=useState('')
   const [usageRequired,setUsageRequired]=useState(false)
   const [pendingMessage,setPendingMessage]=useState('')
@@ -149,11 +152,11 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   const end=useRef<HTMLDivElement>(null)
   const field=useRef<HTMLTextAreaElement>(null)
   useEffect(()=>{
-    if(!primary||!active)return
+    if((!primary&&!onBusyChange)||!active)return
     const focus=()=>{setSection('conversation');window.requestAnimationFrame(()=>field.current?.focus())}
     window.addEventListener(ECHO_WORKSPACE_OPEN,focus)
     return ()=>window.removeEventListener(ECHO_WORKSPACE_OPEN,focus)
-  },[primary,active])
+  },[primary,active,onBusyChange])
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
@@ -204,7 +207,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
       pendingReference.current=null
       if(conversationOnly){
         setTalkState(current=>current?.owner===owner?{...current,messages:b.messages||[]}:current)
-        setUsageRequired(false);setTalkDraft(null);return
+        setUsageRequired(false);setTalkDraft(null);echoSession?.setTalkDraft('');return
       }
       if(Object.hasOwn(b,'departmentWork'))setDepartmentWork(b.departmentWork||null)
       if(typeof b.taskResult==='string'){
@@ -321,7 +324,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   async function clear(){
     if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your receipt reflections, saved department work, tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
-    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTalkState(current=>current?{...current,messages:[]}:null);setTalkDraft(null);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
+    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTalkState(current=>current?{...current,messages:[]}:null);setTalkDraft(null);echoSession?.setTalkDraft('');setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
     finally{setBusy(false)}
   }
@@ -357,7 +360,7 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
   function switchConversation(personalMode:boolean){
     if(busy||executionRef.current||personalMode===talk)return
     setError('');setMovement(null);setPreview(null);setOperationReview(null);setOperationNotice('');setUsageRequired(false);setWalletTool(null);setComposerTools(false)
-    setTalkOwner(personalMode?owner:null)
+    setTalkOwner(personalMode?owner:null);echoSession?.setTalk(personalMode)
     // Consent covers this open personal conversation only.
     setTalkConsent(null)
     if(personalMode)setTalkState(null)
@@ -432,9 +435,9 @@ export function PersonalFlame({compact=false,primary=false,active=true}:{compact
           <p className="text-muted-foreground">If on, an external AI provider receives this message and recent assisted turns. Prepaid usage applies. Guided reflection stays in Weave.</p></>:
           <p className="text-muted-foreground">Conversational replies are unavailable right now. Guided reflection is still open.</p>}
       </div>}
-      {(!talk||personal)&&<FlameChatComposer label="Message Echo" field={field} draft={talk?(talkDraft?.owner===owner?talkDraft.value:''):input}
-        onChange={value=>{if(talk&&owner)setTalkDraft({owner,value});else updateInput(value)}}
-        onSend={()=>void send(talk?(talkDraft?.owner===owner?talkDraft.value:''):input)} busy={busy}
+      {(!talk||personal)&&<FlameChatComposer label="Message Echo" field={field} draft={talk?personalDraft:input}
+        onChange={value=>{if(talk&&owner){if(echoSession)echoSession.setTalkDraft(value);else setTalkDraft({owner,value})}else updateInput(value)}}
+        onSend={()=>void send(talk?personalDraft:input)} busy={busy}
         toolsOpen={composerTools} onToggleTools={talk?undefined:()=>setComposerTools(open=>!open)} tools={<>
           <p className={chat.toolHeading}>Tools &amp; workshops</p>
           <div data-weave-live-tools className={chat.toolRows}>

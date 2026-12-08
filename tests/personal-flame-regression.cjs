@@ -38,7 +38,7 @@ assert(route.includes('DELETE FROM weave_personal_flame_turns WHERE user_id=\${u
 assert(!route.includes('body.userId'))
 assert(route.includes('requests<\${PERSONAL_FLAME_DAILY_MODEL_LIMIT}'))
 assert(!fs.readFileSync('app/layout.tsx','utf8').includes('PersonalFlameHost'))
-assert(fs.readFileSync('app/(app)/flame/page.tsx','utf8').includes('PersonalFlameBuilding'))
+assert(fs.readFileSync('app/(app)/flame/page.tsx','utf8').includes('FlamePrimaryWorkspace'))
 assert(fs.readFileSync('components/app-header.tsx','utf8').includes("router.push('/flame')"))
 assert(!fs.readFileSync('components/personal-flame.tsx','utf8').includes('role="dialog"'))
 const usage=fs.readFileSync('lib/flame-usage.ts','utf8')

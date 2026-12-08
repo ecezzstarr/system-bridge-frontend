@@ -49,30 +49,13 @@
 
 .workspace,.console,.stations a span{min-width:0}
 .stations a span{overflow-wrap:anywhere}
-.flameSwitcher{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;
- padding:.25rem;margin-block:0 .65rem;border:1px solid #e7e1d6;
- border-radius:.85rem;background:#f4f0e8;
-}
-.flameSwitcher button{
- min-width:0;min-height:44px;padding:.4rem .5rem;border:1px solid transparent;
- border-radius:.65rem;text-align:start;color:#4d453a;overflow-wrap:anywhere;
-}
-.flameSwitcher button[aria-selected='true']{
- border-color:#d3bb91;background:#fffdf9;color:#382e23;box-shadow:0 1px 3px #50371618;
-}
-.flameSwitcher strong,.flameSwitcher span{display:block}
-.flameSwitcher strong{font-size:.88rem;line-height:1.2}
-.flameSwitcher span{margin-top:.12rem;font-size:.68rem;line-height:1.28}
 .flamePanel{min-width:0}
 .flamePanel[hidden]{display:none!important}
 @media(max-width:39.99rem){
  .workspace{padding:.6rem}
  .frontage{align-items:center;gap:.55rem;padding-bottom:.65rem}
 }
-@media(forced-colors:active){
- .flameSwitcher button[aria-selected='true']{border-color:Highlight}
-}
+
 
 /* One instrument face: etched registry, Flame selector, activity rail and input. */
 .operations{
@@ -87,16 +70,6 @@
  background:repeating-linear-gradient(0deg,#82713f0a 0 1px,transparent 1px 4px),linear-gradient(110deg,#fffefb,#ece6d8);
  border-radius:.8rem .8rem 0 0;border-bottom:1px solid var(--seam);
 }
-.operations .flameSwitcher{
- margin:0;padding:0;gap:0;border-radius:0;border:0;border-bottom:1px solid var(--seam);
- background:linear-gradient(#ece8df,#f5f1e9);
-}
-.operations .flameSwitcher button{
- padding:.6rem clamp(.65rem,2.4vw,1.4rem);border:none;border-radius:0;border-bottom:2px solid transparent;
- box-shadow:none;
-}
-.operations .flameSwitcher button+button{border-inline-start:1px solid var(--seam)}
-.operations .flameSwitcher button[aria-selected='true']{border-bottom-color:#85602a}
 .operations .console,.operations .flamePanel>section{border:0;border-radius:0;box-shadow:none}
 .operations .workspaceTools{margin:0;padding:.2rem clamp(.65rem,2.4vw,1.4rem)}
 .operationsSignal{border-block:1px solid var(--seam);background:#f9f6ed;min-width:0}
@@ -130,3 +103,8 @@
 }
 .draftApproval p{margin-top:.25rem;color:#514635}
 .operations .stations{grid-template-columns:minmax(0,1fr)}
+
+.modelBar{display:flex;min-width:0;align-items:center;flex-wrap:wrap;gap:.35rem .65rem;padding:.4rem .7rem;border-bottom:1px solid var(--seam);background:#f5f0e6}
+.modelBar label{font-size:.875rem;font-weight:650}
+.modelBar select{min-height:44px;max-width:100%;min-width:6rem;padding:.35rem .55rem;border:1px solid var(--seam);border-radius:.5rem;color:var(--foreground);background:var(--well)}
+.modelBar p{min-width:0;flex:1 1 14rem;color:var(--muted-text);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}

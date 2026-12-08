@@ -1,7 +1,7 @@
 "use client"
 
 import {openEchoInWorkspace} from '@/lib/echo-workspace'
-import {EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
+import {FLAME_BOARD_OPEN} from '@/lib/flame-model-board'
 import { useUsdValue } from '@/components/usd-value'
 
 import Link from "next/link"
@@ -33,15 +33,12 @@ export function AppHeader({ user }: AppHeaderProps) {
   const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
   const [accountOpen, setAccountOpen] = useState(false)
   const isAdministrator=authUser?.role==='admin'
-  const flameName=isAdministrator?'Flame':'Echo'
+  const flameName='Flame'
   const openFlame=()=>{
-    if(isAdministrator){
-      const workspace=document.querySelector<HTMLElement>('[data-flame-primary-workspace="admin"]')
-      if(!workspace){router.push('/admin/dashboard');return}
-      if(workspace.dataset.activeFlame==='echo')openEchoInWorkspace()
-      else window.dispatchEvent(new Event(EIGHT_WORKSPACE_OPEN))
-      return
+    if(document.querySelector('[data-flame-primary-workspace]')){
+      window.dispatchEvent(new Event(FLAME_BOARD_OPEN));return
     }
+    if(isAdministrator){router.push('/admin/dashboard');return}
     if(!openEchoInWorkspace())router.push('/flame')
   }
   const [flameCoinBalance, setFlameCoinBalance] = useState<number | null>(null)

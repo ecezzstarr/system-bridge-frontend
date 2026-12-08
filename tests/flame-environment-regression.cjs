@@ -19,7 +19,7 @@ assert(runtime.includes('await claimDailyProspect(request)')&&runtime.includes('
 assert(route.includes('runFlameEnvironment(request,user.role,operationMessage)'))
 assert(read('components/personal-flame.tsx').includes('router.push(href)'))
 assert(!read('app/layout.tsx').includes('PersonalFlameHost'))
-assert(read('app/(app)/flame/page.tsx').includes('PersonalFlameBuilding'))
+assert(read('app/(app)/flame/page.tsx').includes('FlamePrimaryWorkspace'))
 assert(runtime.includes('if(previewOnly)return'))
 assert(route.includes('body?.previewOnly===true'))
 assert(read('components/personal-flame.tsx').includes('await execute(value)'))
