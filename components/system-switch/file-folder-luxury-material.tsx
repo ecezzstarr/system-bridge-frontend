@@ -54,7 +54,7 @@ function deriveSurfaceMaps(source:THREE.Texture,metal:boolean):SurfaceMaps|null{
   normalPixels.data[i+2]=Math.round(127.5*(1+1/length))
   normalPixels.data[i+3]=255
   const shade=sample(x,y)
-  const roughness=Math.min(.98,Math.max(.38,(metal?.63:.78)+(shade-.5)*(metal?.24:.15)))
+  const roughness=Math.min(.98,Math.max(.38,(metal?.46:.68)+(shade-.5)*(metal?.20:.12)))
   const gray=Math.round(roughness*255)
   roughnessPixels.data[i]=gray
   roughnessPixels.data[i+1]=gray
@@ -99,7 +99,7 @@ export function FileFolderLuxuryMaterial({color,gold=false,glass=false,realness=
   normalScale={NORMAL_SCALE}
   roughnessMap={derived?.roughness}
   metalness={glass?.06:gold?.82:.08}
-  roughness={realness==='basic'?.55:glass?.13:gold?.4:.65}
+  roughness={derived?1:realness==='basic'?.55:glass?.13:gold?.46:.68}
   clearcoat={glass?1:gold?.22:.54}
   clearcoatRoughness={glass?.14:gold?.28:.22}
   transparent={glass}

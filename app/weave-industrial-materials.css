@@ -1,0 +1,125 @@
+/* Industrial luxury — physical material hierarchy on company controls only.
+   Keep the official logo, artwork, tier palettes, event and private world intact.
+   Static CSS finishes: no overlays on images, extra downloads or animations. */
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) {
+  --weave-industry-enamel: #fdfbf5;
+  --weave-industry-steel: #dce2e5;
+  --weave-industry-seam: #aeb7ba;
+  --weave-industry-brass: #95713e;
+  --weave-industry-ink: #263a47;
+  --weave-industry-paper: #fffefa;
+  --weave-industry-chassis: linear-gradient(180deg,#fcfcfa 0%,#e8ecec 52%,#d9dfe1 100%);
+  --weave-industry-brush: repeating-linear-gradient(0deg,#465c6a08 0px,#465c6a08 1px,transparent 1px,transparent 3px);
+  --weave-industry-panel: linear-gradient(153deg,#fffefa 0%,#faf9f4 77%,#eeece4 100%);
+  --weave-industry-mineral: #31363b;
+  --weave-industry-glazing: #e2eef1;
+  --weave-industry-shadow: 0 1px 0 #fff inset,0 -2px 0 #35465112 inset,0 3px 0 #33495710,0 8px 18px #263a4710;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) :is(.weave-header,.weave-sidebar,.weave-client-nav):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {
+  background:var(--weave-industry-brush),var(--weave-industry-chassis)!important;
+  border-color:var(--weave-industry-seam)!important;
+  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #95713e60,0 3px 12px #263a4714!important;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) :is(.weave-environment-panel,.weave-reading-surface,[data-slot="card"],.weave-company-card,.weave-company-intro):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {
+  background:var(--weave-industry-panel)!important;
+  border-color:#b9c1c2!important;
+  border-radius:.75rem;
+  box-shadow:var(--weave-industry-shadow)!important;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-company-intro {
+  border-inline-start:3px solid var(--weave-industry-brass)!important;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-work-entrances {
+  background:var(--weave-industry-brush),var(--weave-industry-chassis);
+  border-color:var(--weave-industry-seam);
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) a.weave-work-door,
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-company-action:not([data-kind="primary"]) {
+  border-radius:.5rem;
+  background:var(--weave-industry-panel);
+  border-color:var(--weave-industry-seam);
+  box-shadow:inset 0 1px #fff,0 2px 0 #263a4716;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) a.weave-work-door:is(:hover,:focus-visible),
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-company-action:not([data-kind="primary"]):hover {
+  border-color:var(--weave-industry-brass);
+  background:#f6eddc;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-company-action[data-kind="primary"] {
+  background:linear-gradient(180deg,#395361,#233844);
+  border-color:#243a49;
+  box-shadow:inset 0 1px #ffffff30,0 2px 0 #243a4930;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-company-action:active,
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) a.weave-work-door:active {
+  box-shadow:inset 0 2px 4px #263a4725;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) :is(.weave-company-action,a.weave-work-door):focus-visible {
+  outline:2px solid #146185;
+  outline-offset:3px;
+}
+/* File Folder exhibition: an architectural inspection bench rather than
+   a marketing card. Each tier retains its original concept art and model. */
+[data-file-folder-tier-preview="four-types"] {
+  --exhibit-frame:#aeb7ba;
+  --exhibit-ink:#263a47;
+  background:#f4f3ee;
+}
+[data-file-folder-tier-preview="four-types"] > nav {
+  background:repeating-linear-gradient(0deg,#465c6a08 0 1px,transparent 1px 3px),linear-gradient(180deg,#fcfcfa,#e0e5e6);
+  border-color:var(--exhibit-frame);
+  box-shadow:inset 0 -2px #95713e50;
+}
+[data-file-folder-tier-preview="four-types"] #inspect > [role="group"] {
+  background:linear-gradient(180deg,#e8ebeb,#cfd6d8);
+  border-color:var(--exhibit-frame);
+  border-radius:.65rem;
+  box-shadow:inset 0 2px 4px #263a4715;
+}
+[data-file-folder-tier-preview="four-types"] #inspect > [role="group"] button {
+  border-radius:.4rem;
+  background:linear-gradient(180deg,#fffefa,#edece6);
+  border-color:#b8c0c1;
+  box-shadow:inset 0 1px #fff,0 1px 1px #263a471a;
+  color:var(--exhibit-ink);
+}
+[data-file-folder-tier-preview="four-types"] #inspect > [role="group"] button[aria-pressed="true"] {
+  background:linear-gradient(180deg,#3e515a,#263a47);
+  border-color:#263a47;
+  color:#fff;
+  box-shadow:inset 0 -3px #c7a269;
+}
+[data-file-folder-tier-preview="four-types"] #folder-inspection {
+  border-radius:.65rem;
+  border-color:var(--exhibit-frame);
+  box-shadow:0 4px 0 #aeb7ba55,0 12px 24px #263a4712;
+}
+[data-file-folder-tier-preview="four-types"] [data-file-folder-inspection-copy] {
+  background:linear-gradient(150deg,#fffefa,#f1f1eb);
+  border-block-start:1px solid var(--exhibit-frame);
+}
+@media(min-width:1024px) {
+  [data-file-folder-tier-preview="four-types"] [data-file-folder-inspection-copy] {
+    border-block-start:0;
+    border-inline-start:1px solid var(--exhibit-frame);
+  }
+}
+[data-file-folder-tier-preview="four-types"] #opportunity-example {
+  border-radius:.65rem;
+  border-color:var(--exhibit-frame);
+  box-shadow:0 2px 0 #aeb7ba55;
+}
+[data-file-folder-tier-preview="four-types"] #inspect button:focus-visible {
+  outline:2px solid #146185;
+  outline-offset:2px;
+}
+@media(forced-colors:active) {
+  [data-file-folder-tier-preview="four-types"] #inspect button[aria-pressed="true"] {
+    outline:2px solid Highlight;
+    outline-offset:-3px;
+  }
+}

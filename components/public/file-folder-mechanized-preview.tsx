@@ -11,6 +11,7 @@ import {FileFolderLuxuryMaterial} from '@/components/system-switch/file-folder-l
 import {EnterpriseWaterMaterial} from '@/components/system-switch/file-folder-enterprise-surfaces'
 import {EnterpriseWorkshopInterior} from '@/components/system-switch/file-folder-enterprise-interior'
 
+import {EnterpriseMaterialLighting} from '@/components/system-switch/file-folder-material-lighting'
 import {FileFolderWorkshopRoom} from '@/components/system-switch/file-folder-workshop-room'
 
 export type PublicFileFolderTier='standard'|'pro'|'premium'|'plus'
@@ -181,6 +182,12 @@ function WorkingDistrict({tier,index}: {tier:PublicFileFolderTier;index:number})
    <boxGeometry args={[.28,.72,.065]}/>
    <Surface tier={tier} kind="glass"/>
   </mesh>)}
+  {/* Recessed sill and facade rails give the existing equipment district a
+      fabricated frame. Shared tier materials, no extra textures or animation. */}
+  <Panel tier={tier} at={[0,.27,.79]} size={[1.68,.12,.16]} kind="metal"/>
+  <Panel tier={tier} at={[0,h+.32,.77]} size={[1.65,.1,.12]} kind="metal"/>
+  {[-.79,.79].map(side=><Panel key={side} tier={tier} at={[side,.32+h/2,.77]}
+    size={[.09,h,.12]} kind="metal"/>)}
   <mesh position={[0,1.0,.82]}>
    <boxGeometry args={[.58,.85,.065]}/>
    <meshStandardMaterial color={f.glow} emissive={f.glow} emissiveIntensity={.18}/>
@@ -195,6 +202,7 @@ function ExhibitionScene({tier,reducedMotion}:{tier:PublicFileFolderTier;reduced
   if(ring.current&&!reducedMotion)ring.current.rotation.y+=Math.min(delta,.05)*.045
  })
  return <>
+  <EnterpriseMaterialLighting intensity={.48}/>
   <color attach="background" args={[f.sky]}/>
   <fog attach="fog" args={[f.sky,28,65]}/>
   <ambientLight intensity={1.3}/>

@@ -1,8 +1,5 @@
 'use client'
-import {useEffect} from 'react'
-import {useThree} from '@react-three/fiber'
-import {PMREMGenerator} from 'three'
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
+import {EnterpriseMaterialLighting} from './file-folder-material-lighting'
 import {EnterpriseMaterial, EnterpriseWaterMaterial, type EnterpriseTier} from './file-folder-enterprise-surfaces'
 import {EnterpriseWorkshopInterior} from './file-folder-enterprise-interior'
 import {FILE_FOLDER_WORKSHOP_WALLS as walls} from '@/lib/file-folder-workshop-layout'
@@ -14,25 +11,8 @@ export function FileFolderWorkshopRoom({tier,buildCount=0,liveCount=0,progress=0
  progress?:number
  onOperate?:()=>void
 }){
- const {gl,scene}=useThree()
- useEffect(()=>{
-  // Bake broad window reflections once for the glass, brushed metal and water.
-  const studio=new RoomEnvironment()
-  const generator=new PMREMGenerator(gl)
-  const reflections=generator.fromScene(studio,0,.1,100,{size:64})
-  studio.dispose()
-  generator.dispose()
-  const previousEnvironment=scene.environment
-  const previousIntensity=scene.environmentIntensity
-  scene.environment=reflections.texture
-  scene.environmentIntensity=.55
-  return ()=>{
-   scene.environment=previousEnvironment
-   scene.environmentIntensity=previousIntensity
-   reflections.dispose()
-  }
- },[gl,scene])
  return <>
+    <EnterpriseMaterialLighting/>
     <color attach="background" args={['#bbced9']}/><hemisphereLight args={['#fff7e9','#84919b',1.5]}/><directionalLight position={[2,5,3]} intensity={2} castShadow/>
     <fog attach="fog" args={['#bbced9',20,60]}/>
     <mesh position={[0,-.56,-6]} rotation={[-Math.PI/2,0,0]}>
