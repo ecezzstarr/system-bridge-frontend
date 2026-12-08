@@ -137,9 +137,9 @@ async function run(){
     const draftRoute=load('app/api/eight/dev/route.ts',{
       'next/server':{NextResponse:Response},
       '@google-cloud/vertexai':{VertexAI:class{
-        getGenerativeModel(options){
+        getGenerativeModel(options,requestOptions){
           assert.equal(options.tools,undefined)
-          assert.equal(options.requestOptions.timeout,22000)
+          assert.equal(requestOptions.timeout,22000)
           return {generateContent:async request=>{
             modelCalls++
             assert.deepEqual(request.contents,[{role:'user',parts:[{text:'Write a public welcome brief'}]}])

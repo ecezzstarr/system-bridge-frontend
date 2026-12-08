@@ -176,10 +176,9 @@ async function draftWithModel(command:string):Promise<string>{
   try{
    const model=vertexAI.getGenerativeModel({
     model:modelName,
-    requestOptions:{timeout:22000},
     systemInstruction:{role:'system',parts:[{text:
       'You are Eight, assisting a Weave administrator. Complete the requested draft, comparison, plan, explanation, or code sketch. State assumptions and separate facts from suggestions. You have no tools, browser, repository, private records, or ability to execute this draft. Do not claim you acted or verified live facts. Keep prose usable and code clearly fenced.'}]},
-   })
+   },{timeout:22000})
    const result=await model.generateContent({
     contents:[{role:'user',parts:[{text:command}]}],
     generationConfig:{maxOutputTokens:4000,temperature:0.4},
