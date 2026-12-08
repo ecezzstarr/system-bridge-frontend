@@ -89,7 +89,7 @@ const entrances:readonly (readonly [string,string,string])[]=[
   ['/client/pro-verification','Pro Regional Manager · Verification','Name your business, submit its plan and follow the approval and one-time activation process.'],
   ['/client/register','Your Business Begins Here','Connect your issued File Number with your Client identity and secure access details.'],
   ['/client/staff-workspace','Your Company Position','Review your approved Client staff appointment, agreed salary terms and assigned company work.'],
-  ['/client/system-switch','Your Private File Folder','Manage your private builds, working systems, offers, and business records.'],
+  ['/client/system-switch','Your Private File Folder','As a verified Client, manage your private builds, working systems, offers, and business records.'],
   ['/client/system-switch/flame-event','Flame Event · Dream Lovely','Enter Burning River and discover the company’s shared work before returning to your File Folder.'],
   ['/client-login','Client Access','Return to your Client account with your issued File Number and password.'],
   ['/download','Weave on Your Device','Install Weave on a supported device and keep your company workplace close at hand.'],
