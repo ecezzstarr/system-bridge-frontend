@@ -63,7 +63,10 @@ const teach={},presence={}
 vm.runInNewContext(compile('lib/flame-teaching.ts'),{exports:teach})
 vm.runInNewContext(compile('lib/flame-presence.ts'),{exports:presence})
 vm.runInNewContext(compile('lib/personal-flame.ts'),{exports:personal,require:name=>name==='./flame-teaching'?teach:presence})
+const regionalTeam={}
+vm.runInNewContext(compile('lib/echo-regional-team.ts'),{exports:regionalTeam})
 const bindings={
+ '@/lib/echo-regional-team':regionalTeam,
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options.status})}},
  '@/lib/auth-api':{getAuthUser:async()=>({id:'fixture-'+role,role})},
  '@/lib/db':{sql},
