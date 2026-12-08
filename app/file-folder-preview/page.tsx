@@ -173,7 +173,7 @@ export default function FileFolderPreviewPage() {
                 </div>
               ) : (
                 <div className="flex min-h-48 items-center justify-center rounded-xl bg-black/15 px-5 py-6">
-                  <img src={tier.image} alt={tier.imageAlt} className={`w-full object-contain ${isOfficialPoster ? 'max-h-[350px]' : 'max-h-40 max-w-52'}`} decoding="async" />
+                  <img src={tier.image} alt={tier.imageAlt} className={isOfficialPoster ? 'max-h-[380px] w-full object-contain' : 'max-h-40 w-full max-w-52 object-contain'} decoding="async" />
                 </div>
               )}
               <p className="mt-3 text-sm leading-6 text-[#eef5ed]">Open the 3D model, then select “Inspect owner workshop” to look inside. These are models of the spaces, not live businesses or running equipment.</p>
