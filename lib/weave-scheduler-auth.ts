@@ -142,9 +142,10 @@ export async function hasWeaveSchedulerAuthority(
   options: {
     workflowPath: string
     extraSecretNames?: string[]
+    allowSharedSecret?: boolean
   },
 ) {
-  if (sharedSecretAuthorized(request, options.extraSecretNames || [])) return true
+  if (options.allowSharedSecret !== false && sharedSecretAuthorized(request, options.extraSecretNames || [])) return true
 
   const authorization = request.headers.get('authorization') || ''
   const match = authorization.match(/^Bearer\s+(.+)$/i)

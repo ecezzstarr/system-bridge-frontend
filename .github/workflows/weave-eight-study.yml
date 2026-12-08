@@ -1,0 +1,33 @@
+name: WEAVE Eight Background Study
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: weave-eight-study-main
+  cancel-in-progress: false
+
+jobs:
+  study:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Gather one bounded read-only brief
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESPONSE="$(curl --silent --show-error --fail --max-time 15 \
+            --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=weave-scheduler")"
+          TOKEN="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])' <<<"${RESPONSE}")"
+          echo "::add-mask::${TOKEN}"
+          curl --silent --show-error --fail-with-body --max-time 65 \
+            --header "Authorization: Bearer ${TOKEN}" \
+            https://weavingsystem.online/api/cron/eight-study
