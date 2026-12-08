@@ -98,6 +98,11 @@ const opportunities = [
   {id: 'create', name: 'Create & build', title: 'Bring a project into production', example: 'Product launch animation', idea: 'Show a sample, scope the deliverables and turn a customer’s brief into a job you can quote and schedule.', private: 'Production steps, tool costs, revisions and who may work on the project.', request: 'Can you quote a 15-second launch animation with captions?'},
 ] as const
 
+const officialReferences: Partial<Record<FileFolderTier, string>> = {
+  pro: '/weave/file-folder/official/weave-pro-file-folder-official.webp',
+  plus: '/weave/plus-file-folder-white-official.webp',
+}
+
 const materials: Record<FileFolderTier, string> = {
   standard: 'bg-[#e5ebe1]',
   pro: 'bg-[#dce8f3]',
@@ -191,6 +196,7 @@ export default function FileFolderPreviewPage() {
                   : pro ? 'Confirm scope, price and terms with Weave. Pro is not instant checkout.'
                   : tier.id==='premium' ? 'Check the required blueprints and materials before purchase.'
                   : 'Plus uses its separate package price and verification process.'}</p>
+                {officialReferences[tier.id] && <a href={officialReferences[tier.id]} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4">View official {tier.name} reference</a>}
               </div>
             </div>
           </article>
