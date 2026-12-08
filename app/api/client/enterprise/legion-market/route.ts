@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sql } from '@/lib/db'
+import { getPool, sql } from '@/lib/db'
 import { resolveClientToken } from '@/lib/client-vault'
 import { ensureEnterpriseDreamSchema } from '@/lib/enterprise-dream'
+import { getLegionReferralCandidate } from '@/lib/legion-referral'
 import { ensureLegionEmploymentSchema } from '@/lib/legion-employment'
 import { getInstalledCapabilityTotals } from '@/lib/client-growth-world'
 import { recordSystemEvent } from '@/lib/system-events'
@@ -88,7 +89,9 @@ export async function GET(request:NextRequest){
     ORDER BY l.accepted_at DESC NULLS LAST,l.created_at DESC
   `
 
-  return NextResponse.json({success:true,enterprise,capacity,candidates,applications,legions,subscriptionActive:monthlyStanding.active})
+  const referralCandidate=await getLegionReferralCandidate(sql,clientId,String(enterprise.file_number),String(enterprise.id))
+  return NextResponse.json({success:true,enterprise,capacity,candidates,applications,legions,referralCandidate,subscriptionActive:monthlyStanding.active},
+    {headers:{'Cache-Control':'private, no-store'}})
 }
 
 export async function POST(request:NextRequest){
@@ -107,12 +110,19 @@ export async function POST(request:NextRequest){
   const body=await request.json().catch(()=>({}))
   const action=String(body.action||'invite')
 
-  if(action==='invite'){
+  if(action==='invite'||action==='invite_referral'){
     const userId=String(body.userId||'')
     const functionTitle=String(body.functionTitle||'Enterprise Legion').trim().slice(0,255)||'Enterprise Legion'
     const profitParticipation=String(body.profitParticipation||'').trim().slice(0,4000)||null
     if(!profitParticipation||profitParticipation.length<5)return NextResponse.json({success:false,error:'Specify earnings, commission or profit participation terms before offering exclusive Legion employment.'},{status:400})
     const note=String(body.note||'').trim().slice(0,2000)||null
+    // Re-resolve the purchase on the server. Never switch recipients if the
+    // Client's copy of the referral is stale or the Bridger is no longer eligible.
+    if(action==='invite_referral'){
+      const referral=await getLegionReferralCandidate(sql,clientId,String(enterprise.file_number),String(enterprise.id))
+      if(!referral||referral.id!==userId)return NextResponse.json({success:false,error:'Your referring Bridger is no longer available for this invitation. Refresh the page.'},{status:409})
+      if(referral.pending_with_client)return NextResponse.json({success:true,alreadyPending:true})
+    }
     const [candidate]=await sql`
       SELECT u.id,u.name,u.email,u.role
       FROM users u
@@ -126,18 +136,58 @@ export async function POST(request:NextRequest){
       LIMIT 1
     `
     if(!candidate)return NextResponse.json({success:false,error:'This Agent or Bridger is not currently available for Legion recruitment.'},{status:404})
-    const [existing]=await sql`
-      SELECT id FROM legion_lifestyle_applications
-      WHERE applicant_user_id=${candidate.id}::uuid AND client_id=${clientId}::uuid AND status='pending'
-      LIMIT 1
-    `
-    if(existing)return NextResponse.json({success:true,applicationId:existing.id,alreadyPending:true})
-    const [application]=await sql`
-      INSERT INTO legion_lifestyle_applications(applicant_user_id,applicant_role,client_id,enterprise_application_id,file_number,direction,status,note,function_title,profit_participation)
-      VALUES(${candidate.id}::uuid,${candidate.role},${clientId}::uuid,${enterprise.id}::uuid,${enterprise.file_number},'client_invite','pending',${note},${functionTitle},${profitParticipation})
-      RETURNING *
-    `
-    await recordSystemEvent({eventType:'legion_invitation_created',actorId:clientId,actorRole:'client',subjectType:'user',subjectId:String(candidate.id),source:'enterprise-dream',payload:{enterpriseName:enterprise.enterprise_name,functionTitle}})
+    // Serialize invitations for the same enterprise so a retry or a second
+    // tab cannot create two offers or notify the worker twice.
+    const db=await getPool().connect()
+    let application
+    try{
+      await db.query('BEGIN')
+      const gate=await db.query(
+        `SELECT a.id FROM enterprise_applications a
+         WHERE a.id=$1::uuid AND a.client_id=$2::uuid AND a.file_number=$3 AND a.status='approved'
+           AND EXISTS(SELECT 1 FROM client_built_systems q
+             WHERE q.client_id=a.client_id AND q.file_number=a.file_number
+               AND q.system_type='legion_quarters' AND q.status='active')
+         FOR UPDATE OF a`,
+        [enterprise.id,clientId,enterprise.file_number],
+      )
+      if(!gate.rows.length){
+        await db.query('ROLLBACK')
+        return NextResponse.json({success:false,error:'This enterprise is no longer open for recruitment.'},{status:409})
+      }
+      const existing=await db.query(
+        `SELECT id FROM legion_lifestyle_applications
+         WHERE applicant_user_id=$1::uuid AND client_id=$2::uuid
+           AND enterprise_application_id=$3::uuid AND status IN ('pending','offered') LIMIT 1`,
+        [candidate.id,clientId,enterprise.id],
+      )
+      if(existing.rows[0]){
+        await db.query('COMMIT')
+        return NextResponse.json({success:true,applicationId:existing.rows[0].id,alreadyPending:true})
+      }
+      const inserted=await db.query(
+        `INSERT INTO legion_lifestyle_applications
+         (applicant_user_id,applicant_role,client_id,enterprise_application_id,file_number,direction,status,note,function_title,profit_participation)
+         VALUES($1::uuid,$2,$3::uuid,$4::uuid,$5,'client_invite','pending',$6,$7,$8)
+         RETURNING *`,
+        [candidate.id,candidate.role,clientId,enterprise.id,enterprise.file_number,note,functionTitle,profitParticipation],
+      )
+      application=inserted.rows[0]
+      await db.query('COMMIT')
+    }catch(error){
+      await db.query('ROLLBACK').catch(()=>{})
+      console.error('[Legion invitation]',error)
+      return NextResponse.json({success:false,error:'Unable to save the invitation. Please try again.'},{status:503})
+    }finally{db.release()}
+    await recordSystemEvent({eventType:'legion_invitation_created',actorId:clientId,actorRole:'client',subjectType:'user',subjectId:String(candidate.id),source:'enterprise-dream',payload:{enterpriseName:enterprise.enterprise_name,functionTitle,fromVerifiedReferral:action==='invite_referral'}})
+      .catch(error=>console.error('[Legion invitation event]',error))
+    if(action==='invite_referral'){
+      await notifyUser(String(candidate.id),{
+        type:'legion_invitation_created',title:'A Client invited you to become their Legion',
+        content:'Review the Client’s written offer in Lifestyle. Your position will not change unless you choose to accept.',
+        link:'/weave/lifestyles/legion',fromUserId:clientId,fromUserName:'Client',
+      }).catch(error=>console.error('[Legion referral notification]',error))
+    }
     return NextResponse.json({success:true,application},{status:201})
   }
 
