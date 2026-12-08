@@ -15,7 +15,7 @@ import {echoHopeSnapshot,echoHopeTurn} from '@/lib/echo-hope-work'
 import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
 import { flameTaskCommand } from '@/lib/flame-task-command'
 import { handleFlameTask } from '@/lib/flame-task-records'
-import {flameCapabilities} from '@/lib/flame-capabilities'
+import {flameCapabilities,flameHelpReply,isFlameHelpQuestion} from '@/lib/flame-capabilities'
 import {creativeAvailability} from '@/lib/weave-creative-production'
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
@@ -27,7 +27,7 @@ import { withFlameUsage } from '@/lib/flame-usage'
 import { flameDirections, flameOperationIntent, flameFollowupDirection } from '@/lib/flame-environment'
 import { runFlameEnvironment } from '@/lib/flame-environment-runtime'
 import type { FlameMovement } from '@/lib/flame-environment'
-import { PERSONAL_FLAME_DAILY_MODEL_LIMIT, PERSONAL_FLAME_MAX_MESSAGE, personalFlameNativeReply, nativeFlameClarification, personalFlameModelContext, type PersonalFlameMessage } from '@/lib/personal-flame'
+import { PERSONAL_FLAME_DAILY_MODEL_LIMIT, PERSONAL_FLAME_MAX_MESSAGE, personalFlameNativeReply, personalFlameListeningReply, nativeFlameClarification, personalFlameModelContext, type PersonalFlameMessage } from '@/lib/personal-flame'
 
 export const dynamic = 'force-dynamic'
 const headers = {'Cache-Control':'private, no-store'}
@@ -44,6 +44,7 @@ async function initializeSchema(){
     mode text NOT NULL CHECK(mode IN ('native','model')), created_at timestamptz NOT NULL DEFAULT NOW()
   )`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS movement jsonb`
+  await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS conversation_only boolean NOT NULL DEFAULT false`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS private_work boolean NOT NULL DEFAULT false`
   await sql`ALTER TABLE weave_personal_flame_turns ADD COLUMN IF NOT EXISTS department_work_role text`
   await sql`CREATE TABLE IF NOT EXISTS weave_echo_department_requests(
@@ -65,16 +66,33 @@ async function departmentHistoryRole(request:NextRequest,userId:string,role:stri
   return access.authorized&&access.session.user.id===userId?'admin':'admin_work'
 }
 const interactionId=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
-async function history(userId:string,departmentRole:EchoDepartmentRole|'bridger'|'admin_work'|null=null):Promise<PersonalFlameMessage[]>{
-  const rows=await sql`SELECT instruction,response,mode,movement FROM weave_personal_flame_turns
+async function history(userId:string,departmentRole:EchoDepartmentRole|'bridger'|'admin_work'|null=null,conversationOnly=false):Promise<PersonalFlameMessage[]>{
+  const rows=await sql`SELECT instruction,response,mode,movement,conversation_only FROM weave_personal_flame_turns
     WHERE user_id=${userId}::uuid
+    AND conversation_only=${conversationOnly}
     AND (department_work_role IS NULL OR department_work_role=${departmentRole}
       OR (${departmentRole}='admin' AND department_work_role='admin_work'))
     ORDER BY created_at DESC,id DESC LIMIT 30`
   return rows.reverse().flatMap(row=>[
-    {role:'user' as const,content:String(row.instruction),mode:row.mode as PersonalFlameMessage['mode']},
-    {role:'assistant' as const,content:String(row.response),mode:row.mode as PersonalFlameMessage['mode'],...(row.movement?{movement:row.movement as FlameMovement}:{})},
+    {role:'user' as const,content:String(row.instruction),mode:row.mode as PersonalFlameMessage['mode'],conversationOnly},
+    {role:'assistant' as const,content:String(row.response),mode:row.mode as PersonalFlameMessage['mode'],conversationOnly,...(row.movement?{movement:row.movement as FlameMovement}:{})},
   ])
+}
+function conversationModelReady(){
+  return Boolean(process.env.OPENAI_API_KEY||process.env.GOOGLE_AI_KEY||process.env.GEMINI_API_KEY)
+}
+async function generateConversationReply(userId:string,role:string,previous:PersonalFlameMessage[],message:string,conversationOnly=false){
+  if(!conversationModelReady())return {status:503,error:'Conversational replies are not available right now.'} as const
+  const reserved=role==='admin'?[{requests:0}]:await sql`INSERT INTO weave_personal_flame_usage(user_id,usage_day,requests)
+    VALUES(${userId}::uuid,(NOW() AT TIME ZONE 'UTC')::date,1)
+    ON CONFLICT(user_id,usage_day) DO UPDATE SET requests=weave_personal_flame_usage.requests+1
+    WHERE weave_personal_flame_usage.requests<${PERSONAL_FLAME_DAILY_MODEL_LIMIT}
+    RETURNING requests`
+  if(!reserved.length)return {status:429,error:'Daily conversational reply allowance reached. You can still use guided reflection.'} as const
+  const text=await chatWithRiver(personalFlameModelContext(previous,message,conversationOnly),{personalFlame:true})
+  if(!text||text.includes('AI connection is not configured on this server yet.')||text==='I am having trouble connecting. Please try again.')
+    return {status:503,error:'Conversational replies are temporarily unavailable. No reply was recorded.'} as const
+  return {text} as const
 }
 export async function GET(request:NextRequest){
   const user=await getAuthUser(request)
@@ -83,6 +101,9 @@ export async function GET(request:NextRequest){
     return reply({capabilities:flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))})
   try{
     await ensureSchema()
+    if(request.nextUrl.searchParams.get('view')==='conversation'){
+      return reply({messages:await history(user.id,null,true),conversationModelReady:conversationModelReady()})
+    }
     const department=await departmentHistoryRole(request,user.id,user.role)
     const adapter=echoOperationAdapter(user.role)
     const [messages,hope,departmentWork,operationReceipts]=await Promise.all([
@@ -132,10 +153,46 @@ export async function POST(request:NextRequest){
     }
     const message=typeof body?.message==='string'?body.message.trim():''
     if(!message||message.length>PERSONAL_FLAME_MAX_MESSAGE)return reply({error:'Enter a message of up to 4,000 characters.'},400)
+    if(body?.conversationOnly===true){
+      if(body?.previewOnly===true)return reply({movement:null})
+      if(echoWalletSecretMention(message)||echoWalletTool(message))
+        return reply({error:'Keep payment instructions and login details out of personal chat. Use the protected wallet for transactions.'},422)
+      const useModel=body?.allowExternal===true
+      if(useModel&&!conversationModelReady())return reply({error:'Conversational replies are not available right now. You can turn them off to use guided reflection.'},503)
+      await ensureSchema()
+      const previous=await history(user.id,null,true)
+      const local=useModel?null:personalFlameListeningReply(message,previous)
+      const respond=async()=>{
+        const result=local??await generateConversationReply(user.id,user.role,previous,message,true)
+        if('error' in result)return reply({error:result.error},result.status)
+        const mode=useModel?'model':'native'
+        const newTurns:PersonalFlameMessage[]=[
+          {role:'user',content:message,mode,conversationOnly:true},
+          {role:'assistant',content:result.text,mode,conversationOnly:true},
+        ]
+        await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,conversation_only)
+          VALUES(${user.id}::uuid,${message},${result.text},${mode},true)`
+        return reply({messages:[...previous.slice(-58),...newTurns],mode,movement:null})
+      }
+      if(useModel||local?.guided)return await withFlameUsage(user.id,user.role,useModel?'model_reply':'native_reply',respond)
+      return await respond()
+    }
+
     // The local workspace routes this to an authorized private form rather
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if(isFlameHelpQuestion(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      const capabilities=flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))
+      const suggestions=role==='admin_work'?{...capabilities,actions:capabilities.actions.filter(item=>item.id!=='release')}:capabilities
+      const response=flameHelpReply(user.role,suggestions)
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
+      return reply({messages:await history(user.id,role),mode:'native',movement:null,capabilities})
+    }
 
     if ((presenceRoles as readonly string[]).includes(user.role) && sunshinePresenceIntent(message)) {
       // Do not store the personal disclosure or send it to River/any other model.
@@ -270,15 +327,6 @@ export async function POST(request:NextRequest){
     const priorMovement=previous[previous.length-1]?.movement
     const operationMessage=flameFollowupDirection(user.role,message,priorMovement)??message
     if(body?.previewOnly===true)return reply({movement:await runFlameEnvironment(request,user.role,operationMessage,true)})
-    if(/^\s*(?:what can (?:you|flame|echo) do|show (?:my |your )?capabilities|help)[.!?]*$/i.test(message)){
-      const capabilities=flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))
-      const available=capabilities.actions.filter(action=>action.available)
-      const response='Tell me what you want to do, or name a workshop. Here are some things you can ask now:\n\n'+
-        available.map(action=>action.title+' — '+action.detail).join('\n')+
-        '\n\nFor human help, ask to start a live conversation. The other person decides whether to join.'
-      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
-      return reply({messages:await history(user.id,historyRole),mode:'native',movement:null,capabilities})
-    }
     const creative=flameCreativeIntent(message)
     if(creative){
       const result=await runCreativeProduction(user,{...creative,allowProvider:true,requestId:body.requestId})
@@ -299,17 +347,9 @@ export async function POST(request:NextRequest){
     let mode:'native'|'model'='native'
     if(response===null){
       if(body?.allowExternal!==true)return reply({error:'This question requires advanced conversation. Enable external model assistance to continue, or use a native command.',code:'CONSENT_REQUIRED'},409)
-      if(!process.env.OPENAI_API_KEY&&!process.env.GOOGLE_AI_KEY&&!process.env.GEMINI_API_KEY)
-        return reply({error:'Advanced conversation is not configured. Native commands remain available.'},503)
-      const reserved=user.role==='admin'?[{requests:0}]:await sql`INSERT INTO weave_personal_flame_usage(user_id,usage_day,requests)
-        VALUES(${user.id}::uuid,(NOW() AT TIME ZONE 'UTC')::date,1)
-        ON CONFLICT(user_id,usage_day) DO UPDATE SET requests=weave_personal_flame_usage.requests+1
-        WHERE weave_personal_flame_usage.requests<${PERSONAL_FLAME_DAILY_MODEL_LIMIT}
-        RETURNING requests`
-      if(!reserved.length)return reply({error:'Daily advanced conversation allowance reached. Native commands remain available.'},429)
-      response=await chatWithRiver(personalFlameModelContext(previous,message),{personalFlame:true})
-      if(!response||response.includes('AI connection is not configured on this server yet.')||response==='I am having trouble connecting. Please try again.')
-        return reply({error:'Advanced conversation is temporarily unavailable. No reply was recorded.'},503)
+      const result=await generateConversationReply(user.id,user.role,previous,message)
+      if('error' in result)return reply({error:result.error},result.status)
+      response=result.text
       mode='model'
     }
     await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)

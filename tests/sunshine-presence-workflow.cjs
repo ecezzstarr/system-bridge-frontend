@@ -23,12 +23,16 @@ async function main() {
   assert.equal(helper.sunshinePresenceIntent('Show my Customer Door'),false)
   const echoSource=readFileSync('app/api/personal-flame/route.ts','utf8')
   const dependencies=Object.fromEntries([...echoSource.matchAll(/from ['"]([^'"]+)['"]/g)].map(match=>[match[1],{}]))
+  const capabilities = load('lib/flame-capabilities.ts', {
+    '@/lib/flame-visual-briefs': load('lib/flame-visual-briefs.ts'),
+  })
   const writes=[]
   Object.assign(dependencies,{
     'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},
     '@/lib/auth-api':{getAuthUser:async()=>({id:randomUUID(),role:'bridger'})},
     '@/lib/db':{sql:async(parts,...values)=>{writes.push([parts.join(''),values]);return []}},
     '@/lib/sunshine-presence':helper,
+    '@/lib/flame-capabilities':capabilities,
     '@/lib/echo-operation-adapters':{echoOperationAdapter:()=>null},
     '@/lib/personal-flame':{PERSONAL_FLAME_MAX_MESSAGE:4000},
     '@/lib/echo-wallet-intent':{echoWalletSecretMention:()=>false,echoWalletTool:()=>null},
@@ -37,7 +41,9 @@ async function main() {
   const echo=load('app/api/personal-flame/route.ts',dependencies)
   const disclosed='I want to go to university but I have no funds or accommodation.'
   const say=(previewOnly)=>echo.POST({json:async()=>({message:disclosed,previewOnly,allowExternal:true})})
-  assert.equal((await say(true)).body.movement,null)
+  const preview = await say(true)
+  assert.equal(preview.status,200,JSON.stringify(preview.body))
+  assert.equal(preview.body.movement,null)
   assert.equal(writes.length,0)
   const proposed=await say(false)
   assert.equal(proposed.status,200)

@@ -111,6 +111,23 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
     if(workshopDocumentationForTopic(topic))setLearningTopic(topic)
   },[compact,pathname])
   const [advanced,setAdvanced]=useState(false)
+  const [talkOwner,setTalkOwner]=useState<string|null>(null)
+  const [talkConsent,setTalkConsent]=useState<string|null>(null)
+  const [talkState,setTalkState]=useState<{owner:string;messages:PersonalFlameMessage[];modelReady:boolean}|null>(null)
+  const [talkLoadFailed,setTalkLoadFailed]=useState(false)
+  const [talkDraft,setTalkDraft]=useState<{owner:string;value:string}|null>(null)
+  const talk=Boolean(owner&&talkOwner===owner)
+  const personal=talkState?.owner===owner?talkState:null
+  const talkAdvanced=Boolean(owner&&talkConsent===owner&&personal?.modelReady)
+  useEffect(()=>{
+    if(!talk||!owner)return
+    const controller=new AbortController()
+    setTalkLoadFailed(false)
+    fetch('/api/personal-flame?view=conversation',{headers:headers(),cache:'no-store',signal:controller.signal})
+      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(!controller.signal.aborted)setTalkState({owner,messages:b.messages||[],modelReady:b.conversationModelReady===true})})
+      .catch(()=>{if(!controller.signal.aborted)setTalkLoadFailed(true)})
+    return ()=>controller.abort()
+  },[owner,talk])
   const [busy,setBusy]=useState(true)
   const [error,setError]=useState('')
   const [usageRequired,setUsageRequired]=useState(false)
@@ -137,6 +154,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
+    setTalkOwner(null);setTalkConsent(null);setTalkDraft(null);setTalkState(null)
     setBusy(true);setError('');setConnected(false);setCapabilities(null);setMessages([]);setOperationReview(null);setOperationNotice('');setOperationReceipts([]);setReceiptsEnd(false);setHope(null);setDepartmentWork(null);pendingReference.current=null
     const timer=window.setTimeout(()=>{
       if(!active)return
@@ -170,15 +188,21 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   useEffect(()=>{
     if(followChat.current||pendingMessage||preview||operationReview||usageRequired)jumpToLatest()
     else setShowLatest(true)
-  },[messages,pendingMessage,section,taskNotice,preview,operationReview,usageRequired])
-  async function execute(value:string){
+  },[messages,personal?.messages,pendingMessage,section,taskNotice,preview,operationReview,usageRequired])
+  async function execute(value:string,conversationOnly=false){
     try{
       const context=pendingReference.current?.message===value?pendingReference.current:
         {message:value,id:crypto.randomUUID(),hopeFocus:hope?.focus??null,departmentFocus:departmentWork?.focus??null}
       pendingReference.current=context
-      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify({message:value,allowExternal:advanced,requestId:context.id,hopeFocus:context.hopeFocus,departmentFocus:context.departmentFocus})})
-      const b=await r.json();if(!r.ok){if(r.status===402){setUsageRequired(true);updateInput(value);return}throw Error(b.error)}
+      const payload=conversationOnly?{message:value,conversationOnly:true,allowExternal:talkAdvanced}:
+        {message:value,allowExternal:advanced,requestId:context.id,hopeFocus:context.hopeFocus,departmentFocus:context.departmentFocus}
+      const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify(payload)})
+      const b=await r.json();if(!r.ok){if(r.status===402){if(conversationOnly){setUsageRequired(true);return}setUsageRequired(true);updateInput(value);return}throw Error(b.error)}
       pendingReference.current=null
+      if(conversationOnly){
+        setTalkState(current=>current?.owner===owner?{...current,messages:b.messages||[]}:current)
+        setUsageRequired(false);setTalkDraft(null);return
+      }
       if(Object.hasOwn(b,'departmentWork'))setDepartmentWork(b.departmentWork||null)
       if(typeof b.taskResult==='string'){
         setTaskNotice({owner,text:b.taskResult});setUsageRequired(false);setConnected(true);updateInput('');return
@@ -192,6 +216,14 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   }
   async function send(value:string){
     if(!value.trim())return
+    if(talk){
+      if(busy||executionRef.current||!personal)return
+      if(echoWalletSecretMention(value)){
+        setError('Please keep login details and payment codes out of chat.');return
+      }
+      executionRef.current=true;setBusy(true);setError('');setPendingMessage(value.trim());setStage('Preparing response')
+      await execute(value,true);return
+    }
     if(!busy&&!executionRef.current&&humanContacts.length&&liveConversationIntent(value)){
       router.push(liveConversationHref);return
     }
@@ -286,7 +318,7 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
   async function clear(){
     if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your receipt reflections, saved department work, tracked tasks, external provider records or backups.'))return
     setBusy(true);setError('')
-    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
+    try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTalkState(current=>current?{...current,messages:[]}:null);setTalkDraft(null);setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
     finally{setBusy(false)}
   }
@@ -319,32 +351,52 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
     else if(action.command)prepareStarter(action.command)
   }
   const inlineClaim=Boolean(preview&&canConfirmInline(user?.role,preview.message)&&preview.movement.kind==='execution')
+  function switchConversation(personalMode:boolean){
+    if(busy||executionRef.current||personalMode===talk)return
+    setError('');setMovement(null);setPreview(null);setOperationReview(null);setOperationNotice('');setUsageRequired(false);setWalletTool(null);setComposerTools(false)
+    setTalkOwner(personalMode?owner:null)
+    // Consent covers this open personal conversation only.
+    setTalkConsent(null)
+    if(personalMode)setTalkState(null)
+    window.requestAnimationFrame(()=>field.current?.focus())
+  }
+  const shownMessages=talk?(personal?.messages||[]):messages
   const activity=messages.filter(m=>m.role==='assistant'&&m.movement)
   return <section className={chat.chat+' mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border '+(compact?'min-h-[23rem] max-h-[80dvh]':chat.primary)} aria-label="Echo workspace conversation">
-    <FlameChatIdentity name="Echo" detail={department} state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'}/>
+    <FlameChatIdentity name="Echo" detail={talk?'Personal conversation':department} state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'}/>
     {!busy&&!connected&&<button type="button" className="mx-3 mt-1 min-h-11 rounded-lg border border-border px-3 text-sm font-medium" onClick={()=>setConnectionAttempt(n=>n+1)}>Retry Echo connection</button>}
     <nav data-weave-flame-tabs className={'grid shrink-0 gap-1 border-b border-border px-2 py-1 sm:px-6 '+(primary?'grid-cols-3':user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Echo workspace sections">
       {visibleTabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={section===id} onClick={()=>setSection(id)} className={'flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1 text-xs font-medium sm:gap-2 sm:text-sm '+(section===id?'bg-muted text-foreground':'text-muted-foreground hover:bg-muted/50')}><Icon className="h-4 w-4 shrink-0"/><span>{label}</span></button>)}
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<div className={chat.conversationPane}>
+      {owner&&connected&&<div className="flex shrink-0 gap-2 border-b border-border px-3 py-1" role="group" aria-label="Conversation type">
+        <button type="button" aria-pressed={!talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(false)}>Weave tools</button>
+        <button type="button" aria-pressed={talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(true)}>Just talk</button>
+      </div>}
       <div ref={conversationScroll} className={chat.scroll}
         onScroll={e=>{const el=e.currentTarget;followChat.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;if(followChat.current)setShowLatest(false)}}>
-      {!compact&&!primary&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2">
+      {!talk&&!compact&&!primary&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2">
         <summary className="cursor-pointer text-sm font-medium">How to use Echo</summary>
         <p className="mt-2 text-xs text-muted-foreground">Read the company's guidance, then ask Echo to explain or guide your next movement. Preparing a question does not submit it.</p><div className="mt-3 flex flex-wrap gap-2" aria-label="Personal learning and reflection"><button type="button" disabled={busy} onClick={()=>{updateInput('reflect: ');field.current?.focus()}} className="rounded-lg border border-border px-3 py-2 text-xs">Reflect on an experience</button><button type="button" disabled={busy} onClick={()=>void send('practice')} className="rounded-lg border border-border px-3 py-2 text-xs">Practise a skill</button><button type="button" disabled={busy} onClick={()=>void send('describe me')} className="rounded-lg border border-border px-3 py-2 text-xs">Describe me</button></div>
         <div className="mt-2 flex flex-wrap gap-2">{WORKSHOP_DOCUMENTATION.map(doc=><button key={doc.key} type="button" disabled={busy} onClick={()=>{setLearningTopic(doc.key);updateInput('Explain '+doc.key);field.current?.focus()}} className={'rounded-lg border border-border px-3 py-2 text-xs '+(learningTopic===doc.key?'bg-muted font-semibold':'')}>{doc.title}</button>)}</div>
       </details>}
-      {!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Echo</button></div>}
-      {user?.role==='bridger'&&hope&&<div className="mx-4 mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Return to Hope work">
+      {!talk&&!compact&&learningTopic&&<div className="mx-4 mt-2 rounded-xl border border-border p-3 text-sm"><p className="font-medium">{workshopDocumentationForTopic(learningTopic)?.title}</p><p className="mt-1">{workshopDocumentationForTopic(learningTopic)?.purpose}</p><button type="button" disabled={busy} onClick={()=>{updateInput('Explain '+learningTopic);field.current?.focus()}} className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium">Prepare question for Echo</button></div>}
+      {!talk&&user?.role==='bridger'&&hope&&<div className="mx-4 mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Return to Hope work">
         <button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>hope.focus?void send('Resume my Hope work'):(updateInput('Work on '),field.current?.focus())}>{hope.focus?'Resume Hope work':'Work on a prospect'}</button>
         {hope.due>0&&<button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>void send('Show my due follow-ups')}>{hope.due} Hope {hope.due===1?'follow-up':'follow-ups'} due</button>}
       </div>}
-      {departmentWork&&departmentAction&&<div className="mx-4 mt-3 text-sm" aria-label="Return to department work">
+      {!talk&&departmentWork&&departmentAction&&<div className="mx-4 mt-3 text-sm" aria-label="Return to department work">
         <button type="button" disabled={busy} className="min-h-10 text-left underline underline-offset-4 disabled:opacity-50" onClick={()=>void send(departmentWork.focus?departmentAction.resume:departmentAction.start)}>{departmentWork.focus?departmentAction.resumeLabel:departmentAction.startLabel}</button>
       </div>}
       <div className={chat.log} aria-live="polite">
-        {!messages.length&&!pendingMessage&&!busy&&<div className={chat.empty} data-flame-getting-started>
+        {talk&&!personal&&!talkLoadFailed&&<p className="mx-4 my-3 text-sm" role="status">Opening your conversation…</p>}
+        {talk&&!personal&&talkLoadFailed&&<p className="mx-4 my-3 text-sm" role="alert">Your conversation couldn’t open. Switch to Weave tools and back to retry.</p>}
+        {talk&&personal&&!shownMessages.length&&!pendingMessage&&!busy&&<div className={chat.empty}>
+          <h3>What’s on your mind?</h3>
+          <p className="mt-2">Talk about your day, think through an idea, or learn something new. You don’t need a job at Weave.</p>
+        </div>}
+        {!talk&&!shownMessages.length&&!pendingMessage&&!busy&&<div className={chat.empty} data-flame-getting-started>
           <h3>What would you like to do?</h3>
           <p className="mt-2">{starterCopy}</p>
           <div className={chat.starters} aria-label="Suggested requests">
@@ -354,8 +406,8 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
           </div>
           <p className={chat.startHint}>Choose an example or type below. You decide when to send.</p>
         </div>}
-        <div className="grid gap-4">{messages.map((m,i)=><article key={i} className={m.role==='user'?chat.bubble:chat.reply}><p className={chat.speaker}>{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p>{!m.movement?.receipt&&<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}{m.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH)&&!messages.slice(i+1).some(turn=>turn.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH))&&<div className="mt-3"><LaunchMovement compact/></div>}{m.movement?.creativeImage&&<PrivateCreativeImage key={(user?.id||'')+m.movement.creativeImage.assetId} assetId={m.movement.creativeImage.assetId}/>}{m.movement?.receipt?<WorkReceipt receipt={m.movement.receipt} navigate={navigate}/>:m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.guidanceSources?'Weave guidance':m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.guidanceSources&&<details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Sources</summary><ul className="mt-1 list-inside list-disc">{m.movement.guidanceSources.map(source=><li key={source.id}>{source.title}</li>)}</ul></details>}{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button>{d.detail&&d.detail!==fallbackWeaveActionNotes.nextStep&&<p className="mt-1 text-xs text-muted-foreground">{d.detail}</p>}{d.requirements&&d.requirements!==fallbackWeaveActionNotes.requirements&&<p className="text-xs text-muted-foreground">{d.requirements}</p>}</div>)}</div>}</article>)}</div>
-        {owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Echo · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
+        <div className="grid gap-4">{shownMessages.map((m,i)=><article key={i} className={m.role==='user'?chat.bubble:chat.reply}><p className={chat.speaker}>{m.role==='user'?'You':<><Flame className="h-4 w-4 text-amber-600 dark:text-amber-300"/>Echo{m.mode==='model'?' · Model-assisted':''}</>}</p>{!m.movement?.receipt&&<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}{!talk&&m.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH)&&!shownMessages.slice(i+1).some(turn=>turn.movement?.directions.some(d=>d.href===FLAME_LAUNCH_PATH))&&<div className="mt-3"><LaunchMovement compact/></div>}{m.movement?.creativeImage&&<PrivateCreativeImage key={(user?.id||'')+m.movement.creativeImage.assetId} assetId={m.movement.creativeImage.assetId}/>}{m.movement?.receipt?<WorkReceipt receipt={m.movement.receipt} navigate={navigate}/>:m.movement&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-xs font-semibold">{m.movement.guidanceSources?'Weave guidance':m.movement.state==='verified'?'Workshop confirmed':m.movement.state==='blocked'?'Not confirmed':'Direction ready'}</p>{m.movement.guidanceSources&&<details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Sources</summary><ul className="mt-1 list-inside list-disc">{m.movement.guidanceSources.map(source=><li key={source.id}>{source.title}</li>)}</ul></details>}{m.movement.directions.map(d=><div key={d.href} className="mt-2 border-t border-border pt-2"><button type="button" disabled={busy} onClick={()=>navigate(d.href)} className="flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4 disabled:opacity-40">{d.title}<ArrowUpRight className="h-4 w-4"/></button>{d.detail&&d.detail!==fallbackWeaveActionNotes.nextStep&&<p className="mt-1 text-xs text-muted-foreground">{d.detail}</p>}{d.requirements&&d.requirements!==fallbackWeaveActionNotes.requirements&&<p className="text-xs text-muted-foreground">{d.requirements}</p>}</div>)}</div>}</article>)}</div>
+        {!talk&&owner&&taskNotice&&taskNotice.owner===owner&&<article className="mx-auto mt-4 max-w-3xl rounded-xl border border-border px-4 py-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Echo · Private task record</p><p className="whitespace-pre-wrap break-words text-sm">{taskNotice.text}</p></article>}
         {pendingMessage&&<article className={chat.bubble+' whitespace-pre-wrap break-words text-sm'}><p className="mb-1 text-xs text-muted-foreground">You · processing</p>{pendingMessage}</article>}
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
@@ -372,8 +424,15 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
       </div>
       {showLatest&&<button type="button" className={chat.chip+' mx-auto mt-1'} onClick={jumpToLatest}>Jump to latest</button>}
       {walletTool&&<div className="max-h-[48dvh] shrink-0 overflow-y-auto"><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/></div>}
-      <FlameChatComposer label="Message Echo" field={field} draft={input} onChange={updateInput} onSend={()=>void send(input)} busy={busy}
-        toolsOpen={composerTools} onToggleTools={()=>setComposerTools(open=>!open)} tools={<>
+      {talk&&personal&&<div className="shrink-0 border-t border-border px-4 py-2 text-xs">
+        {personal.modelReady?<><label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={talkAdvanced} disabled={busy} onChange={e=>setTalkConsent(e.target.checked?owner:null)}/>Conversational replies</label>
+          <p className="text-muted-foreground">If on, an external AI provider receives this message and recent assisted turns. Prepaid usage applies. Guided reflection stays in Weave.</p></>:
+          <p className="text-muted-foreground">Conversational replies are unavailable right now. Guided reflection is still open.</p>}
+      </div>}
+      {(!talk||personal)&&<FlameChatComposer label="Message Echo" field={field} draft={talk?(talkDraft?.owner===owner?talkDraft.value:''):input}
+        onChange={value=>{if(talk&&owner)setTalkDraft({owner,value});else updateInput(value)}}
+        onSend={()=>void send(talk?(talkDraft?.owner===owner?talkDraft.value:''):input)} busy={busy}
+        toolsOpen={composerTools} onToggleTools={talk?undefined:()=>setComposerTools(open=>!open)} tools={<>
           <p className={chat.toolHeading}>Tools &amp; workshops</p>
           <div data-weave-live-tools className={chat.toolRows}>
             {contextTools.map(action=><button key={action.id} type="button" disabled={busy} onClick={()=>selectAction(action)}>{action.title}</button>)}
@@ -406,11 +465,11 @@ export function PersonalFlame({compact=false,primary=false}:{compact?:boolean;pr
           <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label>
           {advanced&&<p className="mt-1 text-xs">Your current message and recent model-assisted turns may be sent to configured tools. Don’t include confidential information.</p>}
           </details>
-        </>}/>
-      {advanced&&<p className="px-3 pb-2 text-center text-xs text-muted-foreground">External model assistance is on.</p>}
+        </>}/>}
+      {!talk&&advanced&&<p className="px-3 pb-2 text-center text-xs text-muted-foreground">External model assistance is on.</p>}
     </div>}
     {section==='activity'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Movement and operations</h3><p className="mt-2 text-sm text-muted-foreground">Results from registered workshops. An opened route alone is not proof of a completed operation.</p>{destination&&<p className="mt-3 break-all text-sm">Requested environment: {destination}</p>}{movement&&<div className="mt-4 rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Current movement · {movement.state}</p><p className="mt-2 text-sm">{movement.summary}</p>{movement.directions.map(d=><button key={d.href} type="button" disabled={busy} onClick={()=>navigate(d.href)} className="mt-3 block text-left text-sm underline disabled:opacity-40">{d.title} — {d.detail}</button>)}</div>}<div className="mt-6 space-y-3">{operationReceipts.map(receipt=><WorkReceipt key={receipt.id} receipt={receipt} navigate={navigate}/>)}{operationReceipts.length>=10&&!receiptsEnd&&<button type="button" disabled={busy} onClick={()=>void loadOlderReceipts()} className="min-h-11 underline">Earlier confirmed work</button>}{[...activity].reverse().filter(m=>!m.movement?.receipt).map((m,i)=><article key={i} className="rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">{m.movement?.kind} · {m.movement?.state}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.content}</p></article>)}</div>{!activity.length&&!movement&&!operationReceipts.length&&<p className="mt-5 text-sm text-muted-foreground">No workshop movements in the retrieved conversation.</p>}</div>}
-    {section==='words'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Conversation notes</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear history</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}
+    {section==='words'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Conversation notes</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear work and personal chat</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}
     {section==='model'&&user?.role==='admin'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><FlameModelPilot/></div>}
     {section==='usage'&&<div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">Echo usage</h3><button type="button" onClick={()=>setSection('conversation')} className="rounded-lg border border-border px-3 py-2 text-sm">Return to conversation</button></div><p className="mt-2 text-sm text-muted-foreground">Manage prepaid access and view actual remaining units.</p><div className="mt-3"><FlameSubscriptionPanel onFund={()=>openWalletTool('deposit')} onPurchased={()=>{setUsageRequired(false);setError('')}}/></div></div>}
   </section>

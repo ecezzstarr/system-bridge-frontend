@@ -148,7 +148,7 @@ assert.equal(parseTask('Complete task #invalid').kind,'invalid')
 assert.equal(parseTask('Track: '+ 'x'.repeat(181)).kind,'invalid')
 assert.equal(parseTask('go ahead'),null)
 assert.equal(parseTask('how do I complete task #abcdef123456?'),null)
-const taskDispatch=route.slice(route.indexOf('const task = flameTaskCommand'),route.indexOf('const previous=await history'))
+const taskDispatch=route.slice(route.indexOf('const task = flameTaskCommand'),route.indexOf('const previous=await history',route.indexOf('const task = flameTaskCommand')))
 assert(taskDispatch.indexOf('body?.previewOnly === true') < taskDispatch.indexOf('handleFlameTask(user.id,task)'))
 assert(!taskDispatch.includes('chatWithRiver')&&!taskDispatch.includes('runFlameEnvironment'))
 const taskDb={}
@@ -180,3 +180,12 @@ assert.match(f.personalFlameNativeReply('Draft a TikTok post',[],'bridger'),/Not
 assert.equal(f.personalFlameNativeReply('draft my first message',[],'client'),null)
 assert(flameUI.includes('data-weave-echo-workspace="inline"')&&flameUI.includes('Message Echo'))
 assert(flameUI.includes("role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect'"))
+
+assert.match(f.personalFlameListeningReply('Hi',[]).text,/What’s on your mind/)
+assert.match(f.personalFlameListeningReply('I just want to talk',[]).text,/don’t have to start with a task/)
+assert.match(f.personalFlameListeningReply('reflect: I learned to draw',[]).text,/Reflection started/)
+const workText={role:'user',mode:'model',content:'work context'}
+const personalText={role:'user',mode:'model',content:'personal context',conversationOnly:true}
+const nativeText={role:'user',mode:'native',content:'not approved for the model',conversationOnly:true}
+assert.deepEqual(Array.from(f.personalFlameModelContext([workText,personalText,nativeText],'new',true),m=>m.content),['personal context','new'])
+assert.deepEqual(Array.from(f.personalFlameModelContext([workText,personalText,nativeText],'new'),m=>m.content),['work context','new'])
