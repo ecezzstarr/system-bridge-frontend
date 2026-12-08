@@ -1006,6 +1006,16 @@ async function main() {
           await page.getByText('₦9,000.00', { exact: true }).waitFor()
           await page.getByLabel('Month 1 paid orders').fill('33')
           await page.getByText('Those orders exceed your capacity', { exact: false }).waitFor()
+          await page.getByRole('button', { name: 'Buy and resell' }).click()
+          assert.equal(await page.getByLabel('Landed cost per item (₦)').inputValue(), '')
+          await page.getByRole('button', { name: 'Try sample numbers' }).click()
+          await page.getByLabel('Your File Folder budget (₦)').fill('65000')
+          await page.getByText('₦7,000.00', { exact: true }).waitFor()
+          await page.getByRole('button', { name: 'Provide a service' }).click()
+          assert.equal(await page.getByLabel('Direct cost per job (₦)').inputValue(), '')
+          await page.getByRole('button', { name: 'Try sample numbers' }).click()
+          await page.getByLabel('Your File Folder budget (₦)').fill('65000')
+          await page.getByText('₦93,000.00', { exact: true }).waitFor()
           assert.equal(await page.getByRole('link', { name: 'Continue to Standard checkout' }).getAttribute('href'), '/file-folder?tier=standard')
         }
         for (const panel of state.panels) {

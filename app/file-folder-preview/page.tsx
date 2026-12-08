@@ -99,9 +99,9 @@ const appeal: Record<FileFolderTier, string> = {
 }
 
 const decisions = [
-  ['Dream Lovely · You, the Client', 'Choose one bag you can make reliably. Set your price, how many orders you can take, and what you can promise on delivery. Ask Flame to help prepare the offer; you approve what goes public.'],
+  ['Dream Lovely · You, the Client', 'Choose one product or service you can deliver reliably. Set your price, how many orders you can take, and what you can promise on delivery. Ask Flame to help prepare the offer; you approve what goes public.'],
   ['Hope · Reach customers online', 'With your approval, a Bridger can prepare and promote your offer through agreed channels. Use enquiries to learn what people want, but count only completed, paid sales.'],
-  ['Stability · Fulfil locally', 'When an Agent is assigned, start with a small local distribution or outlet trial. Agree on stock, transport, fees and what happens to unsold bags before you expand.'],
+  ['Stability · Fulfil locally', 'When an Agent is assigned, start with a small local distribution or outlet trial. Agree on stock, transport, fees and who handles returns or unsold stock before you expand.'],
   ['A Time · Administrations', 'Administrations verifies payment and issues your File Number. As the business operates, keep a record of what was approved, delivered and paid so you can see what actually worked.'],
 ] as const
 
@@ -138,7 +138,7 @@ export default function FileFolderPreviewPage() {
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <a href="#inspect" className={primary}><Box className="size-4" aria-hidden="true" /> Compare and inspect</a>
-            <a href="#standard-business" className={secondary}>Follow the bag maker example</a>
+            <a href="#standard-business" className={secondary}>See how your business would work</a>
           </div>
           <p className="mt-3 text-sm text-stone-600">Public preview. No sign-in, payment or Client data required.</p>
         </header>
@@ -205,9 +205,15 @@ export default function FileFolderPreviewPage() {
         </section>
 
         <section id="standard-business" className="scroll-mt-6 border-t border-stone-300 py-8" aria-labelledby="standard-business-heading">
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-800">Standard · From workshop to customer</p>
-          <h2 id="standard-business-heading" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">You make the bags. See where Weave fits.</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-700">Begin with one design and one public offer, not a bigger workshop. After payment verification, Standard starts the build of your first Customer Door. Once the Door is commissioned and you publish an offer, customers can use it to view the offer and send a request.</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-800">Standard · From your business to the customer</p>
+          <h2 id="standard-business-heading" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Bring the business you already run.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-700">Start with one offer you can fulfil. That could be something you make, something you buy and resell, or work a customer pays you to do. After payment verification, Standard starts the build of your first Customer Door. Once the Door is commissioned and you publish an offer, customers can use it to view the offer and send a request.</p>
+          <ul aria-label="Example businesses" className="mt-5 grid gap-3 sm:grid-cols-3">
+            <li className="rounded-lg border border-stone-300 bg-white p-4 text-sm leading-6"><strong>Make and sell</strong><br />Bags, food or furniture. Start with one design or batch you can produce reliably.</li>
+            <li className="rounded-lg border border-stone-300 bg-white p-4 text-sm leading-6"><strong>Buy and resell</strong><br />Clothing, household goods or farm produce. Check supplier cost, stock and delivery before you price the offer.</li>
+            <li className="rounded-lg border border-stone-300 bg-white p-4 text-sm leading-6"><strong>Provide a service</strong><br />Repairs, design or software support. State the scope, price and time you can commit.</li>
+          </ul>
+          <a href="#plan" className={`${secondary} mt-4`}>Plan the costs for your business</a>
           <div className="mt-5 grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
             <ol className="divide-y divide-stone-300 border-y border-stone-300">
               {decisions.map(([title, detail], i) => (
@@ -218,7 +224,7 @@ export default function FileFolderPreviewPage() {
               ))}
             </ol>
             <div className="h-fit overflow-hidden rounded-xl border border-stone-400 bg-white">
-              <div className="bg-[#e3ede5] px-4 py-3 text-xs font-bold uppercase tracking-wider text-emerald-900">Customer Door · Example only</div>
+              <div className="bg-[#e3ede5] px-4 py-3 text-xs font-bold uppercase tracking-wider text-emerald-900">Customer Door · Bag maker example</div>
               <div className="p-4">
                 <div className="flex items-center gap-2"><DoorOpen className="size-5 text-emerald-900" aria-hidden="true" /><h3 className="font-bold">Handmade zip tote</h3></div>
                 <p className="mt-2 text-sm leading-6 text-stone-700">Show the actual bag, dimensions, colours, price, lead time and pickup or delivery options. The customer sees the offer, not your costs or the private workspace.</p>
