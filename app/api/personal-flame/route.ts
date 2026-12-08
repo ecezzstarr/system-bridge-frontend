@@ -14,7 +14,7 @@ import {echoHopeSnapshot,echoHopeTurn} from '@/lib/echo-hope-work'
 import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
 import { flameTaskCommand } from '@/lib/flame-task-command'
 import { handleFlameTask } from '@/lib/flame-task-records'
-import {flameCapabilities} from '@/lib/flame-capabilities'
+import {flameCapabilities,flameHelpReply,isFlameHelpQuestion} from '@/lib/flame-capabilities'
 import {creativeAvailability} from '@/lib/weave-creative-production'
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
@@ -135,6 +135,17 @@ export async function POST(request:NextRequest){
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if(isFlameHelpQuestion(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      const capabilities=flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))
+      const suggestions=role==='admin_work'?{...capabilities,actions:capabilities.actions.filter(item=>item.id!=='release')}:capabilities
+      const response=flameHelpReply(user.role,suggestions)
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
+      return reply({messages:await history(user.id,role),mode:'native',movement:null,capabilities})
+    }
 
     if ((presenceRoles as readonly string[]).includes(user.role) && sunshinePresenceIntent(message)) {
       // Do not store the personal disclosure or send it to River/any other model.
@@ -257,15 +268,6 @@ export async function POST(request:NextRequest){
     const priorMovement=previous[previous.length-1]?.movement
     const operationMessage=flameFollowupDirection(user.role,message,priorMovement)??message
     if(body?.previewOnly===true)return reply({movement:await runFlameEnvironment(request,user.role,operationMessage,true)})
-    if(/^\s*(?:what can (?:you|flame|echo) do|show (?:my |your )?capabilities|help)[.!?]*$/i.test(message)){
-      const capabilities=flameCapabilities(user.role,Boolean(process.env.WEAVE_WEB_SEARCH_API_KEY?.trim()),creativeAvailability(user.role))
-      const available=capabilities.actions.filter(action=>action.available)
-      const response='Tell me what you want to do, or name a workshop. Here are some things you can ask now:\n\n'+
-        available.map(action=>action.title+' — '+action.detail).join('\n')+
-        '\n\nFor human help, ask to start a live conversation. The other person decides whether to join.'
-      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode) VALUES(${user.id}::uuid,${message},${response},'native')`
-      return reply({messages:await history(user.id,historyRole),mode:'native',movement:null,capabilities})
-    }
     const creative=flameCreativeIntent(message)
     if(creative){
       const result=await runCreativeProduction(user,{...creative,allowProvider:true,requestId:body.requestId})

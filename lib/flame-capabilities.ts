@@ -34,3 +34,35 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
  if(role==='client')actions.unshift({id:'folder',title:'Inspect File Folder',detail:'Review recorded active systems and unfinished construction.',available:true,command:'check file folder status'},{id:'door-inspection',title:'Inspect Customer Door',detail:'Read recorded offers and orders without treating them as settled revenue.',available:true,command:'check customer door'},{id:'connection-inspection',title:'Inspect module connections',detail:'Distinguish active recorded routes and missing runtime adapters.',available:true,command:'check module connections'},{id:'work-inspection',title:'Inspect system work',detail:'Review registered functions, work records and received events.',available:true,command:'check system work queues'},{id:'folder-work',title:'File Folder systems',detail:'Open your private environment and its owner-authorized tools.',available:true,href:'/client/system-switch'})
  return {modelStatus:'Weave One is in evaluation; general native language inference is not active',actions}
 }
+
+/** Ordinary questions about getting started are guidance, never workshop commands. */
+export function isFlameHelpQuestion(message:string):boolean {
+ const q=message.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+ return /^(?:help(?: me(?: get started)?)?|show (?:my |your )?capabilities|(?:how|what) (?:can|could|do) (?:you|echo|flame) (?:help|assist)(?: me)?(?: (?:here|today))?|what (?:can|could) (?:you|flame|echo) do(?: for me| here)?|what (?:can|should) i ask(?: (?:you|flame|echo))?|how (?:can|do|should) i (?:start|begin|get started)(?: (?:here|with (?:you|flame|echo)|(?:in|at) weave))?|how (?:can|do) i use (?:you|flame|echo))$/.test(q)
+}
+const helpExamples:Readonly<Record<string,readonly string[]>>={
+ bridger:['draft-outreach','draft-tiktok','prospect'],
+ agent:['distribution','teach','open-tasks'],
+ client:['folder','door-inspection','work-inspection'],
+ admin:['release','teach','open-tasks'],
+ legion:['open-tasks','teach','practice'],
+}
+const helpIntroductions:Readonly<Record<string,string>>={
+ bridger:'In Hope, I can help you prepare outreach or check your daily prospect.',
+ agent:'In Stability, I can help you check recorded stock and distribution or find work you have been tracking.',
+ client:'In Dream Lovely, I can help you check your File Folder, Customer Door, and saved work.',
+ admin:'In A Time, I can help you find company guidance and check records you have permission to see.',
+ legion:'I can help you learn your way around Weave and pick up the private tasks you chose to track.',
+}
+export function flameHelpReply(role:string,capabilities:FlameCapabilities):string {
+ const known=Object.prototype.hasOwnProperty.call(helpExamples,role)
+ const ids=known?helpExamples[role]:[]
+ const lines=ids.flatMap(id=>{
+  const action=capabilities.actions.find(item=>item.id===id&&item.available&&item.command&&!item.compose)
+  if(!action?.command)return []
+  const example=action.command.charAt(0).toUpperCase()+action.command.slice(1)
+  return ['• “'+example+'”']
+ })
+ const intro=known?helpIntroductions[role]:'I can explain how Weave works and help you find what your account can access.'
+ return [intro,...(lines.length?['Try asking:',...lines]:[]),'Or tell me what you’re trying to do. You don’t need to know the workshop name.'].join('\n')
+}

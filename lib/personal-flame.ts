@@ -71,5 +71,5 @@ export function personalFlameModelContext(history: readonly PersonalFlameMessage
 /** Local clarification is a conversational response, not a provider error or a fabricated answer. */
 export function nativeFlameClarification(message:string,role?:string):string{
  void message
- return 'I am not sure how to help with that yet. '+(role==='client'?'Tell me which File Folder system or build you mean.':role==='admin'?'Tell me which company system or workshop you mean.':'Tell me which workshop, record or activity you mean.')+' I can guide you to a registered environment, inspect supported records, or record a note. No action has been taken.'
+ return 'What are you trying to get done? Tell me in your own words, or ask “How can you help?” for examples'+(role?' for your current workspace':'')+'. No action has been taken.'
 }
