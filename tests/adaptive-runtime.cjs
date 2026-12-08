@@ -113,6 +113,14 @@ async function eightProtection(){
   await retry.flush();await retry.tick(100);assert.equal(attempts,1)
   await retry.tick(100);assert.equal(attempts,2)
   stop()
+  const focusHarness=harness(),{visiblePoll:focusPoll}=focusHarness.load('lib/visible-poll.ts')
+  let focusCalls=0
+  const stopFocus=focusPoll(async()=>{focusCalls++},120000,false,{backoff:true,focusMinMs:15000})
+  focusHarness.window.emit('focus');await focusHarness.flush();assert.equal(focusCalls,0)
+  await focusHarness.tick(20000);focusHarness.window.emit('focus');await focusHarness.flush()
+  assert.equal(focusCalls,1,'Foreground return restores lightweight permission refresh')
+  focusHarness.window.emit('focus');await focusHarness.flush();assert.equal(focusCalls,1)
+  stopFocus();assert.equal(focusHarness.window.count(),0)
 }
 async function adaptation(){
   const h=harness();let subscribe,getSnapshot

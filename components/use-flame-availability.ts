@@ -21,7 +21,7 @@ export function useFlameAvailability<T>(endpoint:string,enabled:boolean,onUpdate
     if(active&&!requestSignal.aborted)onUpdate(data)
    })
   }
-  const stop=visiblePoll(refresh,120000,false,{backoff:true})
+  const stop=visiblePoll(refresh,120000,false,{backoff:true,focusMinMs:15000})
   return ()=>{active=false;stop()}
  },[endpoint,enabled,onUpdate])
 }
