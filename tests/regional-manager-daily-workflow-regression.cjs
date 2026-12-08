@@ -49,3 +49,5 @@ assert(adminPage.includes('visiblePoll(load,20000)')&&adminPage.includes("cache:
 assert(catalog.includes('"/admin/regional-operations"'),'Preserve Administration workplace navigation')
 assert(staff.includes('/weave/lifestyles/regional-manager/workspace'),'Keep Staff Workspace route')
 console.log('Ordinary Regional Manager end-to-end contract: passed')
+
+require('./echo-regional-team-start.cjs')

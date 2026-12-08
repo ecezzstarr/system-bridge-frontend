@@ -1,3 +1,4 @@
+import {ECHO_REGIONAL_TEAM_GUIDE,ECHO_REGIONAL_TEAM_PATH,echoRegionalTeamIntent} from '@/lib/echo-regional-team'
 import {FLAME_LAUNCH_PATH,launchRoles,launchIntent} from '@/lib/flame-launch'
 import { SUNSHINE_PRESENCE_PATH, presenceRoles, sunshinePresenceIntent } from '@/lib/sunshine-presence'
 import {FLAME_INSTITUTION} from '@/lib/company-flame'
@@ -182,6 +183,17 @@ export async function POST(request:NextRequest){
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if(user.role==='admin'&&echoRegionalTeamIntent(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      const movement:FlameMovement={kind:'navigation',state:'ready',summary:'Review appointed staff. No assignments were changed.',
+        directions:[{href:ECHO_REGIONAL_TEAM_PATH,title:'Open regional team setup',detail:'Review and assign an employed lead.',requirements:'Administrations access required.'}]}
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
+        VALUES(${user.id}::uuid,${message},${ECHO_REGIONAL_TEAM_GUIDE},'native',${JSON.stringify(movement)}::jsonb)`
+      return reply({messages:await history(user.id,role),mode:'native',movement})
+    }
 
     if(isFlameHelpQuestion(message)){
       if(body?.previewOnly===true)return reply({movement:null})
