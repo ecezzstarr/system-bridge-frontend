@@ -19,7 +19,7 @@ const tiers = [
     subtitle: 'The open workshop',
     image: '/weave/file-folder-preview/standard.webp',
     imageAlt: 'Limestone and sage-green workshops opening onto an outdoor customer entrance and a planted courtyard',
-    description: 'Bring a skill, a stock of goods or a new idea. Work out your first offer, then give customers a public way to reach you while your plans and costs stay private.',
+    description: 'Plan your first offer in private. When it is ready, publish it through your Customer Door so customers can reach you.',
     systems: [
       ['Customer Door', 'Public entrance, published offers and customer requests.'],
       ['Food Business', 'Product offers connected to fulfilment and real orders.'],
@@ -37,7 +37,7 @@ const tiers = [
     subtitle: 'The operations campus',
     image: '/weave/file-folder-preview/pro.webp',
     imageAlt: 'Cobalt-blue and gold business campus with a glass bridge linking the operations hub and workshops',
-    description: 'Give a growing operation room to coordinate its offers, orders and people. Keep the public Customer Door connected to what the team can actually deliver.',
+    description: 'Manage offers, orders, and team assignments together. Show customers what your team can deliver.',
     systems: [
       ['Customer Door', 'Bring the Client’s published business into one public entrance.'],
       ['Products & Services', 'Keep the offer connected to the system that delivers it.'],
@@ -53,7 +53,7 @@ const tiers = [
     subtitle: 'The fabrication estate',
     image: '/weave/file-folder-preview/premium.webp',
     imageAlt: 'Black basalt fabrication yard with bronze gantries, materials lanes and open production bays',
-    description: 'Start with what your enterprise needs next. Inspect a blueprint, identify its material kits and build the system before you commit it to customer work.',
+    description: 'Choose a blueprint, check the materials, and build the system before using it for customer work.',
     systems: [
       ['Build Zone', 'Inspect blueprints and their acquisition requirements.'],
       ['Materials Depot', 'Acquire the exact kits required by a selected blueprint.'],
@@ -70,7 +70,7 @@ const tiers = [
     subtitle: 'The connected enterprise',
     image: '/weave/file-folder-preview/plus.webp',
     imageAlt: 'White-and-gold enterprise campus with curved wings, glass bridges and a public atrium',
-    description: 'Bring several operating systems into one enterprise. Connect work, tools, people and records, then add capabilities through verified builds.',
+    description: 'Run several systems together. Connect your tools, team, and records, then add new systems through verified builds.',
     systems: [
       ['Systems', 'Enter the Client’s commissioned operating systems.'],
       ['Modules', 'Connect installed capabilities to their parent systems.'],
@@ -141,7 +141,7 @@ export default function FileFolderPreviewPage() {
             <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>
           </div>
           <h1 className="mt-3 text-[clamp(1.8rem,5.2vw,3.4rem)] font-semibold leading-[1.09] tracking-tight">File Folder Preview</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700 sm:text-base">Explore the places where you can make, trade, offer a service or build something new. Look inside before you choose.</p>
+          <p className="mt-2 max-w-[64ch] text-base leading-relaxed text-stone-700">Compare four File Folders before you buy. See what you can run from each one and what customers can access.</p>
         </header>
 
         <section id="inspect" className="scroll-mt-6 pb-8" aria-labelledby="inspect-heading">
@@ -172,7 +172,7 @@ export default function FileFolderPreviewPage() {
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.17em] text-emerald-900">{tier.name} File Folder</p>
                 <h3 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{tier.subtitle}</h3>
-                <p className="mt-2 text-sm leading-6 text-stone-700">{tier.description}</p>
+                <p className="mt-2 max-w-[64ch] text-base leading-relaxed text-stone-700">{tier.description}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" aria-pressed={mechanizedTier===tier.id}
                     onClick={() => setMechanizedTier(current => current===tier.id ? null : tier.id)}
@@ -206,7 +206,7 @@ export default function FileFolderPreviewPage() {
 
         <section id="standard-business" className="scroll-mt-6 border-t border-stone-300 py-8" aria-labelledby="standard-business-heading">
           <h2 id="standard-business-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">What would you open here?</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-stone-700">Pick a kind of work and see what stays in your workshop and what a customer can see. These are examples, not limits on what you can build.</p>
+          <p className="mt-2 max-w-[64ch] text-base leading-relaxed text-stone-700">Choose an example to see what stays private and what customers see. You can build other kinds of businesses too.</p>
           <div role="group" aria-label="Business opportunities" className="mt-4 flex flex-wrap gap-2">
             {opportunities.map(option=><button key={option.id} type="button" aria-pressed={option.id===selectedOpportunity} aria-controls="opportunity-example"
               onClick={()=>setSelectedOpportunity(option.id)}
@@ -229,7 +229,7 @@ export default function FileFolderPreviewPage() {
               </details>
             </section>
           </div>
-          <p className="mt-3 max-w-2xl text-xs leading-5 text-stone-600">Flame can help prepare the offer. Where people are available and assigned, Hope can help customers find it and Stability can help it reach them. The Client chooses what goes live.</p>
+          <p className="mt-3 max-w-2xl text-xs leading-5 text-stone-600">Flame can help prepare the offer. Once assigned, Hope can help promote the offer and Stability can help fulfil orders. You choose when to publish.</p>
         </section>
 
         <FileFolderBusinessPlanner />
@@ -237,8 +237,8 @@ export default function FileFolderPreviewPage() {
         <section className="border-t border-stone-300 py-8" aria-labelledby="before-you-buy">
           <h2 id="before-you-buy" className="text-2xl font-bold tracking-tight">Before you buy Standard</h2>
           <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Included:</strong> Your first Customer Door and its required parts. Formation and publication are separate from payment verification. No automatic customers or earnings.</p>
-            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Budget separately:</strong> Prepaid Flame usage, optional extra parts and compatible speed boosts. A boost can shorten a digital build; it cannot make bags or generate sales.</p>
+            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Included:</strong> Your first Customer Door and its required parts. After payment is verified, you still need to build and publish your Customer Door. Sales and earnings are not guaranteed.</p>
+            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Budget separately:</strong> Prepaid Flame usage, optional extra parts and compatible speed boosts. A boost can shorten a digital build. It does not produce stock or bring in sales.</p>
             <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Confirm scope:</strong> Review what you are buying, who will do any promotion or distribution, their fees, and your terms for payment, delivery and returns.</p>
             <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">After verification:</strong> Administrations issues the File Number. Use it to register as a Client or attach the verified Folder to your existing Client account.</p>
           </div>

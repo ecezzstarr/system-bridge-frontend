@@ -18,7 +18,7 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
     { href: '/weave/market/prospects', name: 'Prospect Market', action: 'Find a prospect to contact.' },
     { href: '/bridger/my-prospects', name: 'My Prospects', action: 'Contact your prospect, record their reply and follow up.' },
     { href: '/bridger/bridge-ai', name: 'Bridge AI', action: 'When they agree, guide them toward a Client File Folder.' },
-    { href: '/distribution-studio', name: 'Social Studio', action: 'TikTok and social publication, prospect search, and daily work guidance.' },
+    { href: '/distribution-studio', name: 'Social Studio', action: 'Prepare posts for TikTok and other channels, or find prospects.' },
     { href: '/referrals', name: 'Referral Movement', action: 'Invite staff through your own referral entrance and track verified ₦500 rewards.' },
   ],
   stability: [
@@ -29,13 +29,13 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
     { href: '/referrals', name: 'Referral Movement', action: 'Invite staff through your own referral entrance and track verified ₦500 rewards.' },
   ],
   'dream-lovely': [
-    { href: '/client/system-switch', name: 'My File Folder estate', action: 'Enter your private grounds to build your mansion, operate your enterprise and open your Customer Door.' },
+    { href: '/client/system-switch', name: 'My File Folder estate', action: 'Manage your builds and business. Open your Customer Door when it’s ready.' },
     { href: '/market', name: 'Open Market', action: 'See the published Customer Doors as customers see them.' },
   ],
   administrations: [
     { href: '/admin/control-center', name: 'Control Center', action: 'Review the work that needs an administrator.' },
-    { href: '/admin/orders', name: 'Orders and Payments', action: 'Inspect order alerts and payment exceptions.' },
-    { href: '/admin/loop-workshop', name: 'Loop Workshop', action: 'Manage the company’s events and department responsibilities.' },
+    { href: '/admin/orders', name: 'Orders and Payments', action: 'Review order alerts and payments that need attention.' },
+    { href: '/admin/loop-workshop', name: 'Loop Workshop', action: 'Set up company events and assign department responsibilities.' },
   ],
 }
 // Shared tools remain discoverable through company search. Hope lists the

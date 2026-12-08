@@ -1,6 +1,7 @@
 'use client'
 
 import {useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react'
+import {WEAVE_ENTRY_COPY} from '@/lib/weave-entry-copy'
 import {useAuth} from '@/lib/auth-provider'
 import {EightPrimaryConsole} from '@/components/eight-primary-console'
 import styles from './flame-primary-workspace.module.css'
@@ -49,18 +50,18 @@ function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode})
       <span className={styles.signalBar} aria-hidden="true"/>
       <div className={styles.frontageText}><p className={styles.kicker}>{departments[role]}</p>
       <h1>{isAdmin?'Operations console':'Work with Flame'}</h1>
-      <p className={styles.frontageHint}>Tell {activeFlame==='eight'?'Eight':'Echo'} what you need, or name a workshop.</p></div>
+      <p className={styles.frontageHint}>{isAdmin&&activeFlame==='echo'?WEAVE_ENTRY_COPY.admin.echoPrompt:WEAVE_ENTRY_COPY[role].prompt}</p></div>
       <InlineLiveSound/>
     </header>
     {isAdmin?<>
       <div role="tablist" aria-label="Choose a Flame" className={styles.flameSwitcher}>
         <button ref={eightTab} type="button" role="tab" id={tabId+'-eight-tab'} aria-controls={tabId+'-eight'}
           aria-selected={selected==='eight'} tabIndex={selected==='eight'?0:-1} onClick={()=>selectFlame('eight')} onKeyDown={moveTab}>
-          <strong>Eight</strong><span>Development &amp; releases</span>
+          <strong>Eight</strong><span>Code and releases</span>
         </button>
         <button ref={echoTab} type="button" role="tab" id={tabId+'-echo-tab'} aria-controls={tabId+'-echo'}
           aria-selected={selected==='echo'} tabIndex={selected==='echo'?0:-1} onClick={()=>selectFlame('echo')} onKeyDown={moveTab}>
-          <strong>Echo</strong><span>Conversation &amp; coordination</span>
+          <strong>Echo</strong><span>People and conversations</span>
         </button>
       </div>
       <div role="tabpanel" id={tabId+'-eight'} aria-labelledby={tabId+'-eight-tab'} hidden={selected!=='eight'} className={styles.flamePanel}>

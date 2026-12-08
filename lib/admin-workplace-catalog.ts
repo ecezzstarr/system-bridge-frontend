@@ -3,16 +3,16 @@ export type AdminSpaceId='desk'|'people'|'finance'|'operations'|'systems'
 export type AdminStation={title:string;href:string;description:string;officialImage?:string}
 export type AdminSpace={id:AdminSpaceId;title:string;purpose:string;stations:readonly AdminStation[]}
 export const ADMIN_SPACES:readonly AdminSpace[]=[
-  {id:"desk",title:"Command Desk",purpose:"See the company clearly: its people, outstanding decisions, work and confirmed activity.",stations:[
+  {id:"desk",title:"Command Desk",purpose:"See recent work and decisions that need attention.",stations:[
   {
     "title": "Administrations World",
     "href": "/admin/dashboard",
-    "description": "Return to the company districts and the work entrusted to A Time."
+    "description": "Open Eight and the Administrations workshops."
   },
   {
     "title": "Company Movement Intelligence",
     "href": "/admin/company-movement",
-    "description": "Monitor prospect purchases, Agent sales, verified Client File Folders, payment queues and transaction categories."
+    "description": "Review prospect purchases, Agent sales, verified File Folders, and payments in the queue."
   },
   {
     "title": "Regional Workforce Control",
@@ -22,7 +22,7 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Administrations Control Center",
     "href": "/admin/control-center",
-    "description": "Direct company responsibilities through the controls available to your authority."
+    "description": "Review work and decisions assigned to your Admin role."
   },
   {
     "title": "Orders & Payment Alerts",
@@ -32,7 +32,7 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Administrations Notification Health",
     "href": "/admin/notification-health",
-    "description": "Inspect all staff activity alerts, device subscriptions, queued push deliveries and test this Administrations account."
+    "description": "Check staff alerts and pending notifications, or send yourself a test."
   },
   {
     "title": "Employment Applications",
@@ -42,7 +42,7 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Client Communication",
     "href": "/admin/client-messages",
-    "description": "Continue recorded messages with Clients and their authorized support."
+    "description": "Read and reply to Clients and their approved support contacts."
   },
   {
     "title": "File Folder Business Formation",
