@@ -818,7 +818,15 @@ async function main() {
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
           panels: [...document.querySelectorAll('[data-file-folder-inspection-copy]')].map(panel => {
             const article = panel.closest('article')
-            const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number)
+            const canvas = document.createElement('canvas')
+            canvas.width = canvas.height = 1
+            const pixel = canvas.getContext('2d', { willReadFrequently: true })
+            const rgb = value => {
+              pixel.clearRect(0, 0, 1, 1)
+              pixel.fillStyle = value
+              pixel.fillRect(0, 0, 1, 1)
+              return Array.from(pixel.getImageData(0, 0, 1, 1).data).slice(0, 3)
+            }
             // Read the displayed inspection copy against its own surface.
             const style = getComputedStyle(panel)
             const background = style.backgroundImage === 'none' ? style.backgroundColor
@@ -988,7 +996,18 @@ async function main() {
           }
           if(homeMaterials.poster)assert.equal(homeMaterials.poster,'none','Official Plus poster is never recoloured')
         }
-        if (route === '/file-folder-preview') assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
+        if (route === '/file-folder-preview') {
+          assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
+          await page.getByRole('button', { name: /^Pro Verified/ }).click()
+          assert.equal(await page.getByRole('link', { name: 'Ask about a Pro offer' }).getAttribute('href'), '/support')
+          await page.getByRole('button', { name: /^Standard From/ }).click()
+          await page.getByRole('button', { name: 'Try sample numbers' }).click()
+          await page.getByLabel('Your File Folder budget (₦)').fill('65000')
+          await page.getByText('₦9,000.00', { exact: true }).waitFor()
+          await page.getByLabel('Month 1 paid orders').fill('33')
+          await page.getByText('Those orders exceed your capacity', { exact: false }).waitFor()
+          assert.equal(await page.getByRole('link', { name: 'Continue to Standard checkout' }).getAttribute('href'), '/file-folder?tier=standard')
+        }
         for (const panel of state.panels) {
           assert.ok(contrast(panel.ink, panel.background) >= 4.5, `${panel.tier} body contrast`)
           assert.ok(contrast(panel.headingInk, panel.background) >= 4.5, `${panel.tier} heading contrast`)

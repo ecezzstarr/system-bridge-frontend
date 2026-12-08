@@ -129,7 +129,7 @@ export default function FileFolderPreviewPage() {
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
         <header className="py-8 sm:py-12">
           <div className="flex items-center gap-2">
-            <WeaveLogo size="sm" />
+            <WeaveLogo size="sm" showText={false} />
             <p className="text-xs font-bold uppercase tracking-widest text-emerald-800">Weave of Presence Ltd · Dream Lovely</p>
           </div>
           <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">Inspect a File Folder before you buy.</h1>
