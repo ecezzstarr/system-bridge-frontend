@@ -61,5 +61,10 @@
 }
 @media(max-width:39.99rem){
  .toolTray{max-height:min(31dvh,15rem)}
- :global([data-flame-primary-workspace='admin']) .primary{height:clamp(17rem,calc(100dvh - 12.5rem),35rem)}
+ :global([data-flame-primary-workspace='admin']) .primary{height:clamp(17rem,calc(100dvh - 16.5rem),35rem)}
+}
+
+/* The form shows focus as a single ring instead of boxing in the textarea. */
+:global(html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace='admin']) .composer textarea[data-flame-composer-input]{
+ background:transparent;border:0;box-shadow:none;outline:none;color:#382e23;
 }

@@ -216,8 +216,8 @@ export function AppHeader({ user }: AppHeaderProps) {
           >
             {renderAvatar(true)}
             <span className="min-w-0">
-              <span className="block text-[11px] font-semibold leading-tight text-foreground">{presenceLabel}</span>
-              <span className="mt-0.5 block text-[10px] font-medium leading-tight text-muted-foreground">{roleLabel}</span>
+              <span className="block truncate text-[11px] font-semibold leading-tight text-foreground">{presenceLabel}</span>
+              <span className="mt-0.5 block truncate text-[10px] font-medium leading-tight text-muted-foreground">{isAdministrator?<><span className="min-[430px]:hidden">Admin</span><span className="hidden min-[430px]:inline">Administrations</span></>:roleLabel}</span>
             </span>
             <span
               data-weave-live-word="station"
