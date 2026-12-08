@@ -73,3 +73,60 @@
 @media(forced-colors:active){
  .flameSwitcher button[aria-selected='true']{border-color:Highlight}
 }
+
+/* One instrument face: etched registry, Flame selector, activity rail and input. */
+.operations{
+ --seam:#cec3ad;--well:#fffefa;
+ padding:0;border-radius:.8rem;
+ background:linear-gradient(180deg,#f7f4ec,#fbf9f3);
+ border-color:#cfc5b4;
+ box-shadow:0 1px 0 #fff inset,0 10px 30px #31251312;
+}
+.operations .frontage{
+ padding:.85rem clamp(.65rem,2.4vw,1.4rem);
+ background:repeating-linear-gradient(0deg,#82713f0a 0 1px,transparent 1px 4px),linear-gradient(110deg,#fffefb,#ece6d8);
+ border-radius:.8rem .8rem 0 0;border-bottom:1px solid var(--seam);
+}
+.operations .flameSwitcher{
+ margin:0;padding:0;gap:0;border-radius:0;border:0;border-bottom:1px solid var(--seam);
+ background:linear-gradient(#ece8df,#f5f1e9);
+}
+.operations .flameSwitcher button{
+ padding:.6rem clamp(.65rem,2.4vw,1.4rem);border:none;border-radius:0;border-bottom:2px solid transparent;
+ box-shadow:none;
+}
+.operations .flameSwitcher button+button{border-inline-start:1px solid var(--seam)}
+.operations .flameSwitcher button[aria-selected='true']{border-bottom-color:#85602a}
+.operations .console,.operations .flamePanel>section{border:0;border-radius:0;box-shadow:none}
+.operations .workspaceTools{margin:0;padding:.2rem clamp(.65rem,2.4vw,1.4rem)}
+.operationsSignal{border-block:1px solid var(--seam);background:#f9f6ed;min-width:0}
+.signalHeader{
+ display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;
+ padding:0 clamp(.6rem,2.4vw,1.2rem);font-size:.79rem;color:#594525;min-height:44px;
+ background:repeating-linear-gradient(0deg,#7a673a09 0 1px,transparent 1px 3px),linear-gradient(#f8f4e8,#eee8d8);
+}
+.signalHeader strong{font-weight:700}
+.signalHeader span{flex:1;color:#4c625e;min-width:6.2rem;font-size:.74rem}
+.refreshSignal{min-width:44px;min-height:44px;display:grid;place-items:center}
+.refreshSignal:hover,.signalActions :is(a,button):hover{background:#eae2ce}
+.signalDispatch{
+ border-top:1px solid var(--seam);border-inline-start:3px solid #9d722d;
+ padding:.6rem clamp(.65rem,2.4vw,1.2rem) .25rem;display:grid;gap:.22rem;
+ font-size:.84rem;line-height:1.45;overflow-wrap:anywhere;
+}
+.dispatchTime{font-size:.72rem;font-weight:700;color:#67481d}
+.signalActions{display:flex;flex-wrap:wrap;gap:0 1rem}
+.signalActions :is(a,button){display:inline-flex;align-items:center;gap:.25rem;text-align:start;min-height:44px;font-size:.8rem;font-weight:650;text-decoration:underline;text-underline-offset:.16em}
+.signalEmpty{padding:.45rem .7rem;color:#526a7b;font-size:.78rem}
+.composerMode{
+ display:flex;align-items:center;gap:.65rem;border-top:1px solid var(--seam);
+ padding-inline:clamp(.65rem,2.4vw,1.2rem);font-size:.75rem;color:var(--muted-text);
+}
+.composerMode button{min-height:44px;flex:none;text-decoration:underline;text-underline-offset:.16em}
+.composerMode button[aria-pressed='true']{color:#704613;font-weight:750}
+.draftApproval{
+ margin:0;padding:.6rem clamp(.65rem,2.4vw,1.2rem) .2rem;border-block:1px solid var(--seam);
+ font-size:.83rem;line-height:1.45;background:#f7f0df;
+}
+.draftApproval p{margin-top:.25rem;color:#514635}
+.operations .stations{grid-template-columns:minmax(0,1fr)}

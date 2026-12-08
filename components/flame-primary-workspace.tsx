@@ -44,11 +44,11 @@ function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode})
     ;(next==='eight'?eightTab:echoTab).current?.focus()
   }
   return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-6 pt-3 sm:px-5">
-   <div data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-workspace-standard="department" className={styles.workspace}>
+   <div data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
     <header className={styles.frontage}>
       <span className={styles.signalBar} aria-hidden="true"/>
       <div className={styles.frontageText}><p className={styles.kicker}>{departments[role]}</p>
-      <h1>Work with Flame</h1>
+      <h1>{isAdmin?'Operations console':'Work with Flame'}</h1>
       <p className={styles.frontageHint}>Tell {activeFlame==='eight'?'Eight':'Echo'} what you need, or name a workshop.</p></div>
       <InlineLiveSound/>
     </header>
@@ -74,7 +74,7 @@ function PrimarySession({role,children}:{role:WorkspaceRole;children:ReactNode})
       <button type="button" aria-expanded={showTools} aria-controls={toolsId}
         onClick={()=>setShowTools(open=>!open)}
         className={'min-h-11 focus-visible:outline-ring '+styles.secondaryAction}>
-        {showTools?'Hide workshop tools':'Other workshop tools'}
+        {showTools?'Hide workshop tools':isAdmin?'Open workshop directory':'Other workshop tools'}
       </button>
       <div id={toolsId} hidden={!showTools} className="mt-3" data-flame-manual-tools={role}>
         {showTools&&children}

@@ -6,19 +6,20 @@ import {useState} from 'react'
 
 const FileFolderMechanizedPreview=dynamic(
  () => import('@/components/public/file-folder-mechanized-preview'),
- {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-white">Preparing the 3D model…</div>}
+ {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-[#fbfdf8]">Preparing the 3D model…</div>}
 )
-import { ArrowLeft, ArrowRight, Building2, DoorOpen, Hammer, Layers3, PackageOpen, Store, Users, Workflow } from 'lucide-react'
+import { ArrowRight, DoorOpen } from 'lucide-react'
+import { FileFolderBusinessPlanner } from '@/components/public/file-folder-business-planner'
+import { FILE_FOLDER_PRICING, type FileFolderTier } from '@/lib/file-folder-pricing'
 
 const tiers = [
   {
     id: 'standard',
     name: 'Standard',
-    subtitle: 'Living business valley',
-    tone: 'standard',
-    image: '/weave/file-folder/assets/customer-door.svg',
-    imageAlt: 'Customer Door system illustration for the Standard File Folder',
-    description: 'Begin with a place of your own. Shape your first business systems, publish your offers and welcome customers through your Customer Door.',
+    subtitle: 'The open workshop',
+    image: '/weave/file-folder-preview/standard.webp',
+    imageAlt: 'Limestone and sage-green workshops opening onto an outdoor customer entrance and a planted courtyard',
+    description: 'Bring a skill, a stock of goods or a new idea. Work out your first offer, then give customers a public way to reach you while your plans and costs stay private.',
     systems: [
       ['Customer Door', 'Public entrance, published offers and customer requests.'],
       ['Food Business', 'Product offers connected to fulfilment and real orders.'],
@@ -28,16 +29,15 @@ const tiers = [
       ['App & Platform', 'Software projects and platform services.'],
       ['Build Yard', 'Construction states tied to recorded Client builds.'],
     ],
-    action: 'Purchase Standard',
+    action: 'Continue to Standard checkout',
   },
   {
     id: 'pro',
     name: 'Pro',
-    subtitle: 'Business operations',
-    tone: 'pro',
-    image: '/weave/file-folder/official/weave-pro-file-folder-official.webp',
-    imageAlt: 'Official Pro File Folder textured blue-and-gold business campus with an owner business headquarters, App and Platform Workshop, Customer Door and connected development districts',
-    description: 'Give your business a clear operating structure. Bring offers, orders, people and records into a dedicated Pro environment under your verified company offer.',
+    subtitle: 'The operations campus',
+    image: '/weave/file-folder-preview/pro.webp',
+    imageAlt: 'Cobalt-blue and gold business campus with a glass bridge linking the operations hub and workshops',
+    description: 'Give a growing operation room to coordinate its offers, orders and people. Keep the public Customer Door connected to what the team can actually deliver.',
     systems: [
       ['Customer Door', 'Bring the Client’s published business into one public entrance.'],
       ['Products & Services', 'Keep the offer connected to the system that delivers it.'],
@@ -45,16 +45,15 @@ const tiers = [
       ['Orders & Records', 'Keep actual order and activity records with the Client.'],
       ['Bridge AI', 'Continue from the entry crossing into Client support.'],
     ],
-    action: 'View Pro pathway',
+    action: 'Ask about a Pro offer',
   },
   {
     id: 'premium',
     name: 'Premium',
-    subtitle: 'Black-and-gold citadel',
-    tone: 'premium',
-    image: '/weave/file-folder/assets/enterprise-expansion.svg',
-    imageAlt: 'Enterprise expansion system illustration for the Premium File Folder',
-    description: 'Direct your enterprise from a private black-and-gold citadel. Six working districts bring construction, materials, commissioned systems and customer access into one estate.',
+    subtitle: 'The fabrication estate',
+    image: '/weave/file-folder-preview/premium.webp',
+    imageAlt: 'Black basalt fabrication yard with bronze gantries, materials lanes and open production bays',
+    description: 'Start with what your enterprise needs next. Inspect a blueprint, identify its material kits and build the system before you commit it to customer work.',
     systems: [
       ['Build Zone', 'Inspect blueprints and their acquisition requirements.'],
       ['Materials Depot', 'Acquire the exact kits required by a selected blueprint.'],
@@ -63,16 +62,15 @@ const tiers = [
       ['Participation', 'Organize the Client business, team and work.'],
       ['Customer Access', 'Open the public Customer Door only when commissioned.'],
     ],
-    action: 'Purchase Premium',
+    action: 'Continue to Premium checkout',
   },
   {
     id: 'plus',
     name: 'Plus',
-    subtitle: 'White-and-gold complete systems',
-    tone: 'plus',
-    image: '/weave/plus-file-folder-white-official.webp',
-    imageAlt: 'Approved white-and-gold Plus File Folder reference image',
-    description: 'A luminous white-and-gold world for your enterprise. Bring systems, modules, tools, people and operations together, with room to extend through verified builds.',
+    subtitle: 'The connected enterprise',
+    image: '/weave/file-folder-preview/plus.webp',
+    imageAlt: 'White-and-gold enterprise campus with curved wings, glass bridges and a public atrium',
+    description: 'Bring several operating systems into one enterprise. Connect work, tools, people and records, then add capabilities through verified builds.',
     systems: [
       ['Systems', 'Enter the Client’s commissioned operating systems.'],
       ['Modules', 'Connect installed capabilities to their parent systems.'],
@@ -81,109 +79,179 @@ const tiers = [
       ['Operations', 'Follow real operating records and completed systems.'],
       ['Expansion', 'Extend the environment through verified builds and systems.'],
     ],
-    action: 'Purchase Plus',
+    action: 'Continue to Plus checkout',
   },
 ] as const
 
-const iconByTier = {
-  standard: DoorOpen,
-  pro: Workflow,
-  premium: Building2,
-  plus: Layers3,
-} as const
+const price: Record<FileFolderTier, string> = {
+  standard: 'Paystack in naira',
+  pro: 'Verified company offer',
+  premium: `${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString('en-NG')} TRX`,
+  plus: `${FILE_FOLDER_PRICING.plusTrx.toLocaleString('en-NG')} TRX package`,
+}
+
+const opportunities = [
+  {id: 'make', name: 'Make', title: 'Turn a product into an order', example: 'Made-to-order tote', idea: 'Show a design, set a batch size and let customers request a colour or pickup date.', private: 'Material cost, weekly capacity and which orders you can accept.', request: 'Can I order the black tote for Saturday pickup?'},
+  {id: 'trade', name: 'Buy & sell', title: 'Move goods from stock to customer', example: 'Pantry stock bundle', idea: 'Group stocked items into a clear offer. Start with collection or a local outlet before expanding delivery.', private: 'Supplier price, usable stock, outlet terms and restock costs.', request: 'Do you have two bundles available for pickup today?'},
+  {id: 'serve', name: 'Offer a service', title: 'Make your time available on your terms', example: 'Appliance repair visit', idea: 'Describe what you do, where you travel and what a customer should include when asking for a quote.', private: 'Travel time, spare parts, workload and jobs you decline.', request: 'Can you inspect a noisy fan on Wednesday afternoon?'},
+  {id: 'create', name: 'Create & build', title: 'Bring a project into production', example: 'Product launch animation', idea: 'Show a sample, scope the deliverables and turn a customer’s brief into a job you can quote and schedule.', private: 'Production steps, tool costs, revisions and who may work on the project.', request: 'Can you quote a 15-second launch animation with captions?'},
+] as const
+
+const officialReferences: Partial<Record<FileFolderTier, string>> = {
+  pro: '/weave/file-folder/official/weave-pro-file-folder-official.webp',
+  plus: '/weave/plus-file-folder-white-official.webp',
+}
+
+const materials: Record<FileFolderTier, string> = {
+  standard: 'bg-[#e5ebe1]',
+  pro: 'bg-[#dce8f3]',
+  premium: 'bg-[#e9dfd2]',
+  plus: 'bg-[#f0e8d9]',
+}
+
+const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#18382b] px-4 py-2 text-sm font-bold text-[#fbfdf8] hover:bg-[#285340]'
+const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-stone-400 px-4 py-2 text-sm font-bold hover:bg-white'
 
 export default function FileFolderPreviewPage() {
-  const [mechanizedTier,setMechanizedTier]=useState<(typeof tiers)[number]['id']|null>(null)
-  return (
-    <main className="min-h-screen bg-[#080b10] px-3 py-5 text-white sm:px-5 sm:py-8" data-file-folder-tier-preview="four-types">
-      <div className="mx-auto max-w-7xl">
-        <nav className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-xs font-bold text-slate-400 hover:text-white">
-            <ArrowLeft className="h-4 w-4" /> Return to WEAVE
-          </Link>
-          <Link href="/file-folder" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-black text-slate-950">
-            Purchase a File Folder <ArrowRight className="h-4 w-4" />
-          </Link>
-        </nav>
+  const [selected, setSelected] = useState<FileFolderTier>('standard')
+  const [mechanizedTier, setMechanizedTier] = useState<FileFolderTier | null>(null)
+  const [selectedOpportunity, setSelectedOpportunity] = useState<(typeof opportunities)[number]['id']>('make')
+  const opportunity = opportunities.find(option => option.id === selectedOpportunity) ?? opportunities[0]
+  const tier = tiers.find(option => option.id === selected) ?? tiers[0]
+  const pro = tier.id === 'pro'
 
-        <header className="max-w-4xl">
-          <p className="text-[10px] font-black uppercase tracking-[.24em] text-amber-200">The Weave of Presence · System Switch</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">A place for your business to become.</h1>
-          <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">
-            Explore the estate for each tier, then select “Inspect owner workshop” to look inside the workspace you would enter. The public tour shows the equipment at rest. Inside your own File Folder, the workbench opens your tools, machinery follows your recorded builds, and a commissioned Customer Door lets customers reach your published offers.
-          </p>
+  return (
+    <main className="min-h-screen bg-[#f7f6f1] text-stone-950" data-file-folder-tier-preview="four-types">
+      <nav className="border-b border-stone-300 bg-[#fbfaf6]" aria-label="File Folder navigation">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold">
+            <img src="/weave-app-icons/192.png" width={25} height={25} alt="" className="rounded-md" /> Return to Weave
+          </Link>
+          <Link href="/client/login" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">Client sign in</Link>
+        </div>
+      </nav>
+
+      <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <header className="pb-5 pt-7 sm:pb-7 sm:pt-9">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="inline-flex rounded-lg bg-[#081426] px-2.5 py-1">
+              <img src="/weave-logo.svg" width={152} height={41}
+                alt="WEAVE of Presence, System Switch, Bridge of Radiance" className="block h-[41px] w-[152px] object-contain" />
+            </span>
+            <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>
+          </div>
+          <h1 className="mt-3 text-[clamp(1.8rem,5.2vw,3.4rem)] font-semibold leading-[1.09] tracking-tight">File Folder Preview</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700 sm:text-base">Explore the places where you can make, trade, offer a service or build something new. Look inside before you choose.</p>
         </header>
 
-        <section className="mt-8 grid gap-5 xl:grid-cols-2" aria-label="File Folder type previews">
-          {tiers.map(tier => {
-            const Icon = iconByTier[tier.id]
-            const isPlus = tier.id === 'plus'
-            const isOfficialPoster = tier.id === 'plus' || tier.id === 'pro'
-            return (
-              <article key={tier.id} className={`overflow-hidden rounded-3xl border ${tier.tone === 'standard' ? 'border-emerald-200/20 bg-[#101b16]' : tier.tone === 'pro' ? 'border-sky-200/20 bg-[#0b1724]' : tier.tone === 'premium' ? 'border-amber-200/20 bg-[#17120e]' : 'border-yellow-100/35 bg-[#f7f4ec] text-[#28251f]'}`} data-file-folder-tier={tier.id}>
-                <div className="grid sm:grid-cols-[.88fr_1.12fr]">
-                  <div className={`relative flex min-h-64 items-center justify-center overflow-hidden p-5 ${tier.tone === 'standard' ? 'bg-gradient-to-br from-sky-200 via-emerald-800 to-[#12291e]' : tier.tone === 'pro' ? 'bg-gradient-to-br from-sky-100 via-blue-900 to-[#07111d]' : tier.tone === 'premium' ? 'bg-gradient-to-br from-[#5a4128] via-[#151218] to-black' : 'bg-gradient-to-br from-white via-[#eee6d5] to-[#c6a96e]'}`}>
-                    {mechanizedTier===tier.id ? (
-                      <div className="relative h-[330px] w-full" aria-label={tier.name+' 3D architectural concept'}>
-                        <FileFolderMechanizedPreview tier={tier.id}/>
-                      </div>
-                    ) : isOfficialPoster ? (
-                      <img src={tier.image} alt={tier.imageAlt} width={tier.id==='pro'?768:1229} height={tier.id==='pro'?960:1536} className="max-h-[380px] w-full object-contain" loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="relative flex h-52 w-full max-w-xs items-center justify-center rounded-2xl border border-white/20 bg-black/10 p-7 shadow-2xl backdrop-blur-sm">
-                        <div aria-hidden="true" className={`absolute inset-x-8 bottom-7 h-14 rounded-[50%] blur-xl ${tier.tone === 'standard' ? 'bg-emerald-200/30' : 'bg-amber-200/25'}`} />
-                        <img src={tier.image} alt={tier.imageAlt} className="relative z-10 max-h-36 w-full object-contain drop-shadow-2xl" />
-                        <p className="absolute bottom-3 left-0 right-0 text-center text-[9px] font-black uppercase tracking-[.18em] text-white/75">{tier.subtitle}</p>
-                      </div>
-                    )}
-                    <span className={`absolute left-4 top-4 rounded-full border px-3 py-1 text-[9px] font-black uppercase tracking-[.16em] ${isPlus ? 'border-[#9b7a3c]/30 bg-white/75 text-[#6a5127]' : 'border-white/25 bg-black/25 text-white'}`}> {tier.name} File Folder </span>
-                    <button type="button" aria-pressed={mechanizedTier===tier.id}
-                      onClick={()=>setMechanizedTier(value=>value===tier.id?null:tier.id)}
-                      className="absolute right-3 top-3 z-10 min-h-11 rounded-xl border border-[#f5d8a5]/70 bg-[#061321]/90 px-3 py-2 text-xs font-bold text-white shadow-lg hover:bg-[#173452] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                      {mechanizedTier===tier.id?'View tier artwork':'Explore mechanized 3D'}
-                    </button>
-                  </div>
-                  <div className="weave-tier-content p-5 sm:p-6">
-                    <div className="flex items-center gap-3">
-                      <span className={`flex h-11 w-11 items-center justify-center rounded-xl border ${isPlus ? 'border-[#a9894e]/30 bg-white text-[#87652b]' : 'border-white/10 bg-white/[.04] text-amber-200'}`}><Icon className="h-5 w-5" /></span>
-                      <div>
-                        <h2 className="text-2xl font-black">{tier.name}</h2>
-                        <p className={`mt-1 text-xs ${isPlus ? 'text-stone-600' : 'text-slate-400'}`}>{tier.subtitle}</p>
-                      </div>
-                    </div>
-                    <p className={`mt-4 text-sm leading-6 ${isPlus ? 'text-stone-700' : 'text-slate-300'}`}>{tier.description}</p>
-                    <div className="mt-5">
-                      <h3 className={`text-[9px] font-black uppercase tracking-[.18em] ${isPlus ? 'text-stone-500' : 'text-slate-500'}`}>Systems in this environment</h3>
-                      <ul className="mt-3 space-y-3">
-                        {tier.systems.map(([name, detail]) => (
-                          <li key={name} className="flex gap-3">
-                            <span className={`mt-0.5 ${isPlus ? 'text-[#96733b]' : 'text-amber-200'}`}><PackageOpen className="h-4 w-4" /></span>
-                            <div><p className="text-xs font-bold">{name}</p><p className={`mt-1 text-[10px] leading-5 ${isPlus ? 'text-stone-600' : 'text-slate-400'}`}>{detail}</p></div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="mt-6 flex flex-wrap gap-2 border-t border-current/10 pt-4">
-                      {tier.id === 'pro' ? (
-                        <Link href="/file-folder" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-current/20 px-4 py-2 text-xs font-black"> {tier.action} <ArrowRight className="h-4 w-4" /></Link>
-                      ) : (
-                        <Link href={`/file-folder?tier=${tier.id}`} className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black ${isPlus ? 'bg-[#2f3b35] text-white' : 'bg-white text-slate-950'}`}>{tier.action} <ArrowRight className="h-4 w-4" /></Link>
-                      )}
-                      <Link href="/client/login" className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-current/20 px-4 py-2 text-xs font-bold`}>
-                        Enter live systems <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </div>
-                  </div>
+        <section id="inspect" className="scroll-mt-6 pb-8" aria-labelledby="inspect-heading">
+          <h2 id="inspect-heading" className="sr-only">Choose a File Folder to inspect</h2>
+          <div role="group" aria-label="File Folder tiers" className="grid grid-cols-4 gap-1.5 rounded-2xl border border-stone-300 bg-[#eeeae0] p-1.5 sm:gap-2">
+            {tiers.map(option => (
+              <button key={option.id} type="button" aria-pressed={option.id === selected} aria-controls="folder-inspection"
+                onClick={() => { if (option.id !== selected) { setSelected(option.id); setMechanizedTier(null) } }}
+                className="min-h-11 min-w-0 rounded-[.65rem] border border-transparent px-1 py-2 text-center text-xs font-bold hover:border-stone-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-800 aria-pressed:border-[#293a30] aria-pressed:bg-[#293a30] aria-pressed:text-white sm:px-3 sm:text-sm">
+                {option.name}
+              </button>
+            ))}
+          </div>
+
+          <article id="folder-inspection" data-file-folder-tier={tier.id} className="mt-3 overflow-hidden rounded-2xl border border-stone-300 bg-[#fffefa] shadow-sm lg:grid lg:grid-cols-[1.6fr_1fr]">
+            <div className={`relative flex min-w-0 items-center ${materials[tier.id]}`}>
+              {mechanizedTier===tier.id ? (
+                <div className="relative h-[min(66vh,480px)] min-h-72 w-full overflow-hidden" aria-label={tier.name + ' 3D architectural concept'}>
+                  <FileFolderMechanizedPreview key={tier.id} tier={tier.id} />
                 </div>
-              </article>
-            )
-          })}
+              ) : (
+                <img key={tier.id} src={tier.image} alt={tier.imageAlt} width={762} height={506}
+                  className="aspect-[3/2] w-full object-cover object-center sm:aspect-[1.85/1] lg:aspect-[3/2]" decoding="async" />
+              )}
+              <span className="absolute left-3 top-3 rounded-full bg-[#fffefa] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-800 sm:left-5 sm:top-5">Public concept</span>
+            </div>
+            <div data-file-folder-inspection-copy className="grid gap-5 bg-[#fffefa] px-4 py-5 sm:px-6 md:grid-cols-[1.2fr_1fr] lg:grid-cols-1 lg:gap-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.17em] text-emerald-900">{tier.name} File Folder</p>
+                <h3 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{tier.subtitle}</h3>
+                <p className="mt-2 text-sm leading-6 text-stone-700">{tier.description}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" aria-pressed={mechanizedTier===tier.id}
+                    onClick={() => setMechanizedTier(current => current===tier.id ? null : tier.id)}
+                    className={primary}>
+                    {mechanizedTier===tier.id ? 'View tier artwork' : 'Explore mechanized 3D'}
+                  </button>
+                  {tier.id === 'standard' ? <a href="#plan" className={secondary}>Plan costs in naira</a>
+                    : <Link href={pro ? '/support' : `/file-folder?tier=${tier.id}`} className={secondary}>{tier.action}</Link>}
+                </div>
+                <p className="mt-2 text-xs leading-5 text-stone-600">{mechanizedTier===tier.id
+                  ? 'The 3D model is a public concept. Inspect the owner workshop to see the equipment at rest.'
+                  : 'Concept artwork. Your actual systems depend on the tier and what is commissioned.'}</p>
+              </div>
+              <div>
+                <details className="border-y border-stone-300">
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Systems in this environment</summary>
+                  <dl className="grid gap-3 pb-4">
+                    {tier.systems.map(([name, detail]) => <div key={name}><dt className="text-sm font-bold">{name}</dt><dd className="text-sm leading-5 text-stone-700">{detail}</dd></div>)}
+                  </dl>
+                </details>
+                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-emerald-900">{price[tier.id]}</p>
+                <p className="mt-1 text-sm leading-6 text-stone-700">{tier.id==='standard' ? 'Review the current naira total at checkout. Buying does not open the public Door until it is commissioned.'
+                  : pro ? 'Confirm scope, price and terms with Weave. Pro is not instant checkout.'
+                  : tier.id==='premium' ? 'Check the required blueprints and materials before purchase.'
+                  : 'Plus uses its separate package price and verification process.'}</p>
+                {officialReferences[tier.id] && <a href={officialReferences[tier.id]} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4">View official {tier.name} reference</a>}
+              </div>
+            </div>
+          </article>
         </section>
 
-        <section className="mt-8 grid gap-3 rounded-2xl border border-white/10 bg-white/[.025] p-5 sm:grid-cols-3">
-          <div className="flex gap-3"><Hammer className="h-5 w-5 shrink-0 text-amber-200" /><div><h2 className="text-sm font-bold">Builds follow records</h2><p className="mt-1 text-xs leading-5 text-slate-400">Follow your construction from its recorded start through completion.</p></div></div>
-          <div className="flex gap-3"><Store className="h-5 w-5 shrink-0 text-amber-200" /><div><h2 className="text-sm font-bold">Systems remain connected</h2><p className="mt-1 text-xs leading-5 text-slate-400">Move from each district into the workshop or business system it serves.</p></div></div>
-          <div className="flex gap-3"><Users className="h-5 w-5 shrink-0 text-amber-200" /><div><h2 className="text-sm font-bold">People create the movement</h2><p className="mt-1 text-xs leading-5 text-slate-400">Your work, customers and completed orders create the value. This collection introduces the spaces; it does not promise earnings.</p></div></div>
+        <section id="standard-business" className="scroll-mt-6 border-t border-stone-300 py-8" aria-labelledby="standard-business-heading">
+          <h2 id="standard-business-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">What would you open here?</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-stone-700">Pick a kind of work and see what stays in your workshop and what a customer can see. These are examples, not limits on what you can build.</p>
+          <div role="group" aria-label="Business opportunities" className="mt-4 flex flex-wrap gap-2">
+            {opportunities.map(option=><button key={option.id} type="button" aria-pressed={option.id===selectedOpportunity} aria-controls="opportunity-example"
+              onClick={()=>setSelectedOpportunity(option.id)}
+              className="min-h-11 rounded-full border border-stone-400 px-3 text-sm font-bold hover:border-emerald-900 aria-pressed:border-emerald-800 aria-pressed:bg-[#e2ece5]">{option.name}</button>)}
+          </div>
+          <div id="opportunity-example" data-preview-opportunity={opportunity.id} className="mt-4 grid overflow-hidden rounded-2xl border border-stone-300 sm:grid-cols-2">
+            <section className="bg-[#e7ece4] p-4 sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-900">Inside · Your private workshop</p>
+              <h3 className="mt-2 text-xl font-semibold">{opportunity.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-stone-700">{opportunity.idea}</p>
+              <p className="mt-3 text-sm leading-6 text-stone-700"><strong>Only your business sees:</strong> {opportunity.private}</p>
+            </section>
+            <section className="bg-[#fffefa] p-4 sm:p-6">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-900"><DoorOpen className="size-4" aria-hidden="true" /> Outside · Customer Door example</p>
+              <h3 className="mt-2 text-xl font-semibold">{opportunity.example}</h3>
+              <details key={opportunity.id} className="mt-3 border-t border-stone-300">
+                <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Preview a customer request</summary>
+                <p className="text-sm leading-6 text-stone-700">“{opportunity.request}”</p>
+                <p className="mt-1 text-xs leading-5 text-stone-600">Your business checks availability and terms before accepting. This example sends nothing.</p>
+              </details>
+            </section>
+          </div>
+          <p className="mt-3 max-w-2xl text-xs leading-5 text-stone-600">Flame can help prepare the offer. Where people are available and assigned, Hope can help customers find it and Stability can help it reach them. The Client chooses what goes live.</p>
+        </section>
+
+        <FileFolderBusinessPlanner />
+
+        <section className="border-t border-stone-300 py-8" aria-labelledby="before-you-buy">
+          <h2 id="before-you-buy" className="text-2xl font-bold tracking-tight">Before you buy Standard</h2>
+          <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Included:</strong> Your first Customer Door and its required parts. Formation and publication are separate from payment verification. No automatic customers or earnings.</p>
+            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Budget separately:</strong> Prepaid Flame usage, optional extra parts and compatible speed boosts. A boost can shorten a digital build; it cannot make bags or generate sales.</p>
+            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">Confirm scope:</strong> Review what you are buying, who will do any promotion or distribution, their fees, and your terms for payment, delivery and returns.</p>
+            <p className="text-sm leading-6 text-stone-700"><strong className="text-stone-950">After verification:</strong> Administrations issues the File Number. Use it to register as a Client or attach the verified Folder to your existing Client account.</p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-4 text-sm font-bold">
+            <Link href="/terms" className="py-3 underline">Terms and conditions</Link>
+            <Link href="/policies" className="py-3 underline">Policies</Link>
+            <Link href="/privacy" className="py-3 underline">Privacy</Link>
+            <Link href="/support" className="py-3 underline">Support</Link>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <Link href="/file-folder?tier=standard" className={primary}>Continue to Standard checkout <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <p className="text-sm text-stone-700">Review the final amount there. Opening checkout does not charge you.</p>
+          </div>
         </section>
       </div>
     </main>

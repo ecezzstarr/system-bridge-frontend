@@ -144,7 +144,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       await page.locator('form input[type="password"]').first().waitFor({state:'visible'})
     }else{
       const workspace=page.locator('[data-flame-primary-workspace="'+role+'"]')
-      await workspace.getByRole('heading',{name:'Work with Flame',exact:true}).waitFor({state:'visible'})
+      await workspace.getByRole('heading',{name:role==='admin'?'Operations console':'Work with Flame',exact:true}).waitFor({state:'visible'})
       const composerName=role==='admin'?'Message Eight':'Message Echo'
       await workspace.getByRole('textbox',{name:composerName,exact:true}).waitFor({state:'visible'})
       const tools=workspace.locator('[data-flame-manual-tools="'+role+'"]')
@@ -153,7 +153,7 @@ async function checkLoopTwoWorkspaceDoors(browser) {
         bridger:'[data-bridger-workplace]',client:'[data-department="dream-lovely"]',
       }[role]
       assert.equal(await tools.locator(legacy).count(),0,role+' opens its conversation without rendering the manual workshop')
-      await workspace.getByRole('button',{name:'Other workshop tools',exact:true}).tap()
+      await workspace.getByRole('button',{name:role==='admin'?'Open workshop directory':'Other workshop tools',exact:true}).tap()
       await tools.locator(legacy).waitFor({state:'visible'})
       await workspace.getByRole('button',{name:'Hide workshop tools',exact:true}).tap()
       await tools.locator(legacy).waitFor({state:'detached'})
@@ -329,9 +329,17 @@ async function checkEchoWorkspaces(browser) {
           humanSends++
           return route.fulfill({json:{success:true,message:{id:'human-test',content:'A private question for staff.',userId:'11111111-1111-4111-8111-111111111111',sender_type:role}}})
         }
-        if(new URL(request.url()).pathname==='/api/eight/dev'){
+        if(endpoint==='/api/eight/study'){
+          assert.equal(role,'admin')
+          return route.fulfill({json:{brief:{slot:1,finishedAt:'2026-12-08T12:17:00Z',observation:'I found a release worth reviewing.',next:'Inspect the verified source.',production:'passed',security:'passed'},runningSince:null,latestFinishedAt:'2026-12-08T12:17:00Z'}})
+        }
+        if(endpoint==='/api/eight/dev'){
           assert.equal(role,'admin')
           if(request.method()==='GET')return route.fulfill({json:{history:[],operator:true}})
+          if(request.postDataJSON().mode==='assisted-draft'){
+            assert.deepEqual(request.postDataJSON(),{command:'Write a public welcome brief',mode:'assisted-draft',approvedExternal:true})
+            return route.fulfill({json:{message:'A completed welcome draft.',mode:'assisted-draft'}})
+          }
           assert.deepEqual(request.postDataJSON(),{command:'check production status'})
           return route.fulfill({json:{message:'Release fixture verified',mode:'native'}})
         }
@@ -388,14 +396,14 @@ async function checkEchoWorkspaces(browser) {
       const path='/'+role+'/dashboard'
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
-      await surface.getByRole('heading',{name:'Work with Flame'}).waitFor()
+      await surface.getByRole('heading',{name:role==='admin'?'Operations console':'Work with Flame'}).waitFor()
       assert.equal(await surface.getAttribute('data-weave-workspace-standard'),'department')
       const frame=await surface.evaluate(element=>({
         radius:parseFloat(getComputedStyle(element).borderRadius),
         rem:parseFloat(getComputedStyle(document.documentElement).fontSize),
         accent:getComputedStyle(element).getPropertyValue('--weave-work-brass').trim(),
       }))
-      assert.ok(Math.abs(frame.radius-frame.rem*.875)<.01,department+' uses the shared .875rem corporate frame at its current text scale')
+      assert.ok(Math.abs(frame.radius-frame.rem*(role==='admin'?.8:.875))<.01,department+' uses the shared .875rem corporate frame at its current text scale')
       assert.equal(frame.accent,'#e4c18a',department+' inherits the company material palette')
       assert.equal(await surface.evaluate(element=>getComputedStyle(element).colorScheme),'light',department+' restores the white Plus theme')
       assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
@@ -403,6 +411,10 @@ async function checkEchoWorkspaces(browser) {
       if(role==='admin'){
         const eight=surface.getByRole('textbox',{name:'Message Eight',exact:true})
         await eight.waitFor()
+        const firstMessage=surface.getByRole('article',{name:'Message from Eight'})
+        await firstMessage.getByText('I found a release worth reviewing.',{exact:true}).waitFor({state:'visible'})
+        await firstMessage.getByRole('button',{name:'Discuss with Eight'}).tap()
+        assert.equal(await eight.inputValue(),'What did you learn?','Eight can start without a user turn, and follow-up is an editable draft')
         await surface.getByRole('heading',{name:'What would you like to do?'}).waitFor({state:'visible'})
         await surface.getByRole('button',{name:'Inspect release',exact:true}).tap()
         assert.equal(await eight.inputValue(),'check production status')
@@ -418,6 +430,15 @@ async function checkEchoWorkspaces(browser) {
         await eight.fill('check production status')
         await surface.getByRole('button',{name:'Send message to Eight'}).tap()
         await surface.getByText('Release fixture verified',{exact:true}).waitFor()
+        await surface.getByRole('button',{name:'Assisted draft',exact:true}).tap()
+        await eight.fill('Write a public welcome brief')
+        await surface.getByRole('button',{name:'Send message to Eight'}).tap()
+        const approval=surface.getByRole('region',{name:'Approve assisted draft'})
+        await approval.getByRole('button',{name:'Cancel'}).tap()
+        assert.equal(await eight.inputValue(),'Write a public welcome brief')
+        await surface.getByRole('button',{name:'Send message to Eight'}).tap()
+        await approval.getByRole('button',{name:'Approve this message'}).tap()
+        await surface.getByText('A completed welcome draft.',{exact:true}).waitFor()
         await eight.fill('Keep this Eight draft')
         const echoTab=surface.getByRole('tab',{name:/^Echo/})
         const eightTab=surface.getByRole('tab',{name:/^Eight/})
@@ -831,17 +852,25 @@ async function main() {
           overflow: document.documentElement.scrollWidth > innerWidth,
           font: getComputedStyle(document.body).fontFamily,
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
-          panels: [...document.querySelectorAll('.weave-tier-content')].map(panel => {
+          panels: [...document.querySelectorAll('[data-file-folder-inspection-copy]')].map(panel => {
             const article = panel.closest('article')
-            const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number)
-            // Read the composited tier surface, including the Premium gradient.
-            const style = getComputedStyle(article)
+            const canvas = document.createElement('canvas')
+            canvas.width = canvas.height = 1
+            const pixel = canvas.getContext('2d', { willReadFrequently: true })
+            const rgb = value => {
+              pixel.clearRect(0, 0, 1, 1)
+              pixel.fillStyle = value
+              pixel.fillRect(0, 0, 1, 1)
+              return Array.from(pixel.getImageData(0, 0, 1, 1).data).slice(0, 3)
+            }
+            // Read the displayed inspection copy against its own surface.
+            const style = getComputedStyle(panel)
             const background = style.backgroundImage === 'none' ? style.backgroundColor
               : style.backgroundImage.match(/rgb\([^)]+\)/)[0]
             return {
               tier: article.dataset.fileFolderTier,
               ink: rgb(getComputedStyle(panel.querySelector('p')).color),
-              headingInk: rgb(getComputedStyle(panel.querySelector('h2')).color),
+              headingInk: rgb(getComputedStyle(panel.querySelector('h3')).color),
               background: rgb(background),
             }
           }),
@@ -1002,6 +1031,40 @@ async function main() {
             assert.match(homeMaterials.section,/linear-gradient/, 'Plus work stations have a reading surface')
           }
           if(homeMaterials.poster)assert.equal(homeMaterials.poster,'none','Official Plus poster is never recoloured')
+        }
+        if (route === '/file-folder-preview') {
+          assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
+          await page.getByRole('button', { name: 'Pro', exact: true }).click()
+          assert.equal(await page.getByRole('link', { name: 'Ask about a Pro offer' }).getAttribute('href'), '/support')
+          await page.getByRole('button', { name: 'Standard', exact: true }).click()
+          for (const [action, id] of [['Buy & sell','trade'], ['Offer a service','serve'], ['Create & build','create'], ['Make','make']]) {
+            await page.getByRole('button', { name: action, exact: true }).click()
+            assert.equal(await page.locator('#opportunity-example').getAttribute('data-preview-opportunity'), id)
+          }
+          await page.getByRole('button', { name: 'Try sample numbers' }).click()
+          await page.getByLabel('Your File Folder budget (₦)').fill('65000')
+          await page.getByText('₦9,000.00', { exact: true }).waitFor()
+          await page.getByLabel('Month 1 paid orders').fill('33')
+          await page.getByText('Those orders exceed your capacity', { exact: false }).waitFor()
+          await page.getByRole('button', { name: 'Buy and resell' }).click()
+          assert.equal(await page.getByLabel('Landed cost per item (₦)').inputValue(), '')
+          for (const [action, id] of [['Buy & sell','trade'], ['Offer a service','serve'], ['Create & build','create'], ['Make','make']]) {
+            await page.getByRole('button', { name: action, exact: true }).click()
+            assert.equal(await page.locator('#opportunity-example').getAttribute('data-preview-opportunity'), id)
+          }
+          await page.getByRole('button', { name: 'Try sample numbers' }).click()
+          await page.getByLabel('Your File Folder budget (₦)').fill('65000')
+          await page.getByText('₦7,000.00', { exact: true }).waitFor()
+          await page.getByRole('button', { name: 'Provide a service' }).click()
+          assert.equal(await page.getByLabel('Direct cost per job (₦)').inputValue(), '')
+          for (const [action, id] of [['Buy & sell','trade'], ['Offer a service','serve'], ['Create & build','create'], ['Make','make']]) {
+            await page.getByRole('button', { name: action, exact: true }).click()
+            assert.equal(await page.locator('#opportunity-example').getAttribute('data-preview-opportunity'), id)
+          }
+          await page.getByRole('button', { name: 'Try sample numbers' }).click()
+          await page.getByLabel('Your File Folder budget (₦)').fill('65000')
+          await page.getByText('₦93,000.00', { exact: true }).waitFor()
+          assert.equal(await page.getByRole('link', { name: 'Continue to Standard checkout' }).getAttribute('href'), '/file-folder?tier=standard')
         }
         for (const panel of state.panels) {
           assert.ok(contrast(panel.ink, panel.background) >= 4.5, `${panel.tier} body contrast`)

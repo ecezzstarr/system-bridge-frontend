@@ -17,10 +17,10 @@ const page=read('app/file-folder-preview/page.tsx')
 const standalone=read('components/public/pro-file-folder-preview.tsx')
 assert(presets.includes('PRO_FILE_FOLDER_REFERENCE')&&presets.includes("posterAssetPath: '"+asset+"'"),
  'The Pro official reference must point to the published image')
-assert(page.includes("id: 'pro'")&&page.includes("image: '"+asset+"'")&&
- page.includes("tier.id === 'plus' || tier.id === 'pro'")&&
- page.includes('max-h-[380px] w-full object-contain'),
- 'The public Pro tier shows the full poster rather than the small generic module icon')
+assert(page.includes("id: 'pro'")&&page.includes("pro: '"+asset+"'")&&
+ page.includes("image: '/weave/file-folder-preview/pro.webp'")&&
+ page.includes('href={officialReferences[tier.id]}'),
+ 'The public Pro tier has its exterior concept and a link to the unchanged official reference')
 assert(standalone.includes('PRO_FILE_FOLDER_REFERENCE.posterAssetPath')&&
  standalone.includes('data-public-pro-file-folder-preview="true"'),
  'The public standalone Pro preview displays the same official artwork')

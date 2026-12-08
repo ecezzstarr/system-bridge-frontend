@@ -352,6 +352,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Write reviewed Weave source in isolated GitHub draft branches; commit with an audit record and open CI-gated pull requests."
   },
   {
+    "title": "Eight’s Background Study",
+    "href": "/admin/eight-study",
+    "description": "Review Eight’s recorded findings on company activity, code health and technology."
+  },
+  {
     "title": "Company Policies & Governance",
     "href": "/policies",
     "description": "Read the company rules covering roles, verified money, customer service, code review, information and operating responsibility."

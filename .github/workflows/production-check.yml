@@ -80,6 +80,11 @@ jobs:
           node tests/flame-capabilities-regression.cjs
           node tests/flame-enterprise-plan-regression.cjs
 
+      - name: Eight background study and scoped evidence
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/eight-background-study-postgres.cjs
+
       - name: Company laptop pairing and installation controls
         env:
           WEAVE_LAPTOP_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
@@ -293,6 +298,7 @@ jobs:
           node tests/file-folder-plus-official-world-regression.cjs
           node tests/file-folder-luxury-mechanization-regression.cjs
           node tests/file-folder-public-mechanized-preview-regression.cjs
+          node tests/file-folder-business-plan-regression.cjs
           node tests/file-folder-enterprise-depth-regression.cjs
           node tests/weave-plus-company-theme-regression.cjs
           node tests/plus-file-folder-formation-behavior.cjs

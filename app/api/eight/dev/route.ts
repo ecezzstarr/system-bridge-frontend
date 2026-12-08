@@ -1,3 +1,5 @@
+import {eightStudyIntent} from '@/lib/eight-study-policy'
+import {readEightStudyReply} from '@/lib/eight-study'
 import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { NextRequest, NextResponse } from 'next/server'
@@ -167,6 +169,28 @@ async function runToolLoop(
   throw new Error(`Vertex AI request failed. models tried: ${GOOGLE_AI_MODELS.join(', ')}. error: ${lastError}`)
 }
 
+/** An explicit, one-turn draft. No transcript, workshop context or tools
+ * are forwarded to the model. Code Workshop retains its own toolful path. */
+async function draftWithModel(command:string):Promise<string>{
+ for(const modelName of GOOGLE_AI_MODELS){
+  try{
+   const model=vertexAI.getGenerativeModel({
+    model:modelName,
+    requestOptions:{timeout:22000},
+    systemInstruction:{role:'system',parts:[{text:
+      'You are Eight, assisting a Weave administrator. Complete the requested draft, comparison, plan, explanation, or code sketch. State assumptions and separate facts from suggestions. You have no tools, browser, repository, private records, or ability to execute this draft. Do not claim you acted or verified live facts. Keep prose usable and code clearly fenced.'}]},
+   })
+   const result=await model.generateContent({
+    contents:[{role:'user',parts:[{text:command}]}],
+    generationConfig:{maxOutputTokens:4000,temperature:0.4},
+   })
+   const text=result.response.candidates?.[0]?.content?.parts?.map(part=>part.text||'').join('').trim()
+   if(text)return text
+  }catch{/* Try the configured fallback. Never issue a live action. */}
+ }
+ throw Error('Draft provider unavailable')
+}
+
 async function saveMessage(userId: string, role: 'user' | 'eight', content: string, codeBlocks?: any) {
   try {
     await sql`
@@ -232,6 +256,7 @@ export async function GET(request: NextRequest) {
 async function nativeEight(command:string,actorId:string,history:PersonalFlameMessage[]):Promise<string>{
  const q=command.trim()
  try{
+  if(eightStudyIntent(q))return await readEightStudyReply()
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}
   const topic=publicResearchTopic(q)
@@ -262,14 +287,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403,headers:privateResponse })
     }
 
-    const { command, conversationHistory } = await request.json()
+    const { command, conversationHistory, mode, approvedExternal } = await request.json()
     const userId = authUser.id
 
     if (typeof command !== 'string' || !command.trim() || command.length > 16000) {
       return NextResponse.json({ error: 'Command required' }, { status: 400 })
     }
 
-    const guide=eightWorkshopGuide(command)
+    const assisted=mode==='assisted-draft'
+    if(assisted&&approvedExternal!==true)
+      return NextResponse.json({error:'Approve sharing this message with the external model first.'},{status:400,headers:privateResponse})
+    const guide=assisted?null:eightWorkshopGuide(command)
     if(guide)return NextResponse.json({...guide,mode:'native'},{headers:privateResponse})
 
     // Development and research conversations must not initiate financial movements.
@@ -279,7 +307,7 @@ export async function POST(request: NextRequest) {
     const institutional = {actorId:String(userId),topic:publicResearchTopic(command)}
 
     const messages: Array<{ role: string; content: string }> = []
-    if (conversationHistory && Array.isArray(conversationHistory)) {
+    if (!assisted && conversationHistory && Array.isArray(conversationHistory)) {
       for (const msg of conversationHistory.slice(-10)) {
         if(!msg||typeof msg.content!=='string'||!['user','eight'].includes(msg.role))continue
         messages.push({
@@ -296,7 +324,7 @@ export async function POST(request: NextRequest) {
 
     // Cross-session memory: if the client didn't supply much history (e.g. a
     // fresh page load), pull recent turns from the DB so EIGHT still has context.
-    if (userId && messages.length <= 1) {
+    if (!assisted && userId && messages.length <= 1) {
       try {
         const priorRows = await sql`
           SELECT role, content FROM eight_conversations
@@ -316,7 +344,7 @@ export async function POST(request: NextRequest) {
 
     const nativeHistory:PersonalFlameMessage[]=messages.slice(0,-1).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content,mode:'native'}))
     const useExternal=/^advanced:\s*\S/i.test(command)
-    const text = useExternal ? await runToolLoop([{role:'user',content:command}], EIGHT_SYSTEM_PROMPT, institutional) : await nativeEight(command,String(userId),nativeHistory)
+    const text = assisted ? await draftWithModel(command) : useExternal ? await runToolLoop([{role:'user',content:command}], EIGHT_SYSTEM_PROMPT, institutional) : await nativeEight(command,String(userId),nativeHistory)
 
     const codeBlocks: Array<{
       id: string
@@ -372,7 +400,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       message: cleanedText,
-      mode:useExternal?'model':'native',
+      mode:assisted?'assisted-draft':useExternal?'model':'native',
       codeBlocks,
       cost: 0,
       paid: true,
