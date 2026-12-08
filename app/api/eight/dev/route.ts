@@ -1,3 +1,5 @@
+import {eightStudyIntent} from '@/lib/eight-study-policy'
+import {readEightStudyReply} from '@/lib/eight-study'
 import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { NextRequest, NextResponse } from 'next/server'
@@ -232,6 +234,7 @@ export async function GET(request: NextRequest) {
 async function nativeEight(command:string,actorId:string,history:PersonalFlameMessage[]):Promise<string>{
  const q=command.trim()
  try{
+  if(eightStudyIntent(q))return await readEightStudyReply()
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}
   const topic=publicResearchTopic(q)
