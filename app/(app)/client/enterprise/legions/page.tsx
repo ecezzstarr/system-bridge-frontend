@@ -16,6 +16,7 @@ export default function ClientLegionRecruitmentPage(){
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState<string|null>(null)
   const [query,setQuery]=useState('')
+  const [referralNotice,setReferralNotice]=useState('')
   const [functionTitle,setFunctionTitle]=useState('Enterprise Legion')
   const [profitParticipation,setProfitParticipation]=useState('')
   const [releaseReasons,setReleaseReasons]=useState<Record<string,string>>({})
@@ -33,14 +34,20 @@ export default function ClientLegionRecruitmentPage(){
   useEffect(()=>{void load()},[])
 
   const invite=async(userId:string,fromReferral=false)=>{
+    if(fromReferral)setReferralNotice('')
     setBusy(userId)
     try{
       const res=await fetch('/api/client/enterprise/legion-market',{method:'POST',headers:headers(),body:JSON.stringify({action:fromReferral?'invite_referral':'invite',userId,functionTitle,profitParticipation})})
       const body=await res.json()
       if(!res.ok)throw new Error(body.error||'Unable to invite')
-      toast.success(body.alreadyPending?'A Legion request is already pending with this person':'Legion invitation sent')
+      const message=body.alreadyPending?'A Legion request is already pending with this person':'Legion invitation sent. Your Bridger can review it in Lifestyle.'
+      if(fromReferral)setReferralNotice(message)
+      else toast.success(message)
       await load()
-    }catch(error:any){toast.error(error.message||'Unable to invite')}
+    }catch(error:any){
+      if(fromReferral)setReferralNotice(error.message||'Unable to send the written invitation')
+      else toast.error(error.message||'Unable to invite')
+    }
     finally{setBusy(null)}
   }
 
@@ -105,6 +112,7 @@ export default function ClientLegionRecruitmentPage(){
     <section className="mt-7 grid gap-4 lg:grid-cols-[1fr_.8fr]">
       <div className="order-2 rounded-[1.75rem] border border-white/10 bg-white/[.025] p-5 lg:order-1"><div className="flex items-center gap-2"><Search className="h-5 w-5 text-violet-300"/><h2 className="text-lg font-black text-white">Search available people</h2></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search Agent, Bridger or name" className="mt-4 w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white outline-none"/><div className="mt-4 grid gap-3 sm:grid-cols-2">{candidates.map((c:any)=><article key={c.id} className="rounded-2xl border border-white/10 bg-black/20 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-black text-white">{c.name||c.username||'WEAVE user'}</p><p className="mt-1 text-[9px] font-black uppercase tracking-wider text-violet-300">{c.role}</p></div>{c.pending_with_client&&<span className="text-[8px] uppercase text-amber-300">pending</span>}</div><button disabled={data.subscriptionActive===false||busy===c.id||c.pending_with_client||data.capacity.count>=data.capacity.capacity||profitParticipation.trim().length<5} onClick={()=>invite(c.id)} className="mt-4 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/[.07] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-violet-100 disabled:opacity-40"><Send className="h-3.5 w-3.5"/>Invite to Legion</button></article>)}</div>{candidates.length===0&&<p className="mt-5 text-sm text-slate-500">No available Agent or eligible Bridger matches this search.</p>}</div>
       <div id="legion-terms" className="order-1 scroll-mt-24 lg:order-2 rounded-[1.75rem] border border-white/10 bg-black/20 p-5"><p className="text-[9px] font-black uppercase tracking-wider text-slate-500">Employment terms for next acceptance/invite</p><label className="mt-4 block text-xs text-slate-400">Enterprise function<input value={functionTitle} onChange={e=>setFunctionTitle(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-white/[.035] p-3 text-sm text-white"/></label><label className="mt-3 block text-xs text-slate-400">Earnings terms<textarea maxLength={4000} value={profitParticipation} onChange={e=>setProfitParticipation(e.target.value)} rows={4} className="mt-1 w-full rounded-xl border border-white/10 bg-white/[.035] p-3 text-sm text-white" placeholder="Specify the amount or rate, what earns it, and when it is due."/></label><p className="mt-4 text-xs leading-5 text-amber-100/70">The worker must read and accept the proposed function and earnings terms before exclusive Legion employment begins. The person&apos;s Agent/Bridger account remains underneath, but normal position work is locked while Legion employment is active.</p>
+      {referralNotice&&<p role="status" className="mt-4 rounded-xl border border-violet-300/20 bg-violet-400/[.05] p-3 text-sm text-violet-100">{referralNotice}</p>}
       {referral&&canRecruit&&!referral.pending_with_client&&<button type="button" disabled={!termsReady||busy!==null} onClick={()=>void invite(referral.id,true)} className="mt-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-violet-300/25 px-4 text-left text-sm font-bold text-violet-100 disabled:opacity-40"><Send className="h-4 w-4 shrink-0"/><span className="break-words [overflow-wrap:anywhere]">Send written invitation to {referral.name}</span></button>}
       </div>
     </section>
