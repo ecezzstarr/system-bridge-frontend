@@ -1,3 +1,4 @@
+import {FLAME_LAUNCH_PATH,launchRoles,launchIntent} from '@/lib/flame-launch'
 import { SUNSHINE_PRESENCE_PATH, presenceRoles, sunshinePresenceIntent } from '@/lib/sunshine-presence'
 import {FLAME_INSTITUTION} from '@/lib/company-flame'
 import {echoCorpusGuidance} from '@/lib/echo-corpus-guidance'
@@ -146,6 +147,18 @@ export async function POST(request:NextRequest){
       await ensureSchema()
       await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement,private_work)
         VALUES(${user.id}::uuid,'Sunshine support',${text},'native',${JSON.stringify(movement)}::jsonb,true)`
+      return reply({messages:await history(user.id,await departmentHistoryRole(request,user.id,user.role)),mode:'native',movement})
+    }
+
+    if (launchRoles.includes(user.role) && launchIntent(message)) {
+      if (body?.previewOnly === true) return reply({movement:null})
+      const text='We can prepare a launch for an authorized Customer Door. Check the current evidence below or open the workspace to choose the offer and draft. Nothing has been posted.'
+      const movement:FlameMovement={kind:'navigation',state:'ready',summary:text,directions:[{
+        title:'Open Customer Door launch',href:FLAME_LAUNCH_PATH,detail:'Continue the saved launch or start a draft.',requirements:'Each department confirms only its own part.'
+      }]}
+      await ensureSchema()
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement,private_work)
+        VALUES(${user.id}::uuid,'Customer Door launch',${text},'native',${JSON.stringify(movement)}::jsonb,true)`
       return reply({messages:await history(user.id,await departmentHistoryRole(request,user.id,user.role)),mode:'native',movement})
     }
 
