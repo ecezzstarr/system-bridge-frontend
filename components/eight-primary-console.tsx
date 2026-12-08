@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {beginEightForeground} from '@/lib/eight-runtime-governor'
 import {EightOperationsSignal} from '@/components/eight-operations-signal'
 import {ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
@@ -57,6 +58,7 @@ export function EightPrimaryConsole({active=true}:{active?:boolean}={}){
   if(!model&&liveConversationIntent(command)){router.push(liveConversationHref);return}
   if(!model&&/^advanced\s*:/i.test(command)){setStatus('Open Code Workshop to review and authorize outside model assistance.');return}
   const controller=new AbortController()
+  const releaseForeground=beginEightForeground()
   lock.current=controller;setBusy(true);setStatus('');setApproval(null)
   try{
    const response=await fetch('/api/eight/dev',{method:'POST',headers:headers(),body:JSON.stringify(model?{command,mode:'assisted-draft',approvedExternal:true}:{command}),signal:controller.signal})
@@ -69,7 +71,7 @@ export function EightPrimaryConsole({active=true}:{active?:boolean}={}){
    if(activeRef.current&&destination)router.push(destination.href)
    else if(activeRef.current)requestAnimationFrame(()=>{if(activeRef.current)end.current?.scrollIntoView({block:'nearest'})})
   }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Eight is unavailable.')}
-  finally{if(lock.current===controller){lock.current=null;if(!controller.signal.aborted)setBusy(false)}}
+  finally{releaseForeground();if(lock.current===controller){lock.current=null;if(!controller.signal.aborted)setBusy(false)}}
  }
  return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} aria-label="Eight workspace conversation" data-eight-primary-console>
   <FlameChatIdentity name="Eight" detail="A Time · Principal Flame"/>

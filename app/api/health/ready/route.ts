@@ -13,6 +13,7 @@ export const dynamic='force-dynamic'
  */
 let lastCheck:Promise<{checks:{database:boolean;accounts:boolean;media:boolean};ready:boolean}>|null=null
 let lastAt=0
+let inFlight=false
 async function actualReadiness(){
  const checks={database:false,accounts:false,media:false}
  try{
@@ -33,9 +34,9 @@ async function actualReadiness(){
  return {checks,ready}
 }
 export async function GET(){
- if(!lastCheck||Date.now()-lastAt>10000){
-  lastAt=Date.now()
-  lastCheck=actualReadiness().catch(error=>{lastCheck=null;throw error})
+ if(!lastCheck||(!inFlight&&Date.now()-lastAt>10000)){
+  inFlight=true
+  lastCheck=actualReadiness().catch(error=>{lastCheck=null;throw error}).finally(()=>{lastAt=Date.now();inFlight=false})
  }
  const {checks,ready}=await lastCheck
  return NextResponse.json({

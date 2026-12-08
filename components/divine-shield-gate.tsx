@@ -52,13 +52,14 @@ export function DivineShieldGate({children}:{children:ReactNode}){
         const active=Boolean(body?.active)
         const administrationBypass=Boolean(body?.administrationBypass)
 
-        setState({
+        const next={
           checked:true,
           active,
           administrationBypass,
           title:body?.title || DEFAULT_STATE.title,
           message:body?.message || DEFAULT_STATE.message,
-        })
+        }
+        setState(previous=>previous.checked&&previous.active===next.active&&previous.administrationBypass===next.administrationBypass&&previous.title===next.title&&previous.message===next.message?previous:next)
       }catch{
         // A failed status request must never expose a protected workroom by accident.
         if(alive&&!document.hidden) setState(prev=>({
