@@ -1,4 +1,5 @@
 'use client'
+import {RegionalTeamSetup} from '@/components/admin/regional-team-setup'
 import Link from 'next/link'
 import { DistributionPayrollReview } from '@/components/weave/distribution-payroll-review'
 import {useAuth} from '@/lib/auth-provider'
@@ -103,6 +104,7 @@ export default function AdminRegionalOperations(){
         <Link href="/weave/lifestyles/support" className="font-bold text-amber-100">Manager Support · restricted advances, repayment and private cases</Link>
       </div>
     </header>
+    <div id="team-setup" className="scroll-mt-20"><RegionalTeamSetup/></div>
     {!report.supportAvailable&&<p role="alert" className="rounded-xl border border-amber-300/25 p-4 text-sm text-amber-100">Regional Work Support balances cannot be verified right now. Existing cases and repayments have not been assumed to be zero. Open Manager Support and retry.</p>}
     {error&&<div className="border border-rose-300/35 p-3 text-sm text-rose-200">
       <p role="alert">{error}</p>

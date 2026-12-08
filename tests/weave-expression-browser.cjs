@@ -823,6 +823,7 @@ async function main() {
     await checkWorkspaceRecovery(browser)
     await checkInsideEachDepartment(browser)
     await checkEchoWorkspaces(browser)
+    await require("./echo-regional-team-mobile.cjs")(browser,origin)
     await require('./flame-launch-mobile.cjs')(browser,origin)
     await checkDepartmentWorkReceipts(browser)
     await checkLiveFlameConversations(browser)
