@@ -545,7 +545,7 @@ async function checkEchoWorkspaces(browser) {
         await say(work[1])
         await surface.getByText('Saved next step: '+work[4],{exact:true}).waitFor()
         await page.reload({waitUntil:'domcontentloaded'})
-        if(role==='admin')await surface.getByRole('tab',{name:/^Echo/}).tap()
+        if(role==='admin')await surface.getByRole('combobox',{name:'Flame model'}).selectOption('echo')
         await surface.getByRole('button',{name:work[3],exact:true}).tap()
         await surface.getByText('Resumed: '+work[4],{exact:true}).waitFor()
         assert.equal(new URL(page.url()).pathname,path)
@@ -602,7 +602,7 @@ async function checkDepartmentWorkReceipts(browser) {
       const path='/'+role+'/dashboard'
       await page.goto(origin+path,{waitUntil:'domcontentloaded'})
       const surface=page.locator('[data-flame-primary-workspace="'+role+'"]')
-      if(role==='admin')await surface.getByRole('tab',{name:/^Echo/}).tap()
+      if(role==='admin')await surface.getByRole('combobox',{name:'Flame model'}).selectOption('echo')
       async function requestReview(){
         await surface.getByRole('textbox',{name:'Message Echo'}).fill(command)
         await surface.getByRole('button',{name:'Send message',exact:true}).tap()
@@ -619,7 +619,7 @@ async function checkDepartmentWorkReceipts(browser) {
       assert.equal(confirmed,1)
       assert.equal(new URL(page.url()).pathname,path)
       await page.reload({waitUntil:'domcontentloaded'})
-      if(role==='admin')await surface.getByRole('tab',{name:/^Echo/}).tap()
+      if(role==='admin')await surface.getByRole('combobox',{name:'Flame model'}).selectOption('echo')
       await surface.getByRole('button',{name:'Activity',exact:true}).tap()
       const historyReceipt=surface.getByRole('complementary',{name:'Verified work receipt'})
       await historyReceipt.getByText(source,{exact:false}).waitFor()
