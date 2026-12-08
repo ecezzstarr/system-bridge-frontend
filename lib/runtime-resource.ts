@@ -10,12 +10,15 @@ export function createRuntimeResource<T>(url:string,initial:T,parse:(body:any)=>
   let controller:AbortController|undefined
   let stop:(()=>void)|undefined
   let lastAttempt=0
+  let retryAt=0
+  let failures=0
   const refresh=(force=false):Promise<void>=>{
     if(pending)return pending
-    if(document.hidden||(!force&&Date.now()-lastAttempt<5000))return Promise.resolve()
+    if(document.hidden||(!force&&(Date.now()-lastAttempt<5000||Date.now()<retryAt)))return Promise.resolve()
     lastAttempt=Date.now()
     controller=new AbortController()
     const request=controller
+    const before=snapshot
     const timeout=setTimeout(()=>request.abort(),5000)
     pending=(async()=>{
       try{
@@ -24,14 +27,17 @@ export function createRuntimeResource<T>(url:string,initial:T,parse:(body:any)=>
         if(!response.ok)throw new Error('Runtime unavailable')
         const data=parse(await response.json())
         if(request.signal.aborted)return
+        failures=0;retryAt=0
         const next=JSON.stringify(data)
         if(next!==serialized){serialized=next;snapshot={data,ready:true}}
-      }catch{/* Compiled defaults/last good data preserve continuity. */}
+      }catch{/* Compiled defaults/last good data preserve continuity. */
+        if(!document.hidden){failures=Math.min(4,failures+1);retryAt=Date.now()+Math.min(120000,5000*2**failures)}
+      }
       finally{
         clearTimeout(timeout)
         if(!snapshot.ready)snapshot={...snapshot,ready:true}
         pending=null
-        for(const listener of listeners)listener()
+        if(snapshot!==before)for(const listener of listeners)listener()
       }
     })()
     return pending

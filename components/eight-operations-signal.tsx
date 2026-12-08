@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
+import {visiblePoll} from '@/lib/visible-poll'
+import {runEightBackgroundCheck} from '@/lib/eight-runtime-governor'
 import {ArrowUpRight,Radio,RefreshCw} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_STUDY_PERIOD} from '@/lib/eight-study-policy'
@@ -24,37 +26,31 @@ export function EightOperationsSignal({active,onReview}:{active:boolean;onReview
  useEffect(()=>{
   if(!active)return
   let cancelled=false
-  let pending:AbortController|null=null
-  let lastAttempt=0
-  async function read(){
-   if(cancelled||pending||document.visibilityState!=='visible'||Date.now()-lastAttempt<4000)return
-   lastAttempt=Date.now()
-   const controller=new AbortController()
-   pending=controller
-   try{
+  const read=async(signal:AbortSignal)=>{
+   await runEightBackgroundCheck(signal,async requestSignal=>{
     const token=getClientToken()
     const slot=new URLSearchParams(window.location.search).get('eight-study')
     const query=new URLSearchParams({view:'operations'})
     if(slot&&/^\d{1,10}$/.test(slot))query.set('eight-study',slot)
-    const r=await fetch('/api/eight/study?'+query,{signal:controller.signal,cache:'no-store',
-     headers:token?{Authorization:'Bearer '+token}:{}})
-    if(cancelled||controller.signal.aborted)return
-    if(r.status===403){setData(null);setState('restricted');return}
-    if(!r.ok)throw Error('Study unavailable')
-    const value:Signal=await r.json()
-    if(!cancelled&&!controller.signal.aborted){setData(value);setCheckedAt(Date.now());setState('ready')}
-   }catch{if(!cancelled&&!controller.signal.aborted)setState('unavailable')}
-   finally{if(pending===controller)pending=null}
+    try{
+     const r=await fetch('/api/eight/study?'+query,{signal:requestSignal,cache:'no-store',
+      headers:token?{Authorization:'Bearer '+token}:{}})
+     if(cancelled||requestSignal.aborted)return
+     if(r.status===403||r.status===401){setData(null);setState('restricted');return}
+     if(!r.ok)throw Error('Study unavailable')
+     const value:Signal=await r.json()
+     if(!cancelled&&!requestSignal.aborted){
+      setData(previous=>JSON.stringify(previous)===JSON.stringify(value)?previous:value)
+      setCheckedAt(Date.now());setState('ready')
+     }
+    }catch(error){
+     if(!cancelled&&!requestSignal.aborted)setState('unavailable')
+     throw error
+    }
+   })
   }
-  void read()
-  const timer=window.setInterval(()=>void read(),60000)
-  const visible=()=>{void read()}
-  document.addEventListener('visibilitychange',visible)
-  window.addEventListener('focus',visible)
-  window.addEventListener('popstate',visible)
-  return ()=>{cancelled=true;pending?.abort();window.clearInterval(timer)
-   document.removeEventListener('visibilitychange',visible);window.removeEventListener('focus',visible)
-   window.removeEventListener('popstate',visible)}
+  const stop=visiblePoll(read,120000,true,{backoff:true})
+  return ()=>{cancelled=true;stop()}
  },[active,refresh])
  if(state==='restricted')return null
  const runningAge=data?.runningSince?checkedAt-Date.parse(data.runningSince):null

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect,useState,useSyncExternalStore,type RefObject } from 'react'
+import {reportEightRuntimePressure} from '@/lib/eight-runtime-governor'
 
 type Budget={level:0|1|2;hidden:boolean;covered:boolean;reducedMotion:boolean;fps:number;dpr:number;shadows:boolean}
 const initial:Budget={level:1,hidden:false,covered:false,reducedMotion:false,fps:20,dpr:.85,shadows:false}
@@ -34,9 +35,12 @@ export function reportRuntimeFrame(elapsed:number,budget:number){
   samples++
   if(elapsed>budget*1.65)slow++
   if(now-sampleStart<2500)return
-  if(samples>=12&&slow/samples>.25&&now-lastDowngrade>5000&&snapshot.level>0){
-    publish((snapshot.level-1) as 0|1)
-    lastDowngrade=now
+  if(samples>=12&&slow/samples>.25){
+    reportEightRuntimePressure()
+    if(now-lastDowngrade>5000&&snapshot.level>0){
+      publish((snapshot.level-1) as 0|1)
+      lastDowngrade=now
+    }
   }
   samples=slow=0
   sampleStart=now

@@ -89,10 +89,43 @@ async function resources(){
   assert.equal(sentHeaders.Authorization,'Bearer role-session-token','Role-aware environment requests carry the existing session token')
   stopAuthorized();await roleRuntime.flush()
 }
+async function eightProtection(){
+  const h=harness(),g=h.load('lib/eight-runtime-governor.ts')
+  const signal=new AbortController()
+  let calls=0,release,active
+  const first=g.runEightBackgroundCheck(signal.signal,s=>{calls++;active=s;return new Promise(resolve=>release=resolve)})
+  assert.equal(calls,1)
+  assert.equal(await g.runEightBackgroundCheck(signal.signal,async()=>{calls++}),false)
+  const foreground=g.beginEightForeground()
+  assert.equal(active.aborted,true)
+  release();await first
+  assert.equal(await g.runEightBackgroundCheck(signal.signal,async()=>{calls++}),false)
+  foreground();g.reportEightRuntimePressure()
+  assert.equal(await g.runEightBackgroundCheck(signal.signal,async()=>{calls++}),false)
+  await h.tick(30000)
+  assert.equal(await g.runEightBackgroundCheck(signal.signal,async()=>{calls++}),true)
+  assert.equal(calls,2)
+  h.document.hidden=true
+  assert.equal(await g.runEightBackgroundCheck(signal.signal,async()=>{calls++}),false)
+  const retry=harness(),{visiblePoll}=retry.load('lib/visible-poll.ts')
+  let attempts=0
+  const stop=visiblePoll(async()=>{attempts++;throw Error('offline')},100,true,{backoff:true})
+  await retry.flush();await retry.tick(100);assert.equal(attempts,1)
+  await retry.tick(100);assert.equal(attempts,2)
+  stop()
+  const focusHarness=harness(),{visiblePoll:focusPoll}=focusHarness.load('lib/visible-poll.ts')
+  let focusCalls=0
+  const stopFocus=focusPoll(async()=>{focusCalls++},120000,false,{backoff:true,focusMinMs:15000})
+  focusHarness.window.emit('focus');await focusHarness.flush();assert.equal(focusCalls,0)
+  await focusHarness.tick(20000);focusHarness.window.emit('focus');await focusHarness.flush()
+  assert.equal(focusCalls,1,'Foreground return restores lightweight permission refresh')
+  focusHarness.window.emit('focus');await focusHarness.flush();assert.equal(focusCalls,1)
+  stopFocus();assert.equal(focusHarness.window.count(),0)
+}
 async function adaptation(){
   const h=harness();let subscribe,getSnapshot
   const react={useSyncExternalStore:(sub,get)=>{subscribe=sub;getSnapshot=get;return get()},useEffect:()=>{},useState:()=>[false,()=>{}]}
-  const runtime=h.load('components/world/use-adaptive-runtime.ts',{react})
+  const runtime=h.load('components/world/use-adaptive-runtime.ts',{react,'@/lib/eight-runtime-governor':h.load('lib/eight-runtime-governor.ts')})
   runtime.useAdaptiveRuntime();const stop=subscribe(()=>{})
   assert.equal(getSnapshot().level,2)
   for(let i=0;i<40;i++){await h.tick(100);runtime.reportRuntimeFrame(100,33)}
@@ -154,5 +187,5 @@ function frames(){
   h.document.hidden=true;frame(30100);assert.equal(callbacks.size,0)
   cleanup()
 }
-(async()=>{await polling();await resources();await adaptation();await readiness();frames();console.log('PASS: adaptive runtime behavior, capped/offscreen rendering, request lifetimes, hidden-tab recovery and readiness cleanup')})().catch(error=>{console.error(error);process.exitCode=1})
+(async()=>{await polling();await resources();await eightProtection();await adaptation();await readiness();frames();console.log('PASS: adaptive runtime behavior, capped/offscreen rendering, request lifetimes, hidden-tab recovery and readiness cleanup')})().catch(error=>{console.error(error);process.exitCode=1})
 

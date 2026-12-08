@@ -1,31 +1,27 @@
 'use client'
 import {useEffect} from 'react'
 import {getClientToken} from '@/lib/client-auth'
+import {visiblePoll} from '@/lib/visible-poll'
+import {runEightBackgroundCheck} from '@/lib/eight-runtime-governor'
 
-/** Refresh only lightweight, read-only availability while the workspace is visible. */
+/** Low-priority availability refresh. Explicit denials still revoke UI access;
+ * transport failures do not erase the current workspace. APIs enforce auth. */
 export function useFlameAvailability<T>(endpoint:string,enabled:boolean,onUpdate:(data:T|null)=>void){
  useEffect(()=>{
   if(!enabled)return
   let active=true
-  let last=Date.now()
-  let pending:AbortController|null=null
-  async function refresh(){
-   if(!active||document.visibilityState!=='visible'||pending||Date.now()-last<15000)return
-   last=Date.now()
-   const controller=new AbortController()
-   pending=controller
-   try{
+  const refresh=async(signal:AbortSignal)=>{
+   await runEightBackgroundCheck(signal,async requestSignal=>{
     const token=getClientToken()
-    const response=await fetch(endpoint,{cache:'no-store',signal:controller.signal,headers:token?{Authorization:'Bearer '+token}:{}})
-    const data: T|null=response.ok?await response.json():null
-    if(active&&!controller.signal.aborted)onUpdate(data)
-   }catch{if(active&&!controller.signal.aborted)onUpdate(null)}
-   finally{if(pending===controller)pending=null}
+    const response=await fetch(endpoint,{cache:'no-store',signal:requestSignal,headers:token?{Authorization:'Bearer '+token}:{}})
+    if(!active||requestSignal.aborted)return
+    if(response.status===401||response.status===403){onUpdate(null);return}
+    if(!response.ok)throw Error('Availability check unavailable')
+    const data:T=await response.json()
+    if(active&&!requestSignal.aborted)onUpdate(data)
+   })
   }
-  const tick=window.setInterval(()=>void refresh(),120000)
-  const visible=()=>{void refresh()}
-  document.addEventListener('visibilitychange',visible)
-  window.addEventListener('focus',visible)
-  return()=>{active=false;pending?.abort();window.clearInterval(tick);document.removeEventListener('visibilitychange',visible);window.removeEventListener('focus',visible)}
+  const stop=visiblePoll(refresh,120000,false,{backoff:true,focusMinMs:15000})
+  return ()=>{active=false;stop()}
  },[endpoint,enabled,onUpdate])
 }

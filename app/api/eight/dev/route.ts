@@ -1,3 +1,4 @@
+import {getPool as diagnosticPool} from '@/lib/db'
 import {eightStudyIntent} from '@/lib/eight-study-policy'
 import {readEightStudyReply} from '@/lib/eight-study'
 import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
@@ -255,6 +256,11 @@ export async function GET(request: NextRequest) {
 async function nativeEight(command:string,actorId:string,history:PersonalFlameMessage[]):Promise<string>{
  const q=command.trim()
  try{
+  if(/^(?:please )?(?:check|show|inspect|review) (?:the )?(?:runtime pressure|app freezing|freeze protection|performance governor)[.!?]*$/i.test(q)){
+   const pool=diagnosticPool()
+   const memory=process.memoryUsage()
+   return 'Eight runtime protection: noncritical checks yield to foreground work and measured rendering pressure.\\nDatabase pool: '+pool.totalCount+' connections, '+pool.idleCount+' idle, '+pool.waitingCount+' waiting.\\nProcess RSS: '+Math.round(memory.rss/1048576)+' MiB; heap used: '+Math.round(memory.heapUsed/1048576)+' MiB.\\nThis is a local process snapshot, not a full host health or device performance measurement. No additional system scan was started.'
+  }
   if(eightStudyIntent(q))return await readEightStudyReply()
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}
