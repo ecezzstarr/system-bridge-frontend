@@ -1,5 +1,6 @@
 import 'server-only'
 import {randomUUID} from 'node:crypto'
+import {workshopOperatorIds} from '@/lib/workshop-operator-policy'
 import {getPool,sql} from '@/lib/db'
 import {githubMainCandidate,releaseSecurityCheck} from '@/lib/weave-github-release'
 import {discoverResearch} from '@/lib/flame-institutional-intelligence'
@@ -106,8 +107,8 @@ async function researchEvidence(track:ReturnType<typeof eightStudyTrack>):Promis
   }catch{return {topic:track.topic,sources:[],available:false}}
 }
 
-/** This workload has no workshop dispatch, user messages, trained-model writes,
- * repository mutation or release permissions. Only its evidence table is written. */
+/** This workload has no workshop dispatch, direct outreach, trained-model writes,
+ * repository mutation or release permissions. Writes are limited to evidence and its generic inbox notice. */
 export async function runEightStudy(){
   await ensureSchema()
   const slot=eightStudySlot()
@@ -131,9 +132,30 @@ export async function runEightStudy(){
     ORDER BY slot DESC LIMIT 1`
   const report:EightStudyReport={source,research,company}
   report.changes=compareEightStudies(previous?.report??null,report)
-  const saved=await sql`UPDATE eight_background_study SET report=${JSON.stringify(report)}::jsonb,finished_at=now()
-    WHERE slot=${slot} AND lease=${lease}::uuid AND finished_at IS NULL RETURNING slot`
-  return {status:saved.length?'recorded' as const:'lease-lost' as const,slot}
+  // Finalize the lease and enqueue one generic, private inbox notice in the
+  // same statement. Concurrent/stale leases cannot send a second notice.
+  const ids=workshopOperatorIds(process.env.WEAVE_WORKSHOP_ADMIN_IDS)
+  const link='/admin/dashboard?eight-study='+slot
+  const saved=await sql`WITH completed AS (
+    UPDATE eight_background_study SET report=${JSON.stringify(report)}::jsonb,finished_at=now()
+    WHERE slot=${slot} AND lease=${lease}::uuid AND finished_at IS NULL RETURNING slot
+  ), recipients AS (
+    SELECT id FROM users WHERE role='admin' AND is_active=true
+      AND (CASE WHEN ${ids}::text[] IS NULL THEN
+        (SELECT count(*) FROM users WHERE role='admin' AND is_active=true)=1
+      ELSE lower(id::text)=ANY(${ids}::text[]) END)
+  ), inbox AS (
+    INSERT INTO notifications (user_id,type,title,content,from_user_name,link)
+    SELECT r.id,'company_activity_eight_study','Eight finished a study',
+      'I saved my findings and the next thing to review in your Operations console.','Eight',${link}
+    FROM completed CROSS JOIN recipients r
+    WHERE NOT EXISTS(SELECT 1 FROM notifications n WHERE n.user_id=r.id
+      AND n.type='company_activity_eight_study' AND n.link=${link})
+    RETURNING user_id
+  )
+  SELECT completed.slot,(SELECT count(*)::int FROM inbox) AS notified FROM completed`
+  return {status:saved.length?'recorded' as const:'lease-lost' as const,slot,notified:saved[0]?.notified??0}
+
 }
 
 export async function readEightStudy(){

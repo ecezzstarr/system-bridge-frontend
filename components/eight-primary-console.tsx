@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {EightOperationsSignal} from '@/components/eight-operations-signal'
 import {ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {EIGHT_WORKSHOPS,EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
@@ -11,20 +12,24 @@ import styles from './flame-primary-workspace.module.css'
 import {useFlameAvailability} from '@/components/use-flame-availability'
 import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
 
-type Turn={role:'user'|'eight';content:string}
+type Turn={role:'user'|'eight';content:string;codeBlocks?:{id:string;filename:string;code:string}[]}
 const headers=()=>{
  const token=getClientToken()
  return {'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}
 }
 
-export function EightPrimaryConsole(){
+export function EightPrimaryConsole({active=true}:{active?:boolean}={}){
  const router=useRouter()
+ const activeRef=useRef(active)
+ useLayoutEffect(()=>{activeRef.current=active},[active])
  const [input,setInput]=useState('')
+ const [assisted,setAssisted]=useState(false)
+ const [approval,setApproval]=useState<string|null>(null)
  const [tools,setTools]=useState(false)
  const [turns,setTurns]=useState<Turn[]>([])
  const [operator,setOperator]=useState<boolean|null>(null)
  const refreshOperator=useCallback((data:{operator?:boolean}|null)=>setOperator(data?.operator===true),[])
- useFlameAvailability('/api/eight/dev?view=availability',operator!==null,refreshOperator)
+ useFlameAvailability('/api/eight/dev?view=availability',active&&operator!==null,refreshOperator)
  const [status,setStatus]=useState('')
  const [busy,setBusy]=useState(false)
  const field=useRef<HTMLTextAreaElement>(null)
@@ -35,36 +40,48 @@ export function EightPrimaryConsole(){
   fetch('/api/eight/dev',{headers:headers(),cache:'no-store',signal:controller.signal})
    .then(async response=>{const data=await response.json();if(!response.ok)throw Error();if(!controller.signal.aborted){setOperator(data.operator===true);setTurns(Array.isArray(data.history)?data.history:[])}})
    .catch(()=>{if(!controller.signal.aborted)setStatus('Eight’s history is unavailable. You can still open a workshop below.')})
+  return ()=>{controller.abort();lock.current?.abort()}
+ },[])
+ useEffect(()=>{
+  if(!active)return
   const focus=()=>field.current?.focus()
   window.addEventListener(EIGHT_WORKSPACE_OPEN,focus)
-  return ()=>{controller.abort();lock.current?.abort();window.removeEventListener(EIGHT_WORKSPACE_OPEN,focus)}
- },[])
- async function send(){
-  const command=input.trim()
-  if(!command||lock.current)return
-  if(liveConversationIntent(command)){router.push(liveConversationHref);return}
-  if(/^advanced\s*:/i.test(command)){setStatus('Open Code Workshop to review and authorize outside model assistance.');return}
+  return ()=>window.removeEventListener(EIGHT_WORKSPACE_OPEN,focus)
+ },[active])
+ async function send(approvedCommand?:string){
+  const command=approvedCommand??input.trim()
+  const model=assisted&&operator===true
+  if(model&&approvedCommand===undefined){if(command)setApproval(command);return}
+  if(approvedCommand!==undefined&&(!model||approval!==approvedCommand))return
+  if(!activeRef.current||!command||lock.current)return
+  if(!model&&liveConversationIntent(command)){router.push(liveConversationHref);return}
+  if(!model&&/^advanced\s*:/i.test(command)){setStatus('Open Code Workshop to review and authorize outside model assistance.');return}
   const controller=new AbortController()
-  lock.current=controller;setBusy(true);setStatus('')
+  lock.current=controller;setBusy(true);setStatus('');setApproval(null)
   try{
-   const response=await fetch('/api/eight/dev',{method:'POST',headers:headers(),body:JSON.stringify({command}),signal:controller.signal})
+   const response=await fetch('/api/eight/dev',{method:'POST',headers:headers(),body:JSON.stringify(model?{command,mode:'assisted-draft',approvedExternal:true}:{command}),signal:controller.signal})
    const result=await response.json()
    if(!response.ok||typeof result.message!=='string')throw Error(result.error||'Eight did not confirm a result.')
    if(controller.signal.aborted)return
-   setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message}])
-   setInput('')
+   setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message,codeBlocks:Array.isArray(result.codeBlocks)?result.codeBlocks:undefined}])
+   setInput('');setAssisted(false)
    const destination=EIGHT_WORKSHOPS.find(w=>w.href===result.navigate)
-   if(destination)router.push(destination.href)
-   else requestAnimationFrame(()=>end.current?.scrollIntoView({block:'nearest'}))
+   if(activeRef.current&&destination)router.push(destination.href)
+   else if(activeRef.current)requestAnimationFrame(()=>{if(activeRef.current)end.current?.scrollIntoView({block:'nearest'})})
   }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Eight is unavailable.')}
   finally{if(lock.current===controller){lock.current=null;if(!controller.signal.aborted)setBusy(false)}}
  }
  return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} aria-label="Eight workspace conversation" data-eight-primary-console>
   <FlameChatIdentity name="Eight" detail="A Time · Principal Flame"/>
   <div className={chat.scroll} aria-label="Eight conversation" aria-live="polite">
+  <EightOperationsSignal active={active} onReview={()=>{if(!busy){setAssisted(false);setApproval(null);setInput('What did you learn?');field.current?.focus()}}}/>
    <div className={chat.log}>
     {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role} className={turn.role==='user'?chat.bubble:chat.reply}>
      <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>
+     {turn.codeBlocks?.filter(block=>block.code&&!turn.content.includes(block.code)).map(block=><details key={block.id} className="mt-2">
+      <summary className="cursor-pointer text-sm font-semibold">{block.filename}</summary>
+      <pre className="mt-2 whitespace-pre-wrap break-all text-xs">{block.code}</pre>
+     </details>)}
     </article>):<div className={chat.empty} data-flame-getting-started><h3>What would you like to do?</h3><p className="mt-2">Ask Eight about a release, name a workshop, or describe the Flame you want to develop.</p>
      {operator===true&&<div className={chat.starters} aria-label="Prepare an Eight request">
       {[['Inspect release','check production status'],['What can Eight do?','what can eight do']].map(([label,command])=><button key={label} type="button" disabled={busy} className={chat.chip} onClick={()=>{setInput(command);field.current?.focus()}}>{label}</button>)}
@@ -75,7 +92,20 @@ export function EightPrimaryConsole(){
     <div ref={end}/>
    </div>
   </div>
-  <FlameChatComposer label="Message Eight" sendLabel="Send message to Eight" field={field} draft={input} onChange={setInput} onSend={()=>void send()} busy={busy}
+  {operator===true&&<div className={styles.composerMode}>
+   <button type="button" aria-pressed={assisted} disabled={busy} onClick={()=>{setAssisted(value=>!value);setApproval(null);field.current?.focus()}}>Assisted draft</button>
+   <span>{assisted?'Draft, analyse, or write code. You approve before sending.':'Native tools stay inside Weave.'}</span>
+  </div>}
+  {approval&&operator===true&&<section aria-label="Approve assisted draft" className={styles.draftApproval}>
+   <strong>Share only this message with the external model?</strong>
+   <p>Eight sends no previous chat or workshop records. Remove passwords and private client details. The result is a draft, not a live action.</p>
+   <p className="line-clamp-3 whitespace-pre-wrap break-words">{approval}</p>
+   <div className={styles.signalActions}>
+    <button type="button" onClick={()=>void send(approval)}>Approve this message</button>
+    <button type="button" onClick={()=>{setApproval(null);field.current?.focus()}}>Cancel</button>
+   </div>
+  </section>}
+  <FlameChatComposer label="Message Eight" sendLabel="Send message to Eight" field={field} draft={input} onChange={value=>{setInput(value);setApproval(null)}} onSend={()=>void send()} busy={busy}
    toolsOpen={tools} onToggleTools={()=>setTools(open=>!open)} tools={<>
     <p className={chat.toolHeading}>Tools &amp; workshops</p>
     <p className={styles.secondary}>{operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…'}</p>

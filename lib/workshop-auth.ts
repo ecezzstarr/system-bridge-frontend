@@ -1,6 +1,7 @@
 import { isPredictableSessionToken } from '@/lib/session-security'
 import { NextRequest, NextResponse } from 'next/server'
 import { neon } from './pg-neon'
+import {workshopOperatorIds} from '@/lib/workshop-operator-policy'
 
 /**
  * Authorize the single active platform administrator.
@@ -28,14 +29,9 @@ export async function requireWorkshopAuthorization(req?: NextRequest): Promise<W
     // Source control, GitHub promotion, and production release remain restricted
     // to explicitly appointed operators. A missing/invalid allowlist never
     // authorizes additional administrators.
-    const configured = String(process.env.WEAVE_WORKSHOP_ADMIN_IDS || '').trim()
-    if (configured) {
-      const ids = configured.split(',').map(value => value.trim().toLowerCase())
-      if (!ids.length || ids.some(value => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value))) {
-        console.error('[workshop-auth] Invalid privileged administrator configuration')
-        return null
-      }
-      if (!ids.includes(String(rows[0].id).toLowerCase())) return null
+    const ids = workshopOperatorIds(process.env.WEAVE_WORKSHOP_ADMIN_IDS)
+    if(ids){
+      if(!ids.includes(String(rows[0].id).toLowerCase()))return null
       return rows[0]
     }
 
