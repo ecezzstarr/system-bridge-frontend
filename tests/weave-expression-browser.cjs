@@ -825,6 +825,7 @@ async function main() {
     await checkInsideEachDepartment(browser)
     await checkEchoWorkspaces(browser)
     await require("./flame-model-boards-mobile.cjs")(browser,origin)
+    await require("./echo-regional-team-mobile.cjs")(browser,origin)
     await require('./flame-launch-mobile.cjs')(browser,origin)
     await checkDepartmentWorkReceipts(browser)
     await checkLiveFlameConversations(browser)

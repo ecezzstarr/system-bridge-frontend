@@ -1,3 +1,4 @@
+import {trustedMutationOrigin} from '@/lib/request-origin'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { getPool, sql } from '@/lib/db'
@@ -5,12 +6,40 @@ import { ensureRegionalManagerCommissionSchema } from '@/lib/regional-manager-co
 import { ensureManagerEmploymentTable } from '@/lib/manager-employment'
 import { ensureRegionalOperationsSchema } from '@/lib/regional-manager-operations'
 
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+const privateHeaders={'Cache-Control':'private, no-store'}
+
 export async function GET(request: NextRequest) {
   const admin = await getAuthUser(request)
   if (!admin || admin.role !== 'admin') {
     return NextResponse.json({ error: 'Administrations access required' }, { status: 403 })
   }
   await ensureRegionalManagerCommissionSchema()
+  if(request.nextUrl.searchParams.get('view')==='team_setup'){
+    try{
+      await ensureManagerEmploymentTable()
+      const [managers,leads,[available]]=await Promise.all([
+        sql`SELECT rm.user_id AS id,u.name FROM weave_regional_manager_appointments rm
+          JOIN users u ON u.id=rm.user_id AND u.is_active=true AND u.role IN ('agent','bridger')
+          WHERE rm.status='active' AND rm.source_role IN ('agent','bridger')
+          ORDER BY u.name,u.id LIMIT 250`,
+        sql`SELECT me.user_id AS id,u.name,a.regional_manager_user_id AS manager_id
+          FROM manager_employment me
+          JOIN users u ON u.id=me.user_id AND u.is_active=true AND u.role IN ('agent','bridger')
+          LEFT JOIN weave_regional_manager_distribution_managers a ON a.distribution_manager_user_id=me.user_id AND a.status='active'
+          WHERE me.status IN ('probation','active') ORDER BY u.name,u.id LIMIT 500`,
+        sql`SELECT to_regclass('public.weave_distribution_assistants') AS assistants`,
+      ])
+      const assistants=available?.assistants?await sql`SELECT a.user_id AS id,a.manager_user_id AS lead_id,u.name
+        FROM weave_distribution_assistants a JOIN users u ON u.id=a.user_id
+        WHERE a.status='approved' AND u.is_active=true AND u.role IN ('agent','bridger')
+          AND a.manager_user_id=ANY(${leads.map(item=>item.id)}::uuid[])
+        ORDER BY u.name,u.id`:[]
+      return NextResponse.json({managers,leads,assistants},{headers:privateHeaders})
+    }catch{
+      return NextResponse.json({error:'Unable to verify the appointed regional team.'},{status:503,headers:privateHeaders})
+    }
+  }
   const [appointments, assignments] = await Promise.all([
     sql`
       SELECT rm.user_id, u.name, u.email, rm.source_role, rm.status, rm.appointed_at, rm.updated_at,
@@ -77,9 +106,13 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === 'assign_distribution_manager') {
+    const starter=body?.requireUnassigned===true
+    if(starter&&!trustedMutationOrigin(request))return NextResponse.json({error:'Use the Weave workspace to confirm the team.'},{status:403,headers:privateHeaders})
     await ensureManagerEmploymentTable()
     const userId = String(body?.userId || '')
     const regionalManagerId = String(body?.regionalManagerId || '')
+    if(starter&&(!UUID.test(userId)||!UUID.test(regionalManagerId)||userId.toLowerCase()===regionalManagerId.toLowerCase()))
+      return NextResponse.json({error:'Choose two different appointed people.'},{status:422,headers:privateHeaders})
     const client = await getPool().connect()
     try {
       await client.query('BEGIN')
@@ -92,12 +125,27 @@ export async function POST(request: NextRequest) {
         LIMIT 1 FOR UPDATE
       `, [userId])
       const appointment = await client.query(`
-        SELECT user_id FROM weave_regional_manager_appointments
-        WHERE user_id=$1::uuid AND status='active' AND source_role IN ('bridger','agent') LIMIT 1
+        SELECT rm.user_id FROM weave_regional_manager_appointments rm
+        JOIN users u ON u.id=rm.user_id AND u.is_active=true AND u.role IN ('agent','bridger')
+        WHERE rm.user_id=$1::uuid AND rm.status='active' AND rm.source_role IN ('bridger','agent')
+        LIMIT 1 FOR SHARE OF rm,u
       `, [regionalManagerId])
       if (!lead.rows.length || !appointment.rows.length) {
         await client.query('ROLLBACK')
         return NextResponse.json({ error: 'Select an active lead Distribution Manager and an appointed Regional Manager.' }, { status: 422 })
+      }
+      if(starter){
+        const existing=await client.query(`SELECT * FROM weave_regional_manager_distribution_managers
+          WHERE distribution_manager_user_id=$1::uuid AND status='active' FOR UPDATE`,[userId])
+        const assignment=existing.rows[0]
+        if(assignment){
+          if(String(assignment.regional_manager_user_id).toLowerCase()!==regionalManagerId.toLowerCase()){
+            await client.query('ROLLBACK')
+            return NextResponse.json({error:'This lead already works in another region. This setup does not move them.'},{status:409,headers:privateHeaders})
+          }
+          await client.query('COMMIT')
+          return NextResponse.json({success:true,assignment,alreadyAssigned:true},{headers:privateHeaders})
+        }
       }
       const capacity = await client.query(`
         SELECT COUNT(*)::int AS occupied FROM weave_regional_manager_distribution_managers
