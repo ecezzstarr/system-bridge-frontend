@@ -8,6 +8,7 @@ export const EIGHT_WORKSHOPS=[
  {id:'release',label:'Release Workshop',href:'/admin/release-workshop',detail:'Track verified revisions, approved releases and rollback evidence.',aliases:['deployment workshop','release station']},
  {id:'registry',label:'Flame Registry',href:'/admin/origin-systems',detail:'Inspect distinct Flames and the state of their configured tools.',aliases:['origin systems','ai registry']},
  {id:'sunshine-support',label:'Sunshine support review',href:'/weave/lifestyles/sunshine/presence',detail:'Review participant-approved summaries and reply with a next step.',aliases:['sunshine support cases','sunshine case queue']},
+ {id:'launch-review',label:'Customer Door launch review',href:'/flame/launch',detail:'Review an internally submitted offer and its department evidence.',aliases:['launch review','launch cases']},
  {id:'guidance',label:'Company Guidance inbox',href:'/admin/company-guidance',detail:'Read and answer staff requests routed to the company positions.',aliases:['guidance inbox','staff messages']},
  {id:'clients',label:'Client communications',href:'/communications?tab=clients',detail:'Read and reply in the authorized Client channels.',aliases:['client messages','client inbox']},
  {id:'river',label:'River Outreach',href:'/admin/river-call-settings',detail:'Manage River’s enabled calling service. Contact consent is still required.',aliases:['river call settings','river calling']},
