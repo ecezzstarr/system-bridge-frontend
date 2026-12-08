@@ -42,18 +42,27 @@ for(const other of [
 const main=read('app/api/personal-flame/route.ts')
 const turns=[]
 const calls=[]
+const modelInputs=[]
+const paid=[]
+const env={}
 let role='bridger'
 async function sql(strings,...args){
  const statement=strings.join('?')
  calls.push(statement)
  if(statement.includes('INSERT INTO weave_personal_flame_turns')){
-  turns.unshift({userId:args[0],instruction:args[1],response:args[2],mode:'native'})
+  turns.unshift({userId:args[0],instruction:args[1],response:args[2],mode:args[3]??'native',conversation_only:statement.includes('mode,conversation_only')})
  }
- if(statement.includes('SELECT instruction,response'))return turns.filter(turn=>turn.userId===args[0])
+ if(statement.includes('SELECT instruction,response'))return turns.filter(turn=>turn.userId===args[0]&&turn.conversation_only===args[1])
+ if(statement.includes('INSERT INTO weave_personal_flame_usage'))return [{requests:1}]
  return []
 }
 const routes={}
 const forbidden=(name)=>()=>{throw Error('Unexpected: '+name)}
+const personal={}
+const teach={},presence={}
+vm.runInNewContext(compile('lib/flame-teaching.ts'),{exports:teach})
+vm.runInNewContext(compile('lib/flame-presence.ts'),{exports:presence})
+vm.runInNewContext(compile('lib/personal-flame.ts'),{exports:personal,require:name=>name==='./flame-teaching'?teach:presence})
 const bindings={
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options.status})}},
  '@/lib/auth-api':{getAuthUser:async()=>({id:'fixture-'+role,role})},
@@ -63,14 +72,15 @@ const bindings={
  '@/lib/echo-department-work':{echoDepartmentRole:r=>r},
  '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:false})},
  '@/lib/flame-capabilities':e,
- '@/lib/personal-flame':{PERSONAL_FLAME_MAX_MESSAGE:4000},
+ '@/lib/personal-flame':personal,
  '@/lib/weave-creative-production':{creativeAvailability:()=>({image:false,text:false})},
- '@/lib/flame-usage':{withFlameUsage:forbidden('usage for help')},
- '@/lib/river-assistant':{chatWithRiver:forbidden('model for help')},
+ '@/lib/flame-usage':{withFlameUsage:async (id,r,kind,respond)=>{paid.push(kind);return respond()}},
+ '@/lib/river-assistant':{chatWithRiver:async messages=>{modelInputs.push(messages);return 'What part of that would you like to talk through?'}},
+ '@/lib/sunshine-presence':{presenceRoles:['bridger','agent','client'],sunshinePresenceIntent:forbidden('workshop detection in personal mode')},
  '@/lib/flame-environment-runtime':{runFlameEnvironment:forbidden('workshop for help')},
 }
 vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
- exports:routes,require:name=>bindings[name]??{},process:{env:{}},
+ exports:routes,require:name=>bindings[name]??{},process:{env},
 })
 ;(async()=>{
  const post=body=>routes.POST({json:async()=>body})
@@ -96,5 +106,36 @@ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
  assert.equal(turns.length,5)
  assert(calls.every(s=>!s.includes('INSERT INTO weave_personal_flame_usage')))
  assert(main.indexOf('if(isFlameHelpQuestion(message))')<main.indexOf('const requestedOperation'))
+ assert.equal(paid.length,0)
+ assert.equal(modelInputs.length,0)
+ role='member' // An authenticated account with no departmental position.
+ const personalPost=(message,options={})=>post({message,conversationOnly:true,...options})
+ const personalGet=()=>routes.GET({nextUrl:new URL('https://example.test/api/personal-flame?view=conversation')})
+ const preflight=await personalPost('Hi',{previewOnly:true,allowExternal:true})
+ assert.equal(preflight.body.movement,null)
+ const greeting=await personalPost('Hi')
+ assert.match(greeting.body.messages.at(-1).content,/What’s on your mind/)
+ assert.equal(greeting.body.mode,'native')
+ assert.equal((await personalPost('Can we talk?',{allowExternal:true})).status,503)
+ assert.equal(modelInputs.length,0)
+ assert.equal(paid.length,0)
+ turns.unshift({userId:'fixture-member',instruction:'work-only plan',response:'work material',mode:'model',conversation_only:false})
+ env.OPENAI_API_KEY='fixture-only'
+ const first=await personalPost('I had a long day at school.',{allowExternal:true})
+ assert.equal(first.body.mode,'model')
+ const next=await personalPost('My exam is what I keep thinking about.',{allowExternal:true})
+ assert.equal(next.body.mode,'model')
+ assert.match(JSON.stringify(modelInputs[1]),/long day at school/)
+ assert.doesNotMatch(JSON.stringify(modelInputs),/work-only plan|What’s on your mind/)
+ assert.equal(paid.filter(kind=>kind==='model_reply').length,2)
+ assert.equal((await personalGet()).body.messages.filter(m=>m.content==='work-only plan').length,0)
+ assert.equal((await personalGet()).body.conversationModelReady,true)
+ role='agent'
+ assert.equal((await personalGet()).body.messages.length,0)
+ assert.equal((await personalPost('Show my outlets',{allowExternal:true})).body.movement,null)
+ assert.match(JSON.stringify(modelInputs.at(-1)),/Show my outlets/)
+ assert.equal((await personalPost('reflect: I went back to school')).body.mode,'native')
+ assert.equal(paid.at(-1),'native_reply')
+ console.log('Personal conversation tested without a job: consent, two-turn context, billing, account isolation and no work execution')
  console.log('Basic Flame questions exercised through the actual signed-in POST handler for all workspaces')
 })().catch(error=>{console.error(error);process.exitCode=1})

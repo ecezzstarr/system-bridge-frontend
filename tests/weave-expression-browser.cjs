@@ -788,6 +788,7 @@ async function main() {
     await checkEchoWorkspaces(browser)
     await checkDepartmentWorkReceipts(browser)
     await checkLiveFlameConversations(browser)
+    await require('./flame-personal-mobile.cjs')(browser,origin)
     await checkEchoWalletConversation(browser)
     await checkPublicEntryLoan(browser)
     for (const width of [360, 390, 768, 1440]) {

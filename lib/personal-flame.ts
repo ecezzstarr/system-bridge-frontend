@@ -5,7 +5,7 @@ export const PERSONAL_FLAME_MAX_MESSAGE = 4000
 import type {FlameMovement} from '@/lib/flame-environment'
 import { flameTeachingReply } from './flame-teaching'
 import { presenceReflectionReply,presencePracticeReply } from './flame-presence'
-export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement }
+export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement; conversationOnly?:boolean }
 
 export function personalFlameNativeReply(message: string, history: readonly PersonalFlameMessage[], role?:string): string | null {
   const input = message.trim()
@@ -62,9 +62,9 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   }
   return flameTeachingReply(input, history)
 }
-export function personalFlameModelContext(history: readonly PersonalFlameMessage[], message: string) {
+export function personalFlameModelContext(history: readonly PersonalFlameMessage[], message: string, conversationOnly=false) {
   // Only prior explicitly model-enabled turns; native notes and account records stay out.
-  return [...history.filter(m=>m.mode==='model').slice(-8).map(({role,content})=>({role,content})),
+  return [...history.filter(m=>m.mode==='model'&&Boolean(m.conversationOnly)===conversationOnly).slice(-8).map(({role,content})=>({role,content})),
     {role:'user' as const,content:message}]
 }
 
@@ -72,4 +72,17 @@ export function personalFlameModelContext(history: readonly PersonalFlameMessage
 export function nativeFlameClarification(message:string,role?:string):string{
  void message
  return 'What are you trying to get done? Tell me in your own words, or ask “How can you help?” for examples'+(role?' for your current workspace':'')+'. No action has been taken.'
+}
+
+/** A private listening entry point when the user hasn't opted into a conversation model. */
+export function personalFlameListeningReply(message:string,history:readonly PersonalFlameMessage[]):{text:string;guided:boolean} {
+ const input=message.trim()
+ const q=input.toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+ if(/^(?:hello|hi|hey|good (?:morning|afternoon|evening))(?: (?:echo|flame))?$/.test(q))
+   return {text:'Hi. We can talk about your day, an idea you’re working through, or something you want to learn. What’s on your mind?',guided:false}
+ if(/^(?:i (?:just )?(?:want|need) to talk|can we talk|i need someone to talk to|i don['’]t know where to begin)$/.test(q))
+   return {text:'We don’t have to start with a task. What’s been on your mind today?',guided:false}
+ const guided=presenceReflectionReply(input,history)??presencePracticeReply(input,history)
+ if(guided!==null)return {text:guided,guided:true}
+ return {text:'I can guide a reflection here. For a fuller back-and-forth, turn on conversational replies and choose what to send.',guided:false}
 }
