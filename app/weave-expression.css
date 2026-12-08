@@ -239,68 +239,6 @@ html[data-weave-shell-theme="plus-white-gold"] [data-public-weave-world] :is(.we
 }
 .weave-home-plus-introduction { margin-top: .7rem; }
 
-/* Tier collection: explicitly own the ink and surface together so generic
-   porcelain rules can never leave dark text on a dark Standard/Premium panel. */
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] {
-  padding: clamp(1.25rem,4vw,3.5rem);
-  background: #f8f6f0 !important;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] > div > header {
-  padding-block: 1.5rem;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] > div > header h1 {
-  font-size: clamp(2.6rem,5vw,4rem);
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] {
-  --tier-ink: #253f52;
-  --tier-muted: #4d626f;
-  --tier-accent: #765321;
-  border-radius: 1rem;
-  border-color: #d1c0a1;
-  background: #fffefa;
-  color: var(--tier-ink);
-  box-shadow: 0 12px 40px rgba(32,45,50,.06);
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier="standard"] {
-  --tier-ink: #f2f6ec;
-  --tier-muted: #c2d2c8;
-  --tier-accent: #e6c791;
-  background: #132b24;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier="premium"] {
-  --tier-ink: #fff1d8;
-  --tier-muted: #d5c6af;
-  --tier-accent: #e4bf7b;
-  background: linear-gradient(145deg,#211c21,#100f13);
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] .weave-tier-content :is(h2,h3,p,svg) {
-  color: var(--tier-ink) !important;
-  text-shadow: none !important;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] .weave-tier-content p {
-  color: var(--tier-muted) !important;
-  font-size: .82rem !important;
-  line-height: 1.7 !important;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] .weave-tier-content li p:first-child {
-  color: var(--tier-ink) !important;
-  font-weight: 650;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] .weave-tier-content h2 {
-  font-size: 2.5rem;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] .weave-tier-content h3 {
-  font-family: var(--weave-font-body);
-  font-size: .7rem !important;
-  color: var(--tier-accent) !important;
-}
-html[data-weave-shell-theme="plus-white-gold"] [data-file-folder-tier-preview] [data-file-folder-tier] .weave-tier-content a {
-  background: #f5ead4 !important;
-  color: #273c49 !important;
-  border-color: #bca06c;
-  font-weight: 600;
-  text-transform: none;
-}
 @media (max-width: 640px) {
   html[data-weave-shell-theme="plus-white-gold"] [data-public-weave-world] .weave-home-hero { padding-top: 1.7rem; }
   html[data-weave-shell-theme="plus-white-gold"] [data-public-weave-world] .weave-home-title { font-size: clamp(2.8rem,12vw,3.6rem); }

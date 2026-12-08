@@ -816,17 +816,17 @@ async function main() {
           overflow: document.documentElement.scrollWidth > innerWidth,
           font: getComputedStyle(document.body).fontFamily,
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
-          panels: [...document.querySelectorAll('.weave-tier-content')].map(panel => {
+          panels: [...document.querySelectorAll('[data-file-folder-inspection-copy]')].map(panel => {
             const article = panel.closest('article')
             const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number)
-            // Read the composited tier surface, including the Premium gradient.
-            const style = getComputedStyle(article)
+            // Read the displayed inspection copy against its own surface.
+            const style = getComputedStyle(panel)
             const background = style.backgroundImage === 'none' ? style.backgroundColor
               : style.backgroundImage.match(/rgb\([^)]+\)/)[0]
             return {
               tier: article.dataset.fileFolderTier,
               ink: rgb(getComputedStyle(panel.querySelector('p')).color),
-              headingInk: rgb(getComputedStyle(panel.querySelector('h2')).color),
+              headingInk: rgb(getComputedStyle(panel.querySelector('h3')).color),
               background: rgb(background),
             }
           }),
@@ -988,6 +988,7 @@ async function main() {
           }
           if(homeMaterials.poster)assert.equal(homeMaterials.poster,'none','Official Plus poster is never recoloured')
         }
+        if (route === '/file-folder-preview') assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
         for (const panel of state.panels) {
           assert.ok(contrast(panel.ink, panel.background) >= 4.5, `${panel.tier} body contrast`)
           assert.ok(contrast(panel.headingInk, panel.background) >= 4.5, `${panel.tier} heading contrast`)

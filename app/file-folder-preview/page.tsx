@@ -6,7 +6,7 @@ import {useState} from 'react'
 
 const FileFolderMechanizedPreview=dynamic(
  () => import('@/components/public/file-folder-mechanized-preview'),
- {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-white">Preparing the 3D model…</div>}
+ {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-[#fbfdf8]">Preparing the 3D model…</div>}
 )
 import { ArrowLeft, ArrowRight, Box, DoorOpen } from 'lucide-react'
 import { FileFolderBusinessPlanner } from '@/components/public/file-folder-business-planner'
@@ -105,7 +105,7 @@ const decisions = [
   ['A Time · Administrations', 'Administrations verifies payment and issues your File Number. As the business operates, keep a record of what was approved, delivered and paid so you can see what actually worked.'],
 ] as const
 
-const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#18382b] px-4 py-2 text-sm font-bold text-white hover:bg-[#285340]'
+const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#18382b] px-4 py-2 text-sm font-bold text-[#fbfdf8] hover:bg-[#285340]'
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-stone-400 px-4 py-2 text-sm font-bold hover:bg-white'
 
 export default function FileFolderPreviewPage() {
@@ -158,9 +158,9 @@ export default function FileFolderPreviewPage() {
           </div>
 
           <article id="folder-inspection" data-file-folder-tier={tier.id} className="mt-4 overflow-hidden rounded-2xl border border-stone-400 bg-white lg:grid lg:grid-cols-[1.15fr_1fr]">
-            <div className={`min-w-0 p-4 text-white sm:p-5 ${tier.id === 'standard' ? 'bg-[#183b30]' : tier.id === 'pro' ? 'bg-[#183550]' : tier.id === 'premium' ? 'bg-[#281d17]' : 'bg-[#4c3e28]'}`}>
+            <div className={`min-w-0 p-4 text-[#fbfdf8] sm:p-5 ${tier.id === 'standard' ? 'bg-[#183b30]' : tier.id === 'pro' ? 'bg-[#183550]' : tier.id === 'premium' ? 'bg-[#281d17]' : 'bg-[#4c3e28]'}`}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-widest text-white/90">Public tour · {tier.name}</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[#eef5ed]">Public tour · {tier.name}</span>
                 <button type="button" aria-pressed={mechanizedTier===tier.id}
                   onClick={() => setMechanizedTier(current => current === tier.id ? null : tier.id)}
                   className="min-h-11 rounded-lg border border-white/60 px-3 text-sm font-bold hover:bg-white/15">
@@ -176,9 +176,9 @@ export default function FileFolderPreviewPage() {
                   <img src={tier.image} alt={tier.imageAlt} className={`w-full object-contain ${isOfficialPoster ? 'max-h-[350px]' : 'max-h-40 max-w-52'}`} decoding="async" />
                 </div>
               )}
-              <p className="mt-3 text-sm leading-6 text-white/90">Open the 3D model, then select “Inspect owner workshop” to look inside. These are models of the spaces, not live businesses or running equipment.</p>
+              <p className="mt-3 text-sm leading-6 text-[#eef5ed]">Open the 3D model, then select “Inspect owner workshop” to look inside. These are models of the spaces, not live businesses or running equipment.</p>
             </div>
-            <div className="p-4 sm:p-6">
+            <div data-file-folder-inspection-copy className="bg-white p-4 sm:p-6">
               <h3 className="text-2xl font-bold">{tier.name} File Folder</h3>
               <p className="mt-1 text-sm font-semibold text-emerald-900">{tier.subtitle} · {price[tier.id]}</p>
               <p className="mt-3 text-sm leading-6 text-stone-700">{tier.description}</p>

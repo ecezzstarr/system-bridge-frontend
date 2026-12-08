@@ -104,7 +104,7 @@ export function FileFolderBusinessPlanner() {
             })}
           </div>
         </div>
-        <div className="h-fit rounded-2xl bg-[#132c23] p-5 text-white sm:p-6" aria-label="Two-month projection">
+        <div className="h-fit rounded-2xl bg-[#132c23] p-5 text-[#fbfdf8] sm:p-6" aria-label="Two-month projection">
           <h4 className="text-lg font-bold">Two-month projection</h4>
           {!result ? <p className="mt-2 text-sm leading-6 text-emerald-50">Enter capacity, cost, price and paid orders for both months to see your operating result. Add a File Folder cost to see what remains after setup.</p>
             : result.status === 'over-capacity' ? <p role="status" className="mt-2 text-sm leading-6 text-amber-100">Those orders exceed your capacity of {units.format(parsed.capacity! * PLAN_WEEKS_PER_MONTH)} bags in a four-week month. Reduce orders or revise your capacity before relying on this plan.</p>
@@ -130,9 +130,9 @@ export function FileFolderBusinessPlanner() {
                   : result.breakEven === null ? 'There is no break-even at this price and cost per bag.'
                   : `Break-even: ${units.format(result.breakEven)} paid bags over eight weeks.${result.breakEven > result.twoMonthCapacity ? ' That exceeds your stated capacity.' : ''}`}
               </p>
-              {result.setup !== null && <p className="mt-1 text-xs text-emerald-100">{inputs.folder === '' ? 'Uses the starting price estimate.' : 'Uses your entered File Folder budget.'} Optional one-time expenses are included if entered.</p>}
+              {result.setup !== null && <p className="mt-1 text-xs text-[#e6f2e9]">{inputs.folder === '' ? 'Uses the starting price estimate.' : 'Uses your entered File Folder budget.'} Optional one-time expenses are included if entered.</p>}
             </>}
-          <p className="mt-4 text-xs leading-5 text-emerald-100">A planning scenario, not promised income. Include expected returns, fees and other costs before you rely on it.</p>
+          <p className="mt-4 text-xs leading-5 text-[#e6f2e9]">A planning scenario, not promised income. Include expected returns, fees and other costs before you rely on it.</p>
         </div>
       </div>
     </section>
