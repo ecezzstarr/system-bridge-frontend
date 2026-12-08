@@ -66,5 +66,8 @@
 
 /* The form shows focus as a single ring instead of boxing in the textarea. */
 :global(html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace='admin']) .composer textarea[data-flame-composer-input]{
- background:transparent;border:0;box-shadow:none;outline:none;color:#382e23;
+ background:transparent!important;border:0!important;box-shadow:none;outline:none!important;color:#382e23!important;
+}
+@media(forced-colors:active){
+ :global([data-flame-primary-workspace='admin']) .composer:focus-within{outline:2px solid Highlight}
 }
