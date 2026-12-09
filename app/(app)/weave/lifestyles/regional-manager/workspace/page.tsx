@@ -181,8 +181,8 @@ function RegionalDailyWork(){
         <Link href="/weave/lifestyles/work">All approved positions</Link>
         <Link href="/event">Burning River · Company Loop</Link>
       </div>
-      {error&&<p role="alert" className="border border-rose-400/30 p-3 text-sm text-rose-200">{error}</p>}
-      {message&&<p role="status" className="border border-cyan-300/25 p-3 text-sm text-cyan-200">{message}</p>}
+      {!isManager&&error&&<p role="alert" className="border border-rose-400/30 p-3 text-sm text-rose-200">{error}</p>}
+      {!isManager&&message&&<p role="status" className="border border-cyan-300/25 p-3 text-sm text-cyan-200">{message}</p>}
     </header>
     {isManager&&error&&<p role="alert" className="rounded-xl border border-rose-300/40 bg-rose-950/80 p-3 text-sm text-rose-100">{error}</p>}
     {isManager&&message&&<p role="status" className="rounded-xl border border-cyan-200/40 bg-slate-950/80 p-3 text-sm text-cyan-100">{message}</p>}
