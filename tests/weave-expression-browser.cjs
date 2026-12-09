@@ -337,6 +337,10 @@ async function checkEchoWorkspaces(browser) {
           assert.equal(role,'admin')
           if(request.method()==='GET')return route.fulfill({json:{history:[],operator:true}})
           if(request.postDataJSON().mode==='assisted-draft'){
+            if(request.postDataJSON().command==='Make it shorter'){
+              assert.deepEqual(request.postDataJSON(),{command:'Make it shorter',mode:'assisted-draft',approvedExternal:true,draftContext:'The welcome draft only.'})
+              return route.fulfill({json:{message:'A shorter welcome draft.',mode:'assisted-draft'}})
+            }
             assert.deepEqual(request.postDataJSON(),{command:'Write a public welcome brief',mode:'assisted-draft',approvedExternal:true})
             return route.fulfill({json:{message:'A completed welcome draft.',mode:'assisted-draft'}})
           }
@@ -439,6 +443,17 @@ async function checkEchoWorkspaces(browser) {
         await surface.getByRole('button',{name:'Send message to Eight'}).tap()
         await approval.getByRole('button',{name:'Approve this message'}).tap()
         await surface.getByText('A completed welcome draft.',{exact:true}).waitFor()
+        const draftReply=surface.locator('article[data-eight-role="eight"]').filter({hasText:'A completed welcome draft.'})
+        await draftReply.getByRole('button',{name:'Follow up on this reply'}).tap()
+        const excerpt=surface.getByRole('textbox',{name:'Selected excerpt for Eight'})
+        assert.equal(await excerpt.inputValue(),'A completed welcome draft.')
+        await excerpt.fill('The welcome draft only.')
+        await eight.fill('Make it shorter')
+        await surface.getByRole('button',{name:'Send message to Eight'}).tap()
+        await approval.getByText('The welcome draft only.',{exact:true}).waitFor()
+        await approval.getByRole('button',{name:'Approve this message'}).tap()
+        await surface.getByText('A shorter welcome draft.',{exact:true}).waitFor()
+        assert.equal(await excerpt.count(),0)
         await eight.fill('Keep this Eight draft')
         const model=surface.getByRole('combobox',{name:'Flame model'})
         await model.selectOption('river')
