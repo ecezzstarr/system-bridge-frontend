@@ -14,6 +14,7 @@ const manifest = load('lib/regional-standard-kit.ts', {
 let auth, lead, appointment, legion
 const { GET } = load('app/api/regional-manager/workspace/route.ts', {
   '@/lib/regional-standard-kit': manifest,
+  '@/lib/regional-first-work': load('lib/regional-first-work.ts', {}),
   '@/lib/auth-api': { getAuthUser: async () => auth },
   '@/lib/db': { sql: {}, getPool: () => ({ query: async () => ({ rows: appointment ? [{user_id:auth.id}] : [] }) }) },
   '@/lib/legion-employment': { getActiveLegionEmployment: async () => ({ active: legion }) },
