@@ -205,6 +205,7 @@ export async function POST(request:NextRequest){
           VALUES($1::uuid,$2::uuid,$3,$4) RETURNING id`,
           [ctx.managerId,memberId,title,instructions])
         taskId=String(result.rows[0].id)
+        const progressNote=note||(task.status==='returned'?'Work resumed after review.':'Work started.')
         await db.query(`INSERT INTO weave_regional_daily_task_history
           (task_id,actor_user_id,from_status,to_status,note)
           VALUES($1::uuid,$2::uuid,NULL,'assigned','Assigned by the Regional Manager')`,
@@ -268,7 +269,7 @@ export async function POST(request:NextRequest){
     }
     if(action==='task_progress'){
       const id=String(body.taskId||''),next=String(body.status||''),note=String(body.note||'').trim()
-      if(!uuid.test(id)||note.length<8||note.length>1500)
+      if(!uuid.test(id)||note.length>1500||(next!=='in_progress'&&note.length<8))
         return NextResponse.json({error:'Provide a task and a meaningful progress note'},{status:422,headers})
       const db=await pool.connect()
       try{
@@ -294,12 +295,13 @@ export async function POST(request:NextRequest){
           manager_note=CASE WHEN $2 IN ('completed','returned') THEN $3 ELSE manager_note END,
           completed_at=CASE WHEN $2='completed' THEN NOW() ELSE NULL END,
           updated_at=NOW() WHERE id=$1::uuid`,[id,next,note])
+        const progressNote=note||(task.status==='returned'?'Work resumed after review.':'Work started.')
         await db.query(`INSERT INTO weave_regional_daily_task_history
           (task_id,actor_user_id,from_status,to_status,note)
-          VALUES($1::uuid,$2::uuid,$3,$4,$5)`,[id,user.id,task.status,next,note])
+          VALUES($1::uuid,$2::uuid,$3,$4,$5)`,[id,user.id,task.status,next,progressNote])
         await db.query('COMMIT')
         await notify(isManager?String(task.assigned_user_id):ctx.managerId,
-          'Regional task · '+next.replaceAll('_',' '),note,regionalAssignmentUrl(id))
+          'Regional task · '+next.replaceAll('_',' '),progressNote,regionalAssignmentUrl(id))
         return NextResponse.json({success:true,status:next},{headers})
       }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}
       finally{db.release()}
