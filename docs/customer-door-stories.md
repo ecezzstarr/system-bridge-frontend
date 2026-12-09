@@ -8,4 +8,4 @@ Animation is CSS scroll-driven, uses no video or WebGL, and is omitted on browse
 
 ## Scene studio
 
-Opening and detail shots have independent frame ratios, focus, zoom, backing material, scroll movement and accessible descriptions. Owners can reuse the same original for both scenes, compare the uncropped source, swap the last edit or reset a shot. The public page and preview share one renderer. Preview is still so settings are easy to inspect; the motion settings apply on the supported public scroll path. Publishing saves the display settings, not new image pixels. There is no outside model call or automatic background removal.
+Opening and detail shots have independent frame ratios, focus, zoom, backing material, scroll movement and accessible descriptions. Owners can reuse the same original for both scenes, compare the uncropped source, undo or redo the last edit or reset a shot. The public page and preview share one renderer. Preview is still so settings are easy to inspect; the motion settings apply on the supported public scroll path. Publishing saves the display settings, not new image pixels. There is no outside model call or automatic background removal.

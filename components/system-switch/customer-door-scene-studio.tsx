@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CustomerDoorVisual } from '@/components/public/customer-door-visual'
 import { customerDoorStoryImage } from '@/lib/customer-door-story'
 import { DEFAULT_SCENE, SCENE_MATERIALS, type SceneArtDirection, type StoryArtDirection } from '@/lib/customer-door-art-direction'
@@ -16,18 +16,22 @@ export function CustomerDoorSceneStudio({ opening, detail, art, onChange }:{
 }){
   const [selected,setSelected]=useState<'hero'|'detail'>('hero')
   const [compare,setCompare]=useState(false)
-  const [undo,setUndo]=useState<Partial<StoryArtDirection>>({})
+  const [history,setHistory]=useState<Partial<Record<'hero'|'detail',{previous:SceneArtDirection;undone:boolean}>>>({})
+  const gesture=useRef<{saved:boolean}|null>(null)
   const shot=art[selected]
   const source=customerDoorStoryImage(selected==='hero'?opening:detail)
   const update=(patch:Partial<SceneArtDirection>)=>{
-    setUndo(old=>({...old,[selected]:shot}))
+    if(!gesture.current?.saved){
+      setHistory(old=>({...old,[selected]:{previous:shot,undone:false}}))
+      if(gesture.current)gesture.current.saved=true
+    }
     onChange({...art,[selected]:{...shot,...patch}})
   }
   const restore=()=>{
-    const previous=undo[selected]
-    if(!previous)return
-    onChange({...art,[selected]:previous})
-    setUndo(old=>({...old,[selected]:shot}))
+    const record=history[selected]
+    if(!record)return
+    onChange({...art,[selected]:record.previous})
+    setHistory(old=>({...old,[selected]:{previous:shot,undone:!record.undone}}))
   }
   const changeScene=(scene:'hero'|'detail')=>{setSelected(scene);setCompare(false)}
   return <section aria-label="Scene studio" className="min-w-0 space-y-4 rounded-2xl border border-sky-300/25 bg-[#101c26] p-3 sm:p-4">
@@ -67,14 +71,14 @@ export function CustomerDoorSceneStudio({ opening, detail, art, onChange }:{
         {([{key:'zoom',label:'Zoom',min:100,max:160},{key:'focusX',label:'Focus left to right',min:0,max:100},{key:'focusY',label:'Focus top to bottom',min:0,max:100}] as const).map(({key,label,min,max})=>
           <label key={key} className="flex flex-col text-xs text-slate-300">
             <span className="flex justify-between gap-2">{label}<output>{shot[key]}%</output></span>
-            <input type="range" aria-label={label} min={min} max={max} value={shot[key]} onChange={e=>update({[key]:Number(e.target.value)})} className="h-8 w-full min-w-0 accent-sky-300"/>
+            <input type="range" aria-label={label} onPointerDown={()=>{gesture.current={saved:false}}} onPointerUp={()=>{gesture.current=null}} onPointerCancel={()=>{gesture.current=null}} onBlur={()=>{gesture.current=null}} min={min} max={max} value={shot[key]} onChange={e=>update({[key]:Number(e.target.value)})} className="h-8 w-full min-w-0 accent-sky-300"/>
           </label>
         )}
         <label className="min-w-0 text-xs text-slate-300">Image description
           <input aria-label="Image description" className={selectClass} value={shot.alt} maxLength={160} placeholder="Describe the subject for screen readers" onChange={e=>update({alt:e.target.value})}/>
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={!undo[selected]} onClick={restore} className={buttonClass+' disabled:opacity-40'}>Swap last edit</button>
+          <button type="button" disabled={!history[selected]} onClick={restore} className={buttonClass+' disabled:opacity-40'}>{history[selected]?.undone?'Redo last edit':'Undo last edit'}</button>
           <button type="button" onClick={()=>update(DEFAULT_SCENE)} className={buttonClass}>Reset shot</button>
         </div>
       </div>
