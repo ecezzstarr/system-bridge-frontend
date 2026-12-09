@@ -32,6 +32,7 @@ async function main() {
     '@/lib/auth-api':{getAuthUser:async()=>({id:randomUUID(),role:'bridger'})},
     '@/lib/db':{sql:async(parts,...values)=>{writes.push([parts.join(''),values]);return []}},
     '@/lib/sunshine-presence':helper,
+    '@/lib/echo-regional-next-work':{echoRegionalNextWorkIntent:()=>false},
     '@/lib/flame-capabilities':capabilities,
     '@/lib/echo-operation-adapters':{echoOperationAdapter:()=>null},
     '@/lib/personal-flame':{PERSONAL_FLAME_MAX_MESSAGE:4000},
@@ -80,6 +81,7 @@ async function main() {
         return result.rows
       }},
       '@/lib/sunshine-presence':helper,
+    '@/lib/echo-regional-next-work':{echoRegionalNextWorkIntent:()=>false},
     })
     const req = (auth,body,view) => ({auth,json:async()=>body,nextUrl:new URL('https://test.example/api/sunshine/presence'+(view?'?view='+view:''))})
     const cases = async (auth,view) => (await route.GET(req(auth,null,view))).body.cases
