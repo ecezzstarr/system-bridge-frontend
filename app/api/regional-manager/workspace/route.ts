@@ -205,7 +205,6 @@ export async function POST(request:NextRequest){
           VALUES($1::uuid,$2::uuid,$3,$4) RETURNING id`,
           [ctx.managerId,memberId,title,instructions])
         taskId=String(result.rows[0].id)
-        const progressNote=note||(task.status==='returned'?'Work resumed after review.':'Work started.')
         await db.query(`INSERT INTO weave_regional_daily_task_history
           (task_id,actor_user_id,from_status,to_status,note)
           VALUES($1::uuid,$2::uuid,NULL,'assigned','Assigned by the Regional Manager')`,
