@@ -3,12 +3,14 @@ import { UsdValue } from '@/components/usd-value'
 import { DistributionEntryBonusDesk } from '@/components/weave/distribution-entry-bonus-desk'
 import Link from 'next/link'
 import {useAuth} from '@/lib/auth-provider'
-import {useEffect,useRef,useState} from 'react'
+import {Suspense,useEffect,useRef,useState} from 'react'
+import {useSearchParams} from 'next/navigation'
 import {RegionalSystemSwitchGate} from '@/components/weave/regional-system-switch-gate'
 import {RegionalManagerCommandCenter,type RegionalPanel} from '@/components/weave/regional-manager-command-center'
 import {RegionalEntryLoanDesk} from '@/components/weave/regional-entry-loan-desk'
 import {RegionalStandardKitLibrary} from '@/components/weave/regional-standard-kit-library'
 import {canUseRegionalStandardKit} from '@/lib/regional-standard-kit'
+import {regionalAssignmentAnchor,regionalLeadFirstWork} from '@/lib/regional-first-work'
 import {visiblePoll} from '@/lib/visible-poll'
 
 type Member={user_id:string;name:string;role:string;position:string;level:'direct'|'assistant';lead_user_id:string|null}
@@ -31,6 +33,12 @@ const date=(s:string)=>String(s||'').slice(0,10)
 const label=(s:string)=>s.replaceAll('_',' ')
 
 export default function RegionalDailyWorkspace(){
+  return <Suspense fallback={<main className="p-6 text-slate-200">Reading your regional workspace…</main>}>
+    <RegionalDailyWork/>
+  </Suspense>
+}
+
+function RegionalDailyWork(){
   const {user,token,isInitialized}=useAuth()
   const regionalRole=Boolean(token)&&['agent','bridger'].includes(user?.role||'')
   const [data,setData]=useState<Data|null>(null)
@@ -41,6 +49,20 @@ export default function RegionalDailyWorkspace(){
   const [refresh,setRefresh]=useState(0)
   const [activePanel,setActivePanel]=useState<RegionalPanel>('overview')
   const requestedPanel=useRef(false)
+  const openedAssignment=useRef('')
+  const linkedTask=useSearchParams().get('assignment')||''
+  useEffect(()=>{
+    if(!linkedTask||!data?.tasks.some(task=>task.id===linkedTask)||openedAssignment.current===linkedTask)return
+    if(data.mode==='manager'&&activePanel!=='tasks'){setActivePanel('tasks');return}
+    const frame=requestAnimationFrame(()=>{
+      const task=document.getElementById(regionalAssignmentAnchor(linkedTask))
+      if(!task)return
+      openedAssignment.current=linkedTask
+      task.focus({preventScroll:true})
+      task.scrollIntoView({block:'start'})
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[linkedTask,data,activePanel])
   const openPanel=(panel:RegionalPanel)=>{
     if(panel===activePanel)return
     requestedPanel.current=true
@@ -83,8 +105,10 @@ export default function RegionalDailyWorkspace(){
     const stop=visiblePoll(load,20000)
     return ()=>{disposed=true;stop()}
   },[isInitialized,token,regionalRole,refresh])
+  const writing=useRef(false)
   const send=async(body:Record<string,unknown>)=>{
-    if(!token)return
+    if(!token||writing.current)return
+    writing.current=true
     setWorking(true);setError('');setMessage('')
     try{
       const r=await fetch('/api/regional-manager/workspace',{method:'POST',
@@ -92,13 +116,17 @@ export default function RegionalDailyWorkspace(){
         body:JSON.stringify(body)})
       const result=await r.json()
       if(!r.ok)throw new Error(result.error||'Company record was not accepted')
-      setMessage('Company record saved and available for review.')
+      const status=body.status
+      setMessage(body.action==='assign'?'Assignment saved. Your team member can open it in Regional work.':
+        body.action==='task_progress'?status==='submitted'?'Evidence sent for Regional Manager review.':
+          status==='completed'?'Completion recorded.':status==='returned'?'Returned with your review note.':'Work started. Submit evidence here when ready.':
+        'Company record saved and available for review.')
       if(body.action==='assign'){setTitle('');setInstructions('');setTarget('')}
       if(body.action==='check_in')setSummary('')
       if(typeof body.taskId==='string'||typeof body.memberId==='string')setNotes({})
       setRefresh(value=>value+1)
     }catch(e){setError(e instanceof Error?e.message:'Unable to record work')}
-    finally{setWorking(false)}
+    finally{writing.current=false;setWorking(false)}
   }
   if(isInitialized&&!regionalRole)return <main className="mx-auto max-w-3xl p-6 text-slate-100">
     <Link href="/weave/lifestyles/regional-manager" className="text-cyan-200">← Regional Manager position</Link>
@@ -115,6 +143,12 @@ export default function RegionalDailyWorkspace(){
   const isManager=data.mode==='manager'
   const hasLibrary=canUseRegionalStandardKit({kind:data.mode,member:data.membership})
   const direct=data.team.filter(x=>x.level==='direct')
+  const starter=regionalLeadFirstWork(data.team,data.tasks)
+  const draftFirstWork=()=>{
+    if(!starter||working||target||title.trim()||instructions.trim())return
+    setTarget(starter.member.user_id);setTitle(starter.title);setInstructions(starter.instructions)
+    openPanel('tasks')
+  }
   const support=data.checkins.filter(x=>['open','acknowledged'].includes(x.support_status))
   const localDay=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'})
   const missingCheckins=data.team.filter(person=>!data.checkins.some(c=>c.member_user_id===person.user_id&&date(c.work_date)===localDay))
@@ -147,15 +181,16 @@ export default function RegionalDailyWorkspace(){
         <Link href="/weave/lifestyles/work">All approved positions</Link>
         <Link href="/event">Burning River · Company Loop</Link>
       </div>
-      {error&&<p role="alert" className="border border-rose-400/30 p-3 text-sm text-rose-200">{error}</p>}
-      {message&&<p role="status" className="border border-cyan-300/25 p-3 text-sm text-cyan-200">{message}</p>}
+      {!isManager&&error&&<p role="alert" className="border border-rose-400/30 p-3 text-sm text-rose-200">{error}</p>}
+      {!isManager&&message&&<p role="status" className="border border-cyan-300/25 p-3 text-sm text-cyan-200">{message}</p>}
     </header>
     {isManager&&error&&<p role="alert" className="rounded-xl border border-rose-300/40 bg-rose-950/80 p-3 text-sm text-rose-100">{error}</p>}
     {isManager&&message&&<p role="status" className="rounded-xl border border-cyan-200/40 bg-slate-950/80 p-3 text-sm text-cyan-100">{message}</p>}
     {isManager&&<RegionalManagerCommandCenter managerName={user?.name} team={data.team} tasks={data.tasks} summary={data.summary}
       todayCheckins={data.summary?.todayCheckins??0} missingCheckins={missingCheckins.length}
       supportCases={data.supportAvailable?waitingSupport.length:null} supportAvailable={data.supportAvailable}
-      metrics={data.metrics} selected={activePanel} onSelect={openPanel} onRefresh={()=>setRefresh(value=>value+1)}/>}
+      metrics={data.metrics} firstWork={starter?{name:starter.member.name,onDraft:draftFirstWork,hasDraft:Boolean(target||title.trim()||instructions.trim()),onOpen:()=>openPanel('tasks')}:undefined} selected={activePanel} onSelect={openPanel} onRefresh={()=>setRefresh(value=>value+1)}/>}
+    {linkedTask&&!data.tasks.some(task=>task.id===linkedTask)&&<p role="status" className="text-sm text-slate-300">This assignment is not available in your current work records.</p>}
     {hasLibrary&&token&&(!isManager||activePanel==='library')&&<RegionalStandardKitLibrary token={token}/>}
     {(!isManager||activePanel==='gate')&&<div id="regional-panel-gate"><RegionalSystemSwitchGate /></div>}
     {isManager&&<>
@@ -241,6 +276,7 @@ export default function RegionalDailyWorkspace(){
       </section>
       <section id="regional-panel-tasks" className={activePanel==='tasks'?'space-y-3 rounded-xl border border-white/15 bg-slate-950/70 p-4':'hidden'}>
         <h2 className="text-xl font-black">Assign today's work</h2>
+        {starter&&<p className="text-sm text-slate-300">Start with one priority the lead can complete and report. An assistant is not required. Review and adapt any draft before assigning it.</p>}
         {!direct.length&&<p className="rounded-lg border border-amber-300/30 p-3 text-sm text-amber-100">No direct workers assigned. Administrations must assign an approved Bridger, Agent or lead manager before you can issue regional tasks.</p>}
         <label className="block text-xs text-slate-300">Approved direct report
           <select value={target} onChange={e=>setTarget(e.target.value)} className="mt-2 w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-white">
@@ -254,14 +290,43 @@ export default function RegionalDailyWorkspace(){
         <label className="block text-xs text-slate-300">Exact work instructions and expected evidence
           <textarea value={instructions} onChange={e=>setInstructions(e.target.value)} rows={3} maxLength={2000} className="mt-2 w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-white"/>
         </label>
-        <button disabled={working||!target||title.trim().length<6||instructions.trim().length<15}
+        <button disabled={working||!direct.some(person=>person.user_id===target)||title.trim().length<6||instructions.trim().length<15}
           onClick={()=>void send({action:'assign',memberId:target,title,instructions})}
           className="min-h-11 rounded-lg border border-cyan-300/40 px-4 py-3 text-sm font-bold disabled:opacity-50">
-          Assign & notify staff
+          Assign work
         </button>
       </section>
     </>}
-    {!isManager&&<section className="space-y-3 rounded-xl border border-white/15 bg-slate-950/70 p-4">
+    <section id="regional-assignment-list" className={!isManager||activePanel==='tasks'?'space-y-3 rounded-xl border border-white/15 bg-slate-950/70 p-4':'hidden'}>
+      <h2 className="text-xl font-black">{isManager?'Assignments · Evidence · Review':'My assigned work'}</h2>
+      {!isManager&&<p className="text-sm text-slate-300">Begin the assignment, record what you found or what blocked you, then submit evidence for review. Your <a href="#regional-check-in" className="underline">daily check-in</a> is separate.</p>}
+      {!data.tasks.length?<p className="text-sm text-slate-400">No regional assignments in the current work period.</p>:
+      data.tasks.slice().sort((a,b)=>{
+        const rank=(status:string)=>status==='submitted'?0:status==='returned'?1:status==='in_progress'?2:status==='assigned'?3:4
+        return rank(a.status)-rank(b.status)
+      }).map(t=><article key={t.id} id={regionalAssignmentAnchor(t.id)} tabIndex={-1} className="scroll-mt-28 space-y-2 break-words border-b border-white/10 pb-4">
+        <p className="font-semibold">{t.title}</p>
+        <p className="text-xs text-slate-400">{t.assigned_name} · {date(t.work_date)} · {label(t.status)}</p>
+        <p className="text-sm text-slate-300">{t.instructions}</p>
+        {t.evidence_note&&<p className="text-xs text-cyan-100">Work evidence: {t.evidence_note}</p>}
+        {t.manager_note&&<p className="text-xs text-amber-100">Review: {t.manager_note}</p>}
+        {((isManager&&t.status==='submitted')||(!isManager&&['assigned','returned','in_progress'].includes(t.status)))&&<>
+          <textarea aria-label="Task progress or review note" rows={2} maxLength={1500}
+            placeholder="Describe what was completed, the evidence, or the review instruction"
+            value={notes[t.id]||''} onChange={e=>setNotes(v=>({...v,[t.id]:e.target.value}))}
+            className="w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-sm text-white"/>
+          <div className="flex flex-wrap gap-2">
+          {(isManager?['completed','returned']:t.status==='in_progress'?['submitted']:['in_progress']).map(status=>
+            <button key={status} disabled={working||(notes[t.id]||'').trim().length<(status==='submitted'?15:8)}
+              onClick={()=>void send({action:'task_progress',taskId:t.id,status,note:notes[t.id]})}
+              className="min-h-10 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold disabled:opacity-50">
+              {status==='completed'?'Approve completion':status==='returned'?'Return for correction':
+                status==='submitted'?'Submit evidence':'Begin work'}</button>)}
+          </div>
+        </>}
+      </article>)}
+    </section>
+    {!isManager&&<section id="regional-check-in" className="space-y-3 rounded-xl border border-white/15 bg-slate-950/70 p-4">
       <h2 className="text-xl font-black">My daily presence</h2>
       <p className="text-sm text-slate-300">Record the actual work you are doing, or request help without losing your position.</p>
       <label className="block text-xs text-slate-300">Today's participation
@@ -310,34 +375,6 @@ export default function RegionalDailyWorkspace(){
         </article>
       })}
     </section>}
-    <section className={!isManager||activePanel==='tasks'?'space-y-3 rounded-xl border border-white/15 bg-slate-950/70 p-4':'hidden'}>
-      <h2 className="text-xl font-black">Assignments · Evidence · Review</h2>
-      {!data.tasks.length?<p className="text-sm text-slate-400">No regional assignments in the current work period.</p>:
-      data.tasks.slice().sort((a,b)=>{
-        const rank=(status:string)=>status==='submitted'?0:status==='returned'?1:status==='in_progress'?2:status==='assigned'?3:4
-        return rank(a.status)-rank(b.status)
-      }).map(t=><article key={t.id} className="space-y-2 border-b border-white/10 pb-4">
-        <p className="font-semibold">{t.title}</p>
-        <p className="text-xs text-slate-400">{t.assigned_name} · {date(t.work_date)} · {label(t.status)}</p>
-        <p className="text-sm text-slate-300">{t.instructions}</p>
-        {t.evidence_note&&<p className="text-xs text-cyan-100">Work evidence: {t.evidence_note}</p>}
-        {t.manager_note&&<p className="text-xs text-amber-100">Review: {t.manager_note}</p>}
-        {((isManager&&t.status==='submitted')||(!isManager&&['assigned','returned','in_progress'].includes(t.status)))&&<>
-          <textarea aria-label="Task progress or review note" rows={2} maxLength={1500}
-            placeholder="Describe what was completed, the evidence, or the review instruction"
-            value={notes[t.id]||''} onChange={e=>setNotes(v=>({...v,[t.id]:e.target.value}))}
-            className="w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-sm text-white"/>
-          <div className="flex flex-wrap gap-2">
-          {(isManager?['completed','returned']:t.status==='in_progress'?['submitted']:['in_progress']).map(status=>
-            <button key={status} disabled={working||(notes[t.id]||'').trim().length<(status==='submitted'?15:8)}
-              onClick={()=>void send({action:'task_progress',taskId:t.id,status,note:notes[t.id]})}
-              className="min-h-10 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold disabled:opacity-50">
-              {status==='completed'?'Approve completion':status==='returned'?'Return for correction':
-                status==='submitted'?'Submit evidence':'Begin work'}</button>)}
-          </div>
-        </>}
-      </article>)}
-    </section>
     <DistributionEntryBonusDesk token={token || ''}/>
     <footer className="text-xs leading-6 text-slate-400">The Regional Manager supervises verified work and support, not payment confirmation, employment appointment, Client ownership or salary credits. Administrations retains those authorities.</footer>
   </main>

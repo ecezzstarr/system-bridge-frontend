@@ -51,3 +51,14 @@ assert(staff.includes('/weave/lifestyles/regional-manager/workspace'),'Keep Staf
 console.log('Ordinary Regional Manager end-to-end contract: passed')
 
 require('./echo-regional-team-start.cjs')
+
+
+const {regionalLeadFirstWork,regionalAssignmentUrl}=require('./helpers/load-ts-module.cjs')('lib/regional-first-work.ts')
+const lead={name:'Lead',user_id:'lead-one',position:'Distribution Manager',level:'direct'}
+const assistant={name:'Assistant',user_id:'assistant-one',position:'Assistant Distribution Manager',level:'assistant'}
+assert.equal(regionalLeadFirstWork([assistant],[]),null,'An assistant is not a direct lead')
+assert.equal(regionalLeadFirstWork([lead],[]).member.user_id,'lead-one','A direct lead can start without an assistant')
+assert.equal(regionalLeadFirstWork([lead,assistant],[{assigned_user_id:lead.user_id}]),null,'Do not repeat the first-work suggestion for a lead with recorded work')
+assert.match(regionalAssignmentUrl('test/assignment'),/assignment=test%2Fassignment$/)
+assert(member.includes('regionalAssignmentUrl(taskId)'))
+assert(member.includes('regionalAssignmentUrl(id)'))

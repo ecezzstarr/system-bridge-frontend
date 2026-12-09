@@ -6,6 +6,7 @@ import {getAuthUser} from '@/lib/auth-api'
 import {sql,getPool} from '@/lib/db'
 import {getActiveLegionEmployment} from '@/lib/legion-employment'
 import {ensureRegionalOperationsSchema,regionalTeam,type RegionalTeamMember} from '@/lib/regional-manager-operations'
+import {REGIONAL_WORKSPACE_PATH,regionalAssignmentUrl} from '@/lib/regional-first-work'
 import {listSupportCases} from '@/lib/company-support'
 
 export const dynamic='force-dynamic'
@@ -34,12 +35,11 @@ async function context(user:{id:string;role:string}){
     team:[] as RegionalTeamMember[],member}
 }
 
-async function notify(userId:string,title:string,content:string){
+async function notify(userId:string,title:string,content:string,link=REGIONAL_WORKSPACE_PATH){
   try{await getPool().query(`INSERT INTO notifications
     (user_id,type,title,content,from_user_name,link)
-    VALUES($1::uuid,'regional_work',$2,$3,'WEAVE · A Time',
-      '/weave/lifestyles/regional-manager/workspace')`,
-    [userId,title,content.slice(0,600)])}
+    VALUES($1::uuid,'regional_work',$2,$3,'WEAVE · A Time',$4)`,
+    [userId,title,content.slice(0,600),link])}
   catch(error){console.error('[regional operations notification]',error)}
 }
 
@@ -214,7 +214,7 @@ export async function POST(request:NextRequest){
         await db.query('ROLLBACK').catch(()=>{})
         throw error
       }finally{db.release()}
-      await notify(memberId,'Regional assignment · '+title,'Open your staff workspace to read and record progress.')
+      await notify(memberId,'Regional assignment · '+title,'Open the assignment to read the instructions and record progress.',regionalAssignmentUrl(taskId))
       return NextResponse.json({success:true,taskId},{headers})
     }
     if(action==='check_in'){
@@ -299,7 +299,7 @@ export async function POST(request:NextRequest){
           VALUES($1::uuid,$2::uuid,$3,$4,$5)`,[id,user.id,task.status,next,note])
         await db.query('COMMIT')
         await notify(isManager?String(task.assigned_user_id):ctx.managerId,
-          'Regional task · '+next.replaceAll('_',' '),note)
+          'Regional task · '+next.replaceAll('_',' '),note,regionalAssignmentUrl(id))
         return NextResponse.json({success:true,status:next},{headers})
       }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}
       finally{db.release()}

@@ -13,6 +13,7 @@ type Props={
  managerName?:string|null;
  team:Member[];tasks:Task[];summary:RegionalSummary|null;todayCheckins:number;missingCheckins:number;
  supportCases:number|null;supportAvailable:boolean;metrics:RegionalMetrics|null;
+ firstWork?:{name:string;onDraft:()=>void;hasDraft:boolean;onOpen:()=>void};
  selected:RegionalPanel;onSelect:(value:RegionalPanel)=>void;onRefresh:()=>void
 }
 const shell='rounded-2xl border border-[#d6dfed] bg-white/95 shadow-[0_6px_24px_rgba(21,52,94,.09)]'
@@ -20,7 +21,7 @@ const item='flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-
 const action='inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#b5c8e2] bg-gradient-to-b from-white to-[#eaf3fc] px-4 py-2 text-xs font-bold text-[#122957] shadow-sm hover:border-[#6f9bcf] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600'
 const number=(value:number)=>Number(value||0).toLocaleString('en-NG')
 
-export function RegionalManagerCommandCenter({managerName,team,tasks,summary,todayCheckins,missingCheckins,supportCases,supportAvailable,metrics,selected,onSelect,onRefresh}:Props){
+export function RegionalManagerCommandCenter({managerName,team,tasks,summary,todayCheckins,missingCheckins,supportCases,supportAvailable,metrics,firstWork,selected,onSelect,onRefresh}:Props){
  const reviewCount=summary?.awaitingTaskReviews??0
  const next=regionalDeskSignal({teamCount:team.length,missingCheckins,pendingReviews:reviewCount,
   supportCases:supportAvailable?supportCases:null,needsHelp:summary?.needsHelp??0})
@@ -95,6 +96,13 @@ export function RegionalManagerCommandCenter({managerName,team,tasks,summary,tod
      </div>
      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)]">
       <div className="space-y-4">
+       {firstWork&&<section className="border-l-2 border-amber-400 bg-[#fff8e7] px-4 py-3">
+        <h2 className="text-sm font-bold">Start work with {firstWork.name}</h2>
+        <p className="mt-1 text-sm text-[#536b8a]">Agree on one priority and the evidence you want back. You don’t need to fill the assistant seat first.</p>
+        <button type="button" className={action+' mt-2'} onClick={firstWork.hasDraft?firstWork.onOpen:firstWork.onDraft}>
+         {firstWork.hasDraft?'Continue assignment draft':'Draft the first assignment'}
+        </button>
+       </section>}
        {!team.length&&<p className="rounded-xl border border-amber-300/60 bg-amber-50 p-3 text-xs font-semibold text-amber-950">No staff assigned to this region yet. Administrations must assign verified staff before task management can begin.</p>}
        {reviewCount>0&&<button type="button" onClick={()=>go('tasks')} className="w-full rounded-xl border border-amber-400 bg-amber-100 p-3 text-left text-sm font-bold text-amber-950">Review {reviewCount} submitted team task{reviewCount===1?'':'s'} awaiting your decision</button>}
        <section className={shell+' p-3 sm:p-4'}>
