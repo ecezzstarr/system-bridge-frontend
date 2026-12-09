@@ -52,7 +52,10 @@ module.exports=async function regionalFirstWorkMobile(browser,origin){
   })
   return ctx.newPage()
  }
- const go=(page,url)=>page.goto(origin+url,{waitUntil:'domcontentloaded',timeout:90000})
+ const go=async(page,url)=>{
+  await page.bringToFront()
+  return page.goto(origin+url,{waitUntil:'domcontentloaded',timeout:90000})
+ }
  const notOverflow=async page=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
  const focus=async page=>page.waitForFunction(id=>document.activeElement?.id==='regional-assignment-'+id,id)
  const assignmentNote=page=>page.getByRole('textbox',{name:'Task progress or review note'})
