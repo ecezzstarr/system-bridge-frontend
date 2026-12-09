@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { CustomerDoorStory } from './customer-door-story'
+import { customerDoorOfferAction, type CustomerDoorStoryRelease } from '@/lib/customer-door-story'
 import {
   ArrowRight,
   Building2,
@@ -118,6 +120,7 @@ export function ClientMarketEnvironment({
   config,
   level,
   orderRef,
+  storyRelease,
   streamUrl,
   enterpriseUrl,
   arrivalFromSystemSwitch=false,
@@ -130,6 +133,7 @@ export function ClientMarketEnvironment({
   config:StoreEnvironmentConfig
   level:'door'|'storefront'|'market_hall'
   orderRef?:string|null
+  storyRelease?:CustomerDoorStoryRelease|null
   streamUrl?:string|null
   enterpriseUrl?:string|null
   arrivalFromSystemSwitch?:boolean
@@ -177,6 +181,7 @@ export function ClientMarketEnvironment({
       <div className={`h-16 bg-gradient-to-b ${style.ground}`}/>
     </section>
 
+    {config.story&&!orderRef&&<CustomerDoorStory story={config.story} offer={offers.find(item=>item.id===config.story?.offerId)} release={storyRelease}/>}
     <section className="mx-auto max-w-7xl px-5 py-8 md:px-8 md:py-12">
       {orderRef&&<div className="mb-8 flex items-start gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-400/[0.06] p-5">
         <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-300"/>
@@ -222,34 +227,36 @@ export function ClientMarketEnvironment({
           <div>
             <p className={`text-[9px] font-black uppercase tracking-[0.22em] ${style.accent}`}>Store windows</p>
             <h2 data-weave-live-word="title" className="mt-2 text-3xl font-black tracking-tight">Walk through the offers.</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Each offer is a working sales window. Choose one, give the Client the required delivery details, and submit the purchase/request directly.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Order a product, request a service, or enquire about a digital offer directly with this business.</p>
           </div>
 
           {offers.length===0&&<div className="rounded-[2rem] border border-dashed border-white/10 p-10 text-center text-sm text-slate-500">This building is open, but its offer windows are still being arranged.</div>}
 
           <div className="space-y-4">
-            {offers.map((item,index)=><article key={item.id} className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(120deg,rgba(255,255,255,.055),rgba(255,255,255,.015))] p-5 md:p-7">
+            {offers.map((item,index)=>{
+              const action=customerDoorOfferAction(item.offer_type)
+              return <article key={item.id} id={`offer-${item.id}`} tabIndex={-1} className="relative scroll-mt-24 overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(120deg,rgba(255,255,255,.055),rgba(255,255,255,.015))] p-5 md:p-7">
               <div className="absolute right-0 top-0 h-36 w-36 rounded-full bg-sky-300/[0.045] blur-2xl"/>
               <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
                 <div>
-                  <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/25 text-[10px] font-black">{String(index+1).padStart(2,'0')}</span><span className="text-[9px] font-black uppercase tracking-[0.2em] text-sky-300">{item.offer_type||'product'} window</span></div>
+                  <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/25 text-[10px] font-black">{String(index+1).padStart(2,'0')}</span><span className="text-[9px] font-black uppercase tracking-[0.2em] text-sky-300">{action.kind}</span></div>
                   <h3 className="mt-4 text-2xl font-black">{item.name}</h3>
                   {item.description&&<p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{item.description}</p>}
                   {item.price!=null&&<p className="mt-5 text-xl font-black">{Number(item.price).toLocaleString()} <span className="text-sm text-slate-500">{item.currency}</span></p>}
                 </div>
                 <form action={`/api/public/store/${encodeURIComponent(slug)}/orders`} method="POST" className="rounded-2xl border border-white/10 bg-black/25 p-4">
                   <input name="item_id" value={item.id} type="hidden"/>
-                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">{item.offer_type==='crypto'?'Exchange enquiry':'Purchase counter'}</p>
+                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">{item.offer_type==='crypto'?'Exchange enquiry':item.offer_type==='service'?'Service request':'Purchase counter'}</p>
                   {item.offer_type==='crypto'&&<p className="mt-2 text-xs leading-5 text-amber-200">An enquiry is not a verified crypto trade. Do not transfer assets or payment based on an unverified order; execution requires a separately authorized provider and proof of settlement.</p>}
-                  <input name="customer_name" required placeholder="Your name" className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
-                  <input name="customer_contact" required placeholder="Email or phone" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
-                  {store.customer_wallet_required&&<input name="customer_wallet" required placeholder="Receiving crypto wallet" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>}
-                  <input name="payment_reference" placeholder="Payment reference (if paid)" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
-                  <textarea name="customer_note" rows={2} placeholder="Delivery/request note" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
-                  <button className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-slate-950">{item.offer_type==='crypto'?'Send enquiry':'Purchase / Request'} <ArrowRight className="h-4 w-4"/></button>
+                  <input name="customer_name" required aria-label="Your name" placeholder="Your name" className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
+                  <input name="customer_contact" required aria-label="Email or phone" placeholder="Email or phone" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
+                  {store.customer_wallet_required&&<input name="customer_wallet" required aria-label="Receiving crypto wallet" placeholder="Receiving crypto wallet" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>}
+                  <input name="payment_reference" aria-label="Payment reference (if paid)" placeholder="Payment reference (if paid)" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
+                  <textarea name="customer_note" rows={2} aria-label={action.note} placeholder={action.note} className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
+                  <button className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-slate-950">{action.action} <ArrowRight className="h-4 w-4"/></button>
                 </form>
               </div>
-            </article>)}
+            </article>})}
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
 import { ensureClientInternationalPaymentProfile } from '@/lib/client-international-payments'
 import { ensureClientGrowthWorldSchema } from '@/lib/client-growth-world'
 import { ensureEnterpriseDreamSchema } from '@/lib/enterprise-dream'
+import { findCustomerDoorStoryRelease } from '@/lib/customer-door-story'
 import { ensureLegionCommerceSchema } from '@/lib/legion-commerce'
 
 export default async function PublicClientMarketStore({
@@ -70,6 +71,8 @@ export default async function PublicClientMarketStore({
       AND enabled=true
     ORDER BY created_at ASC
   `
+  const config=normalizeStoreEnvironmentConfig(store.environment_config)
+  const storyRelease=await findCustomerDoorStoryRelease(sql, String(store.client_id), String(store.file_number), config.story?.systemSlug || '')
   const connectedSystems=await sql`
     SELECT
       p.system_id,
@@ -161,7 +164,8 @@ export default async function PublicClientMarketStore({
       offers={offers}
       connectedSystems={connectedSystems}
       payments={payments}
-      config={normalizeStoreEnvironmentConfig(store.environment_config)}
+      config={config}
+      storyRelease={storyRelease}
       level={level}
       arrivalFromSystemSwitch={query.via==='system-switch'}
       orderRef={query.order||null}
