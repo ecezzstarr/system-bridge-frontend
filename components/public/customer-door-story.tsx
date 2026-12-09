@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import { customerDoorOfferAction, type CustomerDoorStory as Story, type CustomerDoorStoryRelease } from '@/lib/customer-door-story'
+import { CustomerDoorVisual } from './customer-door-visual'
 import styles from './customer-door-story.module.css'
 
 type StoryOffer = { id:string; name:string; description?:string|null; offer_type?:string|null }
@@ -29,11 +30,11 @@ export function CustomerDoorStory({ story, offer, release }: {
           {release&&<p className="mt-3 text-sm font-medium text-[#514c42]">Approved release · {release.version}</p>}
           {details&&<a href="#customer-story-detail" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold underline underline-offset-4">See the details <ArrowDown aria-hidden="true" className="h-4 w-4"/></a>}
         </div>
-        {story.heroImage&&<StoryImage url={story.heroImage} alt={item?.name||action.kind}/>}
+        {story.heroImage&&<CustomerDoorVisual url={story.heroImage} alt={item?.name||action.kind} art={story.artDirection?.hero}/>}
       </div>
 
       {details&&<div id="customer-story-detail" className={`grid min-w-0 scroll-mt-24 items-center gap-7 border-t border-black/15 pt-7 ${story.detailImage?'md:grid-cols-2':''}`}>
-        {story.detailImage&&<StoryImage url={story.detailImage} alt={`Closer look at ${item?.name||action.kind}`}/>}
+        {story.detailImage&&<CustomerDoorVisual url={story.detailImage} alt={`Closer look at ${item?.name||action.kind}`} art={story.artDirection?.detail}/>}
         {story.detail&&<p className="min-w-0 max-w-xl whitespace-pre-line text-lg leading-relaxed [overflow-wrap:anywhere]">{story.detail}</p>}
       </div>}
 
@@ -47,12 +48,4 @@ export function CustomerDoorStory({ story, offer, release }: {
       </div>
     </div>
   </section>
-}
-
-function StoryImage({url,alt}:{url:string;alt:string}) {
-  return <figure className={`${styles.visual} relative aspect-[4/3] min-w-0 overflow-hidden rounded-2xl`}>
-    {/* Remote client-owned media is fetched only by the browser, without a referrer. */}
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={url} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-contain"/>
-  </figure>
 }

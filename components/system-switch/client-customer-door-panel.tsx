@@ -20,6 +20,8 @@ import {
 import Link from 'next/link'
 import { getClientToken } from '@/lib/client-auth'
 import { customerDoorStoryImage } from '@/lib/customer-door-story'
+import { normalizeStoryArtDirection } from '@/lib/customer-door-art-direction'
+import { CustomerDoorSceneStudio } from './customer-door-scene-studio'
 import ClientOwnerEarningsPanel from '@/components/system-switch/client-owner-earnings-panel'
 
 type Props={
@@ -64,6 +66,7 @@ function normalizeEnvironment(value:any){
       heroImage:String(source.story?.heroImage||''),
       detailImage:String(source.story?.detailImage||''),
       detail:String(source.story?.detail||''),
+      artDirection:normalizeStoryArtDirection(source.story?.artDirection),
     },
   }
 }
@@ -465,6 +468,8 @@ export default function ClientCustomerDoorPanel({
           <label className="block text-xs text-slate-300">What customers should notice
             <textarea value={environment.story.detail} onChange={e=>changeStory({detail:e.target.value})} rows={3} maxLength={450} placeholder="Show how it works, what makes it different, or what the service includes." className="mt-1 w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-sm text-white"/>
           </label>
+          {customerDoorStoryImage(environment.story.heroImage)&&environment.story.detailImage!==environment.story.heroImage&&<button type="button" onClick={()=>changeStory({detailImage:environment.story.heroImage})} className="min-h-11 text-xs font-semibold text-sky-200 underline">Use opening image for detail</button>}
+          <CustomerDoorSceneStudio opening={environment.story.heroImage} detail={environment.story.detailImage} art={environment.story.artDirection} onChange={artDirection=>changeStory({artDirection})}/>
           {(invalidStoryMedia||invalidStorySlug)&&<p role="status" className="text-xs text-amber-200">{invalidStoryMedia?'Use public HTTPS image URLs.':'Enter the release slug using lowercase letters, numbers, and hyphens.'}</p>}
           {(environment.story.offerId||environment.story.systemSlug)&&<button type="button" className="min-h-11 text-xs font-bold text-slate-200 underline" onClick={()=>changeStory({offerId:'',systemSlug:''})}>Remove story from the Customer Door</button>}
         </fieldset>

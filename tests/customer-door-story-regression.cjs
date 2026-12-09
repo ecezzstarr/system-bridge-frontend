@@ -19,6 +19,21 @@ assert.equal(customerDoorOfferAction('service').action,'Request service')
 assert.equal(customerDoorOfferAction('digital').action,'Request digital offer')
 assert.equal(customerDoorOfferAction('crypto').action,'Send enquiry')
 
+const { normalizeSceneArtDirection, DEFAULT_SCENE }=load('lib/customer-door-art-direction.ts')
+assert.deepEqual(normalizeSceneArtDirection({material:'__proto__',frame:'5px;display:none',fit:'bad',motion:'unlimited',focusX:-200,focusY:400,zoom:999}),{
+  ...DEFAULT_SCENE,focusX:0,focusY:100,zoom:160,
+})
+const reusable='https://images.example.test/source.png'
+const composed=normalizeCustomerDoorStory({heroImage:reusable,detailImage:reusable,artDirection:{
+  hero:{material:'graphite',frame:'portrait',fit:'cover',motion:'push',focusX:22,zoom:140,alt:'The original product'},
+  detail:{material:'linen',frame:'square',focusY:76,zoom:150},
+}})
+assert.equal(composed.heroImage,reusable)
+assert.equal(composed.detailImage,reusable)
+assert.deepEqual(composed.artDirection.hero,{...DEFAULT_SCENE,material:'graphite',frame:'portrait',fit:'cover',motion:'push',focusX:22,zoom:140,alt:'The original product'})
+assert.deepEqual(composed.artDirection.detail,{...DEFAULT_SCENE,material:'linen',frame:'square',focusY:76,zoom:150})
+assert.deepEqual(normalizeCustomerDoorStory(composed),composed)
+
 async function run(){
   const calls=[]
   const schema={publications:'weave_system_store_publications',versions:'weave_system_store_versions'}

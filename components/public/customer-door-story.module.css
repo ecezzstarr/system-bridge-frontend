@@ -3,19 +3,36 @@
   color: #20251f;
 }
 .visual {
+  aspect-ratio: 4 / 3;
   box-shadow: inset 0 0 0 1px #4b372a14, 0 22px 64px #5c44351a;
-  background: #e2d7c7;
+  background: radial-gradient(ellipse at 58% 10%, #f9f1e0, transparent 70%), #dfd1bd;
+}
+.visual[data-frame="square"] { aspect-ratio: 1; }
+.visual[data-frame="portrait"] { aspect-ratio: 4 / 5; }
+.visual[data-material="graphite"] {
+  background: radial-gradient(ellipse at 65% 12%, #59626b, transparent 68%), #1c252b;
+}
+.visual[data-material="linen"] {
+  background: repeating-linear-gradient(105deg, #4932290b 0 1px, transparent 1px 3px), #dfc6a6;
+}
+.visual[data-material="daylight"] {
+  background: radial-gradient(ellipse at 68% 11%, #fff, transparent 62%), #d6e4df;
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .visual {
+    .visual[data-motion="rise"], .visual[data-motion="push"] {
       animation: material-arrival linear both;
       animation-timeline: view();
       animation-range: entry 2% cover 36%;
     }
+    .visual[data-motion="push"] { animation-name: close-arrival; }
     @keyframes material-arrival {
       from { opacity: .76; transform: translateY(26px) scale(.96); }
       to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes close-arrival {
+      from { opacity: .80; transform: translateX(8px) scale(.89); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
     }
   }
 }
