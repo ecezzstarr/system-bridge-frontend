@@ -133,7 +133,8 @@ async function run(){
     assert.equal(signal.brief.report,undefined)
     assert.equal(sourceReads,4)
     // The console’s assisted draft is a per-turn, opt-in, no-tool model call.
-    let approval=true, modelCalls=0
+    const draftInputs=require('./helpers/load-ts-module.cjs')('lib/eight-draft-context.ts')
+    let approval=true, modelCalls=0,expectedTurn='Write a public welcome brief'
     const draftRoute=load('app/api/eight/dev/route.ts',{
       'next/server':{NextResponse:Response},
       '@google-cloud/vertexai':{VertexAI:class{
@@ -142,7 +143,7 @@ async function run(){
           assert.equal(requestOptions.timeout,22000)
           return {generateContent:async request=>{
             modelCalls++
-            assert.deepEqual(request.contents,[{role:'user',parts:[{text:'Write a public welcome brief'}]}])
+            assert.deepEqual(request.contents,[{role:'user',parts:[{text:expectedTurn}]}])
             return {response:{candidates:[{content:{parts:[{text:'A completed welcome draft.'}]}}]}}
           }}
         }
@@ -152,13 +153,14 @@ async function run(){
         ?{authorized:true,session:{user:{id:operator}}}:{authorized:false}},
       '@/lib/db':{sql:async()=>[]},
       '@/lib/eight':{recordToScroll:async()=>{}},
+      '@/lib/eight-draft-context':draftInputs,
       '@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
       '@/lib/eight-workshop-directory':{},'@/lib/flame-web-search':{},
       '@/lib/eight-study':study,'@/lib/eight-study-policy':policy,
       '@/lib/flame-institutional-intelligence':{publicResearchTopic:()=>null},
     })
-    const prompt=(approvedExternal)=>({json:async()=>({mode:'assisted-draft',command:'Write a public welcome brief',
-      approvedExternal,conversationHistory:[{role:'user',content:'Private earlier workshop detail'}]})})
+    const prompt=(approvedExternal,options={})=>({json:async()=>({mode:'assisted-draft',command:'Write a public welcome brief',
+      approvedExternal,...options,conversationHistory:[{role:'user',content:'Private earlier workshop detail'}]})})
     assert.equal((await draftRoute.POST(prompt(false))).status,400)
     approval=false
     assert.equal((await draftRoute.POST(prompt(true))).status,403)
@@ -168,6 +170,16 @@ async function run(){
     assert.equal(draft.mode,'assisted-draft')
     assert.equal(draft.message,'A completed welcome draft.')
     assert.equal(modelCalls,1)
+    const revision={command:'Make it shorter',draftContext:'Selected public paragraph.'}
+    assert.equal((await draftRoute.POST(prompt(false,revision))).status,400)
+    assert.equal((await draftRoute.POST(prompt(true,{...revision,draftContext:'Password: do-not-share'}))).status,400)
+    assert.equal((await draftRoute.POST(prompt(true,{...revision,draftContext:'x'.repeat(8001)}))).status,400)
+    assert.equal((await draftRoute.POST(prompt(true,{...revision,mode:'native'}))).status,400)
+    assert.equal(modelCalls,1)
+    expectedTurn=JSON.stringify({request:revision.command,approvedReference:revision.draftContext})
+    const revised=await draftRoute.POST(prompt(true,revision))
+    assert.equal(revised.status,200)
+    assert.equal(modelCalls,2)
     console.log('Eight background study: genuine PostgreSQL evidence, slot idempotency, stale recovery, source boundaries and separate operator access passed')
   }finally{
     if(oldAllowlist===undefined)delete process.env.WEAVE_WORKSHOP_ADMIN_IDS
