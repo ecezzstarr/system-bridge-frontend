@@ -1,0 +1,23 @@
+.ground{max-width:76rem;margin:auto;padding:clamp(.75rem,2vw,1.5rem);color:#fff6e3}
+.header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.45rem 1rem;margin-bottom:.75rem}
+.header p{font-size:.72rem;font-weight:650;letter-spacing:.08em;color:#e6c58c}
+.header h1{font-size:clamp(1.35rem,4vw,2.3rem);font-weight:750;line-height:1.15}
+.workspace,.entrances :is(a,button),.door{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:.4rem;border-radius:.6rem;font-size:.83rem;font-weight:700}
+.workspace{flex:none;background:#f4db9f;color:#1f2530;padding:.55rem .8rem}
+.map{position:relative;isolation:isolate;overflow:hidden;border:1px solid #b4a178;border-radius:1.1rem;min-height:clamp(19rem,57vw,34rem);background:#526d65;display:grid;grid-template-rows:1fr auto}
+.terrain{position:absolute;inset:0;height:100%;width:100%;z-index:-1}
+.departments{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;align-items:center;justify-items:center;gap:.75rem;padding:.6rem;min-width:0}
+.door,.locked{max-width:100%;border:1px solid #e3c48e;background:#152b2beF;color:#fff2d3;padding:.35rem .65rem;box-shadow:0 4px 10px #10181378;text-align:center}
+.locked{border-radius:.6rem;display:grid;min-height:44px;place-content:center;opacity:.90;font-size:.82rem;font-weight:650}
+.locked small{display:block;color:#e0d6b9;font-size:.64rem;font-weight:500}
+.sign{margin:.35rem auto .65rem;max-width:calc(100% - 1.1rem);background:#1e2726f7;border:1px solid #f3d18b;color:#fff6dd;border-radius:.55rem;padding:.4rem .25rem;box-shadow:0 6px 12px #1018138f}
+.sign ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.18rem;list-style:none;margin:0;padding:0;text-align:center}
+.sign li{font-size:clamp(.68rem,2.6vw,.86rem);font-weight:700;padding:.23rem .32rem}
+.sign small{font-size:.64rem;font-weight:600;display:block;color:#d9ceb5}
+.sign li[aria-current="step"]{background:#f1da9f;color:#1f2528;border-radius:.3rem}
+.sign li[aria-current="step"] small{color:inherit}
+.entrances{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.entrances :is(a,button){padding:.35rem .55rem;border:1px solid #a5865d;background:#132b38;color:#fff3dc;text-align:left}
+.status{min-height:1.35rem;padding-top:.4rem;font-size:.76rem;color:#deccb0}
+.ground :is(button,a):hover{filter:brightness(1.17)}
+.ground :is(button,a):focus-visible,.workspace:focus-visible{outline:2px solid #ffdd88;outline-offset:3px}

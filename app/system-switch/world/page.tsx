@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
+import {useActiveFlameEvent} from '@/components/events/use-active-flame-event'
 import {BurningRiverLiveWorld} from '@/components/events/burning-river-live-world'
 
 /**
@@ -12,6 +13,8 @@ import {BurningRiverLiveWorld} from '@/components/events/burning-river-live-worl
  */
 export default function WeaveOpenWorldPage(){
  const {user}=useAuth()
+ const event=useActiveFlameEvent()
+ const eventGround=event==='country-formation'||event==='self-upliftment'?event:undefined
  const role=user?.role||'visitor'
  const [carrierCode,setCarrierCode]=useState<string|null>(null)
  const [door,setDoor]=useState<string|null>(null)
@@ -30,10 +33,10 @@ export default function WeaveOpenWorldPage(){
  return <main className="min-h-dvh bg-[#071324] text-white"
     data-weave-open-world="system-switch"
     data-system-switch-container="file-folder-world"
-    data-company-loop-event="burning-river"
+    data-company-loop-event={event}
     data-file-folder-open-world-entry={fromSwitch?'system-switch':'public'}
     data-system-switch-crossed={fromSwitch?'true':'false'}>
-   <BurningRiverLiveWorld role={role} carrierCode={carrierCode} requestedDoor={door} legionCode={legionCode} returnHref={fromSwitch?'/system-switch':'/flame-event'}/>
+   <BurningRiverLiveWorld role={role} carrierCode={carrierCode} requestedDoor={door} legionCode={legionCode} returnHref={fromSwitch?'/system-switch':'/flame-event'} eventGround={eventGround}/>
    <nav aria-label="Company grounds" className="px-5 py-4 text-center">
     <Link href="/system-switch/world/company-domain" className="inline-block rounded-full border border-amber-200/40 px-5 py-3 text-amber-100">Explore the company domain</Link>
    </nav>

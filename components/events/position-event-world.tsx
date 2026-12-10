@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import {useActiveFlameEvent} from './use-active-flame-event'
 
 import { Riverfront } from './riverfront'
+import { BurningRiverLiveWorld } from './burning-river-live-world'
 import { CountryFormationEntrance } from './country-formation-entrance'
 
 import Link from 'next/link'
@@ -66,7 +67,10 @@ export default function PositionEventWorld({
   // Keep the role workspace separate from the shared world crossing.
   const workspaceHref = departmentWorld.href
   const event=useActiveFlameEvent()
-  if(event==='country-formation'||event==='pending')return <section data-flame-event-compact-entrance="true">
+  if(event==='country-formation'||event==='self-upliftment')return <section data-flame-event-compact-entrance="true">
+    <BurningRiverLiveWorld role={role} eventGround={event} />
+  </section>
+  if(event==='pending')return <section data-flame-event-compact-entrance="true">
     <CountryFormationEntrance workspaceHref={workspaceHref} pending={event==='pending'} />
   </section>
 

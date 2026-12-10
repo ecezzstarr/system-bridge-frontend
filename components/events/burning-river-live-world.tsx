@@ -4,6 +4,7 @@ import {Component,useEffect,useState,useCallback,type ReactNode} from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import {WeaveWorldAtlas,WeaveWorldSheet,worldRegionName,type WorldDomainFilter} from './weave-world-atlas'
+import {CompanyEventGround,CompanyGroundWorkspace,type CurrentCompanyEvent} from './company-event-ground'
 import {WEAVE_WRITING} from '@/lib/weave-writing'
 import {visiblePoll} from '@/lib/visible-poll'
 import {verifyCastlePlacement,type PublicWorldDomain} from '@/lib/weave-open-world-domains'
@@ -39,7 +40,8 @@ const stageLabel:{[key:string]:string}={
  operating:'Systems operating',expanding:'Business expanding',
 }
 
-export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requestedDoor=null,legionCode=null,returnHref='/flame-event'}:{
+export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requestedDoor=null,legionCode=null,returnHref='/flame-event',eventGround}:{
+  eventGround?:CurrentCompanyEvent
   returnHref?:'/system-switch'|'/flame-event'
   legionCode?:string|null
   carrierCode?:string|null
@@ -250,7 +252,11 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
    data-burning-river-live-multiplayer="systems-and-business"
    data-weave-open-world="system-switch-file-folder-world"
    data-weave-official-open-world-reference="weave-open-world-official.jpg">
-   {view==='map'?<WeaveWorldAtlas domains={feed.domains} status={status} eventLabel={eventLabel} staffHref={staffHref} notice={mapNotice}
+   {view==='map'?eventGround
+     ? <CompanyEventGround event={eventGround} role={role} owner={Boolean(owner)} notice={mapNotice}
+         count={feed.domains.length} status={status} carrierCode={carrierCode} returnHref={returnHref==='/system-switch'?returnHref:undefined}
+         onExplore={explore} onDomains={()=>browseDomains()} onCustomers={()=>setPanel('customers')}/>
+     : <WeaveWorldAtlas domains={feed.domains} status={status} eventLabel={eventLabel} staffHref={staffHref} notice={mapNotice}
      returnHref={returnHref==='/system-switch'?returnHref:eventHref} eventHref={eventHref}
      ownWorld={role==='client'&&owner?{domainId:owner.domainId,worldSlot:owner.worldSlot,ownerName:owner.ownerName,tier:owner.ownerTier}:null}
      onFindOwnDomain={findMyCastle} onExplore={explore}
@@ -265,10 +271,12 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
          onReady={()=>setSceneReady(true)}/>
      </WorldGraphicsBoundary>
      <nav aria-label="Explore the WEAVE land" className="absolute inset-x-3 top-3 z-20 flex flex-wrap gap-2">
+       {eventGround && <CompanyGroundWorkspace role={role} />}
        <button type="button" onClick={showMap} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">
          <MapPinned className="h-4 w-4"/> World Map
        </button>
        <button type="button" onClick={()=>browseDomains()} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">Domains</button>
+       {eventGround&&<button type="button" onClick={()=>setPanel('customers')} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">Customer Doors</button>}
      </nav>
      {role==='client'&&owner&&<div className="absolute right-3 top-16 z-20 flex max-w-[57%] flex-col gap-2" data-client-world-castle-relocation="owner-only">
        {!placing&&<button type="button" className="min-h-10 rounded-xl border border-amber-200/40 bg-[#112b36]/95 px-3 text-xs font-bold text-amber-100"
@@ -304,7 +312,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
       <p>The named places in the illustration are landmarks. Tap them to browse an area or a File Folder tier. Live badges identify verified Client domains. Explore opens the 3D land, where you can drag, pinch and tap buildings.</p>
       <p>{crossing.privacy}</p>
       <div className="flex flex-wrap gap-2">
-        <Link href={eventHref} className="rounded-lg border border-amber-200/45 px-3 py-2 text-amber-100">Company Loop 1 · Burning River</Link>
+        <Link href={eventHref} className="rounded-lg border border-amber-200/45 px-3 py-2 text-amber-100">{eventGround?'Company Event Ground':'Company Loop 1 · Burning River'}</Link>
         <Link href={staffHref} className="rounded-lg border border-amber-200/45 px-3 py-2 text-amber-100">Staff Entrance</Link>
         <Link href="/" className="rounded-lg border border-amber-200/45 px-3 py-2 text-amber-100">The Company of Time</Link>
         {owner&&<>
@@ -370,7 +378,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
     </div>}
     {panel==='community'&&<div className="space-y-3">
       <p className="text-sm text-sky-100/85">Meet through the Company Loop. Client owners can opt into connections and form work together from their own File Folders.</p>
-      <Link href={eventHref} className="inline-flex min-h-11 items-center text-sm font-bold text-amber-200">Enter Burning River <ArrowRight className="ml-2 h-4 w-4"/></Link>
+      <Link href={eventHref} className="inline-flex min-h-11 items-center text-sm font-bold text-amber-200">{eventGround?'Company Event Ground':'Enter Burning River'} <ArrowRight className="ml-2 h-4 w-4"/></Link>
       {role==='client'&&owner&&<div className="space-y-3 border-t border-white/10 pt-3" data-client-world-collaboration="opt-in">
         <h4 className="flex items-center gap-2 text-sm font-bold text-amber-100"><Handshake className="h-4 w-4"/> My Company Loop Connections</h4>
         <label className="flex items-start gap-3 text-xs leading-5 text-sky-100/90">
