@@ -3,6 +3,8 @@ const root=path.resolve(__dirname,'..'),originalLoad=Module._load
 let auth={user:{id:'admin-test',name:'Admin',role:'admin'},token:'test-token',isLoading:false,isInitialized:true},tab='workshops'
 const Box=({children,...props})=>React.createElement('div',{},children)
 Module._load=function(id,parent,isMain){
+ // The Node SSR harness does not run Next's CSS Modules loader. Browser tests cover the CSS itself.
+ if(id==='./customer-door-story.module.css')return {story:'story',visual:'visual'}
  if(id==='@/lib/auth-provider')return {useAuth:()=>auth}
  if(id==='next/navigation')return {useRouter:()=>({replace(){},push(){}}),useSearchParams:()=>new URLSearchParams({tab}),usePathname:()=>'/'}
  if(id==='next/link')return {__esModule:true,default:({children,href})=>React.createElement('a',{href},children)}

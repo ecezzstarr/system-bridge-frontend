@@ -1,9 +1,12 @@
+import { normalizeStoryArtDirection, type StoryArtDirection } from '@/lib/customer-door-art-direction'
+
 export type CustomerDoorStory = {
   offerId: string
   systemSlug: string
   heroImage: string
   detailImage: string
   detail: string
+  artDirection?: StoryArtDirection
 }
 
 function clean(value: unknown, max: number) {
@@ -28,6 +31,7 @@ export function normalizeCustomerDoorStory(value: unknown): CustomerDoorStory {
     heroImage: customerDoorStoryImage(input.heroImage),
     detailImage: customerDoorStoryImage(input.detailImage),
     detail: clean(input.detail, 450),
+    ...(input.artDirection?{artDirection:normalizeStoryArtDirection(input.artDirection)}:{}),
   }
 }
 
