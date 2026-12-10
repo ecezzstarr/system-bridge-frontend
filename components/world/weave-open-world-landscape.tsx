@@ -10,7 +10,7 @@ import type {PublicWorldDomain} from '@/lib/weave-open-world-domains'
  * This is physical, walkable-looking 3D geography, not the official image
  * pasted behind a UI. The approved image remains the art-direction reference.
  */
-function LandMaterial(){
+function LandMaterial({campus=false}:{campus?:boolean}){
  const texture=useMemo(()=>{
   const canvas=document.createElement('canvas')
   canvas.width=512;canvas.height=512
@@ -22,9 +22,11 @@ function LandMaterial(){
     const smooth=Math.sin(x*.07)*7+Math.cos(y*.08)*6+Math.sin((x+y)*.025)*11
     const noise=((x*1973+y*9277+x*y*37)%89)-44
     const glade=(Math.sin(x*.022+y*.015)+Math.cos(y*.029-x*.019))*.5
-    const shade=smooth+noise*.18+glade*8
-    image.data[i]=Math.round(51+shade*.42)
-    image.data[i+1]=Math.round(72+shade*.65)
+    const shade=campus
+      ?Math.sin(x*.041+y*.067)*4+Math.cos(x*.018-y*.017)*7+Math.sin(y*.013)*8+noise*.10
+      :smooth+noise*.18+glade*8
+    image.data[i]=Math.round((campus?63:51)+shade*.42)
+    image.data[i+1]=Math.round((campus?83:72)+shade*.65)
     image.data[i+2]=Math.round(62+shade*.45)
     image.data[i+3]=255
    }
@@ -33,13 +35,13 @@ function LandMaterial(){
   const map=new THREE.CanvasTexture(canvas)
   map.colorSpace=THREE.SRGBColorSpace
   map.wrapS=map.wrapT=THREE.RepeatWrapping
-  map.repeat.set(17,17)
+  map.repeat.set(campus?7:17,campus?7:17)
   map.anisotropy=4
   map.needsUpdate=true
   return map
- },[])
+ },[campus])
  useEffect(()=>()=>texture.dispose(),[texture])
- return <meshPhysicalMaterial map={texture} bumpMap={texture} bumpScale={.22} color="#dce7da" roughness={.97} metalness={0} clearcoat={.02}/>
+ return <meshPhysicalMaterial map={texture} bumpMap={texture} bumpScale={campus?.052:.22} color="#dce7da" roughness={.97} metalness={0} clearcoat={.02}/>
 }
 
 function Woodland(){
@@ -103,12 +105,12 @@ function RiverCrossing({x,z,rotation=0}:{x:number;z:number;rotation?:number}){
   </group>)}
  </group>
 }
-export function WeaveOpenWorldLandscape({domains,placing=false,onPlace}:{domains:PublicWorldDomain[];placing?:boolean;onPlace?:(location:{x:number;z:number})=>void}){
+export function WeaveOpenWorldLandscape({domains,placing=false,onPlace,campus=false}:{domains:PublicWorldDomain[];campus?:boolean;placing?:boolean;onPlace?:(location:{x:number;z:number})=>void}){
  return <group name="physical-ground-forest-and-paths">
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.52,0]} receiveShadow
     onClick={event=>{if(placing&&onPlace){event.stopPropagation();onPlace({x:event.point.x,z:event.point.z})}}}>
    <planeGeometry args={[260,260,1,1]}/>
-   <LandMaterial/>
+   <LandMaterial campus={campus}/>
   </mesh>
   <Woodland/>
   {/* Approved Burning River art guides the real scene: snowy northern heights,

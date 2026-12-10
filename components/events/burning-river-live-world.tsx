@@ -4,7 +4,8 @@ import {Component,useEffect,useState,useCallback,type ReactNode} from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import {WeaveWorldAtlas,WeaveWorldSheet,worldRegionName,type WorldDomainFilter} from './weave-world-atlas'
-import {CompanyEventGround,CompanyGroundWorkspace,type CurrentCompanyEvent} from './company-event-ground'
+import {CompanyEventGround,CompanyGroundWorkspace,COMPANY_GROUND_LOOPS,type CurrentCompanyEvent} from './company-event-ground'
+import groundStyles from './company-event-ground.module.css'
 import {WEAVE_WRITING} from '@/lib/weave-writing'
 import {visiblePoll} from '@/lib/visible-poll'
 import {verifyCastlePlacement,type PublicWorldDomain} from '@/lib/weave-open-world-domains'
@@ -12,7 +13,7 @@ import {ArrowRight,Castle,Handshake,Layers3,MapPinned,RefreshCcw,Store} from 'lu
 
 const WeaveWorldScene=dynamic(()=>import('./weave-world-scene').then(m=>m.WeaveWorldScene),{
   ssr:false,
-  loading:()=> <div role="status" className="flex h-full items-center justify-center text-sm text-sky-100">Opening the 3D land…</div>,
+  loading:()=> <div role="status" className="flex h-full items-center justify-center text-sm text-sky-100">Entering the company grounds…</div>,
 })
 
 function RestoreWorldMap({onUnavailable}:{onUnavailable:()=>void}){
@@ -48,7 +49,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
   requestedDoor?:string|null
   role?:'visitor'|'client'|'agent'|'bridger'|'admin'
 }){
- const [view,setView]=useState<'map'|'world'>('map')
+ const [view,setView]=useState<'map'|'world'>(()=>eventGround?'world':'map')
  const [panel,setPanel]=useState<'domains'|'customers'|'community'|'guide'|'domain'|null>(null)
  const [domainFilter,setDomainFilter]=useState<WorldDomainFilter>({})
  const [feed,setFeed]=useState<WorldFeed>(emptyFeed)
@@ -207,8 +208,14 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
  },[])
  useEffect(()=>{
    if(view!=='world'||sceneReady)return
-   const timeout=window.setTimeout(graphicsUnavailable,12000)
-   return ()=>window.clearTimeout(timeout)
+   let timeout:number|undefined
+   const watch=()=>{
+     window.clearTimeout(timeout)
+     if(!document.hidden)timeout=window.setTimeout(graphicsUnavailable,15000)
+   }
+   watch()
+   document.addEventListener('visibilitychange',watch)
+   return ()=>{window.clearTimeout(timeout);document.removeEventListener('visibilitychange',watch)}
  },[view,sceneReady,graphicsUnavailable])
  const explore=()=>{
    try{
@@ -244,6 +251,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
    setCandidate(null)
    setOperation('Tap an empty area of land to preview your castle position.')
  }
+ const eventIndex=COMPANY_GROUND_LOOPS.findIndex(loop=>loop.id===eventGround)
  const sheetTitle=panel==='customers'?'Customer Doors':panel==='community'?'Community'
   :panel==='guide'?'Open World guide':panel==='domain'?(selectedDomain?.publicName||'File Folder domain')
   :domainFilter.region?worldRegionName(domainFilter.region)
@@ -251,6 +259,9 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
  return <section className="relative isolate overflow-hidden bg-[#070e1e] text-white"
    data-burning-river-live-multiplayer="systems-and-business"
    data-weave-open-world="system-switch-file-folder-world"
+   data-loop-two-event-design={eventGround==='country-formation'||undefined}
+   data-live-company-event-ground={eventGround}
+   data-company-ground-view={eventGround?view:undefined}
    data-weave-official-open-world-reference="weave-open-world-official.jpg">
    {view==='map'?eventGround
      ? <CompanyEventGround event={eventGround} role={role} owner={Boolean(owner)} notice={mapNotice}
@@ -262,22 +273,31 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
      onFindOwnDomain={findMyCastle} onExplore={explore}
      onDomains={browseDomains} onDomain={selectDomain}
      onCustomers={()=>setPanel('customers')} onCommunity={()=>setPanel('community')} onGuide={()=>setPanel('guide')}/>
-   :<div className="relative h-[100svh] min-h-[430px] overflow-hidden" data-open-world-map="interactive">
+   :<div className={eventGround?groundStyles.arrival:undefined}>
+     {eventGround&&<header className={groundStyles.arrivalHeader}>
+       <div><p>Weave of Presence Ltd · Loop {eventIndex+1}</p><h1>{COMPANY_GROUND_LOOPS[eventIndex].name}</h1></div>
+       <CompanyGroundWorkspace role={role}/>
+     </header>}
+     <div className={eventGround?"relative min-h-0 overflow-hidden":"relative h-[100svh] min-h-[430px] overflow-hidden"} data-open-world-map="interactive">
      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,#385c62,#0b2334_68%,#071324)]"/>
      <WorldGraphicsBoundary onUnavailable={graphicsUnavailable}>
        <WeaveWorldScene domains={displayDomains} links={feed.links} selected={selected}
          ownDomainId={role==='client'?owner?.domainId:null} ownDomainName={role==='client'?owner?.ownerName:null}
          onSelect={tapCastle} placing={placing} onPlace={placeOnLand} preview={candidate}
-         onReady={()=>setSceneReady(true)}/>
+         eventGround={eventGround} role={role} onReady={()=>setSceneReady(true)} onUnavailable={graphicsUnavailable}/>
      </WorldGraphicsBoundary>
-     <nav aria-label="Explore the WEAVE land" className="absolute inset-x-3 top-3 z-20 flex flex-wrap gap-2">
-       {eventGround && <CompanyGroundWorkspace role={role} />}
+     {eventGround?<nav aria-label="Company grounds shortcuts" className={groundStyles.arrivalTools}>
+       <button type="button" onClick={()=>setPanel('customers')}><Store size={15} aria-hidden="true"/>Customer Doors</button>
+       {role==='client'&&owner&&<Link href="/client/system-switch" prefetch={false} data-ground-private-estate><Castle size={15} aria-hidden="true"/>My private File Folder</Link>}
+       <button type="button" onClick={showMap}><MapPinned size={15} aria-hidden="true"/>Map</button>
+       {carrierCode&&<Link href={'/carrier/food/'+encodeURIComponent(carrierCode)+'?checkout=1'} prefetch={false}>Return to your Agent</Link>}
+       {returnHref==='/system-switch'&&!carrierCode&&<Link href={returnHref} prefetch={false}>System Switch</Link>}
+     </nav>:<nav aria-label="Explore the WEAVE land" className="absolute inset-x-3 top-3 z-20 flex flex-wrap gap-2">
        <button type="button" onClick={showMap} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">
          <MapPinned className="h-4 w-4"/> World Map
        </button>
        <button type="button" onClick={()=>browseDomains()} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">Domains</button>
-       {eventGround&&<button type="button" onClick={()=>setPanel('customers')} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">Customer Doors</button>}
-     </nav>
+     </nav>}
      {role==='client'&&owner&&<div className="absolute right-3 top-16 z-20 flex max-w-[57%] flex-col gap-2" data-client-world-castle-relocation="owner-only">
        {!placing&&<button type="button" className="min-h-10 rounded-xl border border-amber-200/40 bg-[#112b36]/95 px-3 text-xs font-bold text-amber-100"
           onClick={findMyCastle}>
@@ -296,15 +316,15 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
        </div>}
      </div>}
      {operation&&panel===null&&<p role="status" className="absolute bottom-16 left-3 z-20 max-w-[75%] rounded-lg border border-amber-200/40 bg-[#081b34] px-3 py-2 text-xs text-amber-100">{operation}</p>}
-     <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg border border-white/20 bg-[#061225]/85 px-3 py-2 text-[11px] text-sky-100">
+     {(!eventGround||placing)&&<div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg border border-white/20 bg-[#061225]/85 px-3 py-2 text-[11px] text-sky-100">
        {placing?'Tap free land · Preview · Confirm move':'Drag to look · Pinch to zoom · Tap a Client castle to enter'}
-     </div>
+     </div>}
      {status==='unavailable'&&<div role="alert" className="absolute bottom-16 left-3 z-20 max-w-[75%] rounded-xl border border-amber-200/50 bg-[#071b2c]/95 p-3 text-xs leading-5 text-amber-100">
        The live land feed did not respond. The landscape remains available while the connection recovers.
        <button type="button" onClick={()=>{setStatus('loading');void refresh().catch(()=>setStatus('unavailable'))}}
          className="mt-2 block min-h-9 rounded-lg border border-amber-200/50 px-3 font-bold">Retry land connection</button>
      </div>}
-   </div>}
+   </div></div>}
    <WeaveWorldSheet open={panel!==null} title={sheetTitle} onClose={()=>setPanel(null)}>
     {panel==='guide'&&<div className="space-y-3 text-sm leading-6 text-sky-100" data-system-switch-arrival-orientation="true">
       <p>{crossing.arrival}</p>

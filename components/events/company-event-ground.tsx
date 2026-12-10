@@ -7,20 +7,20 @@ import styles from './company-event-ground.module.css'
 export type CurrentCompanyEvent = 'country-formation' | 'self-upliftment'
 export type GroundRole = 'visitor' | 'admin' | 'agent' | 'bridger' | 'client'
 
-const departments = [
+export const COMPANY_GROUND_DEPARTMENTS = [
   { role:'bridger', name:'Hope', href:'/bridger/dashboard', guest:'/login' },
   { role:'agent', name:'Stability', href:'/agent/dashboard', guest:'/login' },
   { role:'client', name:'Dream Lovely', href:'/client/dashboard', guest:'/client/login' },
   { role:'admin', name:'A Time', href:'/admin/dashboard', guest:'/login?portal=admin' },
 ] as const
-const loops = [
+export const COMPANY_GROUND_LOOPS = [
   { id:'burning-river', name:'Burning River' },
   { id:'country-formation', name:'Country Formation' },
   { id:'self-upliftment', name:'Self-upliftment' },
 ] as const
 
 export function CompanyGroundWorkspace({ role }: { role: GroundRole }) {
-  const own = departments.find(department => department.role === role)
+  const own = COMPANY_GROUND_DEPARTMENTS.find(department => department.role === role)
   return <Link href={own?.href ?? '/login'} prefetch={false}
     data-country-event-entrance="workspace" className={styles.workspace}>
     <BriefcaseBusiness size={17} aria-hidden="true" /> {own ? 'Open workspace' : 'Staff sign-in'}
@@ -32,10 +32,10 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
   status:'loading'|'ready'|'unavailable'; carrierCode?:string|null; returnHref?:string;
   onExplore:()=>void; onDomains:()=>void; onCustomers:()=>void
 }) {
-  const active = loops.findIndex(loop => loop.id===event)
-  return <div className={styles.ground} data-loop-two-event-design={event==='country-formation' || undefined} data-live-company-event-ground={event}>
+  const active = COMPANY_GROUND_LOOPS.findIndex(loop => loop.id===event)
+  return <div className={styles.ground} data-company-ground-fallback={event}>
     <header className={styles.header}>
-      <div><p>Weave of Presence Ltd · Loop {active+1}</p><h1>{loops[active].name}</h1></div>
+      <div><p>Weave of Presence Ltd · Loop {active+1}</p><h1>{COMPANY_GROUND_LOOPS[active].name}</h1></div>
       <CompanyGroundWorkspace role={role} />
     </header>
     <div className={styles.map} aria-label="Company map">
@@ -68,7 +68,7 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
         </g>
       </svg>
       <nav className={styles.departments} aria-label="Company buildings">
-        {departments.map(department => {
+        {COMPANY_GROUND_DEPARTMENTS.map(department => {
           const own = department.role===role
           const allowed = own || role==='visitor'
           return allowed
@@ -77,11 +77,7 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
             : <span key={department.role} data-ground-building={department.role} className={styles.locked}>{department.name}<small>Department access</small></span>
         })}
       </nav>
-      <div className={styles.sign} aria-label="Company loop timeline">
-        <ol>{loops.map((loop,index)=><li key={loop.id} aria-current={index===active?'step':undefined}>
-          <small>{index<active?'Before':index===active?'Now':'Next'}</small>{loop.name}
-        </li>)}</ol>
-      </div>
+      <CompanyGroundTimeline event={event} />
     </div>
     <nav aria-label="Open World entrances" className={styles.entrances}>
       <button type="button" data-country-event-entrance="event" onClick={onExplore}><Compass size={17} aria-hidden="true" />Explore 3D</button>
@@ -92,5 +88,14 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
       {carrierCode&&<Link href={'/carrier/food/'+encodeURIComponent(carrierCode)+'?checkout=1'} prefetch={false}>Return to your Agent</Link>}
     </nav>
     <p role="status" className={styles.status}>{notice || (status==='loading'?'Connecting to the shared world…':status==='unavailable'?'Client estate feed unavailable. Company entrances still work.':count+' verified Client estates in this map area.')}</p>
+  </div>
+}
+
+export function CompanyGroundTimeline({event}:{event:CurrentCompanyEvent}) {
+  const active=COMPANY_GROUND_LOOPS.findIndex(loop=>loop.id===event)
+  return <div className={styles.sign} aria-label="Company loop timeline">
+    <ol>{COMPANY_GROUND_LOOPS.map((loop,index)=><li key={loop.id} aria-current={index===active?'step':undefined}>
+      <small>{index<active?'Before':index===active?'Now':'Next'}</small>{loop.name}
+    </li>)}</ol>
   </div>
 }
