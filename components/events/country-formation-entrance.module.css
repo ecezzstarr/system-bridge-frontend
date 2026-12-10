@@ -42,3 +42,63 @@
 .room .center {
   background: radial-gradient(ellipse at 50% 53%, #fffdf5ed 12%, #fffdf5ca 58%, transparent 76%);
 }
+
+/* The poster is artwork, not navigation. Real links sit above it at phone width. */
+.posterGround {
+  min-block-size: calc(100svh - 4rem);
+  padding: .75rem clamp(.75rem, 3vw, 1.5rem) 1.5rem;
+  background: #10263b;
+  color: #fff7e6;
+}
+
+.poster, .posterNav {
+  display: block;
+  inline-size: min(100%, 38rem);
+  margin-inline: auto;
+}
+
+.poster {
+  block-size: auto;
+  border-radius: .75rem;
+  background: #172f45;
+}
+
+.posterNav {
+  margin-block-end: .5rem;
+}
+
+.workspaceDoor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-block-size: 48px;
+  padding: .5rem .75rem;
+  border-radius: .65rem;
+  background: #fff0d1;
+  color: #142537;
+  font-weight: 700;
+}
+
+.workspaceDoor:hover { background: #ffe2a5; }
+
+.posterLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 .85rem;
+  font-size: .8125rem;
+}
+
+.posterLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.posterNav a:focus-visible {
+  outline: 2px solid #ffc763;
+  outline-offset: 3px;
+}

@@ -16,6 +16,28 @@ export function CountryFormationEntrance({
     { id:'event', href:world, label:'Enter the event', Icon:Globe2 },
     { id:'customer', href:world+'#domains', label:'Customer Doors', Icon:Store },
   ]
+  if (workspaceHref && !pending) {
+    return (
+      <section className={entrance.posterGround} data-loop-two-event-design data-country-event-poster-ground aria-labelledby="country-formation-title">
+        <h1 id="country-formation-title" className="sr-only">Country Formation</h1>
+        <nav className={entrance.posterNav} aria-label="Event entrances">
+          <Link href={workspaceHref} prefetch={false} data-country-event-entrance="workspace" className={entrance.workspaceDoor}>
+            <BriefcaseBusiness aria-hidden size={18} /> Open workspace <ArrowRight aria-hidden size={17} />
+          </Link>
+          <div className={entrance.posterLinks}>
+            <Link href={world} prefetch={false} data-country-event-entrance="event">Enter the event</Link>
+            <Link href={world+'#domains'} prefetch={false} data-country-event-entrance="customer">Customer Doors</Link>
+            <Link href="/" prefetch={false}>Company Grounds</Link>
+            {carrier && <Link href={'/carrier/food/'+carrier+'?checkout=1'} prefetch={false}>Return to your Agent</Link>}
+          </div>
+        </nav>
+        <img className={entrance.poster} data-country-event-poster
+          src="/weave/flame-event/country-formation-company-loops.webp"
+          width={1024} height={1536} fetchPriority="high" decoding="async"
+          alt="Weave of Presence Ltd. Company Loop 2, Country Event: Country Formation. A glowing river runs beneath a bridge linking workshops and markets. How Weave Grows: Loop 1, before, Burning River: Ignite Flame. Loop 2, now, Country Formation: Connect work and markets. Loop 3, next, Self-upliftment: Grow through participation." />
+      </section>
+    )
+  }
   return (
     <section className={styles.shell + ' ' + entrance.shell + (workspaceHref ? '' : ' ' + entrance.public)} data-loop-two-event-design aria-labelledby="country-formation-title">
       <div className={styles.room + ' ' + entrance.room}>
