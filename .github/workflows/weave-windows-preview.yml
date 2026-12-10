@@ -1,0 +1,86 @@
+name: Weave Windows Local Origin
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'selfhost/windows-*.cjs'
+      - 'tests/windows-local-origin.cjs'
+      - '.github/workflows/weave-windows-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weave-windows-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify preview launch policy
+        run: node --test tests/windows-local-origin.cjs
+      - name: Install locked Windows dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build standalone Weave
+        shell: pwsh
+        run: |
+          $env:WEAVE_RELEASE_SHA = (git rev-parse HEAD).Trim()
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node selfhost/windows-package.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify the packaged server starts on Windows
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path weave-windows-preview).Path
+          $sha = (Get-Content "$root\release-sha.txt" -Raw).Trim()
+          $preview = Start-Process "$root\node.exe" -ArgumentList 'launch-preview.cjs','3100' -WorkingDirectory $root -PassThru
+          try {
+            $healthy = $false
+            for ($i = 0; $i -lt 45; $i++) {
+              if ($preview.HasExited) { throw 'The launcher exited before health verification.' }
+              try {
+                $health = Invoke-RestMethod 'http://127.0.0.1:3100/api/health' -TimeoutSec 4
+                if ($health.status -eq 'healthy' -and $health.releaseSha -eq $sha) { $healthy = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $healthy) { throw 'Exact release process health not verified.' }
+            $ready = Invoke-WebRequest 'http://127.0.0.1:3100/api/health/ready' -SkipHttpErrorCheck -TimeoutSec 15
+            if ($ready.StatusCode -ne 503) { throw 'Preview unexpectedly reported data readiness.' }
+            $listener = Get-NetTCPConnection -State Listen -LocalPort 3100
+            if (!$listener -or @($listener | Where-Object LocalAddress -ne '127.0.0.1').Count -ne 0) {
+              throw 'Preview did not stay on loopback.'
+            }
+          } finally {
+            taskkill /PID $preview.Id /T /F | Out-Null
+          }
+      - name: Bundle and checksum verified build
+        shell: pwsh
+        run: |
+          tar.exe -czf weave-windows-preview.tar.gz -C weave-windows-preview .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash weave-windows-preview.tar.gz -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path weave-windows-preview.sha256 -Value "$hash  weave-windows-preview.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weave-windows-preview-x64
+          path: |
+            weave-windows-preview.tar.gz
+            weave-windows-preview.sha256
+          retention-days: 3
+          if-no-files-found: error
