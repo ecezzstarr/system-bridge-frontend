@@ -126,7 +126,14 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     await page.goto(origin + arrival)
     const entrance = page.locator('[data-loop-two-event-design]')
     await entrance.getByRole('heading',{name:'Country Formation',exact:true}).waitFor({state:'visible'})
-    assert.equal(await entrance.locator('img, canvas, video').count(),0,'Loop 2 is an interface, not a poster or 3D scene')
+    const poster = entrance.locator('[data-country-event-poster]')
+    assert.equal(await poster.count(),role === 'visitor' ? 0 : 1,role+' signed-in poster scope')
+    if(role !== 'visitor'){
+      await poster.evaluate(image=>image.decode())
+      const workspace = await entrance.locator('[data-country-event-entrance="workspace"]').boundingBox()
+      assert.ok(workspace && workspace.y >= 0 && workspace.y + workspace.height <= 844,role+' workspace is accessible without scrolling')
+    }
+    assert.equal(await entrance.locator('canvas, video').count(),0,'Loop 2 does not mount a heavy scene')
     for (const [door, expected] of Object.entries({workspace:destination,event:'/system-switch/world',customer:'/system-switch/world#domains'})) {
       const link = entrance.locator('[data-country-event-entrance="'+door+'"]')
       assert.equal(await link.getAttribute('href'),expected,role+' '+door)
