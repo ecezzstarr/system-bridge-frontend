@@ -54,13 +54,14 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{slug:str
         ORDER BY created_at ASC LIMIT 24
       `,
     ])
+    const {story: _story, ...publicEnvironment}=normalizeStoreEnvironmentConfig(store.environment_config)
     return NextResponse.json({
       success:true,
       hostedWorld:{
         publicSlug:String(store.public_slug),
         name:String(store.name||'Client Enterprise'),
         description:String(store.description||''),
-        environment:normalizeStoreEnvironmentConfig(store.environment_config),
+        environment:publicEnvironment,
         entrance,
         systems:systems.map((row:any)=>({
           name:String(row.name||'Public system').slice(0,220),
