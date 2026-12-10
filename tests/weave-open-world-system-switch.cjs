@@ -24,7 +24,7 @@ const publicDomains=read('lib/weave-open-world-domains.ts')
 
 assert.ok(world.includes('data-weave-open-world="system-switch"'),'Weave Open World belongs to System Switch')
 assert.ok(world.includes('data-system-switch-container="file-folder-world"'),'System Switch contains Client File Folder worlds')
-assert.ok(world.includes('data-company-loop-event="burning-river"'),'Burning River is company event, not the permanent world name')
+assert.ok(world.includes('data-company-loop-event={event}')&&world.includes('useActiveFlameEvent()'),'The scheduled company event is not the permanent world name')
 assert.ok(atlas.includes('>Weave Open World</h1>'),'Correct public world name is shown')
 assert.ok(visual.includes('Company Loop 1 · Burning River')&&visual.includes("feed.event?.status==='active'"),'Burning River is a dated event within the world, not the world')
 assert.ok(visual.includes('data-weave-open-world="system-switch-file-folder-world"'),'Shared real-world rendering belongs to System Switch')

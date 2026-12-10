@@ -1,6 +1,7 @@
 'use client'
 
 import { Riverfront } from './riverfront'
+import { BurningRiverLiveWorld } from './burning-river-live-world'
 import { CountryFormationEntrance } from './country-formation-entrance'
 import {activeFlameEventName,useActiveFlameEvent} from './use-active-flame-event'
 
@@ -9,14 +10,14 @@ import {ArrowLeft,ArrowRight,Flame} from 'lucide-react'
 import {BurningRiverOfficialGateway} from '@/components/events/burning-river-official-gateway'
 import {FlameEventFoodStore} from '@/components/events/flame-event-food-store'
 
-/** The company event is separate from the WEAVE Open World reached by System Switch.
- * The official image's Customer Door hotspot enters the SAME shared File Folder
- * land as every visitor and staff crossing, never a second mini-world.
- */
+/** Active loops are held in the shared world. The original Burning River event keeps its historical gateway. */
 export function PublicFlameEventMobile({carrierCode=null}:{carrierCode?:string|null}){
  const event=useActiveFlameEvent()
  const carrierHref=carrierCode?`/carrier/food/${encodeURIComponent(carrierCode)}?checkout=1`:null
- if(event==='country-formation'||event==='pending')return <main data-public-flame-preview-world data-company-event={event}>
+ if(event==='country-formation'||event==='self-upliftment')return <main data-public-flame-preview-world data-company-event={event}>
+   <BurningRiverLiveWorld carrierCode={carrierCode} eventGround={event}/>
+ </main>
+ if(event==='pending')return <main data-public-flame-preview-world data-company-event={event}>
    <CountryFormationEntrance carrierCode={carrierCode} pending={event==='pending'} />
  </main>
  return <main className="min-h-dvh bg-[#05182a] text-white" data-public-flame-preview-world

@@ -118,24 +118,46 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       localStorage.setItem('ssb_auth_token','presentation-fixture')
       localStorage.setItem('ssb_auth_user', JSON.stringify(user))
     },user)
-    await context.route('**/api/**', route => route.fulfill({
-      json:{success:true, active:false, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}},
-    }))
+    const estate={domainId:'public-estate',publicName:'Fixture Customer Door',tier:'standard',stage:'operating',
+      location:{slot:1,x:18.5,z:0,region:'ember_reach'},activity:{activeBuilds:0,operatingSystems:1,jointFormations:0},
+      customerDoor:{open:true,href:'/market/fixture?via=system-switch'}}
+    const closedEstate={...estate,domainId:'closed-estate',publicName:'Unpublished estate',
+      location:{...estate.location,slot:2},customerDoor:{open:false,href:null}}
+    await context.route('**/api/**', route => {
+      const path = new URL(route.request().url()).pathname
+      const common={success:true, active:false, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}}
+      if(path==='/api/system-switch/open-world')return route.fulfill({json:{...common,domains:[estate,closedEstate]}})
+      if(path==='/api/client/company-loop-connections')return route.fulfill({json:{...common,domainId:'closed-estate',worldSlot:2}})
+      return route.fulfill({json:common})
+    })
     const page = await context.newPage()
     await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
     await page.goto(origin + arrival)
     const entrance = page.locator('[data-loop-two-event-design]')
     await entrance.getByRole('heading',{name:'Country Formation',exact:true}).waitFor({state:'visible'})
     assert.equal(await entrance.locator('img, canvas, video').count(),0,'Loop 2 is an interface, not a poster or 3D scene')
-    for (const [door, expected] of Object.entries({workspace:destination,event:'/system-switch/world',customer:'/system-switch/world#domains'})) {
-      const link = entrance.locator('[data-country-event-entrance="'+door+'"]')
-      assert.equal(await link.getAttribute('href'),expected,role+' '+door)
-      await link.scrollIntoViewIfNeeded()
-      assert.equal(await link.evaluate(element => {
-        const r=element.getBoundingClientRect()
-        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===element
-      }),true,role+' '+door+' must not be blocked by app overlays')
-    }
+    const workspaceLink = entrance.locator('[data-country-event-entrance="workspace"]')
+    assert.equal(await workspaceLink.getAttribute('href'),destination,role+' goes to its own workspace')
+    assert.equal(await entrance.locator('[aria-current="step"]').innerText().then(t=>t.includes('Country Formation')),true)
+    const buildings = entrance.getByRole('navigation',{name:'Company buildings'})
+    assert.equal(await buildings.getByRole('link').count(),role==='visitor'?4:1)
+    await entrance.getByRole('button',{name:'Customer Doors',exact:true}).tap()
+    const customers = page.getByRole('dialog',{name:'Customer Doors'})
+    await customers.waitFor()
+    await customers.getByRole('button',{name:/Fixture Customer Door/}).waitFor()
+    assert.equal(await customers.getByText('Unpublished estate',{exact:true}).count(),0)
+    await customers.getByRole('button',{name:/Fixture Customer Door/}).tap()
+    const listing=page.getByRole('dialog',{name:'Fixture Customer Door'})
+    assert.equal(await listing.getByRole('link',{name:/Open public Customer Door/}).getAttribute('href'),'/market/fixture?via=system-switch#offers')
+    const privateDoor=entrance.locator('[data-ground-private-estate]')
+    if(role==='client')assert.equal(await privateDoor.getAttribute('href'),'/client/system-switch')
+    else assert.equal(await privateDoor.count(),0)
+
+    await listing.getByRole('button',{name:/Close/}).tap()
+    assert.equal(await workspaceLink.evaluate(element => {
+      const r=element.getBoundingClientRect()
+      return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===element
+    }),true,role+' workspace must remain visible and unobstructed')
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,role+' event horizontal overflow')
     const work = entrance.locator('[data-country-event-entrance="workspace"]')
     await work.tap()
