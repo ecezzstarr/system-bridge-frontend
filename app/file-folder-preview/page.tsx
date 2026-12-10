@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import {useState} from 'react'
+import { useEffect, useState } from 'react'
 
 const FileFolderMechanizedPreview=dynamic(
  () => import('@/components/public/file-folder-mechanized-preview'),
@@ -10,6 +10,7 @@ const FileFolderMechanizedPreview=dynamic(
 )
 import { ArrowRight, DoorOpen } from 'lucide-react'
 import { FileFolderBusinessPlanner } from '@/components/public/file-folder-business-planner'
+import { formatPreviewUsd, previewUsdFromTrx } from '@/lib/file-folder-business-plan'
 import { FILE_FOLDER_PRICING, type FileFolderTier } from '@/lib/file-folder-pricing'
 
 const tiers = [
@@ -83,11 +84,10 @@ const tiers = [
   },
 ] as const
 
-const price: Record<FileFolderTier, string> = {
-  standard: 'Paystack in naira',
-  pro: 'Verified company offer',
-  premium: `${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString('en-NG')} TRX`,
-  plus: `${FILE_FOLDER_PRICING.plusTrx.toLocaleString('en-NG')} TRX package`,
+const paymentTrx: Record<Exclude<FileFolderTier, 'pro'>, number> = {
+  standard: FILE_FOLDER_PRICING.standardMinimumFlameCoin,
+  premium: FILE_FOLDER_PRICING.premiumFlameCoin,
+  plus: FILE_FOLDER_PRICING.plusTrx,
 }
 
 const opportunities = [
@@ -119,6 +119,29 @@ export default function FileFolderPreviewPage() {
   const opportunity = opportunities.find(option => option.id === selectedOpportunity) ?? opportunities[0]
   const tier = tiers.find(option => option.id === selected) ?? tiers[0]
   const pro = tier.id === 'pro'
+  const [rate, setRate] = useState<number | null | undefined>(undefined)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function loadRate() {
+      try {
+        const response = await fetch('/api/rate/trx-usd', { signal: controller.signal })
+        if (!response.ok) throw new Error('Quote unavailable')
+        const data = await response.json()
+        if (previewUsdFromTrx(paymentTrx.standard, data.usdPerTrx) === null) throw new Error('Invalid quote')
+        if (!controller.signal.aborted) setRate(data.usdPerTrx)
+      } catch {
+        if (!controller.signal.aborted) setRate(null)
+      }
+    }
+    void loadRate()
+    return () => controller.abort()
+  }, [])
+
+  const quoteTrx = tier.id === 'pro' ? null : paymentTrx[tier.id]
+  const quoteUsd = quoteTrx === null ? null : previewUsdFromTrx(quoteTrx, rate)
+  const standardUsd = previewUsdFromTrx(paymentTrx.standard, rate)
+
 
   return (
     <main className="min-h-screen bg-[#f7f6f1] text-stone-950" data-file-folder-tier-preview="four-types">
@@ -179,7 +202,7 @@ export default function FileFolderPreviewPage() {
                     className={primary}>
                     {mechanizedTier===tier.id ? 'View tier artwork' : 'Explore mechanized 3D'}
                   </button>
-                  {tier.id === 'standard' ? <a href="#plan" className={secondary}>Plan costs in naira</a>
+                  {tier.id === 'standard' ? <a href="#plan" className={secondary}>Plan costs in USD</a>
                     : <Link href={pro ? '/support' : `/file-folder?tier=${tier.id}`} className={secondary}>{tier.action}</Link>}
                 </div>
                 <p className="mt-2 text-xs leading-5 text-stone-600">{mechanizedTier===tier.id
@@ -193,11 +216,15 @@ export default function FileFolderPreviewPage() {
                     {tier.systems.map(([name, detail]) => <div key={name}><dt className="text-sm font-bold">{name}</dt><dd className="text-sm leading-5 text-stone-700">{detail}</dd></div>)}
                   </dl>
                 </details>
-                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-emerald-900">{price[tier.id]}</p>
-                <p className="mt-1 text-sm leading-6 text-stone-700">{tier.id==='standard' ? 'Review the current naira total at checkout. Buying does not open the public Door until it is commissioned.'
-                  : pro ? 'Confirm scope, price and terms with Weave. Pro is not instant checkout.'
-                  : tier.id==='premium' ? 'Check the required blueprints and materials before purchase.'
-                  : 'Plus uses its separate package price and verification process.'}</p>
+                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-emerald-900" aria-live="polite">
+                  {pro ? 'USD quote from Weave'
+                    : quoteUsd !== null ? `${tier.id === 'standard' ? 'Starts at ≈' : '≈'} ${formatPreviewUsd(quoteUsd)} USD`
+                    : rate === undefined ? 'Checking USD estimate…' : 'USD estimate unavailable'}</p>
+                <p className="mt-1 text-sm leading-6 text-stone-700">{quoteTrx !== null && <>{quoteTrx.toLocaleString('en-US')} TRX{tier.id === 'standard' ? ' starting amount' : ' for this tier'}. USD is an estimate, not a payment amount. </>}
+                  {tier.id==='standard' ? 'Your Customer Door opens only after it is commissioned.'
+                    : pro ? 'Confirm scope, price and terms with Weave. Pro is not instant checkout.'
+                    : tier.id==='premium' ? 'Check the required blueprints and materials before purchase.'
+                    : 'Plus uses its separate package price and verification process.'}</p>
                 {officialReferences[tier.id] && <a href={officialReferences[tier.id]} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4">View official {tier.name} reference</a>}
               </div>
             </div>
@@ -232,7 +259,7 @@ export default function FileFolderPreviewPage() {
           <p className="mt-3 max-w-2xl text-xs leading-5 text-stone-600">Flame can help prepare the offer. Where people are available and assigned, Hope can help customers find it and Stability can help it reach them. The Client chooses what goes live.</p>
         </section>
 
-        <FileFolderBusinessPlanner />
+        <FileFolderBusinessPlanner standardUsd={standardUsd} />
 
         <section className="border-t border-stone-300 py-8" aria-labelledby="before-you-buy">
           <h2 id="before-you-buy" className="text-2xl font-bold tracking-tight">Before you buy Standard</h2>
@@ -250,7 +277,7 @@ export default function FileFolderPreviewPage() {
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <Link href="/file-folder?tier=standard" className={primary}>Continue to Standard checkout <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <p className="text-sm text-stone-700">Review the final amount there. Opening checkout does not charge you.</p>
+            <p className="text-sm text-stone-700">Pay in TRX, or review the naira total if you choose Paystack. Opening checkout does not charge you.</p>
           </div>
         </section>
       </div>
