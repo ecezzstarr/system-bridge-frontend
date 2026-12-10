@@ -9,8 +9,12 @@ laptop. Do not use a PR build as a production release.
    and verifies that the bundled Windows Node runtime reports the exact release
    and only listens on loopback. Data readiness must remain blocked.
 2. Download the workflow's Windows artifact using authorized GitHub access.
-   Compare the SHA-256 of the inner archive to its accompanying checksum.
-   Extract into a new folder; leave the existing Weave checkout untouched.
+   Extract the GitHub artifact ZIP into a new folder; leave the existing Weave
+   checkout untouched. There is no second archive. Preserve the dot-prefixed
+   `.next` directory. Verify the file inventory in `preview-files.json` against
+   each extracted file's size and SHA-256 before starting the preview.
+   Use only the artifact associated with the intended reviewed commit and
+   successful Windows run.
 3. In that directory, run `.\node.exe .\launch-preview.cjs` in a normal terminal.
    Check `http://127.0.0.1:3100/api/health` and the home page on the laptop.
    Stop with Ctrl+C. This launches no Windows service, scheduled task or tunnel.

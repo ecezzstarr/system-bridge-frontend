@@ -69,18 +69,31 @@ jobs:
           } finally {
             taskkill /PID $preview.Id /T /F | Out-Null
           }
-      - name: Bundle and checksum verified build
+      - name: Inventory and checksum verified preview files
         shell: pwsh
         run: |
-          tar.exe -czf weave-windows-preview.tar.gz -C weave-windows-preview .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $hash = (Get-FileHash weave-windows-preview.tar.gz -Algorithm SHA256).Hash.ToLower()
-          Set-Content -Path weave-windows-preview.sha256 -Value "$hash  weave-windows-preview.tar.gz"
+          $root = (Resolve-Path weave-windows-preview).Path
+          $entries = Get-ChildItem -LiteralPath $root -Force -Recurse
+          if ($entries | Where-Object {
+            ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            $_.Name -in '.env','.env.local','.env.production','.env.production.local','.npmrc'
+          }) { throw 'The portable build contains a linked or private file.' }
+          $manifest = @($entries | Where-Object { -not $_.PSIsContainer } | Sort-Object FullName | ForEach-Object {
+            [ordered]@{
+              path = [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/')
+              size = $_.Length
+              sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          })
+          $required = @('node.exe','server.js','launch-preview.cjs','release-sha.txt','.next/BUILD_ID')
+          foreach ($file in $required) {
+            if ($manifest.path -notcontains $file) { throw "Portable file is missing: $file" }
+          }
+          ConvertTo-Json -Depth 4 -InputObject $manifest | Set-Content -LiteralPath (Join-Path $root 'preview-files.json') -Encoding utf8
       - uses: actions/upload-artifact@v4
         with:
           name: weave-windows-preview-x64
-          path: |
-            weave-windows-preview.tar.gz
-            weave-windows-preview.sha256
+          path: weave-windows-preview/
+          include-hidden-files: true
           retention-days: 3
           if-no-files-found: error
