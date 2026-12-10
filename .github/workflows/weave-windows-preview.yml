@@ -74,10 +74,16 @@ jobs:
         run: |
           $root = (Resolve-Path weave-windows-preview).Path
           $entries = Get-ChildItem -LiteralPath $root -Force -Recurse
-          if ($entries | Where-Object {
-            ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+          $blocked = @($entries | Where-Object {
+            (($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) -or
             $_.Name -in '.env','.env.local','.env.production','.env.production.local','.npmrc'
-          }) { throw 'The portable build contains a linked or private file.' }
+          })
+          if ($blocked.Count -gt 0) {
+            $blocked | Select-Object -First 8 | ForEach-Object {
+              Write-Host ('Blocked package path: ' + [IO.Path]::GetRelativePath($root, $_.FullName))
+            }
+            throw 'The portable build contains a linked or private file.'
+          }
           $manifest = @($entries | Where-Object { -not $_.PSIsContainer } | Sort-Object FullName | ForEach-Object {
             [ordered]@{
               path = [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/')
