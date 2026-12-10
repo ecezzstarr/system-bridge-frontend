@@ -7,6 +7,7 @@ on:
       - 'Dockerfile.selfhost'
       - 'docker-compose*.yml'
       - 'selfhost/**'
+      - 'tests/laptop-db-preflight.cjs'
       - '.github/workflows/selfhost-check.yml'
   push:
     branches: [main, 'integration/**']
@@ -14,6 +15,7 @@ on:
       - 'Dockerfile.selfhost'
       - 'docker-compose*.yml'
       - 'selfhost/**'
+      - 'tests/laptop-db-preflight.cjs'
       - '.github/workflows/selfhost-check.yml'
   workflow_dispatch:
 
@@ -24,6 +26,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verify read-only laptop database preflight
+        run: node --test tests/laptop-db-preflight.cjs
 
       - name: Validate Compose stack
         run: |
