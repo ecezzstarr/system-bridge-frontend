@@ -1,12 +1,25 @@
 export const PLAN_WEEKS_PER_MONTH = 4
-export const PLAN_MAX_NAIRA = 1_000_000_000
+export const PLAN_MAX_USD = 1_000_000_000
 export const PLAN_MAX_UNITS = 10_000
+
+const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+export function formatPreviewUsd(amount: number) {
+  return usdFormatter.format(amount)
+}
+
+export function previewUsdFromTrx(amountTrx: number, rate: unknown): number | null {
+  if (!Number.isFinite(amountTrx) || amountTrx <= 0 ||
+    typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) return null
+  const amountUsd = Math.round(amountTrx * rate * 100) / 100
+  return amountUsd > 0 && amountUsd <= PLAN_MAX_USD ? amountUsd : null
+}
 
 export function readPlanNumber(value: string, kind: 'money' | 'units', optional = false): number | null {
   if (optional && value === '') return 0
   if (!(kind === 'money' ? /^\d+(\.\d{1,2})?$/ : /^\d+$/).test(value)) return null
   const amount = Number(value)
-  return amount <= (kind === 'money' ? PLAN_MAX_NAIRA : PLAN_MAX_UNITS) ? amount : null
+  return amount <= (kind === 'money' ? PLAN_MAX_USD : PLAN_MAX_UNITS) ? amount : null
 }
 
 export function projectFolderBusiness(input: {
@@ -20,11 +33,11 @@ export function projectFolderBusiness(input: {
   extras: number
   folderCost: number | null
 }) {
-  const kobo = (naira: number) => Math.round(naira * 100)
-  const price = kobo(input.sellingPrice)
-  const variable = kobo(input.makingCost) + kobo(input.fulfilmentPerSale)
-  const recurring = kobo(input.monthlyExpenses) + kobo(input.monthlyFlame)
-  const oneOff = input.folderCost === null ? null : kobo(input.folderCost) + kobo(input.extras)
+  const cents = (usd: number) => Math.round(usd * 100)
+  const price = cents(input.sellingPrice)
+  const variable = cents(input.makingCost) + cents(input.fulfilmentPerSale)
+  const recurring = cents(input.monthlyExpenses) + cents(input.monthlyFlame)
+  const oneOff = input.folderCost === null ? null : cents(input.folderCost) + cents(input.extras)
   const capacity = input.capacity * PLAN_WEEKS_PER_MONTH
   if (input.paidOrders.some(n => n > capacity)) return { status: 'over-capacity' } as const
   const months = input.paidOrders.map(orders => ({
