@@ -161,6 +161,11 @@ assert(premium3d.includes('Premium3DRecoveryBoundary')&&
   premium3d.includes('data-premium-3d-recovery="webgl-unavailable"')&&
   premium3d.includes('STATIONS.map(s=><button'),
   'WebGL failure still leaves six working Premium district buttons')
+assert(premium3d.indexOf('data-premium-world-district-control')<premium3d.indexOf('data-premium-mobile-3d')&&
+  premium3d.indexOf('data-premium-mobile-3d')<premium3d.indexOf('data-premium-district-directory')&&
+  premium3d.includes('<Scene selected={selected} onSelect={setSelected}')&&
+  premium3d.includes('data-premium-enter-selected={station.key}'),
+  'The real 3D buildings choose the same station as the always-available entry control; the directory follows the world')
 assert(healthApi.includes("user.role!=='admin'")&&
   healthApi.includes('missing_folders')&&healthApi.includes('missing_workshops')&&
   healthApi.includes('mismatched_folders')&&!healthApi.includes('UPDATE client_file_folders'),
