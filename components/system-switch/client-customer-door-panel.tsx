@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { getClientToken } from '@/lib/client-auth'
+import { customerDoorStoryImage } from '@/lib/customer-door-story'
 import ClientOwnerEarningsPanel from '@/components/system-switch/client-owner-earnings-panel'
 
 type Props={
@@ -57,6 +58,13 @@ function normalizeEnvironment(value:any){
     featuredMessage:String(source.featuredMessage||DEFAULT_ENV.featuredMessage).slice(0,320),
     platformName:String(source.platformName||DEFAULT_ENV.platformName).slice(0,120),
     logoUrl:String(source.logoUrl||DEFAULT_ENV.logoUrl).slice(0,1000),
+    story:{
+      offerId:String(source.story?.offerId||''),
+      systemSlug:String(source.story?.systemSlug||''),
+      heroImage:String(source.story?.heroImage||''),
+      detailImage:String(source.story?.detailImage||''),
+      detail:String(source.story?.detail||''),
+    },
   }
 }
 
@@ -130,6 +138,9 @@ export default function ClientCustomerDoorPanel({
   ))
   const [form,setForm]=useState({name:'',description:'',price:'',currency:'NGN',offer_type:'product'})
   const [environment,setEnvironment]=useState(()=>normalizeEnvironment(initialStore?.environment_config))
+  const changeStory=(patch:Partial<typeof environment.story>)=>setEnvironment(current=>({...current,story:{...current.story,...patch}}))
+  const invalidStoryMedia=[environment.story.heroImage,environment.story.detailImage].some(url=>url.trim()&&!customerDoorStoryImage(url))
+  const invalidStorySlug=Boolean(environment.story.systemSlug&&!/^[a-z0-9][a-z0-9-]{0,179}$/.test(environment.story.systemSlug))
   const [identity,setIdentity]=useState({
     name:initialStore?.name||'',
     description:initialStore?.description||'',
@@ -433,7 +444,31 @@ export default function ClientCustomerDoorPanel({
         </div>
         <label className="mt-3 block text-[10px] text-slate-500">Store description<textarea value={identity.description} onChange={e=>setIdentity({...identity,description:e.target.value})} rows={3} className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white"/></label>
         <label className="mt-3 block text-[10px] text-slate-500">Front-window message<textarea value={environment.featuredMessage} onChange={e=>setEnvironment({...environment,featuredMessage:e.target.value})} rows={3} className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white"/></label>
-        <button onClick={saveEnvironment} disabled={busy==='design'||!identity.name.trim()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-violet-500 px-5 py-2.5 text-[10px] font-black uppercase tracking-wider text-white disabled:opacity-40"><Save className="h-3.5 w-3.5"/>{busy==='design'?'Saving…':'Save market environment'}</button>
+        <fieldset className="mt-6 space-y-3 border-t border-white/15 pt-4">
+          <legend className="pr-3 text-sm font-bold text-white">Featured storefront story</legend>
+          <p className="text-xs leading-5 text-slate-300">Introduce a real offer or your approved System Store release. Add up to two public images and explain what customers should look for. Saving publishes this section on your Customer Door.</p>
+          <label className="block text-xs text-slate-300">What to feature
+            <select value={environment.story.offerId} onChange={e=>changeStory({offerId:e.target.value,systemSlug:e.target.value?'':environment.story.systemSlug})} className="mt-1 w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-sm text-white">
+              <option value="">No offer selected</option>
+              {environment.story.offerId&&!(data.items||[]).some((item:any)=>item.enabled&&item.id===environment.story.offerId)&&<option value={environment.story.offerId}>Previously selected offer (not available)</option>}
+              {(data.items||[]).filter((item:any)=>item.enabled).map((item:any)=><option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          {!environment.story.offerId&&<label className="block text-xs text-slate-300">Or feature a System Store release
+            <input value={environment.story.systemSlug} onChange={e=>changeStory({systemSlug:e.target.value.trim()})} maxLength={180} placeholder="Slug from your System Store link" className="mt-1 w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-sm text-white"/>
+            <span className="mt-1 block leading-5 text-slate-400">Only an approved release from this File Folder will appear.</span>
+          </label>}
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-xs text-slate-300">Opening image URL<input value={environment.story.heroImage} onChange={e=>changeStory({heroImage:e.target.value})} inputMode="url" maxLength={1000} placeholder="https://…" className="mt-1 w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-sm text-white"/></label>
+            <label className="text-xs text-slate-300">Detail image URL<input value={environment.story.detailImage} onChange={e=>changeStory({detailImage:e.target.value})} inputMode="url" maxLength={1000} placeholder="https://…" className="mt-1 w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-sm text-white"/></label>
+          </div>
+          <label className="block text-xs text-slate-300">What customers should notice
+            <textarea value={environment.story.detail} onChange={e=>changeStory({detail:e.target.value})} rows={3} maxLength={450} placeholder="Show how it works, what makes it different, or what the service includes." className="mt-1 w-full rounded-xl border border-white/20 bg-slate-950 p-3 text-sm text-white"/>
+          </label>
+          {(invalidStoryMedia||invalidStorySlug)&&<p role="status" className="text-xs text-amber-200">{invalidStoryMedia?'Use public HTTPS image URLs.':'Enter the release slug using lowercase letters, numbers, and hyphens.'}</p>}
+          {(environment.story.offerId||environment.story.systemSlug)&&<button type="button" className="min-h-11 text-xs font-bold text-slate-200 underline" onClick={()=>changeStory({offerId:'',systemSlug:''})}>Remove story from the Customer Door</button>}
+        </fieldset>
+        <button onClick={saveEnvironment} disabled={busy==='design'||!identity.name.trim()||invalidStoryMedia||invalidStorySlug} className="mt-4 inline-flex items-center gap-2 rounded-full bg-violet-500 px-5 py-2.5 text-[10px] font-black uppercase tracking-wider text-white disabled:opacity-40"><Save className="h-3.5 w-3.5"/>{busy==='design'?'Saving…':'Save storefront'}</button>
       </div>
 
       <div className="rounded-[2rem] border border-sky-300/15 bg-sky-400/[0.035] p-5 md:p-6">

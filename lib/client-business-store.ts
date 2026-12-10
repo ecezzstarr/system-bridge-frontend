@@ -1,3 +1,4 @@
+import { normalizeCustomerDoorStory, type CustomerDoorStory } from '@/lib/customer-door-story'
 import { neon } from '@/lib/pg-neon'
 
 export const getBusinessDb = () => {
@@ -14,6 +15,7 @@ export type StoreEnvironmentConfig = {
   featuredMessage: string
   platformName: string
   logoUrl: string
+  story?: CustomerDoorStory
 }
 
 export const DEFAULT_STORE_ENVIRONMENT: StoreEnvironmentConfig = {
@@ -44,6 +46,7 @@ export function normalizeStoreEnvironmentConfig(value: unknown): StoreEnvironmen
     featuredMessage: clean(input.featuredMessage,DEFAULT_STORE_ENVIRONMENT.featuredMessage,320),
     platformName: clean(input.platformName,DEFAULT_STORE_ENVIRONMENT.platformName,120),
     logoUrl: String(input.logoUrl ?? '').trim().slice(0,1000),
+    story: normalizeCustomerDoorStory(input.story),
   }
 }
 

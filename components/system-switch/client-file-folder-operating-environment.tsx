@@ -702,7 +702,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
               </div>
             </div>
           : data.file_folder_tier==='premium'
-          ? <div className="h-full overflow-y-auto overscroll-contain px-2 pb-24 pt-24 sm:px-4 md:px-6 md:pt-44" data-premium-file-folder-entrance="official-live-world">
+          ? <div className="h-full overflow-y-auto overscroll-contain px-2 pb-24 pt-2 sm:px-4 md:px-6 md:pt-44" data-premium-file-folder-entrance="official-live-world" inert={panelOpen}>
               <div className="mx-auto max-w-7xl">
                 <FileFolderPremiumWorld
                   appearance={resolveFileFolderAppearance('premium',data.file_folder_world_release?.config)}
