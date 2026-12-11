@@ -14,7 +14,8 @@ type Job={
   resolved_sha:string|null;previous_sha:string|null;status:string
   requested_at:string;started_at:string|null;finished_at:string|null;verification:string|null
 }
-type Snapshot={success:boolean;serverKey:string;hostProvider:string;activeRelease:string|null;workerOnline:boolean;workerLastSeen:string|null;healthyReleases:string[];healthyReleaseCount:number; jobs:Job[];error?:string}
+type WindowsPackage={sha:string;workflowUrl:string;artifactName:string;status:'missing'|'building'|'failed'|'ready'|'artifact_missing';runUrl:string|null}
+type Snapshot={success:boolean;executionMode:'windows_manual'|'host_worker';serverKey:string;hostProvider:string;activeRelease:string|null;workerOnline:boolean;workerLastSeen:string|null;healthyReleases:string[];healthyReleaseCount:number; jobs:Job[];error?:string}
 const abbreviated=(sha:string|null|undefined)=>sha?sha.slice(0,12):'unreported'
 const date=(time:string|null)=>time?new Date(time).toLocaleString():'—'
 export default function SovereignReleaseWorkshop(){
@@ -29,6 +30,9 @@ export default function SovereignReleaseWorkshop(){
   const [refresh,setRefresh]=useState(0)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const [windowsPackage,setWindowsPackage]=useState<WindowsPackage|null>(null)
+  const [packageError,setPackageError]=useState('')
+  const [checkingPackage,setCheckingPackage]=useState(false)
   const headers=()=>({'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})})
   useEffect(()=>{if(isInitialized&&user?.role!=='admin')router.replace('/dashboard')},[isInitialized,user?.role,router])
   useEffect(()=>{
@@ -55,8 +59,20 @@ export default function SovereignReleaseWorkshop(){
     setLoading(true)
     setRefresh(value=>value+1)
   }
+  const checkWindowsPackage=async()=>{
+    if(state?.executionMode!=='windows_manual'||githubMain?.check.state!=='passed'||checkingPackage)return
+    setCheckingPackage(true);setPackageError('');setWindowsPackage(null)
+    try{
+      const response=await fetch('/api/admin/release-workshop',{method:'POST',headers:headers(),
+        body:JSON.stringify({action:'inspect_windows_package',targetSha:githubMain.sha})})
+      const body=await response.json()
+      if(!response.ok||!body?.candidate)throw new Error(body?.error||'Windows package state unavailable')
+      setWindowsPackage(body.candidate)
+    }catch(error){setPackageError(error instanceof Error?error.message:'Windows package state unavailable')}
+    finally{setCheckingPackage(false)}
+  }
   const submit=async()=>{
-    if(!state||busy||loading||error)return
+    if(!state||state.executionMode==='windows_manual'||busy||loading||error)return
     const phrase=mode==='rollback'?'ROLL BACK':'DEPLOY'
     if(confirmation!==phrase){
       toast.error(`Enter ${phrase} exactly to confirm`)
@@ -72,7 +88,7 @@ export default function SovereignReleaseWorkshop(){
     }
     if(!window.confirm(mode==='rollback'
       ? `Request a verified production rollback to ${selected}? The host must approve this target from its history.`
-      : `Deploy the GitHub main release ${githubMain?.sha} to the Oracle host? The worker will reject a changed commit or failed CI.`)){
+      : `Deploy the GitHub main release ${githubMain?.sha} to the configured host? The worker will reject a changed commit or failed CI.`)){
       return
     }
     setBusy(true)
@@ -107,6 +123,8 @@ export default function SovereignReleaseWorkshop(){
     finally{setBusy(false)}
   }
   if(!isInitialized||user?.role!=='admin')return null
+  const windows=state?.executionMode==='windows_manual'
+  const currentWindowsPackage=windowsPackage?.sha===githubMain?.sha?windowsPackage:null
   const inProgress=state?.jobs.find(job=>job.status==='queued'||job.status==='running')
   const rollbackReleases=state?.healthyReleases.filter(sha=>sha!==state.activeRelease?.toLowerCase())||[]
   return <main className="mx-auto max-w-6xl px-4 py-8 text-white" data-sovereign-release-workshop="protected">
@@ -114,7 +132,7 @@ export default function SovereignReleaseWorkshop(){
     <header className="mt-5 border-b border-white/10 pb-6">
       <p className="text-[10px] font-black uppercase tracking-widest text-orange-200">Administrations · Production Authority</p>
       <h1 className="mt-2 text-3xl font-black sm:text-4xl">WEAVE Release Workshop</h1>
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Administrations authorizes releases and rollbacks; an independent WEAVE host worker performs them after verification. Neither source code nor host commands are accepted from this page. Execution requires the separately configured host worker.</p>
+      <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Administrations manages verified company releases here. The active host determines how to prepare and apply an update. Neither source code nor host commands are accepted from this page.</p>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">When company code changes, verify the work it supports. A Client must still reach their own systems, a worker must still carry out the right assignment, and customer and company records must carry through the release.</p>
       <Link href="/admin/code-workshop" className="mt-3 mr-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">Company Code Workshop · Write source →</Link>
       <Link href="/admin/file-folder-world-releases" className="mt-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">File Folder Update Engine · All four tiers →</Link>
@@ -124,13 +142,30 @@ export default function SovereignReleaseWorkshop(){
       <button type="button" onClick={refreshRelease} disabled={loading} className="mt-2 min-h-11 rounded-lg border border-white/20 px-3 font-bold">Retry release status</button>
     </div>}
     {loading&&!state?<p className="py-12 text-sm text-slate-300">Reading the current release authority…</p>:state&&<>
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      {windows?<div className="mt-5 grid gap-3 sm:grid-cols-3" data-release-target="windows-laptop">
+        <div className="rounded-xl border border-white/10 p-4"><Server className="h-5 w-5 text-sky-300"/><p className="mt-3 text-xs text-slate-400">Production host</p><p className="mt-1 text-sm font-black">{state.hostProvider}</p></div>
+        <div className="rounded-xl border border-white/10 p-4"><Activity className="h-5 w-5 text-emerald-300"/><p className="mt-3 text-xs text-slate-400">Active reported release</p><p className="mt-1 break-all font-mono text-sm font-black">{abbreviated(state.activeRelease)}</p></div>
+        <div className="rounded-xl border border-white/10 p-4"><ShieldCheck className="h-5 w-5 text-amber-300"/><p className="mt-3 text-xs text-slate-400">Public connection</p><a href="https://weavingsystem.online/api/health/ready" target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-bold text-sky-200 underline">Check Cloudflare HTTPS health</a></div>
+      </div>:<div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><Server className="h-5 w-5 text-sky-300"/><p className="mt-3 text-xs text-slate-400">Active reported release</p><p className="mt-1 break-all font-mono text-sm font-black">{abbreviated(state.activeRelease)}</p></div>
         <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><ShieldCheck className="h-5 w-5 text-emerald-300"/><p className="mt-3 text-xs text-slate-400">Verified releases recorded</p><p className="mt-1 text-xl font-black">{state.healthyReleaseCount}</p></div>
         <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><Activity className="h-5 w-5 text-orange-300"/><p className="mt-3 text-xs text-slate-400">Independent release worker</p><p className="mt-1 text-sm font-black">{inProgress?.status==='running'?'Executing release':state.workerOnline?'Connected':'Not recently connected'}</p><p className="mt-1 text-xs text-slate-400">{state.workerLastSeen?'Last check '+date(state.workerLastSeen):'Host setup not verified'} · {inProgress?.status||'No active request'}</p></div>
-      </div>
-      <WorkGithubOracleFlow token={token} workerOnline={state.workerOnline} activeRelease={state.activeRelease} onMainChange={setGithubMain}/>
-      <section className="mt-5 rounded-2xl border border-orange-300/20 bg-[#0c1824] p-5">
+      </div>}
+      <WorkGithubOracleFlow token={token} workerOnline={state.workerOnline} activeRelease={state.activeRelease} onMainChange={setGithubMain} windowsManual={windows} windowsPackageReady={currentWindowsPackage?.status==='ready'}/>
+      {windows?<section className="mt-5 rounded-2xl border border-orange-300/20 bg-[#0c1824] p-5" data-windows-package-handoff="manual">
+        <h2 className="text-lg font-black">Prepare a Windows release</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-300">Check the Windows package for the exact GitHub main commit. Preparing or inspecting a package does not deploy it. Production stays on the laptop’s current release.</p>
+        <p className="mt-3 break-all font-mono text-xs text-slate-200">{githubMain?.sha||'Waiting for GitHub main'}</p>
+        <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'} onClick={()=>void checkWindowsPackage()} className="mt-4 min-h-11 rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{checkingPackage?'Checking…':'Check Windows package'}</button>
+        {packageError&&<p role="alert" className="mt-3 text-sm text-rose-200">{packageError}</p>}
+        {currentWindowsPackage&&<div role="status" className="mt-4 space-y-2 text-sm text-slate-200">
+          <p>{({ready:'Verified Windows package available for host staging.',missing:'No Windows package has been built for this exact commit.',building:'GitHub is building the Windows package.',failed:'The Windows package run failed. Review its logs before retrying.',artifact_missing:'The exact artifact is missing or expired. Build it again before staging.'})[currentWindowsPackage.status]}</p>
+          <p className="break-all font-mono text-xs">{currentWindowsPackage.artifactName}</p>
+          <a href={currentWindowsPackage.runUrl||currentWindowsPackage.workflowUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sky-200 underline">{currentWindowsPackage.runUrl?'Open Windows package run':'Open Windows package workflow in GitHub'}</a>
+          {currentWindowsPackage.status==='missing'&&<p className="text-xs">Run the workflow on main and paste the displayed SHA into Expected SHA. If main has moved, refresh this workshop instead of staging a different commit.</p>}
+        </div>}
+        <p className="mt-4 text-xs leading-5 text-slate-400">The laptop operator must back up PostgreSQL and media, apply any required migration, stage the package on loopback, and verify the exact release locally and over public HTTPS before confirming cutover. Retain the previous package for application rollback. No automatic Windows worker is connected.</p>
+      </section>:<><section className="mt-5 rounded-2xl border border-orange-300/20 bg-[#0c1824] p-5">
         <h2 className="text-lg font-black">Control production</h2>
         <p className="mt-2 text-xs leading-5 text-slate-300">One request at a time per server. A new release must be the exact GitHub main commit shown above with a successful Production Check. A rollback must be a release recorded healthy on this server. Both are independently checked by the host.</p>
         <div className="mt-5 flex flex-wrap gap-2">
@@ -166,7 +201,8 @@ export default function SovereignReleaseWorkshop(){
           </article>)}
         </div>
       </section>
-      <footer className="mt-5 text-xs leading-5 text-slate-400"><History className="mr-2 inline h-4 w-4"/>Work commits and reviewed merges enter GitHub main; Oracle executes only the pinned CI-verified SHA through the independent host worker. Database, DNS, persistent media and backup continuity must also be maintained when moving hosts.</footer>
+      <footer className="mt-5 text-xs leading-5 text-slate-400"><History className="mr-2 inline h-4 w-4"/>Work commits and reviewed merges enter GitHub main; The independent host executes only the pinned CI-verified SHA through the independent host worker. Database, DNS, persistent media and backup continuity must also be maintained when moving hosts.</footer>
+      </>}
     </>}
   </main>
 }

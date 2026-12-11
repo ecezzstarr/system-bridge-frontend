@@ -20,7 +20,7 @@ async function github(path:string,opts:{method?:'GET'|'PUT';body?:unknown;write?
   if(!path.startsWith('/')||path.startsWith('//')||path.includes('..')||!/^\/[a-zA-Z0-9_?&=.%\/-]+$/.test(path))
     throw new Error('Invalid fixed GitHub resource')
   const credential=opts.write||Date.now()>=publicReadsUntil?token(opts.write):''
-  if(opts.write&&!credential)throw new Error('GitHub promotion has not been configured in the Oracle server environment')
+  if(opts.write&&!credential)throw new Error('GitHub promotion has not been configured in the release server environment')
   const request=(auth:string)=>fetch(REPO_API+path,{
     method:opts.method||'GET',
     headers:{
@@ -32,7 +32,7 @@ async function github(path:string,opts:{method?:'GET'|'PUT';body?:unknown;write?
     ...(opts.body?{body:JSON.stringify(opts.body)}:{}),
     cache:'no-store',
     signal:AbortSignal.timeout(16000),
-  }).catch(()=>{throw new Error('The release server could not reach GitHub. Check Oracle network access.')})
+  }).catch(()=>{throw new Error('The release server could not reach GitHub. Check the release server network.')})
   let response=await request(credential)
   if(!opts.write&&credential&&[401,403,404].includes(response.status)){
     await response.body?.cancel().catch(()=>{})
@@ -110,6 +110,24 @@ export async function assertDeployableMain(expected:string){
   if(candidate.check.state!=='passed')throw new Error('Current main has not passed GitHub Production Check')
   if((await releaseSecurityCheck(candidate.sha,'main')).state!=='passed')throw new Error('Current main has not passed WEAVE Security Check')
   return candidate
+}
+
+export async function inspectWindowsReleasePackage(sha:string){
+  await assertDeployableMain(sha)
+  const workflowUrl='https://github.com/'+REPO+'/actions/workflows/windows-release-candidate.yml'
+  const artifactName='weave-windows-candidate-'+sha
+  const filters=new URLSearchParams({branch:'main',head_sha:sha,event:'workflow_dispatch',per_page:'20'})
+  const data=await github('/actions/workflows/windows-release-candidate.yml/runs?'+filters)
+  if(!Array.isArray(data?.workflow_runs))throw new Error('Windows package evidence unavailable')
+  const run=(data.workflow_runs as Run[]).find(r=>r.head_sha===sha&&r.head_branch==='main'&&r.event==='workflow_dispatch'&&Number.isSafeInteger(r.id)&&r.id>0)
+  if(!run)return {sha,workflowUrl,artifactName,status:'missing' as const,runUrl:null}
+  const runUrl='https://github.com/'+REPO+'/actions/runs/'+run.id
+  if(run.status!=='completed')return {sha,workflowUrl,artifactName,status:'building' as const,runUrl}
+  if(run.conclusion!=='success')return {sha,workflowUrl,artifactName,status:'failed' as const,runUrl}
+  const artifacts=await github('/actions/runs/'+run.id+'/artifacts?per_page=25')
+  if(!Array.isArray(artifacts?.artifacts))throw new Error('Windows artifact evidence unavailable')
+  const ready=artifacts.artifacts.some((a:any)=>a?.name===artifactName&&a.expired===false&&Number(a.size_in_bytes)>0)
+  return {sha,workflowUrl,artifactName,status:ready?'ready' as const:'artifact_missing' as const,runUrl}
 }
 
 export type GithubWorkPull={
@@ -295,6 +313,6 @@ export async function mergeApprovedWorkPull(input:{number:number;headSha:string;
   }
   return {
     prNumber:input.number,mergedSha,auditRecorded,
-    checkRequired:'A new successful main Production Check is required before Oracle deployment',
+    checkRequired:'A new successful main Production Check is required before a production release',
   }
 }
