@@ -1,0 +1,39 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { configuration } = require('../selfhost/windows-candidate.cjs')
+const sha = 'a'.repeat(40)
+const input = { releaseSha: sha, databaseUrl: 'postgresql://weave_app:fixture@127.0.0.1:5432/fixture', authSecret: 'x'.repeat(48), port: 31919, mediaRoot: __dirname }
+const root = require('node:path').join(__dirname, '../selfhost')
+test('builds a loopback-only candidate configuration', () => {
+  const env = configuration(input, sha, root)
+  assert.equal(env.HOSTNAME, '127.0.0.1')
+  assert.equal(env.WEAVE_DISABLE_PUSH_WORKER, '1')
+  assert.equal(env.NEXTAUTH_SECRET, input.authSecret)
+})
+test('refuses invalid release, credentials, port and media', () => {
+  for (const values of [{releaseSha:'bad'}, {authSecret:''}, {port:0}, {mediaRoot:root},
+    {databaseUrl:input.databaseUrl.replace('127.0.0.1','example.invalid')},
+    {databaseUrl:input.databaseUrl+'?host=example.invalid'}, {databaseUrl:input.databaseUrl.replace('weave_app','postgres')}]) {
+    assert.throws(() => configuration({...input,...values},sha,root))
+  }
+})
+
+test('uses the exact configured canonical origin for auth and Weave links', () => {
+  for (const origin of ['http://127.0.0.1:31919', 'https://weavingsystem.online']) {
+    const env = configuration({...input, canonicalOrigin: origin}, sha, root)
+    assert.equal(env.NEXTAUTH_URL, origin)
+    assert.equal(env.WEAVE_PUBLIC_ORIGIN, origin)
+    assert.equal(env.NEXTAUTH_URL_INTERNAL, 'http://127.0.0.1:31919')
+    assert.equal(env.HOSTNAME, '127.0.0.1')
+  }
+  assert.equal(configuration(input, sha, root).NEXTAUTH_URL, 'http://127.0.0.1:31919')
+})
+test('rejects noncanonical origins, credentials, suffixes and alternate ports', () => {
+  for (const canonicalOrigin of [null, '', 'http://weavingsystem.online', 'ftp://weavingsystem.online',
+    'https://weavingsystem.online.example.invalid', 'https://user:pass@weavingsystem.online',
+    'https://weavingsystem.online@other.invalid', 'https://weavingsystem.online:8443',
+    'https://weavingsystem.online/path', 'https://weavingsystem.online?redirect=x',
+    'https://weavingsystem.online#fragment', 'http://127.0.0.1:31920']) {
+    assert.throws(() => configuration({...input, canonicalOrigin}, sha, root))
+  }
+})
