@@ -20,6 +20,9 @@ async function exercise(){
     if(fail)throw Error('Simulated unavailable notification database')
     assert(query.includes("u.role='admin'"),'Only active Administrations accounts may receive company alerts')
     assert(query.includes('NOT EXISTS'),'Idempotency must check durable notifications')
+    assert(query.includes('SELECT u.id,$1::text')&&query.includes('$5,$6::text')&&
+     query.includes('n.type=$1::text AND n.link=$6::text'),
+     'Reused parameters must resolve consistently for varchar inserts and text equality (PostgreSQL 42P08)')
     const key=params[0]+':'+params[5]
     const existed=sent.has(key)
     sent.add(key)
@@ -108,5 +111,39 @@ for(const file of [
  assert.equal((p.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,
   'TypeScript syntax failed: '+file)
 }
-exercise().then(()=>console.log('Administrations company alerts, retries, fanout, event coverage, history, health and TSX: OK'))
+async function exercisePostgres(){
+ const url=process.env.WEAVE_NOTIFICATION_TEST_DATABASE_URL
+ if(!url)return
+ const parsed=new URL(url)
+ assert.equal(parsed.hostname,'127.0.0.1','PostgreSQL regression must use local isolated staging')
+ assert.match(parsed.pathname,/^\/weave_release_qa_[0-9a-f]{12}$/,'Refusing a non-staging database')
+ const {Client}=require('pg')
+ const client=new Client({connectionString:url})
+ await client.connect()
+ try {
+  await client.query('CREATE TEMP TABLE users (id uuid, role text, is_active boolean)')
+  await client.query('CREATE TEMP TABLE notifications (user_id uuid,type varchar(100),title varchar(255),content text,from_user_id uuid,from_user_name varchar(255),link text)')
+  const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',
+   '00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004']
+  for(const [index, role, active] of [[0,'admin',true],[1,'admin',true],[2,'admin',false],[3,'agent',true]]){
+   await client.query('INSERT INTO users VALUES ($1::uuid,$2,$3)',[ids[index],role,active])
+  }
+  const module={exports:{}}
+  vm.runInNewContext(transpiled,{module,exports:module.exports,console,
+   require:spec=>{
+    assert.equal(spec,'@/lib/db')
+    return {getPool:()=>({connect:async()=>({query:client.query.bind(client),release(){}})})}
+   }})
+  const input={event:'staff_registration',eventId:ids[3],title:'Test Agent registered',
+   content:'Test account registered',actorId:ids[3],adminPath:'/admin/company-movement'}
+  assert.equal(await module.exports.notifyAdministrationsActivity(input),true)
+  assert.equal(await module.exports.notifyAdministrationsActivity(input),true)
+  const {rows}=await client.query('SELECT user_id,from_user_id,type,link FROM notifications ORDER BY user_id')
+  assert.deepEqual(rows.map(row=>row.user_id),ids.slice(0,2))
+  assert(rows.every(row=>row.from_user_id===ids[3]&&row.type==='company_activity_staff_registration'&&
+   row.link==='/admin/company-movement?activity='+ids[3]))
+  console.log('PostgreSQL notification fanout and retry deduplication: OK')
+ } finally {await client.end()}
+}
+exercise().then(exercisePostgres).then(()=>console.log('Administrations company alerts, retries, fanout, event coverage, history, health and TSX: OK'))
  .catch(e=>{console.error(e);process.exitCode=1})
