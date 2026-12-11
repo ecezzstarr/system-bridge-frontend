@@ -18,6 +18,10 @@ on Oracle, an ordinary Linux VPS, or WEAVE-owned hardware.
 Production can still depend on DNS, a working Linux host, PostgreSQL, media
 storage and source/CI access. Provider-neutral does not mean infrastructure-free.
 
+For a cold start on a laptop while the site is down, use the
+[laptop recovery runbook](laptop-outage-recovery.md) before bringing the
+app or its worker online.
+
 ## Exact flow
 
 1. Developers commit code to canonical `main`.
