@@ -62,3 +62,5 @@ assert.equal(regionalLeadFirstWork([lead,assistant],[{assigned_user_id:lead.user
 assert.match(regionalAssignmentUrl('test/assignment'),/assignment=test%2Fassignment$/)
 assert(member.includes('regionalAssignmentUrl(taskId)'))
 assert(member.includes('regionalAssignmentUrl(id)'))
+
+require('./echo-regional-next-work.cjs')
