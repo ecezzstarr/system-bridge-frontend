@@ -6,7 +6,8 @@ export type ReleaseAction='deploy_latest'|'rollback'
 export type ReleaseJobStatus='queued'|'running'|'healthy'|'rolled_back'|'failed'|'cancelled'
 export const fullReleaseSha=(value:unknown):value is string=>
   typeof value==='string'&&/^[0-9a-f]{40}$/i.test(value)
-const serverKey=()=>process.env.WEAVE_DEPLOYMENT_SERVER||'weave-selfhost'
+export const isWindowsReleaseHost=()=>process.platform==='win32'||process.env.WEAVE_HOST_PROVIDER==='windows'
+const serverKey=()=>process.env.WEAVE_DEPLOYMENT_SERVER||(isWindowsReleaseHost()?'weave-windows-origin':'weave-selfhost')
 
 let schemaReady:Promise<void>|null=null
 export function ensureReleaseWorkshopSchema(){
@@ -44,6 +45,9 @@ export function ensureReleaseWorkshopSchema(){
 }
 
 export async function getReleaseWorkshopState(){
+  if(isWindowsReleaseHost())return {jobs:[],healthyReleases:[],history:[],healthyReleaseCount:0,
+    executionMode:'windows_manual' as const,serverKey:serverKey(),hostProvider:'Weave-owned Windows laptop',
+    workerOnline:false,workerLastSeen:null,activeRelease:process.env.WEAVE_RELEASE_SHA||null}
   await ensureReleaseWorkshopSchema()
   const [jobs,history,workers,healthyReleases]=await Promise.all([
     sql`SELECT id,server_key,action,target_sha,resolved_sha,previous_sha,
@@ -57,7 +61,7 @@ export async function getReleaseWorkshopState(){
   const activeRelease=process.env.WEAVE_RELEASE_SHA||null
   const lastSeen=workers[0]?.last_seen_at?new Date(workers[0].last_seen_at):null
   const workerOnline=Boolean(lastSeen&&Date.now()-lastSeen.getTime()<60000)
-  return {jobs,healthyReleases,history,serverKey:serverKey(),
+  return {jobs,healthyReleases,history,executionMode:'host_worker' as const,serverKey:serverKey(),
     healthyReleaseCount:healthyReleases.length,
     hostProvider:process.env.WEAVE_HOST_PROVIDER==='oracle'?'Oracle Cloud':'Self-hosted Linux',
     workerOnline,workerLastSeen:lastSeen?.toISOString()||null,
@@ -65,6 +69,7 @@ export async function getReleaseWorkshopState(){
 }
 
 export async function requestReleaseJob(input:{action:ReleaseAction;targetSha?:string;userId:string;confirmation:string}){
+  if(isWindowsReleaseHost())throw new Error('Use the verified Windows package handoff; this host cannot queue Linux releases.')
   await ensureReleaseWorkshopSchema()
   if(input.confirmation!==(input.action==='rollback'?'ROLL BACK':'DEPLOY'))
     throw new Error('Type the exact release confirmation before submitting.')

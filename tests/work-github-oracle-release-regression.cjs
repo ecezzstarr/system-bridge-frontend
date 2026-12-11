@@ -134,6 +134,39 @@ async function exerciseHandoff(){
   await assert.rejects(unavailable.assertDeployableMain(mainSha),/has not passed/)
 }
 
-exerciseHandoff().then(()=>{
+async function exerciseWindowsRelease(){
+  let changed=false, mode='missing', hits=0
+  const gh=loadGithub(async url=>{
+    const p=new URL(url).pathname
+    if(p.endsWith('/branches/main'))return Response.json({commit:{sha:changed?prSha:mainSha}})
+    if(p.includes('/windows-release-candidate.yml/runs')){
+      hits++
+      return Response.json({workflow_runs:mode==='missing'?[{...run(prSha,'main','workflow_dispatch'),id:10}]:
+        [{...run(mainSha,'main','workflow_dispatch',mode==='failed'?'failure':'success'),id:42,status:mode==='building'?'in_progress':'completed'}]})
+    }
+    if(p.endsWith('/42/artifacts'))return Response.json({artifacts:[{name:'weave-windows-candidate-'+mainSha,expired:mode==='expired',size_in_bytes:100}]})
+    return Response.json({workflow_runs:[run(mainSha,'main','push')]})
+  })
+  assert.equal((await gh.inspectWindowsReleasePackage(mainSha)).status,'missing','Wrong SHA package is not presented')
+  for(const [input,expected] of [['building','building'],['failed','failed'],['expired','artifact_missing'],['valid','ready']]){
+    mode=input;const actual=await gh.inspectWindowsReleasePackage(mainSha)
+    assert.equal(actual.status,expected);assert.match(actual.runUrl,/\/actions\/runs\/42$/)
+  }
+  changed=true
+  await assert.rejects(gh.inspectWindowsReleasePackage(mainSha),/main changed/)
+  assert.equal(hits,5,'Newer main is refused before package lookup')
+  const w={exports:{}}
+  vm.runInNewContext(ts.transpileModule(release,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+    exports:w.exports,process:{platform:'win32',env:{WEAVE_RELEASE_SHA:mainSha}},
+    require:n=>n==='@/lib/db'?{sql:()=>{throw Error('Windows must not touch the Linux queue')}}:{},
+  })
+  assert.equal((await w.exports.getReleaseWorkshopState()).executionMode,'windows_manual')
+  assert.equal((await w.exports.getReleaseWorkshopState()).activeRelease,mainSha)
+  await assert.rejects(w.exports.requestReleaseJob({action:'deploy_latest',confirmation:'DEPLOY'}),/cannot queue Linux releases/)
+  assert.match(page,/data-windows-package-handoff/)
+  assert.match(workerApi,/if\(isWindowsReleaseHost\(\)\)/)
+  assert.match(read('.github/workflows/windows-release-candidate.yml'),/EXPECTED_SHA -cne \$env:WEAVE_RELEASE_SHA/)
+}
+exerciseHandoff().then(exerciseWindowsRelease).then(()=>{
   console.log('PASS: GitHub handoff, partial failures, credential fallback, and exact main CI gate')
 }).catch(error=>{console.error(error);process.exitCode=1})

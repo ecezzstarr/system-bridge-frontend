@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {timingSafeEqual} from 'node:crypto'
-import {claimReleaseJob,completeReleaseJob} from '@/lib/weave-release-workshop'
+import {claimReleaseJob,completeReleaseJob,isWindowsReleaseHost} from '@/lib/weave-release-workshop'
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
 
@@ -11,6 +11,7 @@ function authorized(req:NextRequest){
   return timingSafeEqual(Buffer.from(actual),Buffer.from(expected))
 }
 export async function POST(req:NextRequest){
+  if(isWindowsReleaseHost())return NextResponse.json({error:'Linux release worker is not enabled on the Windows host'},{status:409})
   if(!process.env.WEAVE_RELEASE_CONTROL_TOKEN||process.env.WEAVE_RELEASE_CONTROL_TOKEN.length<32)
     return NextResponse.json({error:'Release worker not configured'},{status:503})
   if(!authorized(req))return NextResponse.json({error:'Release worker denied'},{status:401})
@@ -21,7 +22,7 @@ export async function POST(req:NextRequest){
       // An older Oracle worker ignores a queued pinned target and would deploy
       // whichever main SHA it sees at claim time. Refuse all legacy workers.
       if(!Array.isArray(body.capabilities)||!body.capabilities.includes('pinned-main-v2'))
-        return NextResponse.json({error:'Oracle release worker must support pinned-main-v2 before claiming jobs'},{status:409})
+        return NextResponse.json({error:'Release worker must support pinned-main-v2 before claiming jobs'},{status:409})
       const workerKey=String(body.workerKey||'').slice(0,120)
       if(!/^[a-z0-9][a-z0-9._-]{2,119}$/i.test(workerKey))
         return NextResponse.json({error:'Worker identifier invalid'},{status:400})

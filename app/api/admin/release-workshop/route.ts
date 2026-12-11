@@ -1,8 +1,8 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
-import {assertDeployableMain} from '@/lib/weave-github-release'
-import {getReleaseWorkshopState,requestReleaseJob,cancelQueuedReleaseJob,fullReleaseSha} from '@/lib/weave-release-workshop'
+import {assertDeployableMain,inspectWindowsReleasePackage} from '@/lib/weave-github-release'
+import {getReleaseWorkshopState,requestReleaseJob,cancelQueuedReleaseJob,fullReleaseSha,isWindowsReleaseHost} from '@/lib/weave-release-workshop'
 export const dynamic='force-dynamic'
 
 async function authorize(request:NextRequest){
@@ -23,7 +23,7 @@ export async function POST(request:NextRequest){
   const auth=await authorize(request)
   if(auth.error)return auth.error
   // Only the single active sovereign Administration may authorize
-  // a GitHub-to-Oracle production release, matching the GitHub merge workshop.
+  // a GitHub-to-host production release, matching the GitHub merge workshop.
   const workshop=await requireWorkshopAuthorization(request)
   if(!workshop.authorized)return workshop.response
   try{
@@ -31,6 +31,12 @@ export async function POST(request:NextRequest){
       return NextResponse.json({error:'JSON submission required'},{status:415})
     const body=await request.json()
     const action=body?.action
+    if(isWindowsReleaseHost()){
+      if(action!=='inspect_windows_package')return NextResponse.json({error:'This Windows target uses a verified package handoff, not the Linux deploy queue.'},{status:409})
+      if(!fullReleaseSha(body?.targetSha))return NextResponse.json({error:'Select an exact verified GitHub main SHA.'},{status:400})
+      const candidate=await inspectWindowsReleasePackage(body.targetSha.toLowerCase())
+      return NextResponse.json({success:true,candidate},{headers:{'Cache-Control':'private, no-store'}})
+    }
     if(action==='cancel_queued'){
       if(body?.confirmation!=='CANCEL')
         return NextResponse.json({error:'Type CANCEL to abandon an unclaimed request'},{status:400})
