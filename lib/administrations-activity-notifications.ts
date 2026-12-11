@@ -39,12 +39,12 @@ export async function notifyAdministrationsActivity(input:Activity):Promise<bool
     await db.query('SELECT pg_advisory_xact_lock(hashtext($1))',[type+':'+eventId])
     const inserted=await db.query(`
       INSERT INTO notifications (user_id,type,title,content,from_user_id,from_user_name,link)
-      SELECT u.id,$1,$2,$3,$4::uuid,$5,$6
+      SELECT u.id,$1::text,$2,$3,$4::uuid,$5,$6::text
       FROM users u
       WHERE u.role='admin' AND COALESCE(u.is_active,true)=true
         AND NOT EXISTS (
           SELECT 1 FROM notifications n
-          WHERE n.user_id=u.id AND n.type=$1 AND n.link=$6
+          WHERE n.user_id=u.id AND n.type=$1::text AND n.link=$6::text
         )
       RETURNING user_id`,[type,title,content,actorId,actorName,link])
     const count=await db.query("SELECT count(*)::int AS recipients FROM users WHERE role='admin' AND COALESCE(is_active,true)=true")
