@@ -47,7 +47,7 @@ jobs:
         run: |
           $root = (Resolve-Path weave-windows-candidate).Path
           $media = (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'candidate-media')).FullName
-          $cfg = @{releaseSha=$env:WEAVE_RELEASE_SHA;port=31919;mediaRoot=$media;databaseUrl='postgresql://weave_app:ci-fixture@127.0.0.1:1/fixture';authSecret=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))}
+          $cfg = @{releaseSha=$env:WEAVE_RELEASE_SHA;port=31919;canonicalOrigin='https://weavingsystem.online';mediaRoot=$media;databaseUrl='postgresql://weave_app:ci-fixture@127.0.0.1:1/fixture';authSecret=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))}
           $si = [Diagnostics.ProcessStartInfo]::new("$root/node.exe")
           $si.ArgumentList.Add("$root/launch-candidate.cjs")
           $si.UseShellExecute = $false
@@ -68,6 +68,12 @@ jobs:
             if (!$live) { throw 'Release liveness failed' }
             $listen = @(Get-NetTCPConnection -State Listen -LocalPort 31919)
             if ($listen.Count -ne 1 -or $listen[0].LocalAddress -ne '127.0.0.1') { throw 'Binding mismatch' }
+            $headers = @{'X-Forwarded-Host'='other.invalid';'X-Forwarded-Proto'='http';'Forwarded'='host=other.invalid;proto=http'}
+            $providers = Invoke-RestMethod 'http://127.0.0.1:31919/api/auth/providers' -Headers $headers -TimeoutSec 5
+            if ($providers.credentials.signinUrl -cne 'https://weavingsystem.online/api/auth/signin/credentials' -or
+                $providers.credentials.callbackUrl -cne 'https://weavingsystem.online/api/auth/callback/credentials') {
+              throw 'Authentication links must use the configured canonical HTTPS origin'
+            }
             $ready = Invoke-WebRequest 'http://127.0.0.1:31919/api/health/ready' -SkipHttpErrorCheck
             if ($ready.StatusCode -ne 503) { throw 'Missing database must fail readiness' }
           } finally {
