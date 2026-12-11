@@ -1,0 +1,48 @@
+'use strict'
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { spawnSync } = require('node:child_process')
+
+function configuration(input, revision, root) {
+  assert.match(revision, /^[a-f0-9]{40}$/)
+  assert.equal(input.releaseSha, revision, 'Release mismatch')
+  const db = new URL(input.databaseUrl)
+  assert.equal(db.protocol, 'postgresql:')
+  assert.equal(db.hostname, '127.0.0.1')
+  assert.equal(db.search + db.hash, '')
+  assert.equal(db.username, 'weave_app')
+  assert.ok(db.password && /^\/[a-z][a-z0-9_]+$/.test(db.pathname))
+  assert.ok(typeof input.authSecret === 'string' && Buffer.byteLength(input.authSecret) >= 32)
+  assert.ok(Number.isInteger(input.port) && input.port >= 1024 && input.port <= 65535)
+  assert.ok(path.isAbsolute(input.mediaRoot))
+  const media = fs.realpathSync(input.mediaRoot)
+  const rel = path.relative(fs.realpathSync(root), media)
+  assert.ok(rel.startsWith('..' + path.sep) || path.isAbsolute(rel))
+  assert.ok(fs.statSync(media).isDirectory())
+  return { NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(input.port),
+    NEXTAUTH_URL: 'http://127.0.0.1:' + input.port, NEXTAUTH_SECRET: input.authSecret,
+    DATABASE_URL: input.databaseUrl, WEAVE_MEDIA_ROOT: media, WEAVE_RELEASE_SHA: revision,
+    NEXT_TELEMETRY_DISABLED: '1', WEAVE_DISABLE_PUSH_WORKER: '1' }
+}
+
+async function main() {
+  assert.equal(process.platform, 'win32')
+  assert.equal(process.arch, 'x64')
+  assert.ok(!process.stdin.isTTY, 'Supply protected configuration via stdin')
+  let raw = ''
+  for await (const chunk of process.stdin) {
+    raw += chunk
+    assert.ok(raw.length <= 16384)
+  }
+  assert.ok(!fs.readdirSync(__dirname).some(n => n.toLowerCase().startsWith('.env')))
+  const revision = fs.readFileSync(path.join(__dirname, 'release-sha.txt'), 'utf8').trim()
+  const env = configuration(JSON.parse(raw), revision, __dirname)
+  for (const key of ['SystemRoot', 'windir', 'TEMP', 'TMP']) {
+    if (process.env[key]) env[key] = process.env[key]
+  }
+  const server = spawnSync(process.execPath, ['server.js'], { cwd: __dirname, env, stdio: ['ignore','inherit','inherit'] })
+  process.exitCode = server.status ?? 1
+}
+if (require.main === module) main().catch(() => { console.error('Candidate startup refused.'); process.exitCode = 1 })
+module.exports = { configuration }
