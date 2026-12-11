@@ -17,6 +17,7 @@ import {flameCapabilities} from '@/lib/flame-capabilities'
 import {creativeAvailability} from '@/lib/weave-creative-production'
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
+import {flameBrowserRequest,flameBrowserReply} from '@/lib/flame-browser'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
@@ -133,6 +134,20 @@ export async function POST(request:NextRequest){
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
 
+    const page=flameBrowserRequest(message)
+    if(page!==null){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      return await withFlameUsage(user.id,user.role,'workshop_operation',async()=>{
+        let response:string
+        try{response=await flameBrowserReply(user.id,page)}
+        catch(error){return reply({error:error instanceof Error?error.message:'Live browsing is unavailable.'},503)}
+        await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode)
+          VALUES(${user.id}::uuid,${message},${response},'native')`
+        return reply({messages:await history(user.id,role),mode:'native',movement:null})
+      })
+    }
     const requestedOperation=adapter?.match(message)
     if(adapter&&requestedOperation){
       const reviewed=await requestedOperation(request,user.id)

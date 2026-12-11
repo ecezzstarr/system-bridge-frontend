@@ -1,5 +1,6 @@
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
+import {flameBrowserRequest,flameBrowserReply} from '@/lib/flame-browser'
 import { withFlameUsage, flameUsageStatus } from '@/lib/flame-usage'
 import { FLAME_INSTITUTION, nativeFlameReply, resolveNativeFolderConnection } from '@/lib/company-flame'
 import { NextRequest, NextResponse } from 'next/server'
@@ -238,6 +239,13 @@ export async function POST(request: NextRequest) {
       `
       return NextResponse.json({success:true,message:saved,native:true},{headers:{'Cache-Control':'private, no-store'}})
     }
+    const page=flameBrowserRequest(message)
+    if(page!==null)return await withFlameUsage(String(ctx.client.id),'client','workshop_operation',async()=>{
+      let response:string
+      try{response=await flameBrowserReply(String(ctx.client.id),page)}
+      catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Live browsing is unavailable.'},{status:503,headers:{'Cache-Control':'private, no-store'}})}
+      return await record(response)
+    })
     const creative=flameCreativeIntent(message)
     if(creative){
       const result=await runCreativeProduction({id:String(ctx.client.id),role:'client'},{...creative,allowProvider:true,requestId:body.requestId})
