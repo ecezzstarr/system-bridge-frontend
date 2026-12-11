@@ -23,6 +23,7 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
   ],
   stability: [
     { href: '/agent/outlet-training', name: 'Outlet Training', action: 'Learn how to approach a shop and explain the products.' },
+    { href: '/agent/job-pickups', name: 'Job Pickups', action: 'Accept paid physical assignments and earn through completion.' },
     { href: '/agent/work', name: 'Agent Work', action: 'Choose a product and check how to order stock.' },
     { href: '/agent/distribution', name: 'Distribution', action: 'Supply an outlet and record the sale.' },
     { href: '/agent/commissions', name: 'Commissions', action: 'Check your recorded earnings.' },
@@ -33,6 +34,7 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
     { href: '/market', name: 'Open Market', action: 'See the published Customer Doors as customers see them.' },
   ],
   administrations: [
+    { href: '/admin/job-pickups', name: 'Job Pickups', action: 'Issue paid physical assignments and reconcile settlement.' },
     { href: '/admin/control-center', name: 'Control Center', action: 'Review the work that needs an administrator.' },
     { href: '/admin/orders', name: 'Orders and Payments', action: 'Inspect order alerts and payment exceptions.' },
     { href: '/admin/loop-workshop', name: 'Loop Workshop', action: 'Manage the company’s events and department responsibilities.' },

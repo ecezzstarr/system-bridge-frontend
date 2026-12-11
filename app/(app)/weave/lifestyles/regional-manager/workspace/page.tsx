@@ -164,6 +164,7 @@ function RegionalDailyWork(){
     {name:'Work needing review',value:data.summary?.awaitingTaskReviews},
   ]
   return <main className="weave-operating-environment mx-auto min-h-screen max-w-7xl space-y-6 px-3 py-6 text-white sm:px-6" data-regional-daily-workspace>
+    {isManager&&<Link href="/weave/lifestyles/regional-manager/job-pickups" className="inline-flex rounded-xl border border-emerald-300/30 px-4 py-2 text-sm font-bold text-emerald-100">Stability Job Pickups · Regional oversight →</Link>}
     <header className={isManager?'hidden':'space-y-2'}>
       <Link href="/weave/lifestyles/work" className="text-sm text-cyan-200">← My Staff Workspace</Link>
       <p className="text-xs uppercase tracking-widest text-amber-200">The Company of Time · Regional leadership</p>
