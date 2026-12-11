@@ -668,6 +668,10 @@ async function checkLiveFlameConversations(browser){
     },{role,user})
     await context.route('**/api/**',async route=>{
       const req=route.request(),url=new URL(req.url())
+      if(url.pathname==='/api/notifications'){
+        const notice={id:'invite-notification-fixture',title:'Weave conversation request',content:'Open Weave to accept or decline a private conversation.',is_read:false,type:'flame_live_conversation',created_at:'2026-12-07T12:00:00.000Z',link:'/flame-conversations?conversation='+id}
+        return route.fulfill({json:req.method()==='GET'?{notifications:role==='admin'&&state==='pending'?[notice]:[],unreadCount:1}:{success:true}})
+      }
       if(url.pathname!=='/api/flame-conversations')return route.fulfill({json:{success:true,sessionValid:true,items:[],active:false,needsAcceptance:false,employment:{active:false}}})
       const other={name:role==='admin'?'Bridger fixture':'Administrator fixture',role:role==='admin'?'bridger':'admin'}
       if(req.method()==='GET'){
@@ -693,9 +697,11 @@ async function checkLiveFlameConversations(browser){
     await originator.getByText('Waiting for acceptance',{exact:false}).first().waitFor()
     assert.equal(await originator.getByRole('textbox',{name:'Message your contact'}).count(),0)
     assert.equal(opened,1)
-    // Open the same URL carried by the notification.
+    // Tap the real notification inbox controls, not the room URL directly.
     await receiver.bringToFront()
-    await receiver.goto(origin+'/flame-conversations?conversation='+id)
+    await receiver.goto(origin+'/notifications')
+    await receiver.getByRole('button',{name:/Weave conversation request/}).tap()
+    await receiver.getByRole('link',{name:'Open related page',exact:true}).tap()
     await receiver.getByRole('button',{name:'Accept and join'}).tap()
     await originator.bringToFront()
     const field=originator.getByRole('textbox',{name:'Message your contact'})
