@@ -4,6 +4,7 @@ import {useCallback,useEffect,useState} from 'react'
 import {Activity,ArrowRight,CheckCheck,RefreshCw,Users} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
 import {visiblePoll} from '@/lib/visible-poll'
+import FileFolderFormationHistory from './file-folder-formation-history'
 
 type Movement={
   id:string
@@ -139,5 +140,6 @@ export default function FileFolderPresenceContinuity({onEnter}:{
       </div>
       <p className="mt-3 text-[10px] leading-5 text-slate-500">{snapshot.note}</p>
     </>}
+    <FileFolderFormationHistory />
   </section>
 }

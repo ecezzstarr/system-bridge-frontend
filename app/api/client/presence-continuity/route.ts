@@ -8,6 +8,8 @@ import {ensureFileFolderWorldSchema} from '@/lib/client-file-folder-world'
 import {ensureCustomerDoorSettlementSchema} from '@/lib/customer-door-settlement'
 import {ensureFileFolderPresenceSchema,getOwnerPresenceSnapshot,recognizeOwnerPresence} from '@/lib/file-folder-presence-continuity'
 
+import {formationFilter,getFileFolderFormation} from '@/lib/file-folder-formation'
+
 export const dynamic='force-dynamic'
 const privateHeaders={'Cache-Control':'private, no-store'}
 let dependenciesReady:Promise<void>|null=null
@@ -45,6 +47,13 @@ export async function GET(request:NextRequest){
     const ctx=await ownerContext(request)
     if(ctx.error)return ctx.error
     await ensurePresenceDependencies()
+    if(request.nextUrl.searchParams.get('view')==='formation'){
+      let filter
+      try{filter=formationFilter(request.nextUrl.searchParams)}
+      catch{return NextResponse.json({error:'Invalid formation search or cursor'},{status:422,headers:privateHeaders})}
+      const formation=await getFileFolderFormation(ctx.clientId!,ctx.fileNumber!,filter)
+      return NextResponse.json({success:true,formation},{headers:privateHeaders})
+    }
     const snapshot=await getOwnerPresenceSnapshot(ctx.clientId!,ctx.fileNumber!)
     return NextResponse.json({success:true,snapshot},{headers:privateHeaders})
   }catch(error){

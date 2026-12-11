@@ -268,7 +268,8 @@ export async function POST(request: NextRequest) {
     const history:PersonalFlameMessage[]=historyRows.filter((entry:any)=>entry.sender_type==='client'||entry.sender_type==='bridge_ai').slice(-24).map((entry:any)=>({
       role:entry.sender_type==='client'?'user':'assistant',content:String(entry.content||''),mode:'native'
     }))
-    const nativeReply=connection&&'error' in connection?connection.error:
+    const formationIntent=/^(?:show |open |find |search )?(?:my |the )?(?:presence |file folder )?formation history[.!?]?$/i.test(message)
+    const nativeReply=formationIntent?'Your File Folder records operating movement automatically. Open Business Core / Current movement, then Presence · Formation history to search and export retained records privately. This shared support thread does not expose your private history.':connection&&'error' in connection?connection.error:
       nativeFlameReply(message,{systems:ctx.systems,builds:ctx.builds})??
       (/^(?:note:|my notes\b)/i.test(message)?'This is your shared File Folder support thread. Use Personal Flame for private notes.':personalFlameNativeReply(message,history,'client'))??
       (nativeFlameClarification(message,'client')+' Remember: the Client owns the File Folder and decides what to build.')
