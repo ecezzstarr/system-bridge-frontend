@@ -17,3 +17,23 @@ test('refuses invalid release, credentials, port and media', () => {
     assert.throws(() => configuration({...input,...values},sha,root))
   }
 })
+
+test('uses the exact configured canonical origin for auth and Weave links', () => {
+  for (const origin of ['http://127.0.0.1:31919', 'https://weavingsystem.online']) {
+    const env = configuration({...input, canonicalOrigin: origin}, sha, root)
+    assert.equal(env.NEXTAUTH_URL, origin)
+    assert.equal(env.WEAVE_PUBLIC_ORIGIN, origin)
+    assert.equal(env.NEXTAUTH_URL_INTERNAL, 'http://127.0.0.1:31919')
+    assert.equal(env.HOSTNAME, '127.0.0.1')
+  }
+  assert.equal(configuration(input, sha, root).NEXTAUTH_URL, 'http://127.0.0.1:31919')
+})
+test('rejects noncanonical origins, credentials, suffixes and alternate ports', () => {
+  for (const canonicalOrigin of [null, '', 'http://weavingsystem.online', 'ftp://weavingsystem.online',
+    'https://weavingsystem.online.example.invalid', 'https://user:pass@weavingsystem.online',
+    'https://weavingsystem.online@other.invalid', 'https://weavingsystem.online:8443',
+    'https://weavingsystem.online/path', 'https://weavingsystem.online?redirect=x',
+    'https://weavingsystem.online#fragment', 'http://127.0.0.1:31920']) {
+    assert.throws(() => configuration({...input, canonicalOrigin}, sha, root))
+  }
+})
