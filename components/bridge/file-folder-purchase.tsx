@@ -56,6 +56,16 @@ export default function FileFolderPurchase({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
+  const [reference, setReference] = useState('')
+  const [wallet, setWallet] = useState('')
+  useEffect(() => {
+    let active = true
+    fetch('/api/bridge/file-folder', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (active) setWallet(data?.companyTrxWallet || '') })
+      .catch(() => { if (active) setWallet('') })
+    return () => { active = false }
+  }, [])
 
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -147,8 +157,8 @@ export default function FileFolderPurchase({
     }
   }, [purchase?.id, purchase?.status, bridgeCode])
 
-  const startPaystackCheckout = async () => {
-    if (!validPrice || !name.trim() || !phone.trim() || !email.trim() || busy) return
+  const submitTrxPurchase = async () => {
+    if (!validPrice || !name.trim() || !phone.trim() || !wallet || !/^[a-f0-9]{64}$/i.test(reference.trim()) || busy) return
     setBusy(true)
     setMessage('')
     try {
@@ -159,7 +169,8 @@ export default function FileFolderPurchase({
           fileNumber: fileNumber || undefined,
           amountFlameCoin: selectedPrice,
           fileFolderTier: selectedTier,
-          paymentMethod: 'paystack',
+          paymentMethod: 'trx',
+          paymentReference: reference.trim(),
           buyerName: name.trim(),
           buyerPhone: phone.trim(),
           buyerEmail: email.trim(),
@@ -170,17 +181,17 @@ export default function FileFolderPurchase({
         }),
       })
       const body = await res.json()
-      if (!res.ok) throw new Error(body.error || 'Unable to start Paystack checkout')
+      if (!res.ok) throw new Error(body.error || 'Unable to submit TRX purchase')
       const nextPurchase = body.purchase || null
-      if (!nextPurchase?.id || !body.paymentLink) throw new Error('Paystack checkout did not return a valid purchase and payment link.')
+      if (!nextPurchase?.id) throw new Error('Weave did not return a purchase record.')
       setPurchase(nextPurchase)
       if (purchaseStorageKey) {
         try { window.sessionStorage.setItem(purchaseStorageKey, String(nextPurchase.id)) } catch {}
       }
-      setMessage(body.message || 'Continue to Paystack to complete the File Folder payment.')
-      window.location.assign(body.paymentLink)
+      setMessage(body.message || 'TRX proof submitted for Administrations verification.')
     } catch (error: any) {
-      setMessage(error.message || 'Unable to start Paystack checkout')
+      setMessage(error.message || 'Unable to submit TRX purchase')
+    } finally {
       setBusy(false)
     }
   }
@@ -274,7 +285,7 @@ export default function FileFolderPurchase({
                 />
               </label>
               <label className="block">
-                <span className="text-[9px] font-bold uppercase tracking-[.12em] text-stone-500">Email · required for Paystack checkout</span>
+                <span className="text-[9px] font-bold uppercase tracking-[.12em] text-stone-500">Email (optional)</span>
                 <input
                   type="email"
                   value={email}
@@ -353,15 +364,16 @@ export default function FileFolderPurchase({
           <div className="border-b border-white/8 px-4 py-6 sm:px-6 lg:border-b-0 lg:border-r lg:px-8">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-sky-200" />
-              <p className="text-[8px] font-black uppercase tracking-[.22em] text-sky-200">Paystack Checkout</p>
+              <p className="text-[8px] font-black uppercase tracking-[.22em] text-sky-200">TRX checkout</p>
             </div>
             <p className="mt-4 text-xs leading-6 text-stone-400">
-              Pay securely in Naira through Paystack. The checkout amount is calculated from the current System Switch/TRX payment rate. Do not send TRX or submit a manual transaction hash for this purchase.
+              Send the exact amount in TRX on the TRON network to the company wallet, then submit the transaction hash.
             </p>
             <div className="mt-6 border-y border-white/8 py-4">
               <p className="text-[8px] uppercase tracking-[.15em] text-stone-500">File Folder value</p>
               <p className="mt-1 text-2xl font-black text-white"><UsdValue trx={Number.isFinite(selectedPrice) ? selectedPrice : '—'} /></p>
-              <p className="mt-1 text-[9px] text-stone-500">The exact NGN total appears in Paystack checkout.</p>
+              <p className="mt-2 break-all font-mono text-sm text-stone-200">{wallet || 'Company TRX wallet unavailable. Do not send payment.'}</p>
+              <p className="mt-1 text-[9px] text-stone-500">Send {Number.isFinite(selectedPrice) ? selectedPrice.toLocaleString() : '—'} TRX</p>
             </div>
           </div>
 
@@ -371,15 +383,16 @@ export default function FileFolderPurchase({
             {!purchase && (
               <>
                 <p className="mt-4 text-xs leading-6 text-stone-400">
-                  Continue to Paystack to pay the File Folder amount. After Paystack verifies the payment, Administrations reviews the purchase before the File Number is issued and the Client crossing opens.
+                  Administrations verifies the transaction before issuing the File Number and opening the Client crossing.
                 </p>
+                <label className="mt-4 block text-xs text-stone-200">TRX transaction hash<input className="mt-2 block w-full rounded-xl border border-white/15 bg-black/30 p-3" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" placeholder="64-character transaction hash" /></label>
                 <button
                   type="button"
-                  disabled={!validPrice || !name.trim() || !phone.trim() || !email.trim() || busy}
-                  onClick={startPaystackCheckout}
+                  disabled={!validPrice || !name.trim() || !phone.trim() || !wallet || !/^[a-f0-9]{64}$/i.test(reference.trim()) || busy}
+                  onClick={submitTrxPurchase}
                   className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full border border-orange-200/25 bg-orange-300/10 px-5 py-3 text-[10px] font-black uppercase tracking-[.16em] text-orange-50 transition hover:bg-orange-300/15 disabled:opacity-30"
                 >
-                  {busy ? 'Opening Paystack…' : 'Continue to Paystack'} <ArrowRight className="h-3.5 w-3.5" />
+                  {busy ? 'Submitting purchase…' : 'Submit TRX purchase'} <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </>
             )}
@@ -390,8 +403,8 @@ export default function FileFolderPurchase({
                   <ShieldCheck className="h-6 w-6 text-amber-200" />
                 </div>
                 <h3 className="mt-4 text-xl font-black text-white">{WEAVE_WRITING.fileFolderCrossing.pendingTitle}</h3>
-                <p className="mt-2 text-xs leading-6 text-stone-400">Paystack has verified your payment and sent the purchase to Administrations. The crossing stays closed until Administrations approves it and issues your File Number.</p>
-                <p className="mt-4 text-[8px] font-black uppercase tracking-[.16em] text-amber-200">{purchase?.status === 'pending_payment' ? 'Waiting for Paystack payment verification' : checking ? 'Reading Administrations verification…' : 'Waiting for Administrations approval and File Number'}</p>
+                <p className="mt-2 text-xs leading-6 text-stone-400">The crossing stays closed until Administrations verifies the payment, approves the purchase and issues your File Number.</p>
+                <p className="mt-4 text-[8px] font-black uppercase tracking-[.16em] text-amber-200">{purchase?.status === 'pending_payment' ? 'Waiting for payment verification' : checking ? 'Reading Administrations verification…' : 'Waiting for Administrations approval and File Number'}</p>
               </div>
             )}
 

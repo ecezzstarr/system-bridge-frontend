@@ -19,7 +19,10 @@ for(const role of ['forensic','mandate','lawyer','admin'])
 for(const event of ['prospect_purchased','file_folder_payment_submitted','file_folder_verified','bridge_payment_submitted','bridge_deposit_verified'])
   assert.ok(movements.includes(event)&&review.includes(event),'Durable scheduled activity: '+event)
 assert.ok(prospect.includes("recordCompanyFormationMovement('prospect_purchased'"),'Bridger purchase alerts require a committed package')
-assert.ok(purchase.includes("if (paymentMethod === 'trx') await recordCompanyFormationMovement('file_folder_payment_submitted'"),'TRX submission is not represented as verified')
+assert.ok(purchase.includes("const paymentMethod = 'trx'") && purchase.includes("'pending_admin_confirmation'") &&
+  purchase.includes("recordCompanyFormationMovement('file_folder_payment_submitted'") &&
+  !purchase.slice(purchase.indexOf('export async function POST')).includes("recordCompanyFormationMovement('file_folder_verified'"),
+  'TRX proof creates only an unverified formation event; Administrations owns verified release')
 assert.ok(paystack.includes("if(updated[0])await recordCompanyFormationMovement('file_folder_payment_submitted'"),'Paystack event starts after a successful processor verification')
 assert.ok(bridge.includes("recordCompanyFormationMovement('bridge_payment_submitted'"),'Bridge deposit submission opens an unverified formation event')
 assert.ok(verify.includes("recordCompanyFormationMovement('file_folder_verified'")&&verify.includes("recordCompanyFormationMovement('bridge_deposit_verified'"),'Independent Admin verification releases the verified formation stage')

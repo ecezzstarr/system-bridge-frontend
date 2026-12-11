@@ -52,12 +52,7 @@ export async function ensureDepartmentEntryTicketSchema() {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_entry_reconciliation_original_reference
     ON departmental_entry_tickets(reconciliation_original_reference)
     WHERE reconciliation_original_reference IS NOT NULL`
-  await sql`ALTER TABLE departmental_codes ADD COLUMN IF NOT EXISTS registration_request_id UUID`
-  await sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_departmental_codes_registration_request
-    ON departmental_codes(registration_request_id)
-    WHERE registration_request_id IS NOT NULL
-  `
+  // Shared departmental_codes is migrated by the database owner, not the runtime app.
   await sql`CREATE INDEX IF NOT EXISTS idx_department_entry_tickets_status ON departmental_entry_tickets(status)`
   await sql`CREATE INDEX IF NOT EXISTS idx_department_entry_tickets_department ON departmental_entry_tickets(department)`
   await sql`CREATE INDEX IF NOT EXISTS idx_department_entry_tickets_created_at ON departmental_entry_tickets(created_at DESC)`

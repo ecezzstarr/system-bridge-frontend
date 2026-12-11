@@ -4,7 +4,7 @@ import { consumeAuthAttempt } from '@/lib/auth-throttle'
 import { NextRequest, NextResponse } from 'next/server'
 import { sql, getPool } from '@/lib/db'
 import { randomUUID, randomBytes } from 'node:crypto'
-import { normalizeRegisteredGender, ensureClientMonthlySchema } from '@/lib/client-monthly-subscription'
+import { normalizeRegisteredGender } from '@/lib/client-monthly-subscription'
 import bcrypt from 'bcryptjs'
 import { ensureBridgerReferralColumns } from '@/lib/bridger-referral-commission'
 import { validateDepartmentalCode, Department } from '@/lib/departmental-codes'
@@ -66,7 +66,6 @@ export async function POST(request: NextRequest) {
     const name = String(body.name || '').trim()
     const gender=normalizeRegisteredGender(body.gender)
     if(!gender)return NextResponse.json({error:'Choose Male or Female at registration.'},{status:400})
-    await ensureClientMonthlySchema()
     const {
       password,
       role,

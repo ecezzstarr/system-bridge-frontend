@@ -8,6 +8,11 @@ on:
       - 'tests/windows-candidate.cjs'
       - 'instrumentation.ts'
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact main SHA shown by Release Workshop
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -21,6 +26,15 @@ jobs:
       WEAVE_DISABLE_PUSH_WORKER: '1'
       WEAVE_RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
+      - name: Confirm selected main revision before packaging
+        if: github.event_name == 'workflow_dispatch' && inputs.expected_sha != ''
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if ($env:EXPECTED_SHA -cnotmatch '^[0-9a-f]{40}$' -or $env:EXPECTED_SHA -cne $env:WEAVE_RELEASE_SHA) {
+            throw 'Main moved or the expected SHA was invalid. Refresh Release Workshop.'
+          }
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.WEAVE_RELEASE_SHA }}

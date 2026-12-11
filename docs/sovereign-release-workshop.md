@@ -18,6 +18,23 @@ on Oracle, an ordinary Linux VPS, or WEAVE-owned hardware.
 Production can still depend on DNS, a working Linux host, PostgreSQL, media
 storage and source/CI access. Provider-neutral does not mean infrastructure-free.
 
+## Current Weave-owned Windows laptop
+
+The native Windows app serves the existing Cloudflare HTTPS address. The
+Workshop shows the active SHA and a Windows package handoff. It does not let
+the Linux/Oracle worker claim jobs or accept deploy/rollback on this host.
+
+1. Wait for Production Check and WEAVE Security Check on the exact main SHA.
+2. Select Check Windows package. If missing, run the fixed GitHub Actions
+   workflow on main with the displayed SHA in Expected SHA. The workflow refuses
+   a different commit when Expected SHA is supplied.
+3. Back up PostgreSQL and media, review migrations, then stage the exact
+   package on a separate loopback port via the laptop’s native launcher.
+4. Verify the changed workflow privately, approve cutover separately and
+   compare the local and public HTTPS reported SHAs. Keep one live writer.
+5. Retain the previous package and backup. Database rollback is separate
+   from restoring an older app package.
+
 ## Exact flow
 
 1. Developers commit code to canonical `main`.

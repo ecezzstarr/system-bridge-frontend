@@ -30,7 +30,7 @@ for (const token of ['Administration, Agents and Bridgers','Clients use Paystack
 }
 const fileFolderCheckout = read('app/api/bridge/file-folder/purchase/route.ts')
 const fileFolderSettlement = read('lib/file-folder-paystack.ts')
-if (!fileFolderCheckout.includes('initializePaystackTransaction') || !fileFolderCheckout.includes('amount_ngn')) throw new Error('File Folder purchase must initialize Paystack with a stored NGN amount')
+if (fileFolderCheckout.includes('initializePaystackTransaction') || !fileFolderCheckout.includes('TRX only')) throw new Error('New File Folder purchases must be TRX-only; settlement remains for legacy Paystack references')
 if (!fileFolderSettlement.includes('paystackTransactionMatches') || !fileFolderSettlement.includes("status='pending_admin_confirmation'")) throw new Error('File Folder payment must be verified before Administrations review')
 if (!webhook.includes('settleFileFolderPaystackPurchase')) throw new Error('Paystack webhook must route File Folder payments to the File Folder settlement handler')
 

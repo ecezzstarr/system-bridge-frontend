@@ -26,17 +26,21 @@ function decrypt(value: string) {
 let tableReady: Promise<void> | null = null
 async function ensureTable() {
   if (!tableReady) {
-    tableReady = getPool().query(`CREATE TABLE IF NOT EXISTS weave_paystack_integration (
+    tableReady = (async () => {
+      const pool = getPool()
+      const existing = await pool.query("SELECT to_regclass('weave_paystack_integration') IS NOT NULL AS present")
+      if (existing.rows[0]?.present) return
+      await pool.query(`CREATE TABLE IF NOT EXISTS weave_paystack_integration (
       id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
       secret_key_ciphertext text NOT NULL,
       public_origin text NOT NULL,
       mode text NOT NULL CHECK (mode IN ('test','live')),
       verified_at timestamptz NOT NULL,
       updated_at timestamptz NOT NULL DEFAULT NOW(),
-      updated_by uuid
-    )`).then(async () => {
-      await getPool().query('ALTER TABLE weave_paystack_integration ADD COLUMN IF NOT EXISTS webhook_signing_secret_ciphertext text')
-    }).catch(error => {
+      updated_by uuid,
+      webhook_signing_secret_ciphertext text
+    )`)
+    })().catch(error => {
       tableReady = null
       throw error
     })

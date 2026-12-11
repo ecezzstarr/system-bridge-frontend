@@ -47,12 +47,14 @@ function isReleaseBoard(value:any):value is Board{
 }
 
 export default function WorkGithubOracleFlow({
-  token,onMainChange,workerOnline,activeRelease,
+  token,onMainChange,workerOnline,activeRelease,windowsManual=false,windowsPackageReady=false,
 }:{
   token:string|null
   onMainChange:(main:WorkMainCandidate|null)=>void
   workerOnline:boolean
   activeRelease:string|null
+  windowsManual?:boolean
+  windowsPackageReady?:boolean
 }){
   const [board,setBoard]=useState<Board|null>(null)
   const [loading,setLoading]=useState(true)
@@ -100,7 +102,7 @@ export default function WorkGithubOracleFlow({
   const merge=async(pull:WorkPull)=>{
     if(busy||loading||!board?.promotionConfigured||!canRequestMerge(pull))return
     if(mergePhrase!=='MERGE #'+pull.number){setError('Type MERGE #'+pull.number+' exactly');return}
-    if(!window.confirm('Merge PR #'+pull.number+' into GitHub main? Production will not deploy until new main checks pass and you separately authorize Oracle.'))return
+    if(!window.confirm('Merge PR #'+pull.number+' into GitHub main? Production will not deploy until new main checks pass and you separately confirm deployment.'))return
     setBusy(true);setError('')
     try{
       const response=await fetch('/api/admin/work-github-release',{
@@ -113,7 +115,7 @@ export default function WorkGithubOracleFlow({
       const body=await response.json()
       if(!response.ok||!body.success)throw new Error(body.error||'Merge refused')
       onMainChange(null)
-      setNotice('GitHub accepted PR #'+pull.number+' into main. Await a new successful Production Check before authorizing Oracle.'+(body.result?.auditRecorded===false?' The WEAVE merge audit update needs reconciliation.':''))
+      setNotice('GitHub accepted PR #'+pull.number+' into main. Await a new successful Production Check before preparing the host release.'+(body.result?.auditRecorded===false?' The WEAVE merge audit update needs reconciliation.':''))
       setMergePhrase('');setSelectedPr(null)
       refresh()
     }catch(reason){setError(reason instanceof Error?reason.message:'GitHub merge refused')}
@@ -126,17 +128,17 @@ export default function WorkGithubOracleFlow({
     ['1','ChatGPT Work','Commit code and create a GitHub pull request',true],
     ['2','GitHub review','Review, approve and merge the requested PR',Boolean(board?.pullsAvailable&&board.pulls.length===0)],
     ['3','Production Check','Full test and build pass for exact main SHA',Boolean(mainPassed)],
-    ['4','Oracle release worker','Available to execute an Administrations-approved SHA',workerOnline],
+    ['4',windowsManual?'Windows package':'Independent release worker',windowsManual?'Prepare the verified package for the laptop handoff':'Available to execute an Administrations-approved SHA',windowsManual?windowsPackageReady:workerOnline],
     ['5','Production health','Deployed SHA matches verified main',current],
   ] as const
   return <section className="mt-5 rounded-2xl border border-sky-300/20 bg-[#081825] p-5" data-work-github-oracle-flow="admin">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p className="text-[10px] font-black uppercase tracking-[.18em] text-sky-200">Administrations · Work → GitHub → Oracle</p>
+        <p className="text-[10px] font-black uppercase tracking-[.18em] text-sky-200">Administrations · Work → GitHub → {windowsManual?'Windows laptop':'Production host'}</p>
         <h2 className="mt-2 text-lg font-black text-white">Complete deployment movement</h2>
         <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-300">
           After ChatGPT Work commits code to GitHub, review the pull request here. A reviewed merge produces a new main commit.
-          GitHub checks that exact commit; Administrations then authorizes the independent Oracle host worker to deploy it.
+          GitHub checks that exact commit. {windowsManual?'Administrations prepares a Windows package for the laptop operator.':'Administrations then authorizes the independent host worker to deploy it.'}
           Successful production health, not the GitHub merge, closes the movement.
         </p>
       </div>
@@ -171,10 +173,10 @@ export default function WorkGithubOracleFlow({
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-          <div className="flex items-center gap-2 text-xs font-black text-amber-200"><Server className="h-4 w-4"/> Oracle execution readiness</div>
-          <p className="mt-3 text-sm font-bold text-white">{workerOnline?'Host worker connected':'Host worker not reporting'}</p>
+          <div className="flex items-center gap-2 text-xs font-black text-amber-200"><Server className="h-4 w-4"/> {windowsManual?'Windows release handoff':'Host execution readiness'}</div>
+          <p className="mt-3 text-sm font-bold text-white">{windowsManual?'Manual laptop staging':workerOnline?'Host worker connected':'Host worker not reporting'}</p>
           <p className="mt-2 text-xs text-slate-300">
-            {mainPassed?current?'The reported live release matches this main SHA.':'This main SHA can be selected below for an explicit deploy request.':'A main Production Check must pass before deployment is enabled.'}
+            {mainPassed?current?'The reported live release matches this main SHA.':windowsManual?'Check the Windows package available for this commit.':'This main SHA can be selected below for an explicit deploy request.':'A main Production Check must pass before deployment is enabled.'}
           </p>
         </div>
       </div>
