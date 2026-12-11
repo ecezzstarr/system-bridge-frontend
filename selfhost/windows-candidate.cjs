@@ -16,12 +16,16 @@ function configuration(input, revision, root) {
   assert.ok(typeof input.authSecret === 'string' && Buffer.byteLength(input.authSecret) >= 32)
   assert.ok(Number.isInteger(input.port) && input.port >= 1024 && input.port <= 65535)
   assert.ok(path.isAbsolute(input.mediaRoot))
+  const loopback = 'http://127.0.0.1:' + input.port
+  const origin = input.canonicalOrigin === undefined ? loopback : input.canonicalOrigin
+  assert.ok(origin === loopback || origin === 'https://weavingsystem.online', 'Unsupported canonical origin')
   const media = fs.realpathSync(input.mediaRoot)
   const rel = path.relative(fs.realpathSync(root), media)
   assert.ok(rel.startsWith('..' + path.sep) || path.isAbsolute(rel))
   assert.ok(fs.statSync(media).isDirectory())
   return { NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(input.port),
-    NEXTAUTH_URL: 'http://127.0.0.1:' + input.port, NEXTAUTH_SECRET: input.authSecret,
+    NEXTAUTH_URL: origin, NEXTAUTH_URL_INTERNAL: loopback, WEAVE_PUBLIC_ORIGIN: origin,
+    NEXTAUTH_SECRET: input.authSecret,
     DATABASE_URL: input.databaseUrl, WEAVE_MEDIA_ROOT: media, WEAVE_RELEASE_SHA: revision,
     NEXT_TELEMETRY_DISABLED: '1', WEAVE_DISABLE_PUSH_WORKER: '1' }
 }
