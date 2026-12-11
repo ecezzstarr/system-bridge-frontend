@@ -1,0 +1,97 @@
+name: Windows release candidate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-release-candidate.yml'
+      - 'selfhost/windows-candidate*.cjs'
+      - 'tests/windows-candidate.cjs'
+      - 'instrumentation.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NODE_OPTIONS: --max-old-space-size=6144
+      WEAVE_DISABLE_PUSH_WORKER: '1'
+      WEAVE_RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.WEAVE_RELEASE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node --test tests/windows-candidate.cjs
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: node selfhost/windows-candidate-package.cjs
+      - name: Verify packaged revision and fail-closed startup
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:WEAVE_RELEASE_SHA) { throw 'Checkout mismatch' }
+          $pkg = Resolve-Path weave-windows-candidate
+          if ((Get-Content "$pkg/release-sha.txt" -Raw).Trim() -ne $env:WEAVE_RELEASE_SHA) { throw 'Package mismatch' }
+          '{}' | & "$pkg/node.exe" "$pkg/launch-candidate.cjs"
+          if ($LASTEXITCODE -ne 1) { throw 'Missing configuration was accepted' }
+          exit 0
+      - name: Exercise native package with disposable configuration
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path weave-windows-candidate).Path
+          $media = (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'candidate-media')).FullName
+          $cfg = @{releaseSha=$env:WEAVE_RELEASE_SHA;port=31919;canonicalOrigin='https://weavingsystem.online';mediaRoot=$media;databaseUrl='postgresql://weave_app:ci-fixture@127.0.0.1:1/fixture';authSecret=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))}
+          $si = [Diagnostics.ProcessStartInfo]::new("$root/node.exe")
+          $si.ArgumentList.Add("$root/launch-candidate.cjs")
+          $si.UseShellExecute = $false
+          $si.RedirectStandardInput = $true
+          $p = [Diagnostics.Process]::Start($si)
+          try {
+            $p.StandardInput.WriteLine(($cfg | ConvertTo-Json -Compress))
+            $p.StandardInput.Close()
+            $live = $false
+            for ($i=0; $i -lt 40; $i++) {
+              if ($p.HasExited) { throw 'Native launcher exited' }
+              try {
+                $h = Invoke-RestMethod 'http://127.0.0.1:31919/api/health' -TimeoutSec 2
+                if ($h.releaseSha -eq $env:WEAVE_RELEASE_SHA) { $live=$true; break }
+              } catch {}
+              Start-Sleep 1
+            }
+            if (!$live) { throw 'Release liveness failed' }
+            $listen = @(Get-NetTCPConnection -State Listen -LocalPort 31919)
+            if ($listen.Count -ne 1 -or $listen[0].LocalAddress -ne '127.0.0.1') { throw 'Binding mismatch' }
+            $headers = @{'X-Forwarded-Host'='other.invalid';'X-Forwarded-Proto'='http';'Forwarded'='host=other.invalid;proto=http'}
+            $providers = Invoke-RestMethod 'http://127.0.0.1:31919/api/auth/providers' -Headers $headers -TimeoutSec 5
+            if ($providers.credentials.signinUrl -cne 'https://weavingsystem.online/api/auth/signin/credentials' -or
+                $providers.credentials.callbackUrl -cne 'https://weavingsystem.online/api/auth/callback/credentials') {
+              throw 'Authentication links must use the configured canonical HTTPS origin'
+            }
+            $ready = Invoke-WebRequest 'http://127.0.0.1:31919/api/health/ready' -SkipHttpErrorCheck
+            if ($ready.StatusCode -ne 503) { throw 'Missing database must fail readiness' }
+          } finally {
+            if (!$p.HasExited) { $p.Kill($true); $p.WaitForExit() }
+          }
+      - name: Inventory candidate files
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path weave-windows-candidate).Path
+          $files = Get-ChildItem -LiteralPath $root -File -Force -Recurse
+          $files | ForEach-Object {
+            if ($_.Name -like '.env*' -or $_.Name -eq '.npmrc' -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected package entry' }
+            [ordered]@{path=[IO.Path]::GetRelativePath($root,$_.FullName);size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
+          } | ConvertTo-Json | Set-Content "$root/candidate-files.json" -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: weave-windows-candidate-${{ github.sha }}
+          path: weave-windows-candidate/
+          include-hidden-files: true
+          if-no-files-found: error
