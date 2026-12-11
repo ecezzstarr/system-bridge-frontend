@@ -22,12 +22,9 @@
 .ground :is(button,a):hover{filter:brightness(1.17)}
 .ground :is(button,a):focus-visible,.workspace:focus-visible{outline:2px solid #ffdd88;outline-offset:3px}
 .anchored{white-space:nowrap}
-.plaque{display:inline-flex;width:max-content;white-space:nowrap;gap:.45rem;align-items:center;min-height:34px;padding:.3rem .55rem;color:#fff6df;font-size:.78rem;font-weight:750;line-height:1.15;background:#1f3028;border:1px solid #ddbd80;border-radius:.27rem;box-shadow:0 3px 9px #1a291b55;text-decoration:none}
-a.plaque{min-height:44px;background:#293a31;color:#fff5d8}
-a.plaque:is(:hover,:focus-visible){background:#f4dfad;color:#203026;outline:2px solid #fff0c3;outline-offset:2px}
 .bridgeSign .sign{width:max-content;max-width:min(70vw,18rem);margin:0;border-radius:.3rem;white-space:normal}
 .bridgeSign .sign li{line-height:1.1}
-.arrival{display:grid;grid-template-rows:auto minmax(25rem,1fr);height:max(35rem,calc(100svh - 5.2rem));color:#fff5df;background:#182d2d}
+.arrival{display:grid;grid-template-rows:auto auto minmax(23rem,1fr);height:max(36rem,calc(100svh - 5.2rem));color:#fff5df;background:#182d2d}
 .arrivalHeader{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:clamp(.5rem,2vw,.95rem) clamp(.7rem,3vw,1.4rem);background:#1b302f;border-bottom:1px solid #b99e634f}
 .arrivalHeader p{margin:0;font-size:.67rem;font-weight:650;letter-spacing:.055em;color:#e9d7b4}
 .arrivalHeader h1{font-size:clamp(1.1rem,4.5vw,1.9rem);line-height:1.15;font-weight:750;margin:.16rem 0 0}
@@ -37,3 +34,9 @@ a.plaque:is(:hover,:focus-visible){background:#f4dfad;color:#203026;outline:2px 
 .arrivalTools :is(button,a):is(:hover,:focus-visible){outline:2px solid #f6dfae;outline-offset:2px}
 
 .bridgeSign .sign li{font-size:clamp(.58rem,2.3vw,.76rem);padding:.2rem .22rem}
+
+.worldDepartments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;padding:.35rem clamp(.55rem,2vw,1rem);background:#1b302f;border-bottom:1px solid #b99e634f}
+.worldDepartments :is(.door,.locked){width:100%;min-width:0;min-height:44px;padding:.22rem;overflow-wrap:anywhere;font-size:clamp(.67rem,2.45vw,.83rem);line-height:1.12}
+.worldDepartments .door svg{flex:none;width:12px}
+.worldDepartments .locked small{font-size:clamp(.56rem,2vw,.64rem)}
+.worldDepartments .door:focus-visible{outline:2px solid #ffe1a0;outline-offset:1px}

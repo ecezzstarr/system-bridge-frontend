@@ -3,7 +3,6 @@ import { LiveAdSurface } from '@/components/live-ad-surface'
 import { AppHeader } from '@/components/app-header'
 import { ClientSmartGuide } from '@/components/agent/agent-smart-guide'
 import { ClientRouteGuard } from '@/components/client/client-route-guard'
-import { FlameEventAd } from '@/components/events/flame-event-ad'
 import { FlameEventRoleAtmosphere } from '@/components/events/flame-event-role-atmosphere'
 import { PresenceCameraSignal, PresenceCameraViewport } from '@/components/world/presence-camera'
 import { WeaveEnvironmentSurface } from '@/components/world/weave-environment-surface'
@@ -42,7 +41,6 @@ export default function ClientLayout({
       <ClientRouteGuard>
         <div className="relative z-10" data-client-shell-height="content-owned">
           <AppHeader />
-          <FlameEventAd />
           <LiveAdSurface />
           <PresenceCameraViewport>
             <WeaveEnvironmentSurface role="client">

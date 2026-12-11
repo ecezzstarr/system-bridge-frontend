@@ -67,16 +67,7 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
           <path d="M429 268l58-32 71 26-53 38Z"/><path d="M429 268v29l76 36v-33" fill="#6d6651"/><path d="M505 300v33l53-39v-32" fill="#c19b58"/>
         </g>
       </svg>
-      <nav className={styles.departments} aria-label="Company buildings">
-        {COMPANY_GROUND_DEPARTMENTS.map(department => {
-          const own = department.role===role
-          const allowed = own || role==='visitor'
-          return allowed
-            ? <Link key={department.role} href={own?department.href:department.guest} prefetch={false}
-                data-ground-building={department.role} className={styles.door}>{department.name}<ArrowUpRight size={15} aria-hidden="true" /></Link>
-            : <span key={department.role} data-ground-building={department.role} className={styles.locked}>{department.name}<small>Department access</small></span>
-        })}
-      </nav>
+      <CompanyGroundDepartments role={role} />
       <CompanyGroundTimeline event={event} />
     </div>
     <nav aria-label="Open World entrances" className={styles.entrances}>
@@ -98,4 +89,18 @@ export function CompanyGroundTimeline({event}:{event:CurrentCompanyEvent}) {
       <small>{index<active?'Before':index===active?'Now':'Next'}</small>{loop.name}
     </li>)}</ol>
   </div>
+}
+
+/** Keep role doors in the document flow, independently of projected WebGL labels. */
+export function CompanyGroundDepartments({role,world=false}:{role:GroundRole;world?:boolean}) {
+  return <nav className={world ? styles.worldDepartments : styles.departments} aria-label="Company buildings">
+        {COMPANY_GROUND_DEPARTMENTS.map(department => {
+          const own = department.role===role
+          const allowed = own || role==='visitor'
+          return allowed
+            ? <Link key={department.role} href={own?department.href:department.guest} prefetch={false}
+                data-ground-building={department.role} className={styles.door}>{department.name}<ArrowUpRight size={15} aria-hidden="true" /></Link>
+            : <span key={department.role} data-ground-building={department.role} className={styles.locked}>{department.name}<small>Department access</small></span>
+        })}
+      </nav>
 }

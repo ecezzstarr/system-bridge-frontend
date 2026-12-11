@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useContext, useEffect, useMemo } from 'react'
-import Link from 'next/link'
 import { Html } from '@react-three/drei'
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 import { COMPANY_GROUND_DEPARTMENTS, CompanyGroundTimeline, type CurrentCompanyEvent, type GroundRole } from './company-event-ground'
@@ -109,11 +108,6 @@ function Pavilion({department,role}:{department:Department;role:GroundRole}) {
       <Block at={[0,2.24,2.66]} size={[2.45,.15,1.02]} kind="brass"/>
       <Block at={[0,.02,2.72]} size={[2.9,.18,1.15]} kind="road" tint="#d9c49c"/>
     </group>
-    <Html center position={[position[0]<0?.65:-.65,.64,3.48]} zIndexRange={[18,16]} className={styles.anchored}>
-      {href?<Link href={href} prefetch={false} data-ground-building={department.role} className={styles.plaque}>
-        <span>{department.name}</span><span aria-hidden="true">↗</span>
-      </Link>:<span data-ground-building={department.role} className={styles.plaque} aria-label={department.name+' · Department access'}>{department.name}</span>}
-    </Html>
   </group>
 }
 

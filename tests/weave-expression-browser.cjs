@@ -325,6 +325,7 @@ async function checkInsideEachDepartment(browser) {
       let success=false
       await ctx.route('**/api/**',route=>{
         const url=new URL(route.request().url())
+        if(url.pathname==='/api/events/flame')return route.fulfill({json:{success:true,event:{...FLAME_EVENT,adEnabled:true,effectiveStatus:'active'}}})
         if(url.pathname===endpoint)return route.fulfill(success?{json:payload}:{status:503,json:{success:false,error:'Records temporarily unavailable'}})
         if(url.pathname==='/api/admin/work-github-release')return route.fulfill({status:503,json:{success:false}})
         return route.fulfill({json:{
@@ -346,6 +347,7 @@ async function checkInsideEachDepartment(browser) {
       await retry.tap()
       await response
       await retry.waitFor({state:'hidden'})
+      assert.equal(await page.getByText('Open Loop 1',{exact:true}).count(),0,role+' workroom must not show the global Loop 1 card')
       if(afterText)await page.getByText(afterText,{exact:false}).first().waitFor()
       assert.equal(new URL(page.url()).pathname,entry)
       assert.deepEqual(errors,[],role+' workroom must not crash on a failed read')

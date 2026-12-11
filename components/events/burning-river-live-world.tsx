@@ -4,7 +4,7 @@ import {Component,useEffect,useState,useCallback,type ReactNode} from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import {WeaveWorldAtlas,WeaveWorldSheet,worldRegionName,type WorldDomainFilter} from './weave-world-atlas'
-import {CompanyEventGround,CompanyGroundWorkspace,COMPANY_GROUND_LOOPS,type CurrentCompanyEvent} from './company-event-ground'
+import {CompanyEventGround,CompanyGroundDepartments,CompanyGroundWorkspace,COMPANY_GROUND_LOOPS,type CurrentCompanyEvent} from './company-event-ground'
 import groundStyles from './company-event-ground.module.css'
 import {WEAVE_WRITING} from '@/lib/weave-writing'
 import {visiblePoll} from '@/lib/visible-poll'
@@ -278,6 +278,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
        <div><p>Weave of Presence Ltd · Loop {eventIndex+1}</p><h1>{COMPANY_GROUND_LOOPS[eventIndex].name}</h1></div>
        <CompanyGroundWorkspace role={role}/>
      </header>}
+     {eventGround&&<CompanyGroundDepartments role={role} world/>}
      <div className={eventGround?"relative min-h-0 overflow-hidden":"relative h-[100svh] min-h-[430px] overflow-hidden"} data-open-world-map="interactive">
      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,#385c62,#0b2334_68%,#071324)]"/>
      <WorldGraphicsBoundary onUnavailable={graphicsUnavailable}>
