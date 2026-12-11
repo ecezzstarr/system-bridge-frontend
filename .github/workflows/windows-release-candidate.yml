@@ -35,7 +35,7 @@ jobs:
           if ($env:EXPECTED_SHA -cnotmatch '^[0-9a-f]{40}$' -or $env:EXPECTED_SHA -cne $env:WEAVE_RELEASE_SHA) {
             throw 'Main moved or the expected SHA was invalid. Refresh Release Workshop.'
           }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.WEAVE_RELEASE_SHA }}
           persist-credentials: false
