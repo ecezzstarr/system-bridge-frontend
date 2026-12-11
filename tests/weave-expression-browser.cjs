@@ -139,12 +139,24 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     assert.equal(await entrance.getAttribute('data-company-ground-view'),'world','Loop 2 enters the world without an Explore click')
     await entrance.locator('[data-adaptive-canvas-ready="true"] canvas').waitFor({state:'visible',timeout:15000})
     assert.equal(await entrance.locator('[data-company-ground-fallback]').count(),0,'The illustration is not the normal arrival')
-    assert.equal(await entrance.locator('[data-ground-building]').count(),4)
+    // The WebGL canvas renders before Drei commits each building's HTML sign.
+    const buildings=entrance.locator('[data-ground-building]')
+    await page.waitForFunction(() => {
+      const ground = document.querySelector('[data-loop-two-event-design][data-company-ground-view="world"]')
+      const signs = [...(ground?.querySelectorAll('[data-ground-building]') ?? [])]
+      if (new Set(signs.map(sign => sign.getAttribute('data-ground-building'))).size !== 4) return false
+      return signs.every(sign => {
+        const r = sign.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth
+          && r.top >= 0 && r.bottom <= innerHeight
+          && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-ground-building]') === sign
+      })
+    }, null, { timeout: 10000 })
+    assert.equal(await buildings.count(),4)
     if(role==='admin')await page.screenshot({path:path.join(output,'loop-two-android-arrival.png')})
     const workspaceLink = entrance.locator('[data-country-event-entrance="workspace"]')
     assert.equal(await workspaceLink.getAttribute('href'),destination,role+' goes to its own workspace')
     assert.equal(await entrance.locator('[aria-current="step"]').innerText().then(t=>t.includes('Country Formation')),true)
-    const buildings=entrance.locator('[data-ground-building]')
     const roleDoors=entrance.locator('a[data-ground-building]')
     assert.equal(await roleDoors.count(),role==='visitor'?4:1)
     if(role!=='visitor'){
