@@ -17,12 +17,17 @@ const bridgePurchase = read('components/bridge/file-folder-purchase.tsx')
 const bridgeArrival = read('components/bridge/bridger-bridge-radiance-arrival.tsx')
 const verify = read('app/api/bridge/file-folder/paystack/verify/route.ts')
 
-assert.ok(homepage.includes('Purchase · Paystack or TRX') && homepage.includes('href="/file-folder"'),
-  'Homepage links directly to the public purchase flow with both payment methods')
-assert.ok(purchase.includes("useState<'paystack' | 'trx'>('paystack')"),
-  'Public purchase exposes Paystack and retains TRX')
-assert.ok(purchase.includes("paymentMethod === 'paystack'") && purchase.includes('body.paymentLink'),
-  'Public File Folder purchase initializes Paystack and redirects to its checkout URL')
+assert.match(homepage, /Purchase · TRX/)
+assert.match(purchase, /paymentMethod: 'trx'/)
+assert.doesNotMatch(purchase, /Paystack|setPaymentMethod/)
+assert.match(purchase, /Request a Pro quote/)
+const purchaseApi = read('app/api/bridge/file-folder/purchase/route.ts')
+assert.match(purchaseApi, /File Folder purchases are payable in TRX only/)
+assert.match(purchaseApi, /64-character TRX transaction hash/)
+assert.doesNotMatch(purchaseApi, /initializePaystackTransaction/)
+const staff = read('lib/department-entry-paystack.ts')
+assert.match(staff, /initializePaystackTransaction/)
+assert.match(staff, /payment_type: 'department_entry_ticket'/)
 assert.ok(purchase.includes("params.get('tier')") && purchase.includes("requestedTier === 'plus'"),
   'Tier-specific preview links select the corresponding purchase tier')
 assert.ok(preview.includes("id: 'standard'") && preview.includes("id: 'pro'") && preview.includes("id: 'premium'") && preview.includes("id: 'plus'"),
@@ -34,11 +39,12 @@ for (const tier of ['standard','pro','premium','plus']) {
   assert.ok(preview.includes(asset) && fs.statSync(path.join(root, 'public', asset)).size > 10000,
     'Preview has a full, tier-specific architectural image: ' + tier)
 }
-assert.ok(bridgePurchase.includes("paymentMethod: 'paystack'") && bridgePurchase.includes('Continue to Paystack'),
-  'Bridge AI purchase crossing has a Paystack checkout path')
+assert.match(bridgePurchase, /paymentMethod: 'trx'/)
+assert.match(bridgePurchase, /Submit TRX purchase/)
+assert.doesNotMatch(bridgePurchase, /Paystack/)
 assert.ok(bridgeArrival.includes('FileFolderPurchase') && bridgeArrival.includes('Purchase a Client File Folder'),
   'Bridge AI entry reaches the same File Folder purchase component')
 assert.ok(verify.includes('settleFileFolderPaystackPurchase'),
   'Paystack return verifies through the existing File Folder purchase ledger')
 
-console.log('File Folder Paystack and tier preview regression checks passed')
+console.log('File Folder TRX, staff Paystack and legacy verification checks passed')

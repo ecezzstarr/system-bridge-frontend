@@ -114,7 +114,9 @@ jobs:
           node tests/pro-reserved-file-number-postgres.cjs
 
       - name: Core recent-feature regression
-        run: node tests/recent-features.cjs
+        run: |
+          node tests/recent-features.cjs
+          node tests/file-folder-trx-purchase-behavior.cjs
 
       - name: Divine Shield session continuity and operating boundary
         run: node tests/divine-shield-session-continuity.cjs
