@@ -277,7 +277,7 @@ export default function FileFolderPreviewPage() {
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <Link href="/file-folder?tier=standard" className={primary}>Continue to Standard checkout <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <p className="text-sm text-stone-700">Pay in TRX, or review the naira total if you choose Paystack. Opening checkout does not charge you.</p>
+            <p className="text-sm text-stone-700">Pay in TRX. Administrations verifies the transaction before issuing the File Number.</p>
           </div>
         </section>
       </div>

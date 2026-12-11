@@ -176,3 +176,9 @@ A separate PostgreSQL integration test must exercise a completed deposit
 credit, repeated approval, refund conflicts and transaction-ID reuse, not merely
 scan file contents. GitHub Production Check is NOT deployment; explicit
 self-host deployment and a release identity check are required.
+
+## Laptop self-host: staff entry and File Folder separation
+
+New File Folder purchases accept TRX only. Preserve verification callbacks for already-issued Paystack File Folder references; do not create new ones. Staff entry tickets still use the Paystack gateway in NGN, apart from existing approved free or loan pathways.
+
+Before releasing to a split-owner PostgreSQL host, apply migrations/20261211_staff_entry_payment_runtime.sql as the database owner. The runtime must keep its existing DML privileges and must not own the shared codes or Paystack config table. Configure the company Paystack key and canonical HTTPS origin in the Administrations Paystack Integration Workshop; use a private test environment to check settlement before advertising live payment.

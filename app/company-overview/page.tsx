@@ -189,7 +189,7 @@ export default function Home() {
                     View File Folder Preview
                   </Link>
                   <Link href="/file-folder" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-emerald-200/35 bg-emerald-200/10 px-5 py-3 text-sm font-bold text-emerald-50 hover:bg-emerald-200/15">
-                    Purchase · Paystack or TRX <ArrowRight className="h-4 w-4" />
+                    Purchase · TRX <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               </section>

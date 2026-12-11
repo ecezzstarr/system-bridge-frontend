@@ -60,7 +60,7 @@ assert.match(preview, /<FileFolderBusinessPlanner standardUsd=\{standardUsd\}/)
 assert.match(preview, /USD estimate unavailable/)
 assert.doesNotMatch(preview, /₦|Plan costs in naira/)
 assert.doesNotMatch(planner, /₦|NGN|naira|standard-estimate/)
-assert.match(checkout, /Paystack · Naira/)
+assert.doesNotMatch(checkout, /Paystack/)
 assert.match(checkout, /TRX wallet/)
 
 console.log('File Folder two-month planning, costs and break-even: OK')

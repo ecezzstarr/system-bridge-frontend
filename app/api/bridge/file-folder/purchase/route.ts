@@ -10,12 +10,8 @@ import { requireApiUser } from '@/lib/api-auth'
 import { issueWeaveReceipt } from '@/lib/weave-receipts'
 import { getPublicFlameMovementAttribution, publicFlameMovementCodeFromRequest, recordPublicFlameMovementEvent } from '@/lib/public-flame-movement'
 import { provisionPurchasedFileFolderCustomerDoor } from '@/lib/client-customer-door-provisioning'
-import { getTrxPaymentNgnRate } from '@/lib/trx-payment'
-import { createPaystackReference, initializePaystackTransaction } from '@/lib/paystack'
-import { getPaystackConfig } from '@/lib/paystack-config'
 
 const sql = neon(process.env.DATABASE_URL!)
-function buyerEmailValid(value: unknown) { return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) }
 function validPrice(value: unknown, tier?: string | null) { const amount = Number(value); return isValidFileFolderAmount(amount, tier) && amount <= 100000000 }
 async function ensurePurchaseSchema() {
   await sql`CREATE TABLE IF NOT EXISTS file_folder_purchases (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),file_number varchar(120),client_id uuid,buyer_name varchar(255),buyer_email varchar(255),buyer_phone varchar(80),amount_trx numeric(30,8) NOT NULL,file_folder_tier varchar(20),payment_method varchar(40) NOT NULL,payment_reference varchar(255) NOT NULL,status varchar(40) NOT NULL DEFAULT 'pending_admin_confirmation',created_at timestamptz NOT NULL DEFAULT NOW(),confirmed_at timestamptz,confirmed_by uuid)`
@@ -97,28 +93,18 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid File Folder purchase request.' }, { status: 400 })
+    if (body.paymentMethod != null && body.paymentMethod !== 'trx') return NextResponse.json({ error: 'File Folder purchases are payable in TRX only.' }, { status: 400 })
+    const paymentMethod = 'trx'
+    const paymentReference = typeof body.paymentReference === 'string' ? body.paymentReference.trim().toLowerCase() : ''
+    if (!/^[a-f0-9]{64}$/.test(paymentReference)) return NextResponse.json({ error: 'Enter a valid 64-character TRX transaction hash.' }, { status: 400 })
     await ensureClientFileFolderSchema(sql); await ensurePurchaseSchema()
-    const body = await request.json()
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : null
     const rawAmount = body.amountFlameCoin ?? body.amountTrx
     const amountFlameCoin = rawAmount == null || rawAmount === '' ? FILE_FOLDER_PRICING.standardMinimumFlameCoin : Number(rawAmount)
     const requestedTier = typeof body.fileFolderTier === 'string' ? body.fileFolderTier.trim().toLowerCase() : null
     const fileFolderTier = getFileFolderTier(amountFlameCoin, requestedTier)
-    const paymentMethod = body.paymentMethod === 'paystack' ? 'paystack' : 'trx'
-    let paymentReference = typeof body.paymentReference === 'string' ? body.paymentReference.trim() : ''
-    let amountNgn: number | null = null
-    let rateNgnPerTrx: number | null = null
-    let rateSource: string | null = null
-    if (paymentMethod === 'paystack') {
-      if (!buyerEmailValid(body.buyerEmail)) return NextResponse.json({ error: 'Enter a valid email for Paystack checkout.' }, { status: 400 })
-      const rate = await getTrxPaymentNgnRate()
-      rateNgnPerTrx = rate.rateNgnPerTrx
-      rateSource = rate.source
-      const payableValue = fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : amountFlameCoin
-      amountNgn = Math.round(payableValue * rateNgnPerTrx * 100) / 100
-      if (!Number.isFinite(amountNgn) || amountNgn < 1 || rateNgnPerTrx <= 0) return NextResponse.json({ error: 'A valid live NGN quote is unavailable. Please try again later.' }, { status: 503 })
-      paymentReference = createPaystackReference('FOLDER')
-    }
     const buyerName = typeof body.buyerName === 'string' ? body.buyerName.trim() : null
     const buyerEmail = typeof body.buyerEmail === 'string' ? body.buyerEmail.trim() : null
     const buyerPhone = typeof body.buyerPhone === 'string' ? body.buyerPhone.trim() : null
@@ -180,40 +166,20 @@ export async function POST(request: NextRequest) {
         error: `Choose Standard from ${FILE_FOLDER_PRICING.standardMinimumFlameCoin.toLocaleString()} to ${FILE_FOLDER_PRICING.standardMaximumFlameCoin.toLocaleString()} System Switch, an explicitly negotiated Pro sale from ${FILE_FOLDER_PRICING.proNegotiatedMinimumFlameCoin.toLocaleString()} up to below ${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString()} System Switch (normal Pro starting value ${FILE_FOLDER_PRICING.proStartingFlameCoin.toLocaleString()}), or Premium at exactly ${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString()} System Switch; Plus is ${FILE_FOLDER_PRICING.plusFlameCoin.toLocaleString()} System Switch priced at ${FILE_FOLDER_PRICING.plusTrx.toLocaleString()} TRX (reference ${FILE_FOLDER_PRICING.plusUsdt.toLocaleString()} USDT).`,
       }, { status: 400 })
     }
-    if (paymentMethod === 'trx' && !paymentReference) return NextResponse.json({ error: 'TRX transaction hash is required.' }, { status: 400 })
     if (fileNumber) {
       const [folder] = await sql`SELECT * FROM client_file_folders WHERE file_number=${fileNumber} LIMIT 1`
       if (!folder) return NextResponse.json({ error: 'File Folder not found' }, { status: 404 })
       if (folder.client_id) return NextResponse.json({ error: 'File Folder is already active' }, { status: 409 })
     }
-    const [existing] = await sql`SELECT id FROM file_folder_purchases WHERE payment_reference=${paymentReference} LIMIT 1`
+    const [existing] = await sql`SELECT id FROM file_folder_purchases WHERE LOWER(payment_reference)=${paymentReference} LIMIT 1`
     if (existing) return NextResponse.json({ error: 'Payment reference already recorded' }, { status: 409 })
-    const [record] = await sql`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status) VALUES (${fileNumber},${clientId || null},${buyerName},${buyerEmail},${buyerPhone},${amountFlameCoin},${fileFolderTier},${paymentMethod},${paymentReference},${bridgeCode},${providerKey},${providerName},${flameName},${flameExternalId},${directBridgerId || movementBridgerId}::uuid,${movementAttribution?.movement_code || null},${amountNgn},${paymentMethod === 'paystack' ? 'pending_payment' : 'pending_admin_confirmation'}) RETURNING *`
-    let paymentLink: string | null = null
-    if (paymentMethod === 'paystack') {
-      try {
-        const config = await getPaystackConfig()
-        const origin = (config.publicOrigin || process.env.WEAVE_PUBLIC_ORIGIN || '').replace(/\/$/, '')
-        if (!origin.startsWith('https://')) throw new Error('Administrations must configure the canonical HTTPS origin in the Paystack Integration Workshop.')
-        const checkout = await initializePaystackTransaction({
-          email: String(buyerEmail).trim().toLowerCase(),
-          amountKobo: Math.round(Number(amountNgn) * 100),
-          reference: paymentReference,
-          callbackUrl: origin + '/api/bridge/file-folder/paystack/verify?returnTo=' + encodeURIComponent((() => { try { const referer = request.headers.get('referer'); const parsed = referer ? new URL(referer) : new URL('/', origin); return parsed.origin === origin ? parsed.pathname + parsed.search : '/' } catch { return '/' } })()),
-          metadata: { payment_type: 'file_folder_purchase', purchase_id: record.id, file_folder_tier: fileFolderTier, amount_flame_coin: amountFlameCoin, rate_ngn_per_trx: rateNgnPerTrx, rate_source: rateSource },
-        })
-        paymentLink = checkout.authorizationUrl
-      } catch (checkoutError) {
-        await sql`UPDATE file_folder_purchases SET status='payment_initialization_failed' WHERE id=${record.id}::uuid AND status='pending_payment'`
-        throw checkoutError
-      }
-    }
+    const [record] = await sql`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status) VALUES (${fileNumber},${clientId || null},${buyerName},${buyerEmail},${buyerPhone},${amountFlameCoin},${fileFolderTier},${paymentMethod},${paymentReference},${bridgeCode},${providerKey},${providerName},${flameName},${flameExternalId},${directBridgerId || movementBridgerId}::uuid,${movementAttribution?.movement_code || null},NULL,'pending_admin_confirmation') RETURNING *`
     const tierLabel = fileFolderTierLabel(fileFolderTier)
-    if (paymentMethod === 'trx') await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${amountFlameCoin.toLocaleString()} TRX through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/file-folder-sales-manager',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
-    if (paymentMethod === 'trx') await recordCompanyFormationMovement('file_folder_payment_submitted',String(record.id))
+    await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${amountFlameCoin.toLocaleString()} TRX through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/file-folder-sales-manager',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
+    await recordCompanyFormationMovement('file_folder_payment_submitted',String(record.id))
       .catch(error=>console.error('[File Folder formation notification]',error))
     await recordSystemEvent({ eventType: 'file_folder_purchased', actorId: clientId, subjectType: 'file_folder_purchase', subjectId: String(record.id), source: 'bridge-file-folder', payload: { fileNumber, amountFlameCoin, fileFolderTier, paymentMethod, paymentReference } })
-    const receipt = clientId ? await issueWeaveReceipt({ userId: clientId, kind: 'purchase', source: 'file_folder', sourceId: String(record.id), amount: amountFlameCoin, currency: fileFolderTier === 'plus' ? 'TRX' : 'Flame Coin', status: 'pending', description: `${tierLabel} File Folder purchase submitted`, metadata: { fileNumber, fileFolderTier, paymentMethod, paymentReference, plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null, plusUsdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null } }) : null
+    const receipt = clientId ? await issueWeaveReceipt({ userId: clientId, kind: 'purchase', source: 'file_folder', sourceId: String(record.id), amount: amountFlameCoin, currency: 'TRX', status: 'pending', description: `${tierLabel} File Folder purchase submitted`, metadata: { fileNumber, fileFolderTier, paymentMethod, paymentReference, plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null, plusUsdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null } }) : null
     try {
       await recordPublicFlameMovementEvent({
         movementCode,
@@ -227,8 +193,6 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({
       success: true,
-      paymentLink,
-      amountNgn,
       purchase: {
         id: record.id,
         status: record.status,
@@ -241,7 +205,7 @@ export async function POST(request: NextRequest) {
       receipt,
       fileFolderTier,
       crossing: { ready: false },
-      message: paymentMethod === 'paystack' ? `${tierLabel} File Folder Paystack checkout is ready. Complete payment; Administrations will approve the verified purchase before issuing the File Number.` : `${tierLabel} File Folder payment recorded. Administrations will verify the payment and issue the File Number. ${fileFolderTier === 'plus' ? 'Plus includes completed working systems and an immediately ready Customer Door upon Client activation.' : 'The included Customer Door construction will then start.'}`,
+      message: `${tierLabel} File Folder payment recorded. Administrations will verify the payment and issue the File Number. ${fileFolderTier === 'plus' ? 'Plus includes completed working systems and an immediately ready Customer Door upon Client activation.' : 'The included Customer Door construction will then start.'}`,
     }, { status: 201 })
   } catch (error: any) { return NextResponse.json({ error: error?.message || 'Unable to record File Folder purchase' }, { status: 500 }) }
 }
