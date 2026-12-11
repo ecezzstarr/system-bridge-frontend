@@ -24,9 +24,15 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false playwright@1.57.0
+      # Install browser tooling outside the app so its dependency graph stays locked by npm ci.
+      - name: Install isolated Playwright tooling
+        run: |
+          tool_dir="$RUNNER_TEMP/weave-presentation-tools"
+          mkdir -p "$tool_dir"
+          npm install --prefix "$tool_dir" --no-audit --no-fund playwright@1.57.0
+          echo "NODE_PATH=$tool_dir/node_modules" >> "$GITHUB_ENV"
       # Pin Ubuntu 24.04: Playwright Chromium 1.57 does not support Ubuntu 26.04 runners.
-      - run: npx playwright install chromium
+      - run: node "$NODE_PATH/playwright/cli.js" install chromium
       - run: npm run build
       - name: Render and verify phone, tablet and desktop
         run: |

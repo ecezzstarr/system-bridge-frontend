@@ -119,10 +119,11 @@ async function checkLoopTwoWorkspaceDoors(browser) {
       localStorage.setItem('ssb_auth_user', JSON.stringify(user))
     },user)
     const estate={domainId:'public-estate',publicName:'Fixture Customer Door',tier:'standard',stage:'operating',
-      location:{slot:1,x:18.5,z:0,region:'ember_reach'},activity:{activeBuilds:0,operatingSystems:1,jointFormations:0},
+      location:{slot:1,x:18.5,z:0,region:'ember_reach'},buildLevel:1,building:false,
+      activity:{activeBuilds:0,operatingSystems:1,jointFormations:0,buildProgress:0},
       customerDoor:{open:true,href:'/market/fixture?via=system-switch'}}
     const closedEstate={...estate,domainId:'closed-estate',publicName:'Unpublished estate',
-      location:{...estate.location,slot:2},customerDoor:{open:false,href:null}}
+      location:{...estate.location,slot:2,x:-16,z:25},customerDoor:{open:false,href:null}}
     await context.route('**/api/**', route => {
       const path = new URL(route.request().url()).pathname
       const common={success:true, active:false, items:[], sessionValid:true, needsAcceptance:false,employment:{active:false}}
@@ -135,12 +136,40 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     await page.goto(origin + arrival)
     const entrance = page.locator('[data-loop-two-event-design]')
     await entrance.getByRole('heading',{name:'Country Formation',exact:true}).waitFor({state:'visible'})
-    assert.equal(await entrance.locator('img, canvas, video').count(),0,'Loop 2 is an interface, not a poster or 3D scene')
+    assert.equal(await entrance.getAttribute('data-company-ground-view'),'world','Loop 2 enters the world without an Explore click')
+    await entrance.locator('[data-adaptive-canvas-ready="true"] canvas').waitFor({state:'visible',timeout:15000})
+    assert.equal(await entrance.locator('[data-company-ground-fallback]').count(),0,'The illustration is not the normal arrival')
+    // The WebGL canvas renders before Drei commits each building's HTML sign.
+    const buildings=entrance.locator('[data-ground-building]')
+    await page.waitForFunction(() => {
+      const ground = document.querySelector('[data-loop-two-event-design][data-company-ground-view="world"]')
+      const signs = [...(ground?.querySelectorAll('[data-ground-building]') ?? [])]
+      if (new Set(signs.map(sign => sign.getAttribute('data-ground-building'))).size !== 4) return false
+      return signs.every(sign => {
+        const r = sign.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth
+          && r.top >= 0 && r.bottom <= innerHeight
+          && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-ground-building]') === sign
+      })
+    }, null, { timeout: 10000 })
+    assert.equal(await buildings.count(),4)
+    if(role==='admin')await page.screenshot({path:path.join(output,'loop-two-android-arrival.png')})
     const workspaceLink = entrance.locator('[data-country-event-entrance="workspace"]')
     assert.equal(await workspaceLink.getAttribute('href'),destination,role+' goes to its own workspace')
     assert.equal(await entrance.locator('[aria-current="step"]').innerText().then(t=>t.includes('Country Formation')),true)
-    const buildings = entrance.getByRole('navigation',{name:'Company buildings'})
-    assert.equal(await buildings.getByRole('link').count(),role==='visitor'?4:1)
+    const roleDoors=entrance.locator('a[data-ground-building]')
+    assert.equal(await roleDoors.count(),role==='visitor'?4:1)
+    if(role!=='visitor'){
+      assert.equal(await roleDoors.getAttribute('href'),destination)
+      assert.equal(await roleDoors.getAttribute('data-ground-building'),role)
+    }
+    for(const building of await buildings.all()){
+      assert.equal(await building.evaluate(el=>{
+        const r=el.getBoundingClientRect()
+        return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight
+          && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-ground-building]')===el
+      }),true,role+' can see the whole building sign without obstruction')
+    }
     await entrance.getByRole('button',{name:'Customer Doors',exact:true}).tap()
     const customers = page.getByRole('dialog',{name:'Customer Doors'})
     await customers.waitFor()
@@ -160,7 +189,8 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     }),true,role+' workspace must remain visible and unobstructed')
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,role+' event horizontal overflow')
     const work = entrance.locator('[data-country-event-entrance="workspace"]')
-    await work.tap()
+    if(role==='admin')await roleDoors.tap()
+    else await work.tap()
     await page.waitForURL(new URL(destination,origin).href)
     if(role==='visitor'){
       await page.locator('form input[type="password"]').first().waitFor({state:'visible'})
@@ -183,7 +213,23 @@ async function checkLoopTwoWorkspaceDoors(browser) {
     }
     await context.close()
   }
-  console.log('PASS: Loop 2 mobile workspace access for all positions; event and workspace links unobstructed')
+  const fallback=await browser.newContext({viewport:{width:360,height:640},reducedMotion:'reduce'})
+  await fallback.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl'||type==='webgl2'||type==='experimental-webgl'?null:original.call(this,type,...args)
+    }
+  })
+  await fallback.route('**/api/**',route=>route.fulfill({json:{success:true,domains:[]}}))
+  const fallbackPage=await fallback.newPage()
+  await fallbackPage.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
+  await fallbackPage.goto(origin+'/flame-event')
+  const map=fallbackPage.locator('[data-company-ground-fallback]')
+  await map.getByText('3D graphics could not open.',{exact:false}).waitFor({state:'visible',timeout:20000})
+  assert.equal(await map.locator('a[data-ground-building]').count(),4)
+  assert.equal(await map.locator('[data-country-event-entrance="workspace"]').getAttribute('href'),'/login')
+  await fallback.close()
+  console.log('PASS: Loop 2 arrives in 3D on mobile, preserves authorized doors and falls back without WebGL')
 }
 
 async function checkWorkspaceRecovery(browser) {
@@ -279,6 +325,7 @@ async function checkInsideEachDepartment(browser) {
       let success=false
       await ctx.route('**/api/**',route=>{
         const url=new URL(route.request().url())
+        if(url.pathname==='/api/events/flame')return route.fulfill({json:{success:true,event:{...FLAME_EVENT,adEnabled:true,effectiveStatus:'active'}}})
         if(url.pathname===endpoint)return route.fulfill(success?{json:payload}:{status:503,json:{success:false,error:'Records temporarily unavailable'}})
         if(url.pathname==='/api/admin/work-github-release')return route.fulfill({status:503,json:{success:false}})
         return route.fulfill({json:{
@@ -300,6 +347,7 @@ async function checkInsideEachDepartment(browser) {
       await retry.tap()
       await response
       await retry.waitFor({state:'hidden'})
+      assert.equal(await page.getByText('Open Loop 1',{exact:true}).count(),0,role+' workroom must not show the global Loop 1 card')
       if(afterText)await page.getByText(afterText,{exact:false}).first().waitFor()
       assert.equal(new URL(page.url()).pathname,entry)
       assert.deepEqual(errors,[],role+' workroom must not crash on a failed read')
@@ -837,7 +885,10 @@ async function checkPublicEntryLoan(browser) {
 
 async function main() {
   fs.mkdirSync(output, { recursive: true })
-  const browser = await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE ? {executablePath:process.env.WEAVE_BROWSER_EXECUTABLE} : {})
+  const browser = await chromium.launch({
+    ...(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE}:{}),
+    args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],
+  })
   const results = []
   try {
     await checkLoaders(browser)
