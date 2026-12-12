@@ -25,9 +25,14 @@ Workshop shows the active SHA and a Windows package handoff. It does not let
 the Linux/Oracle worker claim jobs or accept deploy/rollback on this host.
 
 1. Wait for Production Check and WEAVE Security Check on the exact main SHA.
-2. Select Check Windows package. If missing, run the fixed GitHub Actions
-   workflow on main with the displayed SHA in Expected SHA. The workflow refuses
-   a different commit when Expected SHA is supplied.
+2. Select Check Windows package. If missing, an authorized Sovereign can use
+   Build this exact Windows package when the host has
+   `WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN` configured. Keep that credential in
+   the protected server environment, scoped to this repository with GitHub
+   Actions write permission. Keep it separate from the Actions/Contents read
+   credential used to verify SHA and CI. If it is not configured, use the fixed
+   workflow in GitHub with the displayed SHA in Expected SHA. The workflow
+   rejects a different SHA. A build request does not authorize production cutover.
 3. Back up PostgreSQL and media, review migrations, then stage the exact
    package on a separate loopback port via the laptop’s native launcher.
 4. Verify the changed workflow privately, approve cutover separately and

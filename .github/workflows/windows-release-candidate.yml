@@ -11,8 +11,11 @@ on:
     inputs:
       expected_sha:
         description: Exact main SHA shown by Release Workshop
-        required: false
+        required: true
         type: string
+concurrency:
+  group: windows-candidate-${{ github.event_name == 'workflow_dispatch' && github.sha || github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -27,7 +30,7 @@ jobs:
       WEAVE_RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - name: Confirm selected main revision before packaging
-        if: github.event_name == 'workflow_dispatch' && inputs.expected_sha != ''
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
