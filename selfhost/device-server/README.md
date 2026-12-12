@@ -69,4 +69,18 @@ sudo python3 selfhost/device-server/platform-switch.py laptop "$RELEASE_SHA"
 sudo python3 selfhost/device-server/platform-switch.py oracle "$RELEASE_SHA"
 ```
 
-Each command selects one origin, probes its loopback tunnel and requires /api/health to report the approved revision. That probe checks the application process. Verify database-backed service and sign-in independently. Caddy reloads the selected upstream for new traffic. Existing in-flight requests or streams can require reconnection. Selection persists across gateway restarts. Restore Oracle explicitly after recovery. If the active origin fails, use gateway access to select another tested host.
+Start with a dry check (no traffic changes):
+```sh
+python3 selfhost/device-server/platform-switch.py phone "$RELEASE_SHA" --check-only
+```
+The selector requires an HTTP 200 on the private origin's `/api/health/ready`,
+the exact approved revision, and affirmative database, accounts and media
+checks. A staging-only preview without a database cannot take live traffic.
+These checks cannot prove that the backing stores are the canonical ones:
+before selecting the origin, also verify real account/session and media
+continuity, a test write against isolated staging, and that background jobs
+and write authority cannot run in two places. A Windows origin whose
+database or files are only reachable through the laptop cannot be the
+shared production backing store while that laptop is off. Confirm
+recovery after screen-off, network loss and reboot on the actual phone.
+This selector is manual; it is not a Cloudflare or DNS failover policy. Caddy reloads the selected upstream for new traffic. Existing in-flight requests or streams can require reconnection. Selection persists across gateway restarts. Restore Oracle explicitly after recovery. If the active origin fails, use gateway access to select another tested host.
