@@ -151,6 +151,7 @@ export default function SovereignReleaseWorkshop(){
         <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><ShieldCheck className="h-5 w-5 text-emerald-300"/><p className="mt-3 text-xs text-slate-400">Verified releases recorded</p><p className="mt-1 text-xl font-black">{state.healthyReleaseCount}</p></div>
         <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><Activity className="h-5 w-5 text-orange-300"/><p className="mt-3 text-xs text-slate-400">Independent release worker</p><p className="mt-1 text-sm font-black">{inProgress?.status==='running'?'Executing release':state.workerOnline?'Connected':'Not recently connected'}</p><p className="mt-1 text-xs text-slate-400">{state.workerLastSeen?'Last check '+date(state.workerLastSeen):'Host setup not verified'} · {inProgress?.status||'No active request'}</p></div>
       </div>}
+   <Link href="/admin/hosting-continuity" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-200/35 px-4 py-3 text-sm text-cyan-100">Hosting Continuity Workshop</Link>
       <WorkGithubOracleFlow token={token} workerOnline={state.workerOnline} activeRelease={state.activeRelease} onMainChange={setGithubMain} windowsManual={windows} windowsPackageReady={currentWindowsPackage?.status==='ready'}/>
       {windows?<section className="mt-5 rounded-2xl border border-orange-300/20 bg-[#0c1824] p-5" data-windows-package-handoff="manual">
         <h2 className="text-lg font-black">Prepare a Windows release</h2>

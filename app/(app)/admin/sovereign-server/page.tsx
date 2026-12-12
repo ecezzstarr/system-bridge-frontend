@@ -61,6 +61,7 @@ export default function SovereignServerPage(){
     <p className="mt-3 text-sm font-bold text-[#f6daa8]">Oracle remains production until the company completes and independently authorizes a reversible migration.</p>
    </header>
    <Link href="/admin/phone-setup" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-200/35 px-4 py-3 text-sm text-cyan-100">Phone Setup Workshop · Ask Flame</Link>
+   <Link href="/admin/hosting-continuity" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-200/35 px-4 py-3 text-sm text-cyan-100">Hosting Continuity Workshop</Link>
    <LaptopWorkerSetup token={token}/>
    <WeaveSovereignSetup setup={setup}/>
    <div className="flex flex-wrap items-center justify-between gap-3">
