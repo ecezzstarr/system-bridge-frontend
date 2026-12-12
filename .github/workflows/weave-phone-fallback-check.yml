@@ -24,7 +24,7 @@ jobs:
       - name: Build Weave on native ARM64
         run: |
           test "$(uname -m)" = aarch64
-          docker build --pull -t weave-arm64-rehearsal .
+          docker build --pull --target phone-preview -t weave-arm64-rehearsal .
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' weave-arm64-rehearsal)" = linux/arm64
       - name: Verify process liveness but reject database-less readiness
         env:
@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           cid=$(docker run -d --publish 127.0.0.1::3000 \
-            -e WEAVE_RELEASE_SHA -e WEAVE_DISABLE_PUSH_WORKER=1 \
+            -e HOSTNAME=0.0.0.0 -e PORT=3000 -e WEAVE_RELEASE_SHA -e WEAVE_DISABLE_PUSH_WORKER=1 \
             -e DATABASE_URL=postgresql://fixture:fixture@127.0.0.1:1/fixture \
             weave-arm64-rehearsal)
           trap 'docker rm -f "$cid" >/dev/null' EXIT
@@ -42,3 +42,32 @@ jobs:
           code=$(curl -sS --max-time 15 -o "$RUNNER_TEMP/weave-ready.json" -w '%{http_code}' "http://$addr/api/health/ready")
           test "$code" = 503
           jq -e --arg sha "$WEAVE_RELEASE_SHA" '.status == "blocked" and .releaseSha == $sha and .checks.database == false' "$RUNNER_TEMP/weave-ready.json"
+
+      - name: Export the isolated phone preview
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          WEAVE_RELEASE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/weave-phone-preview"
+          mkdir "$out"
+          cid=$(docker create weave-arm64-rehearsal)
+          trap 'docker rm "$cid" >/dev/null' EXIT
+          docker export "$cid" | gzip -1 > "$out/weave-phone-rootfs.tar.gz"
+          tar -tzf "$out/weave-phone-rootfs.tar.gz" > "$RUNNER_TEMP/weave-files.txt"
+          grep -qx 'app/server.js' "$RUNNER_TEMP/weave-files.txt"
+          if grep -E '^app/(private(/|$)|.*(/|^)([.]env([.]|$)|[^/]+[.](pem|key)$))|^app/[.]env([.]|$)' "$RUNNER_TEMP/weave-files.txt"; then
+            echo 'Unexpected private material in phone preview'
+            exit 1
+          fi
+          printf '%s\n' "$WEAVE_RELEASE_SHA" > "$out/release-sha.txt"
+          cd "$out"
+          sha256sum weave-phone-rootfs.tar.gz release-sha.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: weave-phone-loopback-preview-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/weave-phone-preview/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
