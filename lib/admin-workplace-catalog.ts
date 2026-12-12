@@ -332,6 +332,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Inspect measured candidate-server readiness while Oracle remains the verified live host. No automatic DNS or data migration."
   },
   {
+    "title": "Hosting Continuity Workshop",
+    "href": "/admin/hosting-continuity",
+    "description": "Check live and independent public reachability and rehearse a laptop outage without changing traffic."
+  },
+  {
     "title": "Phone Setup Workshop",
     "href": "/admin/phone-setup",
     "description": "Ask native Flame to prepare and check a private Android staging preview without changing production."
