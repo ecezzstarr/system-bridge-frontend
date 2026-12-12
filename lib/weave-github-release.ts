@@ -139,7 +139,9 @@ export async function inspectWindowsReleasePackage(sha:string){
 }
 
 // Coalesce repeated clicks in this server process while GitHub registers the run.
-type WindowsPackageBuildStatus=Awaited<ReturnType<typeof inspectWindowsReleasePackage>>\n  | {sha:string;workflowUrl:string;artifactName:string;status:'building';runUrl:null}\nconst pendingPackageBuilds=new Map<string,Promise<WindowsPackageBuildStatus>>()
+type WindowsPackageBuildStatus=Awaited<ReturnType<typeof inspectWindowsReleasePackage>>
+  | {sha:string;workflowUrl:string;artifactName:string;status:'building';runUrl:null}
+const pendingPackageBuilds=new Map<string,Promise<WindowsPackageBuildStatus>>()
 export async function startWindowsReleasePackage(sha:string,confirmation:unknown){
   if(!githubReleaseSha(sha))throw new Error('Select an exact verified GitHub main SHA.')
   if(confirmation!=='BUILD')throw new Error('Confirm the build of the selected Windows package.')
