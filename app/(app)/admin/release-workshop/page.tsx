@@ -15,7 +15,7 @@ type Job={
   requested_at:string;started_at:string|null;finished_at:string|null;verification:string|null
 }
 type WindowsPackage={sha:string;workflowUrl:string;artifactName:string;status:'missing'|'building'|'failed'|'ready'|'artifact_missing';runUrl:string|null}
-type Snapshot={success:boolean;executionMode:'windows_manual'|'host_worker';serverKey:string;hostProvider:string;activeRelease:string|null;workerOnline:boolean;workerLastSeen:string|null;healthyReleases:string[];healthyReleaseCount:number; jobs:Job[];error?:string}
+type Snapshot={success:boolean;windowsPackageBuildConfigured?:boolean;executionMode:'windows_manual'|'host_worker';serverKey:string;hostProvider:string;activeRelease:string|null;workerOnline:boolean;workerLastSeen:string|null;healthyReleases:string[];healthyReleaseCount:number; jobs:Job[];error?:string}
 const abbreviated=(sha:string|null|undefined)=>sha?sha.slice(0,12):'unreported'
 const date=(time:string|null)=>time?new Date(time).toLocaleString():'—'
 export default function SovereignReleaseWorkshop(){
@@ -59,16 +59,18 @@ export default function SovereignReleaseWorkshop(){
     setLoading(true)
     setRefresh(value=>value+1)
   }
-  const checkWindowsPackage=async()=>{
+  const checkWindowsPackage=async(build=false)=>{
     if(state?.executionMode!=='windows_manual'||githubMain?.check.state!=='passed'||checkingPackage)return
-    setCheckingPackage(true);setPackageError('');setWindowsPackage(null)
+    const sha=githubMain.sha
+    if(build&&(!state.windowsPackageBuildConfigured||!window.confirm('Build the Windows package for '+sha+'? This does not deploy it.')))return
+    setCheckingPackage(true);setPackageError('')
     try{
       const response=await fetch('/api/admin/release-workshop',{method:'POST',headers:headers(),
-        body:JSON.stringify({action:'inspect_windows_package',targetSha:githubMain.sha})})
+        body:JSON.stringify({action:build?'build_windows_package':'inspect_windows_package',targetSha:sha,...(build?{confirmation:'BUILD'}:{})})})
       const body=await response.json()
       if(!response.ok||!body?.candidate)throw new Error(body?.error||'Windows package state unavailable')
       setWindowsPackage(body.candidate)
-    }catch(error){setPackageError(error instanceof Error?error.message:'Windows package state unavailable')}
+    }catch(error){setWindowsPackage(null);setPackageError(error instanceof Error?error.message:'Windows package state unavailable')}
     finally{setCheckingPackage(false)}
   }
   const submit=async()=>{
@@ -162,7 +164,9 @@ export default function SovereignReleaseWorkshop(){
           <p>{({ready:'Verified Windows package available for host staging.',missing:'No Windows package has been built for this exact commit.',building:'GitHub is building the Windows package.',failed:'The Windows package run failed. Review its logs before retrying.',artifact_missing:'The exact artifact is missing or expired. Build it again before staging.'})[currentWindowsPackage.status]}</p>
           <p className="break-all font-mono text-xs">{currentWindowsPackage.artifactName}</p>
           <a href={currentWindowsPackage.runUrl||currentWindowsPackage.workflowUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sky-200 underline">{currentWindowsPackage.runUrl?'Open Windows package run':'Open Windows package workflow in GitHub'}</a>
-          {currentWindowsPackage.status==='missing'&&<p className="text-xs">Run the workflow on main and paste the displayed SHA into Expected SHA. If main has moved, refresh this workshop instead of staging a different commit.</p>}
+          {['missing','failed','artifact_missing'].includes(currentWindowsPackage.status)&&(state.windowsPackageBuildConfigured
+            ? <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'} onClick={()=>void checkWindowsPackage(true)} className="block min-h-11 rounded-xl border border-orange-200/50 px-4 text-sm font-bold disabled:opacity-35">Build this exact Windows package</button>
+            : <p className="text-xs">Workshop package builds are not configured. Run the linked workflow on main and enter the displayed SHA as Expected SHA.</p>)}
         </div>}
         <p className="mt-4 text-xs leading-5 text-slate-400">The laptop operator must back up PostgreSQL and media, apply any required migration, stage the package on loopback, and verify the exact release locally and over public HTTPS before confirming cutover. Retain the previous package for application rollback. No automatic Windows worker is connected.</p>
       </section>:<><section className="mt-5 rounded-2xl border border-orange-300/20 bg-[#0c1824] p-5">
