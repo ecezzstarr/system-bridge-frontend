@@ -44,7 +44,7 @@ test('workshop independently verifies application readiness and the public fallb
   assert.equal(options.redirect,'manual')
   assert.equal(options.cache,'no-store')
   if(url===host+'/api/health/ready') return Response.json(value)
-  assert.equal(url,'https://public.weavingsystem.online/')
+  assert.equal(url,'https://weave-of-presence-public.pages.dev/')
   return new Response('<p>Public Weave</p>',{headers:{'content-type':'text/html'}})
  }
  assert.equal((await exports.hostingContinuityEvidence(fetcher(ready))).mode,'live')

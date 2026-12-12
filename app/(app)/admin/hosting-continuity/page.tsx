@@ -46,7 +46,7 @@ export default function HostingContinuityWorkshop(){
      {report.live.sha&&<p>Verified release: <code>{report.live.sha.slice(0,12)}</code></p>}
      <p className="text-slate-300">Checked {new Date(report.checkedAt).toLocaleString()}. No traffic changed.</p>
     </div>}
-    <a href="https://public.weavingsystem.online/" className="inline-block text-cyan-200 underline">Open the independent public site</a>
+    <a href="https://weave-of-presence-public.pages.dev/" className="inline-block text-cyan-200 underline">Open the independent public site</a>
    </section>
    <section className="space-y-3 rounded-2xl border border-white/15 p-5">
     <h2 className="text-xl font-bold">Laptop-off drill</h2>

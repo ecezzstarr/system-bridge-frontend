@@ -1,5 +1,5 @@
 export const MAIN_ORIGIN='https://weavingsystem.online'
-export const PUBLIC_FALLBACK='https://public.weavingsystem.online/'
+export const PUBLIC_FALLBACK='https://weave-of-presence-public.pages.dev/'
 type Probe='ready'|'reachable'|'blocked'|'unavailable'
 
 export function continuityState(main:Probe,fallback:Probe){
