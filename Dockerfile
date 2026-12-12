@@ -59,7 +59,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 WEAVE_DISABLE_PUSH_WORKER=1
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
-RUN test ! -e /app/private
+RUN rm -rf -- /app/private && test ! -e /app/private
 CMD ["node", "server.js"]
 
 # Production image, copy all the files and run next
