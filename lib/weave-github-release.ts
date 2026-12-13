@@ -3,6 +3,9 @@ import {weaveWorkAreaFromReview} from '@/lib/weave-workshop-purpose'
 
 const REPO='ecezzstarr/system-bridge-frontend'
 const REPO_API='https://api.github.com/repos/'+REPO
+const windowsWorkflow='/actions/workflows/windows-release-candidate.yml'
+const windowsPackageToken=()=>process.env.WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN?.trim()||''
+export const windowsPackageBuildConfigured=()=>Boolean(windowsPackageToken())
 export const githubReleaseSha=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{40}$/i.test(value)
 
 function token(write=false){
@@ -16,10 +19,13 @@ function token(write=false){
 let publicReadsUntil=0
 const publicReadTtl=10*60*1000
 
-async function github(path:string,opts:{method?:'GET'|'PUT';body?:unknown;write?:boolean}={}){
+async function github(path:string,opts:{method?:'GET'|'PUT'|'POST';body?:unknown;write?:boolean}={}){
   if(!path.startsWith('/')||path.startsWith('//')||path.includes('..')||!/^\/[a-zA-Z0-9_?&=.%\/-]+$/.test(path))
     throw new Error('Invalid fixed GitHub resource')
-  const credential=opts.write||Date.now()>=publicReadsUntil?token(opts.write):''
+  const dispatch=opts.method==='POST'
+  if(dispatch&&path!==windowsWorkflow+'/dispatches')throw new Error('Unsupported GitHub workflow')
+  const credential=dispatch?windowsPackageToken():(opts.write||Date.now()>=publicReadsUntil?token(opts.write):'')
+  if(dispatch&&!credential)throw new Error('Windows package builds are not configured on this release server.')
   if(opts.write&&!credential)throw new Error('GitHub promotion has not been configured in the release server environment')
   const request=(auth:string)=>fetch(REPO_API+path,{
     method:opts.method||'GET',
@@ -34,12 +40,13 @@ async function github(path:string,opts:{method?:'GET'|'PUT';body?:unknown;write?
     signal:AbortSignal.timeout(16000),
   }).catch(()=>{throw new Error('The release server could not reach GitHub. Check the release server network.')})
   let response=await request(credential)
-  if(!opts.write&&credential&&[401,403,404].includes(response.status)){
+  if(!dispatch&&!opts.write&&credential&&[401,403,404].includes(response.status)){
     await response.body?.cancel().catch(()=>{})
     response=await request('')
     if(response.ok)publicReadsUntil=Date.now()+publicReadTtl
   }
   if(!response.ok){
+    if(dispatch)throw new Error('GitHub did not confirm the package request (HTTP '+response.status+'). Check the package status before retrying.')
     if(response.status===429||response.headers.get('x-ratelimit-remaining')==='0')
       throw new Error('GitHub rate limit reached. Configure a scoped GitHub read token or retry after the limit resets.')
     if(response.status===401||response.status===403)throw new Error('GitHub denied access. Check the release server credential and repository permissions.')
@@ -47,6 +54,7 @@ async function github(path:string,opts:{method?:'GET'|'PUT';body?:unknown;write?
     if(response.status===405||response.status===409||response.status===422)throw new Error('GitHub refused this merge. Review checks, approvals and branch protection in GitHub.')
     throw new Error('GitHub returned HTTP '+response.status)
   }
+  if(dispatch)return null // GitHub accepts a dispatch without returning a run payload.
   return response.json().catch(()=>{throw new Error('GitHub returned an unreadable response.')})
 }
 
@@ -117,7 +125,7 @@ export async function inspectWindowsReleasePackage(sha:string){
   const workflowUrl='https://github.com/'+REPO+'/actions/workflows/windows-release-candidate.yml'
   const artifactName='weave-windows-candidate-'+sha
   const filters=new URLSearchParams({branch:'main',head_sha:sha,event:'workflow_dispatch',per_page:'20'})
-  const data=await github('/actions/workflows/windows-release-candidate.yml/runs?'+filters)
+  const data=await github(windowsWorkflow+'/runs?'+filters)
   if(!Array.isArray(data?.workflow_runs))throw new Error('Windows package evidence unavailable')
   const run=(data.workflow_runs as Run[]).find(r=>r.head_sha===sha&&r.head_branch==='main'&&r.event==='workflow_dispatch'&&Number.isSafeInteger(r.id)&&r.id>0)
   if(!run)return {sha,workflowUrl,artifactName,status:'missing' as const,runUrl:null}
@@ -128,6 +136,37 @@ export async function inspectWindowsReleasePackage(sha:string){
   if(!Array.isArray(artifacts?.artifacts))throw new Error('Windows artifact evidence unavailable')
   const ready=artifacts.artifacts.some((a:any)=>a?.name===artifactName&&a.expired===false&&Number(a.size_in_bytes)>0)
   return {sha,workflowUrl,artifactName,status:ready?'ready' as const:'artifact_missing' as const,runUrl}
+}
+
+// Coalesce repeated clicks in this server process while GitHub registers the run.
+type WindowsPackageBuildStatus=Awaited<ReturnType<typeof inspectWindowsReleasePackage>>
+  | {sha:string;workflowUrl:string;artifactName:string;status:'building';runUrl:null}
+const pendingPackageBuilds=new Map<string,Promise<WindowsPackageBuildStatus>>()
+export async function startWindowsReleasePackage(sha:string,confirmation:unknown){
+  if(!githubReleaseSha(sha))throw new Error('Select an exact verified GitHub main SHA.')
+  if(confirmation!=='BUILD')throw new Error('Confirm the build of the selected Windows package.')
+  if(!windowsPackageBuildConfigured())throw new Error('Windows package builds are not configured on this release server.')
+  sha=sha.toLowerCase()
+  const existing=pendingPackageBuilds.get(sha)
+  if(existing)return existing
+  const request=(async()=>{
+    const candidate=await inspectWindowsReleasePackage(sha)
+    if(candidate.status==='ready'||candidate.status==='building')return candidate
+    await github(windowsWorkflow+'/dispatches',{
+      method:'POST',body:{ref:'main',inputs:{expected_sha:sha}},
+    })
+    return {...candidate,status:'building' as const,runUrl:null}
+  })()
+  pendingPackageBuilds.set(sha,request)
+  try{
+    const candidate=await request
+    return candidate
+  }finally{
+    const timer=setTimeout(()=>{
+      if(pendingPackageBuilds.get(sha)===request)pendingPackageBuilds.delete(sha)
+    },30000)
+    timer.unref?.()
+  }
 }
 
 export type GithubWorkPull={

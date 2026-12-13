@@ -68,7 +68,7 @@ const run=(sha,branch,event,conclusion='success')=>({
 function loadGithub(fetch,env={},clock=Date){
   const exports={}
   vm.runInNewContext(compiled,{
-    exports,fetch,process:{env},URLSearchParams,AbortSignal,Date:clock,
+    exports,fetch,process:{env},URLSearchParams,AbortSignal,setTimeout,Date:clock,
     require:()=>({sql:async()=>[]}),
   })
   return exports
@@ -167,6 +167,43 @@ async function exerciseWindowsRelease(){
   assert.match(workerApi,/if\(isWindowsReleaseHost\(\)\)/)
   assert.match(read('.github/workflows/windows-release-candidate.yml'),/EXPECTED_SHA -cne \$env:WEAVE_RELEASE_SHA/)
 }
-exerciseHandoff().then(exerciseWindowsRelease).then(()=>{
+async function exerciseWindowsDispatch(){
+  let current=mainSha, dispatches=0, security='success', mode='missing'
+  const fetch=async(url,opts)=>{
+    const u=new URL(url)
+    const p=u.pathname
+    if(opts.method==='POST'){
+      dispatches++
+      assert.equal(p,'/repos/ecezzstarr/system-bridge-frontend/actions/workflows/windows-release-candidate.yml/dispatches')
+      assert.equal(opts.headers.Authorization,'Bearer dedicated-test-package-credential')
+      assert.deepEqual(JSON.parse(opts.body),{ref:'main',inputs:{expected_sha:mainSha}})
+      return new Response(null,{status:204})
+    }
+    if(p.endsWith('/branches/main'))return Response.json({commit:{sha:current}})
+    if(p.includes('windows-release-candidate.yml/runs')){
+      return Response.json({workflow_runs:mode==='missing'?[]:[{...run(mainSha,'main','workflow_dispatch'),id:42,status:'in_progress'}]})
+    }
+    return Response.json({workflow_runs:[run(mainSha,'main','push',p.includes('/security-check.yml')?security:'success')]})
+  }
+  const gh=()=>loadGithub(fetch,{WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN:'dedicated-test-package-credential'})
+  await assert.rejects(loadGithub(fetch,{WEAVE_GITHUB_PROMOTION_TOKEN:'not-a-package-credential'}).startWindowsReleasePackage(mainSha,'BUILD'),/not configured/)
+  await assert.rejects(gh().startWindowsReleasePackage(mainSha,'DEPLOY'),/Confirm the build/)
+  current=prSha
+  await assert.rejects(gh().startWindowsReleasePackage(mainSha,'BUILD'),/main changed/)
+  current=mainSha;security='failure'
+  await assert.rejects(gh().startWindowsReleasePackage(mainSha,'BUILD'),/Security Check/)
+  security='success';mode='building'
+  assert.equal((await gh().startWindowsReleasePackage(mainSha,'BUILD')).runUrl.split('/').at(-1),'42')
+  assert.equal(dispatches,0,'Refuse stale or failed evidence; never duplicate a known GitHub run')
+  mode='missing'
+  const service=gh()
+  const requests=await Promise.all([service.startWindowsReleasePackage(mainSha,'BUILD'),service.startWindowsReleasePackage(mainSha,'BUILD')])
+  assert(requests.every(r=>r.status==='building'&&r.runUrl===null),'Accept dispatch without inventing a GitHub run URL')
+  assert.equal(dispatches,1,'Only one dispatch on concurrent requests')
+  assert.match(admin,/requireWorkshopAuthorization/)
+  assert.match(admin,/build_windows_package/)
+  assert.match(page,/Build this exact Windows package/)
+}
+exerciseHandoff().then(exerciseWindowsRelease).then(exerciseWindowsDispatch).then(()=>{
   console.log('PASS: GitHub handoff, partial failures, credential fallback, and exact main CI gate')
 }).catch(error=>{console.error(error);process.exitCode=1})
