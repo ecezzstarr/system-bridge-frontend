@@ -67,6 +67,7 @@ const regionalTeam={}
 vm.runInNewContext(compile('lib/echo-regional-team.ts'),{exports:regionalTeam})
 const bindings={
  '@/lib/echo-regional-team':regionalTeam,
+ '@/lib/echo-regional-next-work':{echoRegionalNextWorkIntent:()=>false},
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options.status})}},
  '@/lib/auth-api':{getAuthUser:async()=>({id:'fixture-'+role,role})},
  '@/lib/db':{sql},
