@@ -1,8 +1,10 @@
 'use client'
 
-import {Suspense,useEffect,useMemo} from 'react'
+import {Suspense,useEffect,useMemo,useState} from 'react'
 import {Html,OrbitControls,Line} from '@react-three/drei'
-import {useFrame} from '@react-three/fiber'
+import {useFrame,useThree} from '@react-three/fiber'
+import {CompanyGroundsArchitecture} from './company-grounds-architecture'
+import type {CurrentCompanyEvent,GroundRole} from './company-event-ground'
 import {WeaveOpenWorldLandscape} from '@/components/world/weave-open-world-landscape'
 import {CityMaterial} from '@/components/system-switch/file-folder-city-material'
 import * as THREE from 'three'
@@ -11,6 +13,7 @@ import {FILE_FOLDER_PALETTES} from '@/lib/file-folder-world-presets'
 import type {PublicWorldDomain} from '@/lib/weave-open-world-domains'
 
 type WorldSceneProps={
+  eventGround?:CurrentCompanyEvent;role?:GroundRole
   ownDomainId?:string|null;ownDomainName?:string|null
   placing:boolean;onPlace:(point:{x:number;z:number})=>void;preview:{x:number;z:number}|null
   domains:PublicWorldDomain[];links:{from:string;to:string}[];selected:string|null
@@ -24,25 +27,26 @@ const palette:{[key:string]:[string,string,string]}={
   plus:[FILE_FOLDER_PALETTES['plus-white-gold'].structure,FILE_FOLDER_PALETTES['plus-white-gold'].accent,FILE_FOLDER_PALETTES['plus-white-gold'].glow],
   unclassified:['#787c87','#d1bdab','#a7b7c2'],
 }
-function MovingBurningRiver(){
+function MovingBurningRiver({campus=false}:{campus?:boolean}){
+ const reducedMotion=useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,[])
  const river=useMemo(()=>{
   const curve=new THREE.CatmullRomCurve3(Array.from({length:18},(_,i)=>{
    const z=-110+i*13
-   return new THREE.Vector3(Math.sin(i*.62)*6,-.25,z)
+   return new THREE.Vector3(campus?Math.sin(i*.62)*2.5:Math.sin(i*.62)*6,-.25,z)
   }))
   return new THREE.TubeGeometry(curve,200,2.4,10,false)
- },[])
+ },[campus])
  useEffect(()=>()=>river.dispose(),[river])
  const vertex=String.raw`
   varying vec2 vUv;
   void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
  `
  const water=useMemo(()=>new THREE.ShaderMaterial({
-  uniforms:{time:{value:0}},
+  uniforms:{time:{value:0},campus:{value:campus?1:0}},
   vertexShader:vertex,
   fragmentShader:String.raw`
    precision mediump float;
-   uniform float time;varying vec2 vUv;
+   uniform float time;uniform float campus;varying vec2 vUv;
    void main(){
     vec2 p=vUv;
     float wave=sin(p.y*120.0-time*1.4+sin(p.x*20.0+time*.7));
@@ -50,11 +54,13 @@ function MovingBurningRiver(){
     float crest=smoothstep(.45,.95,wave);
     vec3 deep=mix(vec3(.015,.13,.19),vec3(.055,.33,.41),p.x);
     vec3 blue=deep+vec3(.1,.19,.2)*wave*.45+vec3(.32,.44,.45)*crest*.5;
-    gl_FragColor=vec4(blue,1.);
+    float ripples=sin(p.y*96.0+p.x*16.0-time*.66)*.022+sin(p.y*27.0-p.x*9.0+time*.38)*.014;
+    vec3 lake=mix(vec3(.09,.28,.27),vec3(.25,.45,.38),.5+.5*sin(6.283*p.y));
+    gl_FragColor=vec4(mix(blue,lake+vec3(ripples),campus),1.);
    }
   `,
   side:THREE.DoubleSide,
- }),[vertex])
+ }),[vertex,campus])
  const fire=useMemo(()=>new THREE.ShaderMaterial({
   uniforms:{time:{value:0}},
   vertexShader:vertex,
@@ -73,13 +79,14 @@ function MovingBurningRiver(){
   side:THREE.DoubleSide,
  }),[vertex])
  useFrame(({clock})=>{
+  if(reducedMotion)return
   water.uniforms.time.value=clock.elapsedTime
   fire.uniforms.time.value=clock.elapsedTime
  })
  useEffect(()=>()=>{water.dispose();fire.dispose()},[water,fire])
- return <group name="flowing-fire-and-water" userData={{companyLoopEvent:"burning-river"}}>
+ return <group name={campus?"company-waterway":"flowing-fire-and-water"} scale={[1,campus?.23:1,1]} position={[0,campus?-.38:0,0]} userData={campus?{}:{companyLoopEvent:"burning-river"}}>
    <mesh geometry={river} material={water}/>
-   <mesh geometry={river} material={fire} position={[1.05,-.035,0]} scale={[.38,.82,1]}/>
+   {!campus&&<mesh geometry={river} material={fire} position={[1.05,-.035,0]} scale={[.38,.82,1]}/>}
  </group>
 }
 
@@ -197,19 +204,21 @@ function DomainCastle({domain,selected,onSelect,ownerName}:{
   </group>
 }
 
-function WorldScene({domains,links,selected,onSelect,placing,onPlace,preview,ownDomainId,ownDomainName}:WorldSceneProps){
+function WorldScene({domains,links,selected,onSelect,placing,onPlace,preview,ownDomainId,ownDomainName,eventGround,role='visitor'}:WorldSceneProps){
   const byId=useMemo(()=>new Map(domains.map(d=>[d.domainId,d])),[domains])
   return <>
-    <fog attach="fog" args={['#1a233c',112,260]}/>
-    <ambientLight intensity={1.3} color="#b9d3fc"/>
+    {eventGround&&<color attach="background" args={['#8da9a2']}/>}
+    <fog attach="fog" args={[eventGround?'#8da9a2':'#1a233c',eventGround?65:112,eventGround?143:260]}/>
+    <ambientLight intensity={eventGround?.83:1.3} color={eventGround?"#e4efe8":"#b9d3fc"}/>
     <hemisphereLight args={['#b9d8ff','#624337',1.2]}/>
     <directionalLight position={[30,55,15]} intensity={2.2} color="#ffe8bf"/>
-    <WeaveOpenWorldLandscape domains={domains} placing={placing} onPlace={onPlace}/>
+    <WeaveOpenWorldLandscape domains={domains} placing={placing} onPlace={onPlace} campus={Boolean(eventGround)}/>
     {placing&&preview&&<mesh position={[preview.x,.09,preview.z]} rotation={[-Math.PI/2,0,0]}>
       <ringGeometry args={[3.15,3.55,40]}/>
       <meshBasicMaterial color="#a7ffe2" side={THREE.DoubleSide} transparent opacity={.85}/>
     </mesh>}
-    <MovingBurningRiver/>
+    <MovingBurningRiver campus={Boolean(eventGround)}/>
+    {eventGround&&<CompanyGroundsArchitecture event={eventGround} role={role}/>}
     {domains.map(d=><DomainCastle key={d.domainId} domain={d}
       ownerName={ownDomainId===d.domainId?ownDomainName:null}
       selected={selected===d.domainId} onSelect={onSelect}/>)}
@@ -228,12 +237,46 @@ function WorldScene({domains,links,selected,onSelect,placing,onPlace,preview,own
   </>
 }
 
-export function WeaveWorldScene({onReady,...props}:WorldSceneProps&{onReady:()=>void}){
-  return <AdaptiveCanvas camera={{position:[0,66,95],fov:46,near:.1,far:350}}
+function CampusFraming(){
+  const camera=useThree(state=>state.camera)
+  const {width,height}=useThree(state=>state.size)
+  useEffect(()=>{
+    if(!(camera instanceof THREE.PerspectiveCamera)||width<=0||height<=0)return
+    const phoneFrame=THREE.MathUtils.radToDeg(2*Math.atan(.283*height/width))
+    camera.fov=Math.min(75,Math.max(50,phoneFrame))
+    camera.updateProjectionMatrix()
+  },[camera,height,width])
+  return null
+}
+
+function GraphicsWatch({onUnavailable}:{onUnavailable:()=>void}){
+  const canvas=useThree(state=>state.gl.domElement)
+  useEffect(()=>{
+    canvas.addEventListener('webglcontextlost',onUnavailable)
+    return ()=>canvas.removeEventListener('webglcontextlost',onUnavailable)
+  },[canvas,onUnavailable])
+  return null
+}
+
+export function WeaveWorldScene({onReady,onUnavailable,...props}:WorldSceneProps&{onReady:()=>void;onUnavailable:()=>void}){
+  const [graphics,setGraphics]=useState(false)
+  useEffect(()=>{
+    let context:WebGL2RenderingContext|null
+    try{context=document.createElement('canvas').getContext('webgl2')}catch{context=null}
+    if(!context){onUnavailable();return}
+    context.getExtension('WEBGL_lose_context')?.loseContext()
+    setGraphics(true)
+  },[onUnavailable])
+  if(!graphics)return null
+  return <AdaptiveCanvas camera={props.eventGround
+    ?{position:[0,37,42],fov:49,near:.1,far:350}
+    :{position:[0,66,95],fov:46,near:.1,far:350}}
     gl={{antialias:false,alpha:true,powerPreference:'low-power'}}
-    fallback={<div className="flex h-full items-center justify-center px-6 text-center text-sm text-sky-100">3D graphics could not start.</div>}
+    fallback={<div>3D graphics could not start.</div>}
     onWorldReady={onReady}
     mobileGame>
+    <GraphicsWatch onUnavailable={onUnavailable}/>
+    {props.eventGround&&<CampusFraming/>}
     <WorldScene {...props}/>
   </AdaptiveCanvas>
 }
