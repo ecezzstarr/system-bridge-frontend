@@ -4,6 +4,7 @@ export type AdminStation={title:string;href:string;description:string;officialIm
 export type AdminSpace={id:AdminSpaceId;title:string;purpose:string;stations:readonly AdminStation[]}
 export const ADMIN_SPACES:readonly AdminSpace[]=[
   {id:"desk",title:"Command Desk",purpose:"See the company clearly: its people, outstanding decisions, work and confirmed activity.",stations:[
+  {title:"Job Pickups",href:"/admin/job-pickups",description:"Issue physical assignments, verify completion and reconcile separate Agent and customer payments."},
   {
     "title": "Administrations World",
     "href": "/admin/dashboard",
