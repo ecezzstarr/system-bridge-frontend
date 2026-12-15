@@ -123,7 +123,12 @@ function RegionalDailyWork(){
         'Company record saved and available for review.')
       if(body.action==='assign'){setTitle('');setInstructions('');setTarget('')}
       if(body.action==='check_in')setSummary('')
-      if(typeof body.taskId==='string'||typeof body.memberId==='string')setNotes({})
+      const savedNoteKey=body.action==='task_progress'&&status!=='in_progress'?body.taskId:
+        body.action==='respond_support'?[body.memberId,body.workDate].join('-'):undefined
+      if(typeof savedNoteKey==='string')setNotes(current=>{
+        if(current[savedNoteKey]!==body.note)return current
+        const next={...current};delete next[savedNoteKey];return next
+      })
       setRefresh(value=>value+1)
     }catch(e){setError(e instanceof Error?e.message:'Unable to record work')}
     finally{writing.current=false;setWorking(false)}
@@ -299,7 +304,7 @@ function RegionalDailyWork(){
     </>}
     <section id="regional-assignment-list" className={!isManager||activePanel==='tasks'?'space-y-3 rounded-xl border border-white/15 bg-slate-950/70 p-4':'hidden'}>
       <h2 className="text-xl font-black">{isManager?'Assignments · Evidence · Review':'My assigned work'}</h2>
-      {!isManager&&<p className="text-sm text-slate-300">Begin the assignment, record what you found or what blocked you, then submit evidence for review. Your <a href="#regional-check-in" className="underline">daily check-in</a> is separate.</p>}
+      {!isManager&&<p className="text-sm text-slate-300">Begin the assignment, then submit what you found or what blocked you. If work is returned, follow the manager’s note and resubmit on the same assignment. Your <a href="#regional-check-in" className="underline">daily check-in</a> is separate.</p>}
       {!data.tasks.length?<p className="text-sm text-slate-400">No regional assignments in the current work period.</p>:
       data.tasks.slice().sort((a,b)=>{
         const rank=(status:string)=>status==='submitted'?0:status==='returned'?1:status==='in_progress'?2:status==='assigned'?3:4
@@ -308,20 +313,20 @@ function RegionalDailyWork(){
         <p className="font-semibold">{t.title}</p>
         <p className="text-xs text-slate-400">{t.assigned_name} · {date(t.work_date)} · {label(t.status)}</p>
         <p className="text-sm text-slate-300">{t.instructions}</p>
-        {t.evidence_note&&<p className="text-xs text-cyan-100">Work evidence: {t.evidence_note}</p>}
-        {t.manager_note&&<p className="text-xs text-amber-100">Review: {t.manager_note}</p>}
+        {t.evidence_note&&<p className="text-xs text-cyan-100">{['returned','in_progress'].includes(t.status)?'Previous evidence':'Work evidence'}: {t.evidence_note}</p>}
+        {t.manager_note&&<p className="text-xs text-amber-100">{['returned','in_progress'].includes(t.status)?'Correction requested':'Review'}: {t.manager_note}</p>}
         {((isManager&&t.status==='submitted')||(!isManager&&['assigned','returned','in_progress'].includes(t.status)))&&<>
-          <textarea aria-label="Task progress or review note" rows={2} maxLength={1500}
-            placeholder="Describe what was completed, the evidence, or the review instruction"
+          {(isManager||t.status==='in_progress')&&<textarea aria-label="Task progress or review note" rows={2} maxLength={1500}
+            placeholder={isManager?'Explain the review decision or what needs correcting':t.manager_note?'Describe what changed and include the updated evidence':'Describe what you completed and include the evidence'}
             value={notes[t.id]||''} onChange={e=>setNotes(v=>({...v,[t.id]:e.target.value}))}
-            className="w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-sm text-white"/>
+            className="w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-sm text-white"/>}
           <div className="flex flex-wrap gap-2">
           {(isManager?['completed','returned']:t.status==='in_progress'?['submitted']:['in_progress']).map(status=>
-            <button key={status} disabled={working||(notes[t.id]||'').trim().length<(status==='submitted'?15:8)}
-              onClick={()=>void send({action:'task_progress',taskId:t.id,status,note:notes[t.id]})}
+            <button key={status} disabled={working||(status!=='in_progress'&&(notes[t.id]||'').trim().length<(status==='submitted'?15:8))}
+              onClick={()=>void send({action:'task_progress',taskId:t.id,status,...(status==='in_progress'?{}:{note:notes[t.id]})})}
               className="min-h-10 rounded-lg border border-cyan-300/30 px-3 text-xs font-semibold disabled:opacity-50">
               {status==='completed'?'Approve completion':status==='returned'?'Return for correction':
-                status==='submitted'?'Submit evidence':'Begin work'}</button>)}
+                status==='submitted'?(t.manager_note?'Submit revised evidence':'Submit evidence'):t.status==='returned'?'Resume work':'Begin work'}</button>)}
           </div>
         </>}
       </article>)}
