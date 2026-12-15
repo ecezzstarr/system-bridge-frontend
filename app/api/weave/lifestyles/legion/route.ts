@@ -160,9 +160,15 @@ export async function POST(request:NextRequest){
         AND la.applicant_user_id=${user.id}::uuid
         AND la.direction=${expectedDirection}
         AND la.status=${expectedStatus}
+        AND a.client_id=la.client_id AND a.file_number=la.file_number AND a.status='approved'
+        AND EXISTS (
+          SELECT 1 FROM client_built_systems q
+          WHERE q.client_id=la.client_id AND q.file_number=la.file_number
+            AND q.system_type='legion_quarters' AND q.status='active'
+        )
       LIMIT 1
     `
-    if(!application)return NextResponse.json({success:false,error:'Legion invitation or agreed Client employment offer was not found.'},{status:404})
+    if(!application)return NextResponse.json({success:false,error:'This offer is no longer available. The Client’s approved enterprise and active Legion Quarters are required.'},{status:404})
     if(String(application.profit_participation||'').trim().length<5)return NextResponse.json({success:false,error:'A written earnings agreement is required before exclusive Legion employment.'},{status:409})
     const clientStanding=await getClientMonthlyStanding(String(application.client_id))
     if(!clientStanding.active)return NextResponse.json({success:false,error:'This Client enterprise must renew its monthly subscription before activating new Legions.'},{status:409})
