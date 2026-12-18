@@ -20,27 +20,52 @@ storage and source/CI access. Provider-neutral does not mean infrastructure-free
 
 ## Current Weave-owned Windows laptop
 
-The native Windows app serves the existing Cloudflare HTTPS address. The
-Workshop shows the active SHA and a Windows package handoff. It does not let
-the Linux/Oracle worker claim jobs or accept deploy/rollback on this host.
+The company-owned Windows laptop remains the only production host. The
+Linux/Oracle release worker and rollback queue remain disabled on Windows.
 
-1. Wait for Production Check and WEAVE Security Check on the exact main SHA.
-2. Select Check Windows package. If missing, an authorized Sovereign can use
-   Build this exact Windows package when the host has
-   `WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN` configured. Keep that credential in
-   the protected server environment, scoped to this repository with GitHub
-   Actions write permission. Keep it separate from the Actions/Contents read
-   credential used to verify SHA and CI. If it is not configured, use the fixed
-   workflow in GitHub with the displayed SHA in Expected SHA. The workflow
-   rejects a different SHA. A build request does not authorize production cutover.
-3. Back up PostgreSQL and media, review migrations, then stage the exact
-   package on a separate loopback port via the laptop’s native launcher.
-4. Verify the changed workflow privately, approve cutover separately and
-   compare the local and public HTTPS reported SHAs. Keep one live writer.
-5. Retain the previous package and backup. Database rollback is separate
-   from restoring an older app package.
+1. Wait for **Production Check** and **WEAVE Security Check** on exact canonical main.
+   The read-only Windows Actions workflow then builds a candidate package. It
+   does not deploy or access the laptop or any production data. If the
+   automatic run does not appear, dispatch **Windows release candidate** from
+   GitHub with the full SHA in Expected SHA.
+2. Check Windows package in Release Workshop. An appointed operator types
+   **RELEASE** to authorize the exact SHA and immutable GitHub run/artifact.
+   The Workshop refuses stale, failed, expired, or replaced packages. An
+   approval is not a deployment and can be cancelled before cutover.
+3. The laptop operator downloads that pinned artifact, checks its GitHub
+   digest and inventory, backs up PostgreSQL and media, reviews any required
+   migration, and stages and verifies the package privately on loopback.
+   Keep one live writer. Only then type **BEGIN CUTOVER** to record the
+   handoff, and execute the existing Windows laptop cutover procedure. Keep
+   a restorable prior package. The browser sends no command to the host.
+4. Load Release Workshop after the switch and type **VERIFY**. The installed
+   app's SHA must match the authorization and the public HTTPS readiness
+   response must report that same SHA with ready database, accounts, and
+   media. A Pages redirect cannot pass. If the operator manually restores the
+   recorded previous app, **RESTORED** requires HTTPS readiness for that
+   exact previous SHA before recording the restore.
+5. Database recovery is separate from restoring an app package. Do not roll
+   back schemas automatically.
 
-## Exact flow
+### Windows bootstrap
+
+Perform one normal, separately approved Windows release to install this
+Workshop code. Configure **windowsReleaseLedger: true** in the native launcher's
+protected stdin configuration, and preserve it in subsequent package
+launches. It becomes **WEAVE_WINDOWS_RELEASE_LEDGER=1** in the app. Keep the
+database's release-job schema writable by the release app user; if the role
+cannot provision its initial release tables, have the database owner provision
+them in the approved bootstrap. Do not elevate the app's database role.
+
+When GitHub public reads are rate-limited, the native launcher accepts an
+optional **githubReadToken** from protected stdin scoped to the canonical
+repository (contents and Actions read). Normally automatic packaging needs
+no Actions write token on the laptop. Optional **githubWindowsPackageToken**
+enables the existing manual Workshop build button, and must grant only Actions
+write on this repository. Never set either token in the browser, release
+artifact, or Git. No production cutover follows a successful CI run by itself.
+
+## Linux host-worker flow
 
 1. Developers commit code to canonical `main`.
 2. GitHub **Production Check** must succeed for the exact current `main` SHA.

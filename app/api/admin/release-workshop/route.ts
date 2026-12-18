@@ -3,6 +3,8 @@ import {getAuthUser} from '@/lib/auth-api'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
 import {assertDeployableMain,inspectWindowsReleasePackage,startWindowsReleasePackage,windowsPackageBuildConfigured} from '@/lib/weave-github-release'
 import {getReleaseWorkshopState,requestReleaseJob,cancelQueuedReleaseJob,fullReleaseSha,isWindowsReleaseHost} from '@/lib/weave-release-workshop'
+import {approveWindowsRelease,beginWindowsCutover,cancelWindowsApproval,readWindowsReleaseApprovals,recordWindowsRestore,
+  verifyWindowsCutover,windowsReleaseLedgerConfigured} from '@/lib/weave-windows-release'
 export const dynamic='force-dynamic'
 
 async function authorize(request:NextRequest){
@@ -15,7 +17,13 @@ async function authorize(request:NextRequest){
 export async function GET(request:NextRequest){
   const auth=await authorize(request)
   if(auth.error)return auth.error
-  try{return NextResponse.json({success:true,windowsPackageBuildConfigured:isWindowsReleaseHost()&&windowsPackageBuildConfigured(),...await getReleaseWorkshopState()},{headers:{'Cache-Control':'private, no-store'}})}
+  try{
+    const state=await getReleaseWorkshopState()
+    const windowsLedger=windowsReleaseLedgerConfigured()
+    const jobs=windowsLedger?await readWindowsReleaseApprovals():state.jobs
+    return NextResponse.json({success:true,windowsPackageBuildConfigured:isWindowsReleaseHost()&&windowsPackageBuildConfigured(),
+      ...state,jobs,windowsLedger},{headers:{'Cache-Control':'private, no-store'}})
+  }
   catch(error){console.error('[Release Workshop read]',error);return NextResponse.json({error:'Release state unavailable'},{status:500})}
 }
 
@@ -32,6 +40,19 @@ export async function POST(request:NextRequest){
     const body=await request.json()
     const action=body?.action
     if(isWindowsReleaseHost()){
+      const operator=auth.user!.id
+      const input={jobId:body?.jobId,operator,confirmation:body?.confirmation}
+      const operation=action==='approve_windows_release'
+        ?()=>approveWindowsRelease({sha:body?.targetSha,operator,confirmation:body?.confirmation})
+        :action==='begin_windows_cutover'?()=>beginWindowsCutover(input)
+        :action==='verify_windows_cutover'?()=>verifyWindowsCutover(input)
+        :action==='cancel_windows_approval'?()=>cancelWindowsApproval(input)
+        :action==='record_windows_restore'?()=>recordWindowsRestore(input)
+        :null
+      if(operation){
+        const job=await operation()
+        return NextResponse.json({success:true,job},{headers:{'Cache-Control':'private, no-store'}})
+      }
       if(action!=='inspect_windows_package'&&action!=='build_windows_package')return NextResponse.json({error:'This Windows target uses a verified package handoff, not the Linux deploy queue.'},{status:409})
       if(!fullReleaseSha(body?.targetSha))return NextResponse.json({error:'Select an exact verified GitHub main SHA.'},{status:400})
       const target=body.targetSha.toLowerCase()

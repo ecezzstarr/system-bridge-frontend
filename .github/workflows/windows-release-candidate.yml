@@ -1,5 +1,9 @@
 name: Windows release candidate
 on:
+  workflow_run:
+    workflows: ["Production Check"]
+    types: [completed]
+    branches: [main]
   pull_request:
     branches: [main]
     paths:
@@ -18,25 +22,58 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  actions: read
 jobs:
   package:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: >-
+      ${{ github.event_name == 'pull_request' ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'workflow_run' &&
+           github.event.workflow_run.conclusion == 'success' &&
+           github.event.workflow_run.event == 'push' &&
+           github.event.workflow_run.head_branch == 'main' &&
+           github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: windows-2022
     timeout-minutes: 35
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       NODE_OPTIONS: --max-old-space-size=6144
       WEAVE_DISABLE_PUSH_WORKER: '1'
-      WEAVE_RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      WEAVE_RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
     steps:
-      - name: Confirm selected main revision before packaging
-        if: github.event_name == 'workflow_dispatch'
+      - name: Confirm exact canonical main and both independent checks
+        if: github.event_name != 'pull_request'
         shell: pwsh
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          if ($env:EXPECTED_SHA -cnotmatch '^[0-9a-f]{40}$' -or $env:EXPECTED_SHA -cne $env:WEAVE_RELEASE_SHA) {
+          $ErrorActionPreference='Stop'
+          if ($env:REPO -cne 'ecezzstarr/system-bridge-frontend' -or $env:WEAVE_RELEASE_SHA -cnotmatch '^[0-9a-f]{40}$') {
+            throw 'Unsupported repository or release SHA'
+          }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $env:EXPECTED_SHA -cne $env:WEAVE_RELEASE_SHA) {
             throw 'Main moved or the expected SHA was invalid. Refresh Release Workshop.'
+          }
+          $current = gh api "repos/$env:REPO/git/ref/heads/main" --jq '.object.sha'
+          if ($LASTEXITCODE -ne 0 -or $current -cne $env:WEAVE_RELEASE_SHA) { throw 'Canonical main moved before packaging' }
+          foreach ($flow in 'production-check.yml','security-check.yml') {
+            $verified=$false
+            for ($i=0;$i -lt 9;$i++){
+              $raw=gh api "repos/$env:REPO/actions/workflows/$flow/runs?head_sha=$env:WEAVE_RELEASE_SHA&branch=main&per_page=20"
+              if ($LASTEXITCODE -ne 0) { throw 'GitHub check evidence could not be read' }
+              $run=(($raw -join "`n") | ConvertFrom-Json).workflow_runs |
+                Where-Object { $_.head_sha -ceq $env:WEAVE_RELEASE_SHA -and $_.head_branch -ceq 'main' -and $_.event -in @('push','workflow_dispatch') } |
+                Sort-Object created_at -Descending | Select-Object -First 1
+              if ($run -and $run.status -eq 'completed'){
+                if($run.conclusion -ne 'success'){throw "$flow did not pass for exact main"}
+                $verified=$true
+                break
+              }
+              Start-Sleep -Seconds 10
+            }
+            if(!$verified){throw "$flow has not passed for exact main; dispatch a new package after both checks pass"}
           }
       - uses: actions/checkout@v4
         with:
@@ -105,8 +142,17 @@ jobs:
             if ($_.Name -like '.env*' -or $_.Name -eq '.npmrc' -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected package entry' }
             [ordered]@{path=[IO.Path]::GetRelativePath($root,$_.FullName);size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
           } | ConvertTo-Json | Set-Content "$root/candidate-files.json" -Encoding utf8
+      - name: Ensure main did not change during the Windows build
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $current = gh api "repos/$env:REPO/git/ref/heads/main" --jq '.object.sha'
+          if ($LASTEXITCODE -ne 0 -or $current -cne $env:WEAVE_RELEASE_SHA) { throw 'Canonical main moved; do not publish an obsolete candidate' }
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         with:
           name: weave-windows-candidate-${{ github.sha }}
           path: weave-windows-candidate/

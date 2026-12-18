@@ -37,3 +37,13 @@ test('rejects noncanonical origins, credentials, suffixes and alternate ports', 
     assert.throws(() => configuration({...input, canonicalOrigin}, sha, root))
   }
 })
+test('scoped release settings come only from protected native launcher input', () => {
+  assert.equal(configuration(input, sha, root).WEAVE_WINDOWS_RELEASE_LEDGER, undefined)
+  const env=configuration({...input,windowsReleaseLedger:true,githubReadToken:'fixture_read_only_token_xx',githubWindowsPackageToken:'fixture_actions_token_xx'},sha,root)
+  assert.equal(env.WEAVE_WINDOWS_RELEASE_LEDGER,'1')
+  assert.equal(env.WEAVE_GITHUB_READ_TOKEN,'fixture_read_only_token_xx')
+  assert.equal(env.WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN,'fixture_actions_token_xx')
+  assert.equal(env.WEAVE_GITHUB_PROMOTION_TOKEN,undefined)
+  assert.throws(()=>configuration({...input,githubReadToken:'bad value'},sha,root))
+  assert.throws(()=>configuration({...input,windowsReleaseLedger:'true'},sha,root))
+})

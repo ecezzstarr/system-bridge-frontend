@@ -13,9 +13,10 @@ type Job={
   id:string;server_key:string;action:'deploy_latest'|'rollback';target_sha:string|null
   resolved_sha:string|null;previous_sha:string|null;status:string
   requested_at:string;started_at:string|null;finished_at:string|null;verification:string|null
+  details?:{runId?:number;artifactId?:number;artifactName?:string;artifactDigest?:string}
 }
-type WindowsPackage={sha:string;workflowUrl:string;artifactName:string;status:'missing'|'building'|'failed'|'ready'|'artifact_missing';runUrl:string|null}
-type Snapshot={success:boolean;windowsPackageBuildConfigured?:boolean;executionMode:'windows_manual'|'host_worker';serverKey:string;hostProvider:string;activeRelease:string|null;workerOnline:boolean;workerLastSeen:string|null;healthyReleases:string[];healthyReleaseCount:number; jobs:Job[];error?:string}
+type WindowsPackage={sha:string;workflowUrl:string;artifactName:string;status:'missing'|'building'|'failed'|'ready'|'artifact_missing';runUrl:string|null;runId?:number;artifactId?:number;artifactDigest?:string|null}
+type Snapshot={success:boolean;windowsPackageBuildConfigured?:boolean;windowsLedger?:boolean;executionMode:'windows_manual'|'host_worker';serverKey:string;hostProvider:string;activeRelease:string|null;workerOnline:boolean;workerLastSeen:string|null;healthyReleases:string[];healthyReleaseCount:number; jobs:Job[];error?:string}
 const abbreviated=(sha:string|null|undefined)=>sha?sha.slice(0,12):'unreported'
 const date=(time:string|null)=>time?new Date(time).toLocaleString():'—'
 export default function SovereignReleaseWorkshop(){
@@ -33,6 +34,7 @@ export default function SovereignReleaseWorkshop(){
   const [windowsPackage,setWindowsPackage]=useState<WindowsPackage|null>(null)
   const [packageError,setPackageError]=useState('')
   const [checkingPackage,setCheckingPackage]=useState(false)
+  const [windowsPhrase,setWindowsPhrase]=useState('')
   const headers=()=>({'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})})
   useEffect(()=>{if(isInitialized&&user?.role!=='admin')router.replace('/dashboard')},[isInitialized,user?.role,router])
   useEffect(()=>{
@@ -108,6 +110,30 @@ export default function SovereignReleaseWorkshop(){
     }catch(err:any){toast.error(err.message||'Unable to submit release request')}
     finally{setBusy(false)}
   }
+  async function windowsOperation(action:'approve_windows_release'|'begin_windows_cutover'|'verify_windows_cutover'|'cancel_windows_approval'|'record_windows_restore'){
+    if(!state?.windowsLedger||busy||loading||error)return
+    const phrases={approve_windows_release:'RELEASE',begin_windows_cutover:'BEGIN CUTOVER',
+      verify_windows_cutover:'VERIFY',cancel_windows_approval:'CANCEL',record_windows_restore:'RESTORED'} as const
+    if(windowsPhrase!==phrases[action])return
+    const targetSha=currentWindowsPackage?.sha
+    if(action==='approve_windows_release'&&(currentWindowsPackage?.status!=='ready'||!targetSha||inProgress))return
+    if(action!=='approve_windows_release'&&!inProgress)return
+    if(action==='begin_windows_cutover'&&!window.confirm('The laptop operator has verified backups and a private staging test. Record the beginning of the cutover? This does not execute it.'))return
+    setBusy(true)
+    try{
+      const response=await fetch('/api/admin/release-workshop',{method:'POST',headers:headers(),
+        body:JSON.stringify({action,confirmation:windowsPhrase,targetSha,jobId:inProgress?.id})})
+      const result=await response.json()
+      if(!response.ok||!result?.job)throw Error(result?.error||'Windows release request not accepted')
+      setWindowsPhrase('')
+      toast.success(action==='verify_windows_cutover'?'Exact Windows release verified healthy.':
+        action==='record_windows_restore'?'Previous application release verified back online.':
+        action==='begin_windows_cutover'?'Cutover recorded. Apply the approved package on the laptop.':
+        action==='cancel_windows_approval'?'Unused approval cancelled.':'Exact package authorized. No production changes made.')
+      refreshRelease()
+    }catch(err:unknown){toast.error(err instanceof Error?err.message:'Windows release request not accepted')}
+    finally{setBusy(false)}
+  }
   const cancel=async(id:string)=>{
     if(busy||loading||error||!window.confirm('Cancel this queued request before the host claims it? Running deployments cannot be cancelled.'))return
     setBusy(true)
@@ -128,6 +154,13 @@ export default function SovereignReleaseWorkshop(){
   const windows=state?.executionMode==='windows_manual'
   const currentWindowsPackage=windowsPackage?.sha===githubMain?.sha?windowsPackage:null
   const inProgress=state?.jobs.find(job=>job.status==='queued'||job.status==='running')
+  const windowsOperationChoice = !inProgress
+    ? {action:'approve_windows_release',phrase:'RELEASE',button:'Authorize this Windows release'} as const
+    : inProgress.status==='queued'
+      ? {action:'begin_windows_cutover',phrase:'BEGIN CUTOVER',button:'Record start of laptop cutover'} as const
+      : {action:'verify_windows_cutover',phrase:'VERIFY',button:'Verify the installed release'} as const
+  const windowsCanContinue=state?.windowsLedger&&!busy&&!loading&&!error
+    &&(inProgress||currentWindowsPackage?.status==='ready')
   const rollbackReleases=state?.healthyReleases.filter(sha=>sha!==state.activeRelease?.toLowerCase())||[]
   return <main className="mx-auto max-w-6xl px-4 py-8 text-white" data-sovereign-release-workshop="protected">
     <Link href="/admin/deployment-records" className="inline-flex items-center gap-2 text-xs text-sky-200"><ArrowLeft className="h-4 w-4"/>Sovereign + Flame Record</Link>
@@ -162,14 +195,51 @@ export default function SovereignReleaseWorkshop(){
         <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'} onClick={()=>void checkWindowsPackage()} className="mt-4 min-h-11 rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{checkingPackage?'Checking…':'Check Windows package'}</button>
         {packageError&&<p role="alert" className="mt-3 text-sm text-rose-200">{packageError}</p>}
         {currentWindowsPackage&&<div role="status" className="mt-4 space-y-2 text-sm text-slate-200">
-          <p>{({ready:'Verified Windows package available for host staging.',missing:'No Windows package has been built for this exact commit.',building:'GitHub is building the Windows package.',failed:'The Windows package run failed. Review its logs before retrying.',artifact_missing:'The exact artifact is missing or expired. Build it again before staging.'})[currentWindowsPackage.status]}</p>
+          <p>{({ready:'Verified Windows package available for host staging.',missing:'No Windows package has appeared for this exact commit yet. The package-only workflow starts after the verified main checks.',building:'GitHub is building the Windows package.',failed:'The Windows package run failed. Review its logs before retrying.',artifact_missing:'The exact artifact is missing or expired. Build it again before staging.'})[currentWindowsPackage.status]}</p>
           <p className="break-all font-mono text-xs">{currentWindowsPackage.artifactName}</p>
           <a href={currentWindowsPackage.runUrl||currentWindowsPackage.workflowUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sky-200 underline">{currentWindowsPackage.runUrl?'Open Windows package run':'Open Windows package workflow in GitHub'}</a>
           {['missing','failed','artifact_missing'].includes(currentWindowsPackage.status)&&(state.windowsPackageBuildConfigured
             ? <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'} onClick={()=>void checkWindowsPackage(true)} className="block min-h-11 rounded-xl border border-orange-200/50 px-4 text-sm font-bold disabled:opacity-35">Build this exact Windows package</button>
-            : <p className="text-xs">Workshop package builds are not configured. Run the linked workflow on main and enter the displayed SHA as Expected SHA.</p>)}
+            : <p className="text-xs">Automatic packaging does not deploy. If the automatic run did not start, use the linked workflow on main and enter the displayed SHA as Expected SHA.</p>)}
         </div>}
-        <p className="mt-4 text-xs leading-5 text-slate-400">The laptop operator must back up PostgreSQL and media, apply any required migration, stage the package on loopback, and verify the exact release locally and over public HTTPS before confirming cutover. Retain the previous package for application rollback. No automatic Windows worker is connected.</p>
+        <div className="mt-5 space-y-3 border-t border-orange-300/20 pt-4">
+          <h3 className="font-bold">Authorize and verify cutover</h3>
+          <p className="text-sm text-slate-300">Passing checks makes the release eligible, not live. The laptop operator applies only the approved package after backups, migration review, and a private loopback rehearsal. Retain the previous package. This page does not execute host commands.</p>
+          {!state.windowsLedger&&<p className="text-xs text-amber-200">The Windows approval ledger is not enabled. An operator must install and enable it on this laptop once before this section can accept release approvals.</p>}
+          {inProgress&&<div role="status" className="rounded-lg border border-orange-300/25 p-3 text-sm">
+            <p>{inProgress.status==='queued'?'Approved for the operator; not installed':'Laptop cutover recorded; waiting for verified live health'}</p>
+            <p className="break-all font-mono">{inProgress.target_sha}</p>
+            {Number.isSafeInteger(inProgress.details?.runId)&&<a className="text-cyan-200 underline" target="_blank" rel="noreferrer"
+              href={'https://github.com/ecezzstarr/system-bridge-frontend/actions/runs/'+inProgress.details?.runId}>Open the pinned Windows package run</a>}
+            {inProgress.details?.artifactName&&<p className="break-all text-xs">Artifact: {inProgress.details.artifactName}</p>}
+            {inProgress.details?.artifactDigest&&<p className="break-all text-xs">Digest: {inProgress.details.artifactDigest}</p>}
+          </div>}
+          {state.windowsLedger&&<>
+            <label className="block text-xs font-bold">Type {windowsOperationChoice.phrase} to proceed
+              <input value={windowsPhrase} onChange={event=>setWindowsPhrase(event.target.value)} autoComplete="off"
+                className="mt-2 block w-full rounded-lg border border-white/20 bg-[#09131e] p-3 text-white"/>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!windowsCanContinue||windowsPhrase!==windowsOperationChoice.phrase}
+                onClick={()=>void windowsOperation(windowsOperationChoice.action)}
+                className="min-h-11 rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{windowsOperationChoice.button}</button>
+              {inProgress?.status==='queued'&&<button type="button" disabled={!windowsCanContinue||windowsPhrase!=='CANCEL'}
+                onClick={()=>void windowsOperation('cancel_windows_approval')}
+                className="min-h-11 rounded-xl border border-orange-200/40 px-4 text-sm disabled:opacity-35">Cancel unused approval (type CANCEL)</button>}
+              {inProgress?.status==='running'&&<button type="button" disabled={!windowsCanContinue||windowsPhrase!=='RESTORED'}
+                onClick={()=>void windowsOperation('record_windows_restore')}
+                className="min-h-11 rounded-xl border border-orange-200/40 px-4 text-sm disabled:opacity-35">Record verified restore (type RESTORED)</button>}
+            </div>
+            <details className="pt-2 text-sm text-slate-300">
+              <summary className="font-bold">Windows release history</summary>
+              {state.jobs.length===0?<p className="mt-2">No Windows release approvals yet.</p>:state.jobs.map(job=><div key={job.id} className="mt-2 rounded-xl border border-white/15 p-3">
+                <p className="font-bold">{job.status==='queued'?'Authorized, not deployed':job.status==='healthy'?'Verified healthy':job.status==='running'?'Cutover pending health':job.status}</p>
+                <p className="break-all font-mono text-xs">{job.target_sha}</p>
+                <p className="mt-1 text-xs">{job.verification}</p>
+              </div>)}
+            </details>
+          </>}
+        </div>
       </section>:<><section className="mt-5 rounded-2xl border border-orange-300/20 bg-[#0c1824] p-5">
         <h2 className="text-lg font-black">Control production</h2>
         <p className="mt-2 text-xs leading-5 text-slate-300">One request at a time per server. A new release must be the exact GitHub main commit shown above with a successful Production Check. A rollback must be a release recorded healthy on this server. Both are independently checked by the host.</p>

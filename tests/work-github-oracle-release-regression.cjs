@@ -144,7 +144,7 @@ async function exerciseWindowsRelease(){
       return Response.json({workflow_runs:mode==='missing'?[{...run(prSha,'main','workflow_dispatch'),id:10}]:
         [{...run(mainSha,'main','workflow_dispatch',mode==='failed'?'failure':'success'),id:42,status:mode==='building'?'in_progress':'completed'}]})
     }
-    if(p.endsWith('/42/artifacts'))return Response.json({artifacts:[{name:'weave-windows-candidate-'+mainSha,expired:mode==='expired',size_in_bytes:100}]})
+    if(p.endsWith('/42/artifacts'))return Response.json({artifacts:[{id:19,name:'weave-windows-candidate-'+mainSha,expired:mode==='expired',size_in_bytes:100,digest:'sha256:'+'b'.repeat(64)}]})
     return Response.json({workflow_runs:[run(mainSha,'main','push')]})
   })
   assert.equal((await gh.inspectWindowsReleasePackage(mainSha)).status,'missing','Wrong SHA package is not presented')
