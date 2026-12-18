@@ -111,3 +111,36 @@ test('recording a restore requires the previous package and its public evidence 
  assert.equal(result.status,'rolled_back')
  assert.equal(result.resolved_sha,prior)
 })
+
+function schemaHarness({windows,ready}) {
+ const source=readFileSync(new URL('../lib/weave-release-workshop.ts',import.meta.url),'utf8')
+ const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+ const queries=[]
+ const exports={}
+ vm.runInNewContext(out,{exports,process:{platform:windows?'win32':'linux',env:{}},
+  require(specifier){
+   if(specifier==='@/lib/db')return {sql:async(strings)=>{queries.push(strings.join('?'));return [{ready}]}}
+   if(specifier==='node:crypto'||specifier==='@/lib/weave-deployment-records')return {}
+   throw new Error('Unrecognized dependency: '+specifier)
+  }})
+ return {ensure:exports.ensureReleaseWorkshopSchema,queries}
+}
+test('Windows checks the owner-installed ledger without issuing DDL',async()=>{
+ const {ensure,queries}=schemaHarness({windows:true,ready:true})
+ await ensure();await ensure()
+ assert.equal(queries.length,1)
+ assert.match(queries[0],/^SELECT CASE/)
+ assert.match(queries[0],/has_table_privilege/)
+ assert.doesNotMatch(queries[0],/CREATE TABLE|CREATE INDEX/)
+})
+test('Windows refuses an absent ledger without attempting schema creation',async()=>{
+ const {ensure,queries}=schemaHarness({windows:true,ready:false})
+ await assert.rejects(ensure(),/database-owner setup/)
+ assert.equal(queries.length,1)
+})
+test('self-hosted Linux keeps the existing schema initialization',async()=>{
+ const {ensure,queries}=schemaHarness({windows:false,ready:false})
+ await ensure()
+ assert.equal(queries.length,4)
+ assert.match(queries[0],/^CREATE TABLE IF NOT EXISTS/)
+})

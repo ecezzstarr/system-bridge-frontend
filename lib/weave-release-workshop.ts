@@ -13,6 +13,18 @@ let schemaReady:Promise<void>|null=null
 export function ensureReleaseWorkshopSchema(){
   if(schemaReady)return schemaReady
   schemaReady=(async()=>{
+    if(isWindowsReleaseHost()){
+      const [ledger]=await sql`SELECT CASE
+        WHEN to_regclass('public.weave_release_jobs') IS NULL
+          OR to_regclass('public.weave_release_workers') IS NULL
+          OR to_regclass('public.weave_release_active_server') IS NULL THEN false
+        ELSE has_table_privilege(current_user,'public.weave_release_jobs','SELECT')
+          AND has_table_privilege(current_user,'public.weave_release_jobs','INSERT')
+          AND has_table_privilege(current_user,'public.weave_release_jobs','UPDATE')
+        END AS ready`
+      if(ledger?.ready!==true)throw new Error('The Windows release ledger needs the database-owner setup before it can be used.')
+      return
+    }
     await sql`CREATE TABLE IF NOT EXISTS weave_release_jobs(
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       server_key varchar(120) NOT NULL,
