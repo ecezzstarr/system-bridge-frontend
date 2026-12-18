@@ -281,6 +281,7 @@ jobs:
           node tests/selfhost-deployment-regression.cjs
           node tests/release-workshop-regression.cjs
           node --test tests/windows-release-ledger.mjs
+          node --test tests/github-workshop.mjs
           python3 tests/release-worker-failure-evidence.py
           bash -n selfhost/deploy-production.sh
           bash -n selfhost/docker-storage-guard.sh
