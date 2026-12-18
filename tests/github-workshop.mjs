@@ -9,7 +9,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const moduleFrom=(path,environment={})=>{
  const exports={}
  const output=ts.transpileModule(read(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
- vm.runInNewContext(output,{exports,process:{env:{}},AbortSignal,TextDecoder,...environment})
+ vm.runInNewContext(output,{exports,process:{env:{}},AbortSignal,Buffer,TextDecoder,...environment})
  return exports
 }
 
@@ -61,6 +61,18 @@ test('Eight native drafting uses only the fixed loopback model and never follows
  assert.equal(result.success,true)
  assert.equal(attempts,1)
  assert.equal((await draftWithLocalEight('fixture','prompt','source',async()=>Response.redirect('https://example.com'))).success,false)
+})
+
+test('local model refuses concurrent and oversized requests without contacting the server',async()=>{
+ const {draftWithLocalEight}=moduleFrom('lib/eight-local-code-provider.ts')
+ let settle
+ const hold=()=>new Promise(resolve=>{settle=resolve})
+ const pending=draftWithLocalEight('fixture','prompt','source',hold)
+ const unexpected=()=>assert.fail('The model should not have been contacted')
+ assert.match((await draftWithLocalEight('fixture','prompt','next',unexpected)).message,/another local proposal/)
+ assert.match((await draftWithLocalEight('fixture','prompt','x'.repeat(100000),unexpected)).message,/smaller file/)
+ settle(Response.json({choices:[{message:{content:'{"success":true,"message":"done"}'}}]}))
+ assert.equal((await pending).success,true)
 })
 
 test('Windows launcher separates draft and promotion credentials and local model configuration',()=>{
