@@ -25,6 +25,8 @@ test('Eight opens the GitHub workshop and links to coding and independent releas
  const gui=read('components/admin/work-github-oracle-flow.tsx')
  assert.match(gui,/pull\.securityCheck\.state==='passed'/)
  assert.match(gui,/main\.securityCheck\?\.state==='passed'/)
+ assert.match(gui,/selectedPr\.headSha!==pull\.headSha/)
+ assert.match(gui,/setSelectedPr\(\{number:pr\.number,headSha:pr\.headSha\}\)/)
  assert.match(read('lib/weave-code-workshop.ts'),/github-workshop\|release-workshop/)
 })
 

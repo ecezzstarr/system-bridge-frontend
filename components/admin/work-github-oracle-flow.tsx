@@ -64,13 +64,15 @@ export default function WorkGithubOracleFlow({
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  const [selectedPr,setSelectedPr]=useState<number|null>(null)
+  const [selectedPr,setSelectedPr]=useState<{number:number;headSha:string}|null>(null)
   const [mergePhrase,setMergePhrase]=useState('')
   const [notice,setNotice]=useState('')
   const [refreshVersion,setRefreshVersion]=useState(0)
   const refreshMainRequested=useRef(false)
   const refresh=()=>{
     refreshMainRequested.current=true
+    setSelectedPr(null)
+    setMergePhrase('')
     onMainChange(null)
     setLoading(true)
     setRefreshVersion(previous=>previous+1)
@@ -104,9 +106,10 @@ export default function WorkGithubOracleFlow({
   },[token,onMainChange,refreshVersion])
 
   const merge=async(pull:WorkPull)=>{
-    if(busy||loading||!board?.promotionConfigured||!canRequestMerge(pull))return
+    if(busy||loading||!board?.promotionConfigured||!canRequestMerge(pull)||
+      selectedPr?.number!==pull.number||selectedPr.headSha!==pull.headSha)return
     if(mergePhrase!=='MERGE #'+pull.number){setError('Type MERGE #'+pull.number+' exactly');return}
-    if(!window.confirm('Merge PR #'+pull.number+' into GitHub main? Production will not deploy until new main checks pass and you separately confirm deployment.'))return
+    if(!window.confirm('Merge PR #'+pull.number+' at '+short(pull.headSha)+' into GitHub main? Production will not deploy until new main checks pass and you separately confirm deployment.'))return
     setBusy(true);setError('')
     try{
       const response=await fetch('/api/admin/work-github-release',{
@@ -219,7 +222,7 @@ export default function WorkGithubOracleFlow({
               </div>
               {canRequestMerge(pr)&&board.promotionConfigured?
                 <div className="mt-3 border-t border-white/10 pt-3">
-                  {selectedPr===pr.number?<>
+                  {selectedPr?.number===pr.number&&selectedPr.headSha===pr.headSha?<>
                     <p className="text-xs text-amber-100">After reviewing the exact code and required GitHub approvals, type <strong>MERGE #{pr.number}</strong>. The server checks this exact commit before requesting the merge.</p>
                     <input value={mergePhrase} onChange={e=>setMergePhrase(e.target.value)} autoComplete="off"
                       aria-label={'Confirm merge of PR '+pr.number}
@@ -230,7 +233,7 @@ export default function WorkGithubOracleFlow({
                         onClick={()=>void merge(pr)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-200 px-3 text-xs font-black text-[#0c1924] disabled:opacity-40"><GitMerge className="h-4 w-4"/> Authorize protected merge</button>
                       <button type="button" onClick={()=>{setSelectedPr(null);setMergePhrase('')}} className="px-3 text-xs text-slate-300">Cancel</button>
                     </div>
-                  </>:<button type="button" onClick={()=>{setSelectedPr(pr.number);setMergePhrase('')}} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-200/30 px-3 text-xs font-bold text-emerald-200"><ShieldCheck className="h-4 w-4"/> Review merge authorization</button>}
+                  </>:<button type="button" onClick={()=>{setSelectedPr({number:pr.number,headSha:pr.headSha});setMergePhrase('')}} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-200/30 px-3 text-xs font-bold text-emerald-200"><ShieldCheck className="h-4 w-4"/> Review merge authorization</button>}
                 </div>:<p className="mt-3 text-xs leading-5 text-amber-100">{pr.draft?'Work has not marked the pull request ready for review.':(pr.check.state!=='passed'||pr.securityCheck.state!=='passed')?'Successful Production and Security checks are required on this exact pull request commit.':!board.promotionConfigured?'In-app merge is unavailable until WEAVE_GITHUB_PROMOTION_TOKEN is configured on the server. Review and merge in GitHub instead.':'Merge is unavailable.'}</p>}
             </article>)}
           </div>}
