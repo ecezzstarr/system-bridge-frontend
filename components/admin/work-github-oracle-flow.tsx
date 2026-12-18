@@ -1,6 +1,7 @@
 'use client'
 
 import {useEffect,useRef,useState} from 'react'
+import Link from 'next/link'
 import {visiblePoll} from '@/lib/visible-poll'
 import {ArrowUpRight,CheckCircle2,GitMerge,GitPullRequest,RefreshCw,ShieldCheck,Server} from 'lucide-react'
 import type {weaveWorkAreaFromReview} from '@/lib/weave-workshop-purpose'
@@ -8,17 +9,18 @@ import type {weaveWorkAreaFromReview} from '@/lib/weave-workshop-purpose'
 export type WorkMainCandidate={
   sha:string
   check:{state:'passed'|'pending'|'failed'|'missing'|'unavailable';runUrl:string|null;sha:string}
+  securityCheck?:WorkMainCandidate['check']
 }
 type WorkPull={
   number:number;title:string;url:string;headSha:string;branch:string;draft:boolean;author:string
-  check:WorkMainCandidate['check'];mergeReady:boolean
+  check:WorkMainCandidate['check'];securityCheck:WorkMainCandidate['check'];mergeReady:boolean
   workArea?:ReturnType<typeof weaveWorkAreaFromReview>
 }
 type Board={
   repository:string;repositoryUrl:string;main:WorkMainCandidate|null;pulls:WorkPull[]
   issues:string[];pullsAvailable:boolean
   promotions:Array<{id:string;pr_number:number;head_sha:string;result_sha:string|null;status:string;created_at:string}>
-  promotionConfigured:boolean;fetchedAt:string;mainCheckedAt:string
+  promotionConfigured:boolean;sourceWritingConfigured:boolean;sourceAuditReady:boolean;fetchedAt:string;mainCheckedAt:string
 }
 const short=(sha:string)=>sha.slice(0,12)
 const stateLabel=(value:WorkMainCandidate['check']['state'])=>({
@@ -33,13 +35,14 @@ const validCheck=(check:any,sha:string)=>Boolean(check&&typeof check.state==='st
 function isReleaseBoard(value:any):value is Board{
   return Boolean(value&&githubUrl(value.repositoryUrl)&&
     typeof value.pullsAvailable==='boolean'&&typeof value.promotionConfigured==='boolean'&&
+    typeof value.sourceWritingConfigured==='boolean'&&typeof value.sourceAuditReady==='boolean'&&
     typeof value.mainCheckedAt==='string'&&typeof value.fetchedAt==='string'&&
     Array.isArray(value.issues)&&value.issues.every((issue:unknown)=>typeof issue==='string')&&
-    (value.main===null||(fullSha(value.main?.sha)&&validCheck(value.main.check,value.main.sha)))&&
+    (value.main===null||(fullSha(value.main?.sha)&&validCheck(value.main.check,value.main.sha)&&validCheck(value.main.securityCheck,value.main.sha)))&&
     Array.isArray(value.pulls)&&value.pulls.every((pull:any)=>pull&&Number.isSafeInteger(pull.number)&&
       typeof pull.title==='string'&&typeof pull.branch==='string'&&typeof pull.author==='string'&&
       githubUrl(pull.url)&&typeof pull.draft==='boolean'&&typeof pull.mergeReady==='boolean'&&
-      fullSha(pull.headSha)&&validCheck(pull.check,pull.headSha)&&
+      fullSha(pull.headSha)&&validCheck(pull.check,pull.headSha)&&validCheck(pull.securityCheck,pull.headSha)&&
       (!pull.workArea||(typeof pull.workArea.label==='string'&&typeof pull.workArea.review==='string')))&&
     Array.isArray(value.promotions)&&value.promotions.every((p:any)=>p&&
       typeof p.id==='string'&&typeof p.pr_number==='number'&&typeof p.status==='string'&&
@@ -47,12 +50,13 @@ function isReleaseBoard(value:any):value is Board{
 }
 
 export default function WorkGithubOracleFlow({
-  token,onMainChange,workerOnline,activeRelease,windowsManual=false,windowsPackageReady=false,
+  token,onMainChange,workerOnline,activeRelease,windowsManual=false,windowsPackageReady=false,githubWorkshop=false,
 }:{
   token:string|null
   onMainChange:(main:WorkMainCandidate|null)=>void
   workerOnline:boolean
   activeRelease:string|null
+  githubWorkshop?:boolean
   windowsManual?:boolean
   windowsPackageReady?:boolean
 }){
@@ -122,12 +126,12 @@ export default function WorkGithubOracleFlow({
     finally{setBusy(false)}
   }
   const main=board?.main
-  const mainPassed=main?.check.state==='passed'
+  const mainPassed=main?.check.state==='passed'&&main.securityCheck?.state==='passed'
   const current=Boolean(mainPassed&&activeRelease?.toLowerCase()===main?.sha.toLowerCase())
   const process=[
-    ['1','ChatGPT Work','Commit code and create a GitHub pull request',true],
+    ['1','Eight Code Workshop','Prepare, review and commit a draft',Boolean(board?.sourceWritingConfigured&&board?.sourceAuditReady)],
     ['2','GitHub review','Review, approve and merge the requested PR',Boolean(board?.pullsAvailable&&board.pulls.length===0)],
-    ['3','Production Check','Full test and build pass for exact main SHA',Boolean(mainPassed)],
+    ['3','Main checks','Production and Security checks pass on the exact main SHA',Boolean(mainPassed)],
     ['4',windowsManual?'Windows package':'Independent release worker',windowsManual?'Prepare the verified package for the laptop handoff':'Available to execute an Administrations-approved SHA',windowsManual?windowsPackageReady:workerOnline],
     ['5','Production health','Deployed SHA matches verified main',current],
   ] as const
@@ -135,10 +139,10 @@ export default function WorkGithubOracleFlow({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <p className="text-[10px] font-black uppercase tracking-[.18em] text-sky-200">Administrations · Work → GitHub → {windowsManual?'Windows laptop':'Production host'}</p>
-        <h2 className="mt-2 text-lg font-black text-white">Complete deployment movement</h2>
+        <h2 className="mt-2 text-lg font-black text-white">{githubWorkshop?'Repository and pull requests':'Complete deployment movement'}</h2>
         <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-300">
-          After ChatGPT Work commits code to GitHub, review the pull request here. A reviewed merge produces a new main commit.
-          GitHub checks that exact commit. {windowsManual?'Administrations prepares a Windows package for the laptop operator.':'Administrations then authorizes the independent host worker to deploy it.'}
+          Review pull requests from Eight’s Code Workshop or GitHub here. A reviewed merge produces a new main commit.
+          GitHub checks that exact commit. {githubWorkshop?' Deployment and rollback are handled separately in Release Workshop.':windowsManual?'Administrations prepares a Windows package for the laptop operator.':'Administrations then authorizes the independent host worker to deploy it.'}
           Successful production health, not the GitHub merge, closes the movement.
         </p>
       </div>
@@ -147,14 +151,14 @@ export default function WorkGithubOracleFlow({
         <RefreshCw className={loading?'h-4 w-4 animate-spin':'h-4 w-4'}/> Refresh GitHub
       </button>
     </div>
-    <div className="mt-4 grid gap-2 sm:grid-cols-5">
+    {!githubWorkshop&&<div className="mt-4 grid gap-2 sm:grid-cols-5">
       {process.map(([order,label,detail,ready])=><div key={order} className="rounded-xl border border-white/10 bg-white/[.025] px-3 py-4">
         <div className="flex items-center gap-2"><span className="text-sm font-black text-sky-200">{order}</span>
           {ready?<CheckCircle2 className="h-3.5 w-3.5 text-emerald-300"/>:<span className="text-[10px] text-amber-200">Check</span>}</div>
         <p className="mt-2 text-xs font-bold text-white">{label}</p>
         <p className="mt-1 text-[10px] leading-4 text-slate-400">{detail}</p>
       </div>)}
-    </div>
+    </div>}
     {error&&<p role="alert" className="mt-4 rounded-lg border border-rose-300/20 bg-rose-400/5 p-3 text-xs text-rose-200">{error}</p>}
     {Boolean(board?.issues.length)&&<ul role="status" className="mt-4 space-y-1 rounded-lg border border-amber-300/25 p-3 text-xs text-amber-100">
       {board?.issues.map(issue=><li key={issue}>{issue}</li>)}
@@ -166,19 +170,27 @@ export default function WorkGithubOracleFlow({
           <div className="flex items-center gap-2 text-xs font-black text-sky-200"><GitPullRequest className="h-4 w-4"/> Canonical GitHub main</div>
           <p className="mt-3 break-all font-mono text-xs text-white">{main?.sha||'GitHub main unavailable'}</p>
           <p className="mt-2 text-xs text-slate-300">Production Check: <strong>{main?stateLabel(main.check.state):'Unavailable'}</strong></p>
+          <p className="mt-2 text-xs text-slate-300">Security Check: <strong>{main?.securityCheck?stateLabel(main.securityCheck.state):'Unavailable'}</strong></p>
           <p className="mt-1 text-[10px] text-slate-400">Main checked {new Date(board.mainCheckedAt).toLocaleString()}.</p>
           <div className="mt-2 flex flex-wrap gap-3">
             <a href={board.repositoryUrl+'/commits/main'} target="_blank" rel="noreferrer noopener" className="text-xs text-sky-200 underline">View commits</a>
+            {githubWorkshop&&<a href={board.repositoryUrl+'/branches'} target="_blank" rel="noreferrer noopener" className="text-xs text-sky-200 underline">View branches</a>}
+            {main?.securityCheck?.runUrl&&<a href={main.securityCheck.runUrl} target="_blank" rel="noreferrer noopener" className="text-xs text-sky-200 underline">Security run</a>}
             {main?.check.runUrl&&<a href={main.check.runUrl} target="_blank" rel="noreferrer noopener" className="text-xs text-sky-200 underline">View CI</a>}
           </div>
         </div>
-        <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+        {githubWorkshop?<div className="rounded-xl border border-white/10 bg-black/20 p-4">
+          <p className="text-xs font-black text-amber-200">Workshop access</p>
+          <p className="mt-3 text-sm text-white">{!board.sourceAuditReady?'Database-owner audit setup needed':board.sourceWritingConfigured?'Source writing configured':'Read-only: repository draft and pull-request credential is not configured'}</p>
+          <p className="mt-2 text-xs text-slate-300">GitHub evidence uses a separate repository read credential. Protected merge: {board.promotionConfigured?'Configured, with human approval and passing checks':'Not available; check private credential and audit setup'}</p>
+          <Link href="/admin/code-workshop" className="mt-3 inline-block text-xs font-bold text-sky-200 underline">Open Eight’s code and drafts</Link>
+        </div>:<div className="rounded-xl border border-white/10 bg-black/20 p-4">
           <div className="flex items-center gap-2 text-xs font-black text-amber-200"><Server className="h-4 w-4"/> {windowsManual?'Windows release handoff':'Host execution readiness'}</div>
           <p className="mt-3 text-sm font-bold text-white">{windowsManual?'Manual laptop staging':workerOnline?'Host worker connected':'Host worker not reporting'}</p>
           <p className="mt-2 text-xs text-slate-300">
-            {mainPassed?current?'The reported live release matches this main SHA.':windowsManual?'Check the Windows package available for this commit.':'This main SHA can be selected below for an explicit deploy request.':'A main Production Check must pass before deployment is enabled.'}
+            {mainPassed?current?'The reported live release matches this main SHA.':windowsManual?'Check the Windows package available for this commit.':'This main SHA can be selected below for an explicit deploy request.':'Production and Security checks must pass on the exact main commit before release.'}
           </p>
-        </div>
+        </div>}
       </div>
       <div className="mt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -193,7 +205,7 @@ export default function WorkGithubOracleFlow({
                 <div className="min-w-0">
                   <p className="text-xs font-black text-white">#{pr.number} · {pr.title}</p>
                   <p className="mt-2 break-all text-[10px] text-slate-400">{pr.author} · {pr.branch} · {short(pr.headSha)} · {pr.draft?'Draft':'Reviewable'}</p>
-                  <p className="mt-2 text-xs text-slate-300">Pull request check: {stateLabel(pr.check.state)}</p>
+                  <p className="mt-2 text-xs text-slate-300">Production: {stateLabel(pr.check.state)} · Security: {stateLabel(pr.securityCheck.state)}</p>
                   {pr.workArea&&<div className="mt-3 border-l border-sky-200/30 pl-3 text-xs leading-5 text-slate-300">
                     <p className="font-semibold text-sky-100">{pr.workArea.label}</p>
                     <p>{pr.workArea.review}</p>
@@ -201,6 +213,7 @@ export default function WorkGithubOracleFlow({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <a target="_blank" rel="noreferrer noopener" href={pr.url} className="inline-flex items-center gap-1 rounded-lg border border-white/20 px-3 py-2 text-xs text-sky-200">Review code <ArrowUpRight className="h-3.5 w-3.5"/></a>
+                  {pr.securityCheck.runUrl&&<a target="_blank" rel="noreferrer noopener" href={pr.securityCheck.runUrl} className="rounded-lg border border-white/20 px-3 py-2 text-xs text-slate-200">Security run</a>}
                   {pr.check.runUrl&&<a target="_blank" rel="noreferrer noopener" href={pr.check.runUrl} className="rounded-lg border border-white/20 px-3 py-2 text-xs text-slate-200">Checks</a>}
                 </div>
               </div>
@@ -218,7 +231,7 @@ export default function WorkGithubOracleFlow({
                       <button type="button" onClick={()=>{setSelectedPr(null);setMergePhrase('')}} className="px-3 text-xs text-slate-300">Cancel</button>
                     </div>
                   </>:<button type="button" onClick={()=>{setSelectedPr(pr.number);setMergePhrase('')}} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-200/30 px-3 text-xs font-bold text-emerald-200"><ShieldCheck className="h-4 w-4"/> Review merge authorization</button>}
-                </div>:<p className="mt-3 text-xs leading-5 text-amber-100">{pr.draft?'Work has not marked the pull request ready for review.':pr.check.state!=='passed'?'Successful pull request checks are required.':!board.promotionConfigured?'In-app merge is unavailable until WEAVE_GITHUB_PROMOTION_TOKEN is configured on the server. Review and merge in GitHub instead.':'Merge is unavailable.'}</p>}
+                </div>:<p className="mt-3 text-xs leading-5 text-amber-100">{pr.draft?'Work has not marked the pull request ready for review.':(pr.check.state!=='passed'||pr.securityCheck.state!=='passed')?'Successful Production and Security checks are required on this exact pull request commit.':!board.promotionConfigured?'In-app merge is unavailable until WEAVE_GITHUB_PROMOTION_TOKEN is configured on the server. Review and merge in GitHub instead.':'Merge is unavailable.'}</p>}
             </article>)}
           </div>}
       </div>
@@ -240,6 +253,5 @@ export default function WorkGithubOracleFlow({
 }
 
 function canRequestMerge(pull:WorkPull){
-  // An older PR can have a passing check outside the board's recent-run feed.
-  return pull.mergeReady||(!pull.draft&&pull.check.state==='missing')
+  return !pull.draft&&pull.mergeReady&&pull.check.state==='passed'&&pull.securityCheck.state==='passed'
 }

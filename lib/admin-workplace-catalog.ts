@@ -352,6 +352,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Form department pages, glass-tech worlds, features and personal systems in WEAVE. Publish and roll back runtime versions without rebuilding the server."
   },
   {
+    "title": "GitHub Workshop",
+    "href": "/admin/github-workshop",
+    "description": "Review Weave pull requests, verify exact-commit checks, authorize a protected merge, and hand off to Release Workshop."
+  },
+  {
     "title": "Company Code Workshop · Source Terminal",
     "href": "/admin/code-workshop",
     "description": "Write reviewed Weave source in isolated GitHub draft branches; commit with an audit record and open CI-gated pull requests."

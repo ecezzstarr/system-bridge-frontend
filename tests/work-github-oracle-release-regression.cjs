@@ -69,7 +69,7 @@ function loadGithub(fetch,env={},clock=Date){
   const exports={}
   vm.runInNewContext(compiled,{
     exports,fetch,process:{env},URLSearchParams,AbortSignal,setTimeout,Date:clock,
-    require:()=>({sql:async()=>[]}),
+    require:(name)=>name==='@/lib/weave-github-workshop-audit'?{isWindowsWorkshopHost:()=>false,hasWindowsWorkshopAudit:async()=>true}:{sql:async()=>[]},
   })
   return exports
 }
@@ -99,8 +99,11 @@ async function exerciseHandoff(){
   assert.equal(first.main,second.main,'Concurrent refreshes share the same main verification')
   assert.equal(first.main.check.state,'passed')
   assert.equal(first.pulls[0].check.state,'passed')
+  assert.equal(first.pulls[0].securityCheck.state,'passed')
+  assert.equal(first.main.securityCheck.state,'passed')
+  assert.equal(first.pulls[0].mergeReady,true)
   assert.equal(first.issues.length,0)
-  assert.equal(requests.filter(request=>!request.authenticated).length,4,'Board uses four public reads even with multiple rows')
+  assert.equal(requests.filter(request=>!request.authenticated).length,6,'Board uses six public reads even with multiple rows')
   assert.equal((await gh.workGithubReleaseBoard()).main,first.main,'Public reads use a shared cache')
 
   visibleMain='c'.repeat(40)
@@ -111,7 +114,7 @@ async function exerciseHandoff(){
   assert.equal(afterMerge.main.check.state,'pending','The old passed check cannot unlock the new SHA')
   assert.notEqual(afterMerge.mainCheckedAt,first.mainCheckedAt)
   assert.equal(afterMerge.fetchedAt,first.fetchedAt,'Refreshing main does not repeat pull request discovery')
-  assert.equal(requests.filter(request=>!request.authenticated).length,6)
+  assert.equal(requests.filter(request=>!request.authenticated).length,9)
   await assert.rejects(gh.assertDeployableMain(mainSha),/main changed/)
   await assert.rejects(gh.assertDeployableMain(visibleMain),/has not passed/)
   mainRunStatus='completed'

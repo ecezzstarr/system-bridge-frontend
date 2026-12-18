@@ -5,6 +5,7 @@
 // Works alongside you (the user) to continuously improve the system
 
 import OpenAI from 'openai'
+import {draftWithLocalEight,localEightCodeModel} from '@/lib/eight-local-code-provider'
 import { VertexAI } from '@google-cloud/vertexai'
 
 function getOpenAI() {
@@ -142,6 +143,15 @@ ${context.systemState ? `### System State:\n${JSON.stringify(context.systemState
     const messages = [
       { role: 'user', content: `${contextString}\n\n## Request\n${prompt}` }
     ]
+
+    const operation=context?.systemState?.operation
+    if(typeof operation==='string'&&operation.startsWith('eight_workshop_')){
+      const model=localEightCodeModel()
+      if(model)return draftWithLocalEight(model,EIGHT_SYSTEM_PROMPT,messages[0].content)
+      if(process.platform==='win32'||process.env.WEAVE_HOST_PROVIDER==='windows'){
+        return {success:false,message:'Configure Eight’s local code model on the Windows laptop; this workshop will not send source to a cloud fallback.'}
+      }
+    }
 
     // 1. Try Gemini first (AI Studio Key)
     const geminiResponse = await callGemini(messages, EIGHT_SYSTEM_PROMPT)

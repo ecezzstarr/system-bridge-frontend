@@ -30,9 +30,17 @@ function configuration(input, revision, root) {
     assert.ok(typeof value === 'string' && /^[A-Za-z0-9_-]{20,300}$/.test(value), 'Invalid scoped GitHub credential')
     return value
   }
+  const githubCode = optionalGitHubToken(input.githubCodeToken)
+  const githubPromotion = optionalGitHubToken(input.githubPromotionToken)
+  const model = input.eightLocalCodeModel
+  assert.ok(model === undefined || (typeof model === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}$/.test(model)),
+    'Invalid local model name')
   const githubRead = optionalGitHubToken(input.githubReadToken)
   const githubPackage = optionalGitHubToken(input.githubWindowsPackageToken)
   return { ...(input.windowsReleaseLedger ? { WEAVE_WINDOWS_RELEASE_LEDGER:'1' } : {}),
+    ...(githubCode ? { WEAVE_GITHUB_CODE_TOKEN:githubCode } : {}),
+    ...(githubPromotion ? { WEAVE_GITHUB_PROMOTION_TOKEN:githubPromotion } : {}),
+    ...(model ? { WEAVE_EIGHT_LOCAL_CODE_MODEL:model } : {}),
     ...(githubRead ? { WEAVE_GITHUB_READ_TOKEN:githubRead } : {}),
     ...(githubPackage ? { WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN:githubPackage } : {}),
     NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(input.port),

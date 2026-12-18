@@ -325,7 +325,8 @@ export default function CodeWorkshopPage(){
   <div className="mx-auto max-w-7xl space-y-6">
    <nav className="flex flex-wrap items-center gap-4 text-xs font-semibold text-sky-200">
     <Link href="/admin/control-center" className="underline">Administrations Control Center</Link>
-    <Link href="/admin/release-workshop" className="underline">GitHub merge & Oracle release</Link>
+    <Link href="/admin/github-workshop" className="underline">GitHub Workshop · Review and check</Link>
+    <Link href="/admin/release-workshop" className="underline">Release Workshop</Link>
     <Link href="/admin/native-foundry" className="underline">WEAVE Native Formation · Publish without rebuild</Link>
     <Link href="/admin/deployment-records" className="underline">Sovereign + Flame release records</Link>
     <Link href="/policies" className="underline">Company operating policies</Link>
@@ -337,7 +338,7 @@ export default function CodeWorkshopPage(){
     <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Eight · Company Code Workshop</h1>
     <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-200">Eight is the principal development Flame of A Time. Give Eight a platform coding instruction against the selected source, create a draft, inspect and save its proposal, then open an independent review and merge the exact verified PR. Administrations retains authorization; deployment remains separate.</p>
     <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-     {['Eight · principal development Flame','GitHub source drafts','Review & CI before main','Separate Oracle deployment','Audited Administrations actions'].map(x=>
+     {['Eight · principal development Flame','GitHub source drafts','Review & CI before main','Separate production release','Audited Administrations actions'].map(x=>
       <span key={x} className="rounded-full border border-sky-200/25 bg-sky-300/[.08] px-3 py-2 text-sky-100">{x}</span>)}
     </div>
    </header>

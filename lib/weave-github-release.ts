@@ -1,4 +1,5 @@
 import {sql} from '@/lib/db'
+import {hasWindowsWorkshopAudit, isWindowsWorkshopHost} from '@/lib/weave-github-workshop-audit'
 import {weaveWorkAreaFromReview} from '@/lib/weave-workshop-purpose'
 
 const REPO='ecezzstarr/system-bridge-frontend'
@@ -175,7 +176,7 @@ export async function startWindowsReleasePackage(sha:string,confirmation:unknown
 
 export type GithubWorkPull={
   number:number;title:string;url:string;headSha:string;branch:string;draft:boolean;
-  author:string;check:GithubCheck;mergeReady:boolean;
+  author:string;check:GithubCheck;securityCheck:GithubCheck;mergeReady:boolean;
   workArea:ReturnType<typeof weaveWorkAreaFromReview>;
 }
 
@@ -220,9 +221,12 @@ async function readMainStatus(){
   let sha:string
   try{sha=await githubMainSha()}
   catch(error){return {candidate:null,issue:githubIssue('GitHub main',error),checkedAt}}
-  try{return {candidate:{sha,check:await releaseProductionCheck(sha,'main')},issue:null,checkedAt}}
-  catch(error){return {candidate:{sha,check:{state:'unavailable',sha,runUrl:null} as GithubCheck},
-    issue:githubIssue('Main Production Check',error),checkedAt}}
+  const [production,security]=await Promise.allSettled([releaseProductionCheck(sha,'main'),releaseSecurityCheck(sha,'main')])
+  const unavailable:GithubCheck={state:'unavailable',sha,runUrl:null}
+  return {candidate:{sha,check:production.status==='fulfilled'?production.value:unavailable,
+    securityCheck:security.status==='fulfilled'?security.value:unavailable},
+    issue:production.status==='rejected'?githubIssue('Main Production Check',production.reason)
+      :security.status==='rejected'?githubIssue('Main Security Check',security.reason):null,checkedAt}
 }
 
 async function readReleaseBoard(){
@@ -238,34 +242,42 @@ async function readReleaseBoard(){
   return refresh
 }
 async function buildReleaseBoard(){
-  const [pulls,checks,promotions]=await Promise.allSettled([
+  const [pulls,checks,security,promotions,sourceAudit]=await Promise.allSettled([
     github('/pulls?state=open&base=main&per_page=12&sort=updated&direction=desc'),
     readWorkflowRuns('event=pull_request&per_page=100'),
+    github('/actions/workflows/security-check.yml/runs?event=pull_request&per_page=100'),
     recentWorkPromotions(),
+    isWindowsWorkshopHost()?hasWindowsWorkshopAudit('source'):Promise.resolve(true),
   ])
   const issues:string[]=[]
   if(pulls.status==='rejected')issues.push(githubIssue('Open pull requests',pulls.reason))
   else if(!Array.isArray(pulls.value))issues.push('Open pull requests · GitHub did not return a pull request list.')
   if(checks.status==='rejected')issues.push(githubIssue('Pull request Production Checks',checks.reason))
+  if(security.status==='rejected')issues.push(githubIssue('Pull request Security Checks',security.reason))
+  if(promotions.status==='rejected')issues.push('Merge history and in-app promotion are unavailable. Check the owner-managed audit setup.')
   const list=pulls.status==='fulfilled'&&Array.isArray(pulls.value)?pulls.value:[]
   const pending=list.slice(0,12).map((pull:any)=>{
     const headSha=String(pull.head?.sha||'').toLowerCase()
     const check:GithubCheck=githubReleaseSha(headSha)&&checks.status==='fulfilled'
       ?checkFromRuns(checks.value,headSha,'pull_request')
       :{state:'unavailable',sha:headSha,runUrl:null}
+    const securityCheck:GithubCheck=githubReleaseSha(headSha)&&security.status==='fulfilled'&&Array.isArray(security.value?.workflow_runs)
+      ?checkFromRuns(security.value.workflow_runs,headSha,'pull_request')
+      :{state:'unavailable',sha:headSha,runUrl:null}
     const draft=Boolean(pull.draft)
     return {
       number:Number(pull.number),title:String(pull.title||'GitHub change').slice(0,180),
       url:String(pull.html_url||''),headSha,branch:String(pull.head?.ref||'').slice(0,160),
-      author:String(pull.user?.login||'GitHub').slice(0,100),draft,check,
+      author:String(pull.user?.login||'GitHub').slice(0,100),draft,check,securityCheck,
       workArea:pull.body?weaveWorkAreaFromReview(pull.body):null,
-      mergeReady:!draft&&check.state==='passed',
+      mergeReady:!draft&&check.state==='passed'&&securityCheck.state==='passed',
     } satisfies GithubWorkPull
   })
   return {
     repository:REPO,repositoryUrl:'https://github.com/'+REPO,
     pulls:pending,pullsAvailable:pulls.status==='fulfilled'&&Array.isArray(pulls.value),issues,
-    promotions:promotions.status==='fulfilled'?promotions.value:[],promotionConfigured:Boolean(token(true)),
+    promotions:promotions.status==='fulfilled'?promotions.value:[],promotionConfigured:Boolean(token(true))&&promotions.status==='fulfilled',
+    sourceWritingConfigured:Boolean(process.env.WEAVE_GITHUB_CODE_TOKEN?.trim()),sourceAuditReady:sourceAudit.status==='fulfilled'&&sourceAudit.value,
     fetchedAt:new Date().toISOString(),
   }
 }
@@ -277,6 +289,10 @@ function githubIssue(section:string,error:unknown){
 let auditReady:Promise<void>|null=null
 function ensurePromotionAudit(){
   if(!auditReady)auditReady=(async()=>{
+    if(isWindowsWorkshopHost()){
+      if(!await hasWindowsWorkshopAudit('promotion'))throw new Error('The GitHub merge audit needs database-owner setup.')
+      return
+    }
     await sql`CREATE TABLE IF NOT EXISTS weave_git_promotions(
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       pr_number integer NOT NULL,

@@ -62,7 +62,7 @@ export default function SovereignReleaseWorkshop(){
     setRefresh(value=>value+1)
   }
   const checkWindowsPackage=async(build=false)=>{
-    if(state?.executionMode!=='windows_manual'||githubMain?.check.state!=='passed'||checkingPackage)return
+    if(state?.executionMode!=='windows_manual'||githubMain?.check.state!=='passed'||githubMain?.securityCheck?.state!=='passed'||checkingPackage)return
     const sha=githubMain.sha
     if(build&&(!state.windowsPackageBuildConfigured||!window.confirm('Build the Windows package for '+sha+'? This does not deploy it.')))return
     setCheckingPackage(true);setPackageError('')
@@ -86,8 +86,8 @@ export default function SovereignReleaseWorkshop(){
       toast.error('Select a previously healthy release')
       return
     }
-    if(mode==='deploy_latest'&&githubMain?.check.state!=='passed'){
-      toast.error('Wait for the exact current GitHub main Production Check to pass')
+    if(mode==='deploy_latest'&&(githubMain?.check.state!=='passed'||githubMain?.securityCheck?.state!=='passed')){
+      toast.error('Wait for both Production and Security checks on exact current GitHub main')
       return
     }
     if(!window.confirm(mode==='rollback'
@@ -169,6 +169,7 @@ export default function SovereignReleaseWorkshop(){
       <h1 className="mt-2 text-3xl font-black sm:text-4xl">WEAVE Release Workshop</h1>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Administrations manages verified company releases here. The active host determines how to prepare and apply an update. Neither source code nor host commands are accepted from this page.</p>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">When company code changes, verify the work it supports. A Client must still reach their own systems, a worker must still carry out the right assignment, and customer and company records must carry through the release.</p>
+      <Link href="/admin/github-workshop" className="mt-3 mr-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">GitHub Workshop · Review and check →</Link>
       <Link href="/admin/code-workshop" className="mt-3 mr-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">Company Code Workshop · Write source →</Link>
       <Link href="/admin/file-folder-world-releases" className="mt-3 inline-flex border border-sky-200/30 px-4 py-2 text-xs font-bold text-sky-200">File Folder Update Engine · All four tiers →</Link>
     </header>
@@ -192,14 +193,14 @@ export default function SovereignReleaseWorkshop(){
         <h2 className="text-lg font-black">Prepare a Windows release</h2>
         <p className="mt-2 text-sm leading-6 text-slate-300">Check the Windows package for the exact GitHub main commit. Preparing or inspecting a package does not deploy it. Production stays on the laptop’s current release.</p>
         <p className="mt-3 break-all font-mono text-xs text-slate-200">{githubMain?.sha||'Waiting for GitHub main'}</p>
-        <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'} onClick={()=>void checkWindowsPackage()} className="mt-4 min-h-11 rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{checkingPackage?'Checking…':'Check Windows package'}</button>
+        <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'||githubMain?.securityCheck?.state!=='passed'} onClick={()=>void checkWindowsPackage()} className="mt-4 min-h-11 rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{checkingPackage?'Checking…':'Check Windows package'}</button>
         {packageError&&<p role="alert" className="mt-3 text-sm text-rose-200">{packageError}</p>}
         {currentWindowsPackage&&<div role="status" className="mt-4 space-y-2 text-sm text-slate-200">
           <p>{({ready:'Verified Windows package available for host staging.',missing:'No Windows package has appeared for this exact commit yet. The package-only workflow starts after the verified main checks.',building:'GitHub is building the Windows package.',failed:'The Windows package run failed. Review its logs before retrying.',artifact_missing:'The exact artifact is missing or expired. Build it again before staging.'})[currentWindowsPackage.status]}</p>
           <p className="break-all font-mono text-xs">{currentWindowsPackage.artifactName}</p>
           <a href={currentWindowsPackage.runUrl||currentWindowsPackage.workflowUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sky-200 underline">{currentWindowsPackage.runUrl?'Open Windows package run':'Open Windows package workflow in GitHub'}</a>
           {['missing','failed','artifact_missing'].includes(currentWindowsPackage.status)&&(state.windowsPackageBuildConfigured
-            ? <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'} onClick={()=>void checkWindowsPackage(true)} className="block min-h-11 rounded-xl border border-orange-200/50 px-4 text-sm font-bold disabled:opacity-35">Build this exact Windows package</button>
+            ? <button type="button" disabled={checkingPackage||loading||Boolean(error)||githubMain?.check.state!=='passed'||githubMain?.securityCheck?.state!=='passed'} onClick={()=>void checkWindowsPackage(true)} className="block min-h-11 rounded-xl border border-orange-200/50 px-4 text-sm font-bold disabled:opacity-35">Build this exact Windows package</button>
             : <p className="text-xs">Automatic packaging does not deploy. If the automatic run did not start, use the linked workflow on main and enter the displayed SHA as Expected SHA.</p>)}
         </div>}
         <div className="mt-5 space-y-3 border-t border-orange-300/20 pt-4">
@@ -249,7 +250,7 @@ export default function SovereignReleaseWorkshop(){
         {mode==='deploy_latest'&&<div className="mt-5 rounded-xl border border-cyan-200/15 bg-cyan-400/[.04] p-3 text-xs text-slate-200">
           <p className="text-[10px] font-black uppercase tracking-wider text-cyan-200">Pinned GitHub main release</p>
           <p className="mt-2 break-all font-mono">{githubMain?.sha||'Unable to verify GitHub main'}</p>
-          <p className="mt-1 text-slate-400">Production Check: {githubMain?.check.state||'Unavailable'}. A new merge changes this SHA and requires another check.</p>
+          <p className="mt-1 text-slate-400">Production Check: {githubMain?.check.state||'Unavailable'}. Security Check: {githubMain?.securityCheck?.state||'Unavailable'}. A new merge changes this SHA and requires both checks again.</p>
         </div>}
         {mode==='rollback'&&<label className="mt-5 block text-xs text-slate-200">Healthy release to restore
           <select value={selected} onChange={e=>setSelected(e.target.value)} className="mt-2 block w-full rounded-lg border border-white/20 bg-[#09131e] p-3 font-mono text-xs text-white">
@@ -259,7 +260,7 @@ export default function SovereignReleaseWorkshop(){
         <label className="mt-5 block text-xs font-semibold text-slate-200">Type {mode==='rollback'?'ROLL BACK':'DEPLOY'} to authorize this request
           <input value={confirmation} onChange={event=>setConfirmation(event.target.value)} placeholder={mode==='rollback'?'ROLL BACK':'DEPLOY'} autoCapitalize="characters" autoComplete="off" className="mt-2 block w-full rounded-lg border border-white/20 bg-[#09131e] p-3 text-sm font-black text-white"/>
         </label>
-        <button disabled={Boolean(inProgress)||busy||loading||Boolean(error)||confirmation!==(mode==='rollback'?'ROLL BACK':'DEPLOY')||(mode==='rollback'&&!selected)||(mode==='deploy_latest'&&githubMain?.check.state!=='passed')} onClick={()=>void submit()} className="mt-4 min-h-12 w-full rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{busy?'Submitting request…':inProgress?'Release already in progress':mode==='rollback'?'Request verified rollback':'Request verified deployment'}</button>
+        <button disabled={Boolean(inProgress)||busy||loading||Boolean(error)||confirmation!==(mode==='rollback'?'ROLL BACK':'DEPLOY')||(mode==='rollback'&&!selected)||(mode==='deploy_latest'&&(githubMain?.check.state!=='passed'||githubMain?.securityCheck?.state!=='passed'))} onClick={()=>void submit()} className="mt-4 min-h-12 w-full rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{busy?'Submitting request…':inProgress?'Release already in progress':mode==='rollback'?'Request verified rollback':'Request verified deployment'}</button>
         {!state.workerOnline&&<p role="status" className="mt-3 rounded-xl border border-amber-300/25 bg-amber-400/[.06] p-3 text-xs leading-5 text-amber-100">No host worker heartbeat within the last minute. A new request can be queued, but it will not deploy until the separate WEAVE release worker is installed and connected.</p>}
         <p className="mt-3 text-[11px] leading-5 text-slate-400">A queued request is not proof of deployment. Successful health verification and an updated Sovereign + Flame Record are required. Configured host: {state.hostProvider} · {state.serverKey}.</p>
       </section>

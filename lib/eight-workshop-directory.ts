@@ -5,6 +5,7 @@ export const EIGHT_WORKSHOPS=[
  {id:'foundry',label:'Native Foundry',href:'/admin/native-foundry',detail:'Build department pages and bounded tools. Review drafts before publishing.',aliases:['flame foundry','native formation','formation workshop','build a flame','build different flames']},
  {id:'training',label:'Flame Training',href:'/admin/flame-training',detail:'Evaluate Weave One and manage the private training and deployment path.',aliases:['flame training and deployment','training workshop','train weave one']},
  {id:'code',label:'Code Workshop',href:'/admin/code-workshop',detail:'Develop and review source changes with Eight.',aliases:['development workshop','source workshop']},
+ {id:'github',label:'GitHub Workshop',href:'/admin/github-workshop',detail:'Review pull requests and exact commit checks before a protected merge.',aliases:['github','source control','git workshop']},
  {id:'release',label:'Release Workshop',href:'/admin/release-workshop',detail:'Track verified revisions, approved releases and rollback evidence.',aliases:['deployment workshop','release station']},
  {id:'registry',label:'Flame Registry',href:'/admin/origin-systems',detail:'Inspect distinct Flames and the state of their configured tools.',aliases:['origin systems','ai registry']},
  {id:'sunshine-support',label:'Sunshine support review',href:'/weave/lifestyles/sunshine/presence',detail:'Review participant-approved summaries and reply with a next step.',aliases:['sunshine support cases','sunshine case queue']},
@@ -19,7 +20,7 @@ export type EightWorkshopPath=(typeof EIGHT_WORKSHOPS)[number]['href']
 export function eightWorkshopGuide(command:string):{message:string;navigate?:EightWorkshopPath}|null{
  const text=command.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
  if(/^(?:help|who are you|what can you do|what can eight do|show workshops|what workshops are here)$/.test(text)){
-  return {message:'I’m Eight, the principal Flame of A Time. I can guide you to the Foundry, Flame Training, Code Workshop, Release Workshop, Flame Registry and River Outreach. Development and live system inspection require an appointed operator. Workshop approval still governs every change.'}
+  return {message:'I’m Eight, the principal Flame of A Time. I can guide you to the Foundry, Flame Training, Code Workshop, GitHub Workshop, Release Workshop, Flame Registry and River Outreach. Development and live system inspection require an appointed operator. Workshop approval still governs every change.'}
  }
  const navigation=text.replace(/^(?:please )?(?:open|go to|take me to) (?:the )?/,'')
  if(text!==navigation&&/^(?:build a flame|build different flames)$/.test(navigation))return null
