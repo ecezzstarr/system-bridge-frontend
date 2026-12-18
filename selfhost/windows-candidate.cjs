@@ -23,7 +23,19 @@ function configuration(input, revision, root) {
   const rel = path.relative(fs.realpathSync(root), media)
   assert.ok(rel.startsWith('..' + path.sep) || path.isAbsolute(rel))
   assert.ok(fs.statSync(media).isDirectory())
-  return { NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(input.port),
+  assert.ok(input.windowsReleaseLedger === undefined || typeof input.windowsReleaseLedger === 'boolean',
+    'Invalid Windows release ledger selection')
+  function optionalGitHubToken(value) {
+    if (value === undefined) return undefined
+    assert.ok(typeof value === 'string' && /^[A-Za-z0-9_-]{20,300}$/.test(value), 'Invalid scoped GitHub credential')
+    return value
+  }
+  const githubRead = optionalGitHubToken(input.githubReadToken)
+  const githubPackage = optionalGitHubToken(input.githubWindowsPackageToken)
+  return { ...(input.windowsReleaseLedger ? { WEAVE_WINDOWS_RELEASE_LEDGER:'1' } : {}),
+    ...(githubRead ? { WEAVE_GITHUB_READ_TOKEN:githubRead } : {}),
+    ...(githubPackage ? { WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN:githubPackage } : {}),
+    NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(input.port),
     NEXTAUTH_URL: origin, NEXTAUTH_URL_INTERNAL: loopback, WEAVE_PUBLIC_ORIGIN: origin,
     NEXTAUTH_SECRET: input.authSecret,
     DATABASE_URL: input.databaseUrl, WEAVE_MEDIA_ROOT: media, WEAVE_RELEASE_SHA: revision,

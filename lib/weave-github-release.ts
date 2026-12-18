@@ -124,18 +124,22 @@ export async function inspectWindowsReleasePackage(sha:string){
   await assertDeployableMain(sha)
   const workflowUrl='https://github.com/'+REPO+'/actions/workflows/windows-release-candidate.yml'
   const artifactName='weave-windows-candidate-'+sha
-  const filters=new URLSearchParams({branch:'main',head_sha:sha,event:'workflow_dispatch',per_page:'20'})
+  const filters=new URLSearchParams({branch:'main',head_sha:sha,per_page:'25'})
   const data=await github(windowsWorkflow+'/runs?'+filters)
   if(!Array.isArray(data?.workflow_runs))throw new Error('Windows package evidence unavailable')
-  const run=(data.workflow_runs as Run[]).find(r=>r.head_sha===sha&&r.head_branch==='main'&&r.event==='workflow_dispatch'&&Number.isSafeInteger(r.id)&&r.id>0)
+  const run=(data.workflow_runs as Run[]).find(r=>r.head_sha===sha&&r.head_branch==='main'&&['workflow_dispatch','workflow_run'].includes(r.event||'')&&Number.isSafeInteger(r.id)&&r.id>0)
   if(!run)return {sha,workflowUrl,artifactName,status:'missing' as const,runUrl:null}
   const runUrl='https://github.com/'+REPO+'/actions/runs/'+run.id
   if(run.status!=='completed')return {sha,workflowUrl,artifactName,status:'building' as const,runUrl}
   if(run.conclusion!=='success')return {sha,workflowUrl,artifactName,status:'failed' as const,runUrl}
   const artifacts=await github('/actions/runs/'+run.id+'/artifacts?per_page=25')
   if(!Array.isArray(artifacts?.artifacts))throw new Error('Windows artifact evidence unavailable')
-  const ready=artifacts.artifacts.some((a:any)=>a?.name===artifactName&&a.expired===false&&Number(a.size_in_bytes)>0)
-  return {sha,workflowUrl,artifactName,status:ready?'ready' as const:'artifact_missing' as const,runUrl}
+  const artifact=artifacts.artifacts.find((a:any)=>a?.name===artifactName&&a.expired===false
+    &&Number.isSafeInteger(a.id)&&a.id>0&&Number(a.size_in_bytes)>0)
+  if(!artifact)return {sha,workflowUrl,artifactName,status:'artifact_missing' as const,runUrl}
+  const artifactDigest=typeof artifact.digest==='string'&&/^sha256:[0-9a-f]{64}$/i.test(artifact.digest)
+    ?artifact.digest.toLowerCase():null
+  return {sha,workflowUrl,artifactName,status:'ready' as const,runUrl,runId:run.id,artifactId:artifact.id,artifactDigest}
 }
 
 // Coalesce repeated clicks in this server process while GitHub registers the run.
