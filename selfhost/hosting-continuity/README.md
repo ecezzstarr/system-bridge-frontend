@@ -6,10 +6,14 @@
   override battery, lid, or sleep preferences without operator approval.
 - The existing independent public page stays available without the laptop.
   The optional edge module redirects only anonymous GET/HEAD visits to the
-  root on clear origin failure. It does not cache or replay any request,
+  homepage or exact `/file-folder-preview` on clear origin failure. The latter goes
+  straight to the File Folders section of Pages. That public page also contains
+  the Flame overview and company contact. Nothing loads the live catalog, submits
+  forms, handles accounts or takes payments while the host is off. It does not cache or replay any request,
   forward credentials to the public page, or alter login, API and webhook
   traffic. Test on a temporary Cloudflare route before requesting main DNS
-  or routing approval; verify unavailable origin, normal origin, sign-in
+  or routing approval; commission only the exact homepage and File Folder preview paths (not an all-paths wildcard).
+  Verify unavailable origin, normal origin, sign-in
   and webhook pass-through, and rollback by removing the test route.
 - Sign-in, company records, payments and workshops require an active app
   and authoritative database/uploads. For phone takeover, verify the
