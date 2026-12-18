@@ -329,12 +329,12 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Weave-Owned Server Formation",
     "href": "/admin/sovereign-server",
-    "description": "Inspect measured candidate-server readiness while Oracle remains the verified live host. No automatic DNS or data migration."
+    "description": "Inspect measured server readiness without changing production traffic."
   },
   {
     "title": "Hosting Continuity Workshop",
     "href": "/admin/hosting-continuity",
-    "description": "Check live and independent public reachability and rehearse a laptop outage without changing traffic."
+    "description": "Verify the laptop app and both public fallback routes, download a check report, and follow the Windows recovery checklist."
   },
   {
     "title": "Phone Setup Workshop",
