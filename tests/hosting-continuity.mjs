@@ -9,14 +9,22 @@ const host='https://weavingsystem.online'
 const noOrigin=async()=>new Response(null,{status:530})
 const req=(path='',init)=>new Request(host+path,init)
 
-test('only anonymous root can fall back; no user-controlled destination',async()=>{
+test('only selected anonymous public pages can fall back; no user-controlled destination',async()=>{
  for(const method of ['GET','HEAD']){
   const res=await continueRequest(req('/',{method}),noOrigin)
   assert.equal(res.status,307)
   assert.equal(res.headers.get('location'),'https://weave-of-presence-public.pages.dev/')
   assert.match(res.headers.get('cache-control'),/no-store/)
  }
- for(const request of [req('/login'),req('/admin'),req('/api/payments/webhook',{method:'POST'}),
+ for(const method of ['GET','HEAD']){
+  const res=await continueRequest(req('/file-folder-preview',{method}),noOrigin)
+  assert.equal(res.status,307)
+  assert.equal(res.headers.get('location'),'https://weave-of-presence-public.pages.dev/#file-folders')
+  assert.equal(res.headers.get('referrer-policy'),'no-referrer')
+  assert.match(res.headers.get('cache-control'),/no-store/)
+ }
+ for(const request of [req('/file-folder-preview/private'),req('/file-folder-preview?email=example'),req('/file-folder-preview',{method:'POST'}),
+  req('/file-folder-preview',{headers:{Cookie:'session=example'}}),req('/system-store'),req('/login'),req('/admin'),req('/api/payments/webhook',{method:'POST'}),
   req('/?secret=unused'),req('/',{headers:{Cookie:'session=example'}}),req('/',{headers:{Authorization:'Bearer example'}})]){
   const res=await continueRequest(request,noOrigin)
   assert.equal(res.status,530)
