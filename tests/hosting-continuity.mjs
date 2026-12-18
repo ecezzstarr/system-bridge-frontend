@@ -42,22 +42,133 @@ test('healthy responses and origin redirects pass through; private exceptions ar
  assert.equal((await continueRequest(req('/login'),error)).status,503)
 })
 
-test('workshop independently verifies application readiness and the public fallback',async()=>{
- const src=readFileSync(new URL('../lib/weave-hosting-continuity.ts',import.meta.url),'utf8')
+function moduleExports(path, imports = {}) {
+ const src=readFileSync(new URL(path,import.meta.url),'utf8')
  const out=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  const exports={}
- vm.runInNewContext(out,{exports,AbortSignal})
- const ready={status:'ready',releaseSha:'a'.repeat(40),checks:{database:true,accounts:true,media:true}}
- const fetcher=(value)=>async(url,options)=>{
+ vm.runInNewContext(out,{
+  exports,AbortSignal,TextDecoder,Date,
+  require:(specifier)=>{
+   assert.ok(Object.hasOwn(imports,specifier),'Unexpected import: '+specifier)
+   return imports[specifier]
+  },
+ })
+ return exports
+}
+const {hostingContinuityEvidence}=moduleExports('../lib/weave-hosting-continuity.ts')
+const pages='https://weave-of-presence-public.pages.dev/'
+const mainHome=host+'/'
+const preview=host+'/file-folder-preview'
+const health=host+'/api/health/ready'
+const ready={status:'ready',releaseSha:'a'.repeat(40),checks:{database:true,accounts:true,media:true}}
+const html=()=>new Response('<p>Public Weave</p>',{headers:{'content-type':'text/html; charset=utf-8'}})
+const edge=(location)=>new Response(null,{status:307,headers:{location,'x-weave-continuity':'public-information-only'}})
+function byTarget(entries, seen=[]) {
+ return async (url,options)=>{
+  seen.push(url)
   assert.equal(options.redirect,'manual')
   assert.equal(options.cache,'no-store')
-  if(url===host+'/api/health/ready') return Response.json(value)
-  assert.equal(url,'https://weave-of-presence-public.pages.dev/')
-  return new Response('<p>Public Weave</p>',{headers:{'content-type':'text/html'}})
+  assert.equal(options.credentials,'omit')
+  assert.equal(options.method,'GET')
+  assert.equal(options.headers,undefined)
+  assert.ok(options.signal instanceof AbortSignal)
+  assert.ok(Object.hasOwn(entries,url),'Unexpected target: '+url)
+  return entries[url]()
  }
- assert.equal((await exports.hostingContinuityEvidence(fetcher(ready))).mode,'live')
- const report=await exports.hostingContinuityEvidence(fetcher({...ready,checks:{...ready.checks,media:false}}))
+}
+
+test('all four allowlisted credential-free probes distinguish a healthy site and independent page',async()=>{
+ const seen=[]
+ const report=await hostingContinuityEvidence(byTarget({
+  [health]:()=>Response.json(ready),[mainHome]:html,[preview]:html,[pages]:html,
+ },seen))
+ assert.deepEqual(seen.sort(),[health,mainHome,preview,pages].sort())
+ assert.equal(report.mode,'live')
+ assert.equal(report.live.sha,ready.releaseSha)
+ assert.equal(report.live.checks.database,true)
+ assert.equal(report.home.state,'live')
+ assert.equal(report.fileFolders.state,'live')
+ assert.equal(report.independent.state,'live')
+ assert.equal(Number.isNaN(Date.parse(report.checkedAt)),false)
+})
+
+test('both exact redirects plus a reachable destination are required to verify public-only mode',async()=>{
+ const entries={
+  [health]:()=>new Response('error code: 1033',{status:530}),
+  [mainHome]:()=>edge(pages),
+  [preview]:()=>edge(pages+'#file-folders'),
+  [pages]:html,
+ }
+ const report=await hostingContinuityEvidence(byTarget(entries))
  assert.equal(report.mode,'public_only')
+ assert.equal(report.live.state,'unavailable')
+ assert.equal(report.live.status,530)
  assert.equal(report.live.sha,null)
- assert.equal((await exports.hostingContinuityEvidence(async()=>Response.redirect(host+'/login'))).mode,'unverified')
+ assert.equal(report.fileFolders.state,'fallback')
+ assert.equal(report.fileFolders.status,307)
+ const partial=await hostingContinuityEvidence(byTarget({...entries,[preview]:()=>edge(pages)}))
+ assert.equal(partial.mode,'partial')
+ assert.equal(partial.fileFolders.state,'unexpected')
+ const direct=await hostingContinuityEvidence(byTarget({
+  ...entries,[mainHome]:()=>new Response(null,{status:530}),[preview]:()=>new Response(null,{status:530}),
+ }))
+ assert.equal(direct.mode,'partial')
+ assert.equal(direct.home.state,'unavailable')
+ assert.equal(direct.independent.state,'live')
+ const unmarked=await hostingContinuityEvidence(byTarget({...entries,[mainHome]:()=>Response.redirect(pages,307)}))
+ assert.equal(unmarked.mode,'partial')
+ assert.equal(unmarked.home.state,'unexpected')
+})
+
+test('reported 503 checks are preserved without accepting payload secrets or confusing a broken app with a tunnel outage',async()=>{
+ const status=()=>Response.json({
+  status:'blocked',releaseSha:ready.releaseSha,
+  checks:{database:false,accounts:false,media:true},secret:'unreported',
+ },{status:503})
+ const entries={ [health]:status,[mainHome]:html,[preview]:html,[pages]:html }
+ const report=await hostingContinuityEvidence(byTarget(entries))
+ assert.equal(report.mode,'partial')
+ assert.equal(report.live.state,'blocked')
+ assert.equal(report.live.sha,null)
+ assert.equal(report.live.checks.database,false)
+ assert.equal(report.live.checks.accounts,false)
+ assert.equal(report.live.checks.media,true)
+ assert.doesNotMatch(JSON.stringify(report),/unreported|secret/)
+ const htmlErr=await hostingContinuityEvidence(byTarget({...entries,[health]:()=>new Response('outage',{status:503})}))
+ assert.equal(htmlErr.live.state,'unavailable')
+ const big=await hostingContinuityEvidence(byTarget({
+  ...entries,[health]:()=>Response.json({...ready,checkPadding:'X'.repeat(9000)}),
+ }))
+ assert.equal(big.live.state,'unexpected')
+ assert.equal(big.live.sha,null)
+})
+
+test('redirects to login or failed probes do not invent healthy services',async()=>{
+ const report=await hostingContinuityEvidence(async()=>Response.redirect(host+'/login'))
+ assert.equal(report.mode,'unverified')
+ assert.equal(report.live.state,'unexpected')
+ assert.equal(report.home.state,'unexpected')
+ assert.equal(report.independent.state,'unexpected')
+ const failure=await hostingContinuityEvidence(async()=>{ throw Error('network unavailable') })
+ assert.equal(failure.mode,'unverified')
+ assert.equal(failure.live.status,null)
+ assert.equal(failure.home.status,null)
+})
+
+test('workshop route never runs a probe for anonymous or non-admin accounts and responses are private',async()=>{
+ let user=null
+ let called=0
+ const {GET}=moduleExports('../app/api/admin/hosting-continuity/route.ts',{
+  'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},
+  '@/lib/auth-api':{getAuthUser:async()=>user},
+  '@/lib/weave-hosting-continuity':{hostingContinuityEvidence:async()=>{ called++; return {mode:'partial'} }},
+ })
+ const request=new Request(host+'/api/admin/hosting-continuity?url=https://example.com/')
+ for(const [candidate, status] of [[null,401],[{role:'agent'},403],[{role:'admin'},200]]) {
+  user=candidate
+  const response=await GET(request)
+  assert.equal(response.status,status)
+  assert.equal(response.headers.get('cache-control'),'private, no-store')
+ }
+ assert.equal(called,1)
 })
