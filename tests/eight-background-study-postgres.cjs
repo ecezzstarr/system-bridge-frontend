@@ -153,17 +153,26 @@ async function run(){
       '@/lib/db':{sql:async()=>[]},
       '@/lib/eight':{recordToScroll:async()=>{}},
       '@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
-      '@/lib/eight-workshop-directory':{},'@/lib/flame-web-search':{},
+      '@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts',{}),
+      '@/lib/flame-web-search':{flameWebQuery:()=>null},
+      '@/lib/flame-procedures':load('lib/flame-procedures.ts',{}),
       '@/lib/eight-study':study,'@/lib/eight-study-policy':policy,
       '@/lib/flame-institutional-intelligence':{publicResearchTopic:()=>null},
     })
     const prompt=(approvedExternal)=>({json:async()=>({mode:'assisted-draft',command:'Write a public welcome brief',
       approvedExternal,conversationHistory:[{role:'user',content:'Private earlier workshop detail'}]})})
+    const releaseQuestion={json:async()=>({command:'Main checks passed but there is no Windows package. What remains?'})}
     assert.equal((await draftRoute.POST(prompt(false))).status,400)
     approval=false
+    assert.equal((await draftRoute.POST(releaseQuestion)).status,403)
     assert.equal((await draftRoute.POST(prompt(true))).status,403)
     assert.equal(modelCalls,0)
     approval=true
+    const procedure=await (await draftRoute.POST(releaseQuestion)).json()
+    assert.equal(procedure.mode,'native')
+    assert.match(procedure.message,/Expected SHA/)
+    assert.equal(procedure.navigate,undefined)
+    assert.equal(modelCalls,0)
     const draft=await (await draftRoute.POST(prompt(true))).json()
     assert.equal(draft.mode,'assisted-draft')
     assert.equal(draft.message,'A completed welcome draft.')

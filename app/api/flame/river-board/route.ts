@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {sql} from '@/lib/db'
+import {riverProcedure} from '@/lib/flame-procedures'
 import {chatWithRiver} from '@/lib/river-assistant'
 import {flameUsageCost} from '@/lib/flame-usage-policy'
 import {withFlameUsage} from '@/lib/flame-usage'
@@ -30,7 +31,7 @@ async function readTurns(userId:string){
 export async function GET(request:NextRequest){
  const user=await getAuthUser(request)
  if(!user)return reply({error:'Sign in to open River.'},401)
- try{await ensure();return reply({ready:ready(),units:flameUsageCost(user.role,'model_reply'),messages:await readTurns(user.id)})}
+ try{await ensure();return reply({ready:ready(),nativeUnits:flameUsageCost(user.role,'native_reply'),units:flameUsageCost(user.role,'model_reply'),messages:await readTurns(user.id)})}
  catch{return reply({error:'River’s previous chats are temporarily unavailable.'},503)}
 }
 export async function POST(request:NextRequest){
@@ -40,15 +41,22 @@ export async function POST(request:NextRequest){
  const message=typeof body?.message==='string'?body.message.trim():''
  if(!message||message.length>4000||echoWalletSecretMention(message)||echoWalletTool(message))
   return reply({error:'Enter a guidance question without account or payment details.'},400)
- if(body?.allowProvider!==true||body.units!==flameUsageCost(user.role,'model_reply'))
-  return reply({error:'Review the provider and current usage cost before sending to River.'},409)
- if(!ready())return reply({error:'River’s provider is unavailable. You can switch to Echo.'},503)
+ const procedure=riverProcedure(message)
+ const kind=procedure?'native_reply':'model_reply'
+ if(procedure){
+  if(body?.mode!=='procedure'||body.allowProvider!==false||body.units!==flameUsageCost(user.role,kind))
+   return reply({error:'Review the current Weave guidance cost before continuing.'},409)
+ }else{
+  if(body?.mode==='procedure'||body?.allowProvider!==true||body.units!==flameUsageCost(user.role,kind))
+   return reply({error:'Review the provider and current usage cost before sending to River.'},409)
+  if(!ready())return reply({error:'River’s provider is unavailable. You can switch to Echo.'},503)
+ }
  try{
   await ensure()
-  return await withFlameUsage(user.id,user.role,'model_reply',async()=>{
+  return await withFlameUsage(user.id,user.role,kind,async()=>{
    // Only earlier River turns belong here. Echo and Eight data are never loaded.
    const turns=await readTurns(user.id)
-   const result=await chatWithRiver([...turns.slice(-10),{role:'user',content:message}],{
+   const result=procedure??await chatWithRiver([...turns.slice(-10),{role:'user',content:message}],{
     systemName:'Weave of Presence',systemArea:'Flame guidance',userRole:user.role,
    })
    if(!result||result.includes('AI connection is not configured')||result==='I am having trouble connecting. Please try again.')
