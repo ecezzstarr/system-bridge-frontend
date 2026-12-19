@@ -28,22 +28,21 @@ Linux/Oracle release worker and rollback queue remain disabled on Windows.
    does not deploy or access the laptop or any production data. If the
    automatic run does not appear, dispatch **Windows release candidate** from
    GitHub with the full SHA in Expected SHA.
-2. Check Windows package in Release Workshop. An appointed operator types
-   **RELEASE** to authorize the exact SHA and immutable GitHub run/artifact.
-   The Workshop refuses stale, failed, expired, or replaced packages. An
-   approval is not a deployment and can be cancelled before cutover.
-3. The laptop operator downloads that pinned artifact, checks its GitHub
-   digest and inventory, backs up PostgreSQL and media, reviews any required
-   migration, and stages and verifies the package privately on loopback.
-   Keep one live writer. Only then type **BEGIN CUTOVER** to record the
-   handoff, and execute the existing Windows laptop cutover procedure. Keep
-   a restorable prior package. The browser sends no command to the host.
-4. Load Release Workshop after the switch and type **VERIFY**. The installed
-   app's SHA must match the authorization and the public HTTPS readiness
-   response must report that same SHA with ready database, accounts, and
-   media. A Pages redirect cannot pass. If the operator manually restores the
-   recorded previous app, **RESTORED** requires HTTPS readiness for that
-   exact previous SHA before recording the restore.
+2. Release Workshop finds the Windows package automatically after both main
+   checks pass. Choose **Approve verified package** and confirm the exact SHA.
+   The Workshop refuses stale, failed, expired, or replaced packages. Approval
+   pins the immutable GitHub run/artifact; it does not install anything.
+3. The laptop operator opens the approved package from the Workshop, checks
+   its GitHub digest and inventory, backs up PostgreSQL and media, reviews
+   any migration, and rehearses on loopback. Keep one live writer. After
+   those checks, choose **Confirm laptop is ready** to record the handoff,
+   then follow the existing laptop cutover procedure. Keep the previous
+   package for rollback. The browser does not execute commands on the host.
+4. Choose **Verify the live release** after installation. The installed app
+   and public HTTPS readiness must report the approved SHA and healthy
+   database, accounts, and media. A Pages redirect cannot pass. Technical
+   details and recovery contains history, cancellation before cutover, and
+   verification if the operator restores the recorded previous package.
 5. Database recovery is separate from restoring an app package. Do not roll
    back schemas automatically.
 
