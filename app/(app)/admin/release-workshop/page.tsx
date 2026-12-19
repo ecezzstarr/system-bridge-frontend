@@ -85,7 +85,7 @@ export default function SovereignReleaseWorkshop(){
     return ()=>{controller.abort();setCheckingAutomaticPackage(false)}
   },[eligibleSha,token,user?.role,refresh])
   const checkWindowsPackage=async(build=false)=>{
-    if(!eligibleSha||checkingPackage||checkingAutomaticPackage)return
+    if(!state||!eligibleSha||checkingPackage||checkingAutomaticPackage)return
     const sha=eligibleSha
     if(build&&(!state.windowsPackageBuildConfigured||!window.confirm('Build the Windows package for '+sha+'? This does not deploy it.')))return
     setCheckingPackage(true);setPackageError('')
