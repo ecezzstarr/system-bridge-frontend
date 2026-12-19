@@ -25,11 +25,62 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Installable Weave runs at the main origin even when the laptop is asleep.
+const ORIGIN_UNAVAILABLE = new Set([502, 503, 504, 521, 522, 523, 524, 530]);
+const PUBLIC_INFO = 'https://public.weavingsystem.online/';
+const MAINTENANCE_HTML = '<!doctype html><html lang="en"><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<meta name="robots" content="noindex"><title>System in maintenance | Weave</title>' +
+  '<main><p>Weave of Presence Ltd</p><h1>System in maintenance</h1>' +
+  '<p>Please try again later.</p><p><a href="' + PUBLIC_INFO +
+  '" target="_blank" rel="noopener noreferrer">Browse public Weave information</a></p></main></html>';
+
+function canShowMaintenance(request, url) {
+  return request.method === 'GET' && request.mode === 'navigate' &&
+    url.origin === self.location.origin &&
+    !url.searchParams.has('_rsc') && !request.headers.has('authorization') &&
+    !request.headers.has('rsc') && !request.headers.has('next-router-prefetch') &&
+    !/(?:^|\/)(?:api|callback|callbacks|webhook|webhooks)(?:\/|$)/i.test(url.pathname) &&
+    !/\.[a-z0-9]{1,10}$/i.test(url.pathname);
+}
+
+function appMaintenance() {
+  return new Response(MAINTENANCE_HTML, {
+    status: 503,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Retry-After': '300',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Weave-Continuity': 'installed-app-maintenance',
+      'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+
+async function refreshWeaveDocument(request) {
+  try {
+    const response = await fetch(request);
+    if (!ORIGIN_UNAVAILABLE.has(response.status) || response.headers.has('X-Weave-Continuity')) {
+      return response;
+    }
+  } catch {
+    // A failed network request is not a reason to replay a form or load stale private HTML.
+  }
+  return appMaintenance();
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // Each official app owns its specific offline scope.
   if (url.pathname.startsWith('/weave-apps/')) return;
+
+  if (canShowMaintenance(event.request, url)) {
+    event.respondWith(refreshWeaveDocument(event.request));
+    return;
+  }
 
   // Authenticated WEAVE worlds, route navigations, API state and Next.js
   // runtime assets must always come from the active release. Never fall
