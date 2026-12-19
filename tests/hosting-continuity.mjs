@@ -175,14 +175,14 @@ test('workshop route never runs a probe for anonymous or non-admin accounts and 
 
 
 const get=(path,init={})=>new Request(host+path,init)
-const html={accept:'text/html,application/xhtml+xml','sec-fetch-mode':'navigate','sec-fetch-dest':'document'}
+const htmlNavigation={accept:'text/html,application/xhtml+xml','sec-fetch-mode':'navigate','sec-fetch-dest':'document'}
 const outage=()=>new Response('origin unavailable',{status:530})
 
 test('offline page loads without public redirect, cookie, input, or query leakage',async()=>{
  for(const path of ['/login','/client/login','/register?role=agent','/admin/release-workshop',
    '/weave/event','/file-folder','/system-switch','/bridger/home','/agent/home','/login?next=private-value']){
   for(const status of [502,503,504,521,522,523,524,530]){
-   const req=get(path,{headers:{...html,cookie:'session=token-value'}})
+   const req=get(path,{headers:{...htmlNavigation,cookie:'session=token-value'}})
    const res=await continueRequest(req,async(original,options)=>{
     assert.equal(original,req)
     assert.equal(options.redirect,'manual')
@@ -200,30 +200,30 @@ test('offline page loads without public redirect, cookie, input, or query leakag
    assert.doesNotMatch(body,/private-value|token-value|<form\b|<script\b/)
   }
  }
- assert.equal((await continueRequest(get('/login',{method:'HEAD',headers:html}),outage)).body,null)
- assert.equal((await continueRequest(get('/login',{headers:html}),async()=>{throw Error('failed')})).status,503)
+ assert.equal((await continueRequest(get('/login',{method:'HEAD',headers:htmlNavigation}),outage)).body,null)
+ assert.equal((await continueRequest(get('/login',{headers:htmlNavigation}),async()=>{throw Error('failed')})).status,503)
 })
 
 test('healthy, unauthorized and not found responses are returned unchanged',async()=>{
  for(const status of [200,302,401,403,404]){
   const res=new Response('origin response',{status})
-  assert.equal(await continueRequest(get('/login',{headers:html}),async()=>res),res)
+  assert.equal(await continueRequest(get('/login',{headers:htmlNavigation}),async()=>res),res)
  }
 })
 
 test('machine traffic and callback/asset paths do not receive maintenance HTML',async()=>{
  for(const request of [
-  get('/api/health/ready',{headers:html}),
-  get('/api/paystack/webhook',{method:'POST',headers:html,body:'synthetic'}),
-  get('/login',{method:'POST',headers:html,body:'synthetic'}),
-  get('/client/payment/callback',{headers:html}),
-  get('/client/style.css',{headers:html}),
-  get('/client/api/private',{headers:html}),
-  get('/login?_rsc=synthetic',{headers:html}),
-  get('/login',{headers:{...html,rsc:'1'}}),
-  get('/login',{headers:{...html,authorization:'Bearer synthetic'}}),
-  get('/login',{headers:{...html,'sec-fetch-mode':'cors','sec-fetch-dest':'empty'}}),
-  get('/administer',{headers:html}),
+  get('/api/health/ready',{headers:htmlNavigation}),
+  get('/api/paystack/webhook',{method:'POST',headers:htmlNavigation,body:'synthetic'}),
+  get('/login',{method:'POST',headers:htmlNavigation,body:'synthetic'}),
+  get('/client/payment/callback',{headers:htmlNavigation}),
+  get('/client/style.css',{headers:htmlNavigation}),
+  get('/client/api/private',{headers:htmlNavigation}),
+  get('/login?_rsc=synthetic',{headers:htmlNavigation}),
+  get('/login',{headers:{...htmlNavigation,rsc:'1'}}),
+  get('/login',{headers:{...htmlNavigation,authorization:'Bearer synthetic'}}),
+  get('/login',{headers:{...htmlNavigation,'sec-fetch-mode':'cors','sec-fetch-dest':'empty'}}),
+  get('/administer',{headers:htmlNavigation}),
   get('/login',{headers:{accept:'application/json'}}),
  ]){
   const origin=outage()
@@ -236,12 +236,12 @@ test('public redirects remain fixed, cookie-free and exact',async()=>{
   ['/','https://weave-of-presence-public.pages.dev/'],
   ['/file-folder-preview','https://weave-of-presence-public.pages.dev/#file-folders'],
  ]){
-  const res=await continueRequest(get(path,{headers:html}),outage)
+  const res=await continueRequest(get(path,{headers:htmlNavigation}),outage)
   assert.equal(res.status,307)
   assert.equal(res.headers.get('location'),destination)
   assert.equal(res.headers.get('x-weave-continuity'),'public-information-only')
  }
- const cookies=await continueRequest(get('/',{headers:{...html,cookie:'session=test'}}),outage)
+ const cookies=await continueRequest(get('/',{headers:{...htmlNavigation,cookie:'session=test'}}),outage)
  assert.equal(cookies.status,503)
  assert.equal(cookies.headers.has('location'),false)
 })
