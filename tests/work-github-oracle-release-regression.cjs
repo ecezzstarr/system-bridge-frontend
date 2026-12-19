@@ -167,6 +167,13 @@ async function exerciseWindowsRelease(){
   assert.equal((await w.exports.getReleaseWorkshopState()).activeRelease,mainSha)
   await assert.rejects(w.exports.requestReleaseJob({action:'deploy_latest',confirmation:'DEPLOY'}),/cannot queue Linux releases/)
   assert.match(page,/data-windows-package-handoff/)
+  for(const label of ['Approve verified package','Confirm laptop is ready','Verify the live release']){
+    assert.ok(page.includes(label),'missing guided Windows action '+label)
+  }
+  assert.doesNotMatch(page,/windowsPhrase/)
+  assert.match(page,/action:'inspect_windows_package',targetSha:eligibleSha/)
+  assert.match(page,/confirmation:phrases\[action\]/)
+  assert.match(page,/window\.confirm\(prompts\[action\]\)/)
   assert.match(workerApi,/if\(isWindowsReleaseHost\(\)\)/)
   assert.match(read('.github/workflows/windows-release-candidate.yml'),/EXPECTED_SHA -cne \$env:WEAVE_RELEASE_SHA/)
 }
