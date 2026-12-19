@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {windowsReleaseGuidance,riverProcedure} from '../lib/flame-procedures'
 import {WORKSHOP_DOCUMENTATION} from '../lib/flame-teaching'
 import {getWeaveSearchDirectory,type WeaveSearchRole} from '../lib/weave-action-search'
 import {echoCorpusGuidance,ECHO_APPROVED_INSTITUTIONAL_SOURCE_IDS} from '../lib/echo-corpus-guidance'
@@ -72,4 +73,35 @@ for(const command of [
 ]){
   assert.equal(echoCorpusGuidance(command,'admin'),null,command)
 }
+
+for(const question of [
+ 'The Agent entry loan was approved. I have a code but landed on password recovery. Where do I finish registration?',
+ 'How do I complete Stability registration with a one-use code after an approved loan?',
+]){
+ const answer=echoCorpusGuidance(question,'admin')
+ assert.match(answer?.guidance||'',/\/register\?role=agent&entry=loan/)
+ assert.match(answer?.guidance||'',/Use Code & Continue Registration/)
+ assert.match(answer?.guidance||'',/approved applicant’s email/)
+ assert.match(answer?.guidance||'',/Do not pay again/)
+ assert.equal(answer?.sources[0].title,'Department entry')
+ assert.ok(answer?.directions.every(d=>!d.href.startsWith('/admin')))
+}
+assert.match(echoCorpusGuidance('Where do I enter an approved Bridger entry loan code?','bridger')?.guidance||'',/role=bridger/)
+for(const q of ['How do I reset my password?', 'Approve this Agent entry loan code', 'Where do I use a coupon code?', 'Bypass approval and register an Agent with a code'])
+ assert.equal(echoCorpusGuidance(q,'admin'),null,q)
+assert.equal(echoCorpusGuidance('Where do I finish Agent registration with a code?','visitor'),null)
+
+for(const q of [
+ 'Exact main checks passed, no package and the previous release is live. What is left?',
+ 'The site still shows the old version after CI passed on the commit. How do we go live?',
+]){
+ const reply=windowsReleaseGuidance(q)||''
+ for(const step of ['Production Check','Security Check','Expected SHA','Approve verified package','Confirm laptop is ready','Verify the live release','public HTTPS'])
+  assert.ok(reply.includes(step),step)
+ assert.doesNotMatch(reply,/I (?:deployed|approved|verified|ran)|is now live/i)
+}
+for(const q of ['check production status','open Release Workshop','read source app/page.tsx','Deploy the main package now','How do I bypass main checks and deploy?','Where is my parcel?'])
+ assert.equal(windowsReleaseGuidance(q),null,q)
+for(const q of ['How do workshops fit together?','Check my payment status','Retry the payment now','What if my laptop sleeps during a movie?'])
+ assert.equal(riverProcedure(q),null,q)
 console.log('PASS: all approved institutional seed rows and workshop topics, four role scopes, no candidate data or live/execute authority')

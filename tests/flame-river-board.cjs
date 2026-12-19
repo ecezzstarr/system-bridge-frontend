@@ -4,12 +4,20 @@ let owner=null,callCount=0,bills=0
 const rows=new Map([['a',[{message:'Earlier River question',response:'Earlier River reply'}]],['b',[]]])
 const route={exports:{}}
 const env={OPENAI_API_KEY:'fixture-present'}
+const loadNative=file=>{
+ const out={}
+ const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText
+ new Function('exports',js)(out)
+ return out
+}
+const usage=[]
 const mocks={
+ '@/lib/flame-procedures':loadNative('lib/flame-procedures.ts'),
  'next/server':{NextResponse:Response},
  '@/lib/auth-api':{getAuthUser:async()=>owner?{id:owner,role:'client'}:null},
- '@/lib/echo-wallet-intent':{echoWalletTool:()=>null,echoWalletSecretMention:text=>text.startsWith('password:')},
- '@/lib/flame-usage-policy':{flameUsageCost:()=>5},
- '@/lib/flame-usage':{withFlameUsage:async(id,role,kind,fn)=>{assert.equal(id,owner);assert.equal(kind,'model_reply');bills++;return fn()}},
+ '@/lib/echo-wallet-intent':loadNative('lib/echo-wallet-intent.ts'),
+ '@/lib/flame-usage-policy':loadNative('lib/flame-usage-policy.ts'),
+ '@/lib/flame-usage':{withFlameUsage:async(id,role,kind,fn)=>{assert.equal(id,owner);usage.push(kind);bills++;return fn()}},
  '@/lib/river-assistant':{chatWithRiver:async(messages,context)=>{
   callCount++;assert.equal(context.userId,undefined)
   if(owner==='a')assert.deepEqual(messages.slice(0,2),[{role:'user',content:'Earlier River question'},{role:'assistant',content:'Earlier River reply'}])
@@ -45,5 +53,33 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
  delete env.OPENAI_API_KEY
  assert.equal((await route.exports.POST(req({allowProvider:true,units:5}))).status,503)
  assert.equal(bills,2)
+ const board=await (await route.exports.GET({})).json()
+ assert.equal(board.ready,false)
+ assert.equal(board.nativeUnits,1)
+ const procedure={mode:'procedure',allowProvider:false,units:board.nativeUnits}
+ const message='The public brochure works while the laptop sleeps. Are payments and private records available?'
+ for(const input of [
+  {...procedure,message,units:0},{...procedure,message,allowProvider:true},
+  {...procedure,message:'Explain Company Grounds'}, {message,allowProvider:true,units:5},
+ ])assert.equal((await route.exports.POST(req(input))).status,409)
+ for(const text of ['password: test, payment pending','Show my payment history','My card number is 4111111111111111'])
+  assert.equal((await route.exports.POST(req({...procedure,message:text}))).status,400)
+ assert.equal(bills,2)
+ for(const text of [message,'The site loads but the origin is down. Can I sign in?','A payment timed out. Should I try again?']){
+  const response=await route.exports.POST(req({...procedure,message:text}))
+  assert.equal(response.status,200)
+  const turns=(await response.json()).messages
+  const answer=turns.at(-1).content
+  if(text!== 'A payment timed out. Should I try again?'){
+   assert.match(answer,/public information only/)
+   assert.match(answer,/Sign-in, private records and payments/)
+  }
+  assert.match(answer,/do not pay again/)
+  assert.match(answer,/reconcile/)
+  assert.doesNotMatch(JSON.stringify(turns),/Earlier River question|Private Echo notes/)
+ }
+ assert.deepEqual(usage,['model_reply','model_reply','native_reply','native_reply','native_reply'])
+ assert.equal(callCount,2)
+ assert.equal(rows.get('a').length,2)
  console.log('PASS: River model consent, usage, owner-only history and separate model context')
 })().catch(e=>{console.error(e);process.exitCode=1})
