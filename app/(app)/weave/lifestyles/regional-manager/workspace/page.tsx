@@ -186,6 +186,7 @@ function RegionalDailyWork(){
     </header>
     {isManager&&error&&<p role="alert" className="rounded-xl border border-rose-300/40 bg-rose-950/80 p-3 text-sm text-rose-100">{error}</p>}
     {isManager&&message&&<p role="status" className="rounded-xl border border-cyan-200/40 bg-slate-950/80 p-3 text-sm text-cyan-100">{message}</p>}
+    {isManager&&<Link href="/weave/reach-delivery?view=regional" className="inline-block rounded-lg border border-cyan-200/30 px-4 py-3 text-sm font-bold text-cyan-100">Client obstacle removal · physical jobs</Link>}
     {isManager&&<RegionalManagerCommandCenter managerName={user?.name} team={data.team} tasks={data.tasks} summary={data.summary}
       todayCheckins={data.summary?.todayCheckins??0} missingCheckins={missingCheckins.length}
       supportCases={data.supportAvailable?waitingSupport.length:null} supportAvailable={data.supportAvailable}
