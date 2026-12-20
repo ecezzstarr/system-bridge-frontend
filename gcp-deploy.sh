@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
-exec python3 scripts/deploy-weave.py "$@"
+echo 'Retired deployment entrypoint. Use the Weave Release Workshop and verified Weave-owned host release procedure.' >&2
+exit 1
