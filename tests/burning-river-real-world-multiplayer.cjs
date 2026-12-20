@@ -109,7 +109,7 @@ assert.ok(api.includes('await readyWorldStorage(sql)')&&
  'Open-world polling cannot recreate schema/catalog on every public request')
 assert.ok(db.includes("ARRAY['unclassified','standard','pro','premium','plus']::text[]")&&db.includes('o.folder_tier::text)')&&db.includes('d.tier::text)'),
  'Older staff grants cannot silently downgrade verified purchased worlds')
-assert.ok(client.includes(".catch((error)=>console.error('[Burning River notification delivery]',error))"),
+assert.ok(client.includes(".catch((error)=>console.error('[Company Loop notification delivery]',error))"),
  'Notification service failures do not falsely report an already committed event action as failed')
 
 console.log('PASS: Purchased Client domains, protected public records, approved art paths, noncombat interaction')

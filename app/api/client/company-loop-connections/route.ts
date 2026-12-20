@@ -2,9 +2,10 @@ import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {getBusinessDb} from '@/lib/client-business-store'
 import {resolveClientToken} from '@/lib/client-vault'
-import {BURNING_RIVER_LOOP,ensureWeaveOpenWorldSchema} from '@/lib/weave-open-world-store'
-import {FLAME_EVENT,resolveEventStatus} from '@/lib/weave-event'
+import {ensureWeaveOpenWorldSchema} from '@/lib/weave-open-world-store'
+import {resolveEventStatus} from '@/lib/weave-event'
 import {getFlameEvent} from '@/lib/weave-event-store'
+import {BURNING_RIVER_LOOP,getCountryFormationCollaborationPeriod,getWorldCollaborationPeriod,WORLD_COLLABORATION_LOOPS} from '@/lib/weave-world-collaboration-period'
 import {notifyUser} from '@/lib/deposit-notifications'
 
 export const dynamic='force-dynamic'
@@ -54,7 +55,7 @@ export async function GET(request:NextRequest){
       SELECT c.id,c.loop_key,c.domain_a,c.domain_b,c.requested_by,c.status,
         c.request_note,c.created_at,c.responded_at
       FROM weave_open_world_connections c
-      WHERE c.loop_key=${BURNING_RIVER_LOOP}
+      WHERE c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
         AND (c.domain_a=${domain.id}::uuid OR c.domain_b=${domain.id}::uuid)
       ORDER BY c.created_at DESC
       LIMIT 80
@@ -74,7 +75,7 @@ export async function GET(request:NextRequest){
           WHERE other.project_id=p.id AND other.domain_id<>${domain.id}::uuid) AS partner_contribution
       FROM weave_open_world_projects p
       JOIN weave_open_world_connections c ON c.id=p.connection_id
-      WHERE c.loop_key=${BURNING_RIVER_LOOP}
+      WHERE c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
         AND c.status='accepted'
         AND (c.domain_a=${domain.id}::uuid OR c.domain_b=${domain.id}::uuid)
       ORDER BY p.created_at DESC
@@ -107,13 +108,14 @@ export async function GET(request:NextRequest){
         id:String(b.id),name:String(b.title),systemType:String(b.system_type),
       })),
       connections:connections.map((c:any)=>({
-        id:String(c.id),status:c.status,
+        id:String(c.id),status:c.status,loop:String(c.loop_key),
         otherDomainId:String(c.domain_a)===String(domain.id)?String(c.domain_b):String(c.domain_a),
         direction:String(c.requested_by)===String(domain.id)?'outgoing':'incoming',
         requestNote:String(c.request_note||'').slice(0,240),
         createdAt:c.created_at,respondedAt:c.responded_at,
       })),
-      loop:BURNING_RIVER_LOOP,
+      loop:getCountryFormationCollaborationPeriod()?.key??BURNING_RIVER_LOOP,
+      loops:WORLD_COLLABORATION_LOOPS,
     },{headers:{'Cache-Control':'private, no-store'}})
   }catch(error){
     console.error('[client loop world connections GET]',error)
@@ -141,9 +143,13 @@ export async function POST(request:NextRequest){
       return NextResponse.json({success:true,collaborationOpen:row?.collaboration_open===true},
         {headers:{'Cache-Control':'private, no-store'}})
     }
-    const currentEvent=await getFlameEvent()
-    if((currentEvent.effectiveStatus||resolveEventStatus(currentEvent))!=='active')
-      return NextResponse.json({error:'Business connections open while Company Loop 1 is live'},{status:409})
+    const now=new Date()
+    const countryPeriod=getCountryFormationCollaborationPeriod(now)
+    const legacyEvent=countryPeriod?null:await getFlameEvent()
+    const period=countryPeriod??getWorldCollaborationPeriod(now,Boolean(legacyEvent&&
+      (legacyEvent.effectiveStatus||resolveEventStatus(legacyEvent))==='active'))
+    if(!period)
+      return NextResponse.json({error:'Business collaboration is not open in the current Company Loop.'},{status:409})
     if(action==='request_connection'){
       const targetId=String(payload.targetDomainId||'')
       if(!uuid.test(targetId)||targetId===String(domain.id))
@@ -170,8 +176,13 @@ export async function POST(request:NextRequest){
       const [inserted]=await sql`
         INSERT INTO weave_open_world_connections(
           loop_key,domain_a,domain_b,requested_by,request_note
-        ) VALUES(
-          ${BURNING_RIVER_LOOP},${a}::uuid,${b}::uuid,${domain.id}::uuid,${note}
+        )
+        SELECT ${period.key},${a}::uuid,${b}::uuid,${domain.id}::uuid,${note}
+        WHERE NOT EXISTS (
+          SELECT 1 FROM weave_open_world_connections prior
+          WHERE prior.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
+            AND prior.domain_a=${a}::uuid AND prior.domain_b=${b}::uuid
+            AND prior.status IN ('pending','accepted')
         ) ON CONFLICT (loop_key,domain_a,domain_b) DO NOTHING
         RETURNING id,status
       `
@@ -180,12 +191,12 @@ export async function POST(request:NextRequest){
       // Delivery cannot roll back a successfully recorded invitation.
       await notifyUser(String(target.client_id),{
         type:'company_loop_invitation',
-        title:'Burning River · Client world invitation',
-        content:'Another Client domain has invited you to form a business and systems connection in Company Loop 1. Open your shared world to accept or decline.',
+        title:period.label+' · Client world invitation',
+        content:'Another Client domain has invited you to form a business and systems connection. Open your shared world to accept or decline.',
         fromUserId:String(domain.client_id),
         fromUserName:'WEAVE Company Loop',
         link:'/flame-event/world#domains',
-      }).catch((error)=>console.error('[Burning River notification delivery]',error))
+      }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,status:'pending',connectionId:String(inserted.id)},
         {status:201,headers:{'Cache-Control':'private, no-store'}})
     }
@@ -199,7 +210,7 @@ export async function POST(request:NextRequest){
       const [link]=await sql`
         SELECT c.id,c.domain_a,c.domain_b
         FROM weave_open_world_connections c
-        WHERE c.id=${connectionId}::uuid AND c.loop_key=${BURNING_RIVER_LOOP}
+        WHERE c.id=${connectionId}::uuid AND c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
           AND c.status='accepted'
           AND (c.domain_a=${domain.id}::uuid OR c.domain_b=${domain.id}::uuid)
       `
@@ -220,12 +231,12 @@ export async function POST(request:NextRequest){
       const [partner]=await sql`SELECT client_id FROM weave_open_world_domains WHERE id=${partnerId}::uuid`
       if(partner)await notifyUser(String(partner.client_id),{
         type:'company_loop_joint_system_proposal',
-        title:'Burning River · Joint system formation',
+        title:'System Switch · Joint system formation',
         content:'A connected Client proposed a joint business or systems project. Your approval is required before either world can contribute an operating system.',
         fromUserId:String(domain.client_id),
         fromUserName:'WEAVE Company Loop',
         link:'/flame-event/world#domains',
-      }).catch((error)=>console.error('[Burning River notification delivery]',error))
+      }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,projectId:String(project.id),status:'proposed'},
         {status:201,headers:{'Cache-Control':'private, no-store'}})
     }
@@ -238,7 +249,7 @@ export async function POST(request:NextRequest){
         SET status='active',accepted_at=now()
         FROM weave_open_world_connections c
         WHERE p.id=${projectId}::uuid
-          AND c.id=p.connection_id AND c.loop_key=${BURNING_RIVER_LOOP}
+          AND c.id=p.connection_id AND c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
           AND c.status='accepted' AND p.status='proposed'
           AND p.created_by_domain<>${domain.id}::uuid
           AND (c.domain_a=${domain.id}::uuid OR c.domain_b=${domain.id}::uuid)
@@ -248,11 +259,11 @@ export async function POST(request:NextRequest){
       const [creator]=await sql`SELECT client_id FROM weave_open_world_domains WHERE id=${project.created_by_domain}::uuid`
       if(creator)await notifyUser(String(creator.client_id),{
         type:'company_loop_joint_system_approved',
-        title:'Burning River · Joint project approved',
+        title:'System Switch · Joint project approved',
         content:'A connected Client accepted your joint system plan. Both worlds can now contribute actual commissioned systems.',
         fromUserId:String(domain.client_id),fromUserName:'WEAVE Company Loop',
         link:'/flame-event/world#domains',
-      }).catch((error)=>console.error('[Burning River notification delivery]',error))
+      }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,projectId:String(project.id),status:'active'},
         {headers:{'Cache-Control':'private, no-store'}})
     }
@@ -270,7 +281,7 @@ export async function POST(request:NextRequest){
         JOIN weave_open_world_connections c ON c.id=p.connection_id
         JOIN client_built_systems b ON b.id=${systemId}::uuid
         WHERE p.id=${projectId}::uuid AND p.status='active'
-          AND c.loop_key=${BURNING_RIVER_LOOP} AND c.status='accepted'
+          AND c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[]) AND c.status='accepted'
           AND (c.domain_a=${domain.id}::uuid OR c.domain_b=${domain.id}::uuid)
           AND b.client_id=${domain.client_id}::uuid
           AND b.file_number IN (SELECT file_number FROM weave_open_world_domains
@@ -296,7 +307,7 @@ export async function POST(request:NextRequest){
         UPDATE weave_open_world_connections c
         SET status=${nextStatus},responded_at=now()
         WHERE c.id=${connectionId}::uuid
-          AND c.loop_key=${BURNING_RIVER_LOOP}
+          AND c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
           AND c.status='pending'
           AND c.requested_by<>${domain.id}::uuid
           AND (c.domain_a=${domain.id}::uuid OR c.domain_b=${domain.id}::uuid)
@@ -311,14 +322,14 @@ export async function POST(request:NextRequest){
       `
       if(sender)await notifyUser(String(sender.client_id),{
         type:nextStatus==='accepted'?'company_loop_connection_accepted':'company_loop_connection_declined',
-        title:nextStatus==='accepted'?'Burning River · Connection accepted':'Burning River · Invitation answered',
+        title:nextStatus==='accepted'?'System Switch · Connection accepted':'System Switch · Invitation answered',
         content:nextStatus==='accepted'
           ?'Another Client accepted your Company Loop connection. The two File Folder domains are now linked in the shared world.'
           :'Your Company Loop invitation was declined. No connection or shared work was created.',
         fromUserId:String(domain.client_id),
         fromUserName:'WEAVE Company Loop',
         link:'/flame-event/world#domains',
-      }).catch((error)=>console.error('[Burning River notification delivery]',error))
+      }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,status:updated.status},
         {headers:{'Cache-Control':'private, no-store'}})
     }

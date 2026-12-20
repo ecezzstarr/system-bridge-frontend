@@ -5,6 +5,7 @@ import {ensureFileFolderWorldSchema} from '@/lib/client-file-folder-world'
 import {matureElapsedCustomerDoors} from '@/lib/customer-door-maturity'
 import {getPublicBurningRiverWorld,reconcileExistingWorldDomains} from '@/lib/weave-open-world-store'
 import {FLAME_EVENT,resolveEventStatus} from '@/lib/weave-event'
+import {getCountryFormationCollaborationPeriod} from '@/lib/weave-world-collaboration-period'
 import {getFlameEvent} from '@/lib/weave-event-store'
 
 export const dynamic='force-dynamic'
@@ -53,14 +54,15 @@ export async function GET(request:NextRequest){
     const pageRaw=Number(request.nextUrl.searchParams.get('page')||0)
     if(!Number.isInteger(pageRaw)||pageRaw<0||pageRaw>1000)
       return NextResponse.json({error:'Invalid map page'},{status:400})
+    const country=getCountryFormationCollaborationPeriod()
     const [world,event]=await Promise.all([
       getPublicBurningRiverWorld(sql,pageRaw),
-      getFlameEvent().catch(error=>{console.error('[world event status]',error);return null}),
+      country?null:getFlameEvent().catch(error=>{console.error('[world event status]',error);return null}),
     ])
     return NextResponse.json({
       success:true,
-      event:{key:FLAME_EVENT.key,label:'Company Loop 1 — Flame Event: Burning River',
-        status:event?(event.effectiveStatus||resolveEventStatus(event)):'unavailable',worldMode:'systems_and_business_expansion',
+      event:{key:country?.key??FLAME_EVENT.key,label:country?.label??'Company Loop 1 — Flame Event: Burning River',
+        status:country?'active':event?(event.effectiveStatus||resolveEventStatus(event)):'unavailable',worldMode:'systems_and_business_expansion',
         combat:false},
       ...world,
       updatedAt:new Date().toISOString(),
