@@ -22,7 +22,7 @@ for(const [role,design] of [['bridger','hope-3d'],['agent','stability-3d'],['cli
  const disabled=e.flameCapabilities(role,false,{image:false,text:true}).actions
  assert.equal(enabled.find(x=>x.id===design).command,'generate image '+design+' with provider: ')
  assert.equal(disabled.find(x=>x.id===design).available,false)
- assert.equal(enabled.filter(x=>x.command?.includes(' with provider: ')).length,2)
+ assert.equal(enabled.filter(x=>x.command?.includes(' with provider: ')).length,role==='bridger'?3:2)
 }
 const ui=read('components/personal-flame.tsx')
 assert(ui.includes('previewOnly:true')&&ui.includes('Open workshop')&&read('components/flame-workshop-handoff.tsx').includes('Confirm operation')&&read('components/flame-workshop-handoff.tsx').includes('claimHandoff(owner,pathname')&&ui.includes('if(!preview||busy||executionRef.current)return'))
@@ -107,6 +107,10 @@ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
   assert.doesNotMatch(res.body.messages.at(-1).content,not)
  }
  assert.equal(turns.length,5)
+ role='bridger'
+ assert.equal((await post({message:'Echo, amplify this post.',previewOnly:true})).body.movement,null)
+ const threads=await post({message:'Echo, amplify this post.'})
+ assert.equal(threads.body.movement.directions[0].href,'/distribution-studio#hope-threads')
  assert(calls.every(s=>!s.includes('INSERT INTO weave_personal_flame_usage')))
  assert(main.indexOf('if(isFlameHelpQuestion(message))')<main.indexOf('const requestedOperation'))
  assert.equal(paid.length,0)

@@ -40,6 +40,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     success: true, provider, agents,
-    creative: { image: creative.image, text: creative.text },
+    creative: { portrait: creative.portrait, image: creative.image, text: creative.text },
   }, { headers })
 }

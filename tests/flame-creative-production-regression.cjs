@@ -51,7 +51,8 @@ async function run(){
  assert.equal((await out.runCreativeProduction({id,role:'client'},body)).status,503)
  for(const [role,key,size] of [['bridger','hope-3d','1024x1536'],['agent','stability-3d','1024x1024'],['client','dream-3d','1536x1024']]){
   const designs=out.creativeAvailability(role).designs
-  assert.equal(designs.length,2)
+  assert.equal(designs.length,role==='bridger'?3:2)
+  assert.equal(designs.some(d=>d.id==='hope-work'),role==='bridger')
   assert.equal(designs.find(d=>d.id===key)?.size,size)
   assert.equal(out.flameCreativeIntent('generate image '+key+' with provider: a studio concept').preset,key)
  }
@@ -90,8 +91,20 @@ async function run(){
   '@/lib/flame-usage':{withFlameUsage:async(user,role,type,fn)=>{billed.push({user,role,type});return fn()}},
  }
  const image=Buffer.from([137,80,78,71,13,10,26,10,0])
- vm.runInNewContext(js,{exports:generated,require:p=>engineModules[p],process:{env},Buffer,TextDecoder,AbortSignal,
-  fetch:async(url,options)=>{assert.equal(url,'https://api.openai.com/v1/images/generations');sent.push(JSON.parse(options.body));return new Response(JSON.stringify({data:[{b64_json:image.toString('base64')}]}))}
+ vm.runInNewContext(js,{exports:generated,require:p=>engineModules[p],process:{env},Buffer,TextDecoder,AbortSignal,FormData,
+  fetch:async(url,options)=>{if(url.endsWith('/edits')){
+    assert.equal(url,'https://api.openai.com/v1/images/edits')
+    assert.equal(options.body.get('model'),'gpt-image-1.5')
+    assert.equal(options.body.get('input_fidelity'),'high')
+    assert.equal(options.body.get('image').name,'portrait.jpg')
+    assert(options.body.get('prompt').includes('Wheel repair'))
+    assert(!options.body.get('prompt').includes('fingerprint'))
+    sent.push(options.body)
+   }else{
+    assert.equal(url,'https://api.openai.com/v1/images/generations')
+    sent.push(JSON.parse(options.body))
+   }
+   return new Response(JSON.stringify({data:[{b64_json:image.toString('base64')}]}))}
  })
  for(const [i,[role,preset,size,detail]] of [
   ['bridger','hope-3d','1024x1536','mobile framing'],
@@ -112,6 +125,33 @@ async function run(){
   assert.equal((await generated.runCreativeProduction(owner,{...request,size:size==='1024x1536'?'1536x1024':'1024x1536'})).status,409)
  }
  assert.equal(sent.length,3);assert.equal(billed.length,3)
+ const route={},sharp=require('sharp')
+ const portrait=await sharp({create:{width:64,height:64,channels:3,background:'navy'}}).jpeg().toBuffer()
+ const routeModules={...engineModules,sharp:{default:sharp},'node:crypto':require('node:crypto'),
+  '@/lib/auth-api':{getAuthUser:async()=>({id,role:authRole})},
+  '@/lib/weave-creative-production':generated}
+ vm.runInNewContext(compile('app/api/hope/portrait/route.ts'),{exports:route,require:p=>routeModules[p],Buffer,Response,Blob,Uint8Array})
+ async function post(fields={},bytes=portrait){
+  const form=new FormData()
+  for(const [key,value] of Object.entries({requestId:id,work:'Wheel repair',detail:'Spoke wrench',source:'direct',permission:'yes',provider:'yes',...fields}))form.set(key,value)
+  form.set('image',new Blob([bytes],{type:'image/jpeg'}),'private-name.jpg')
+  return route.POST(new Request('https://example.org',{method:'POST',body:form}))
+ }
+ authRole='bridger'
+ assert.equal((await post()).status,503)
+ env.WEAVE_HOPE_PORTRAITS='true'
+ authRole='client'
+ assert.equal((await post()).status,403)
+ authRole='bridger'
+ for(const invalid of [{source:''},{permission:'no'},{provider:'no'},{work:' '},{detail:''}])assert.equal((await post(invalid)).status,400)
+ assert.equal((await post({},Buffer.alloc(120))).status,400)
+ assert.equal((await post({},Buffer.alloc(4*1024*1024))).status,413)
+ assert.equal(sent.length,3)
+ assert.equal((await post()).status,200)
+ assert.equal((await post()).body.replayed,true)
+ assert.equal((await post({work:'Another trade'})).status,409)
+ assert.equal(sent.length,4);assert.equal(billed.length,4)
+ assert(saved[3].path.startsWith('weave-private/images/'+id+'/'))
 
  assert(engine.includes("pg_advisory_xact_lock(hashtext('weave-creative-budget'))"))
  assert(engine.includes("old.status==='completed'"))
