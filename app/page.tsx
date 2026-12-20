@@ -4,7 +4,7 @@ import { CompanyOpenWorldLaunch } from '@/components/weave/company-open-world-la
 
 export const metadata: Metadata = {
   title: 'Weave of Presence Ltd | Company Grounds',
-  description: 'The online address of Weave of Presence Ltd. Enter Company Grounds and find the department, workspace or Customer Door you need.',
+  description: 'Build a business as a Client, open connections online as a Bridger or sell and deliver products as an Agent. See how people work together at Weave of Presence Ltd.',
 }
 
 /** Company Grounds is the public address. Keep a reversible fallback for release recovery. */
