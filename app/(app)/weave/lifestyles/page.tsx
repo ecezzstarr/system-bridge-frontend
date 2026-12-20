@@ -350,7 +350,7 @@ export default function WeaveLifestylesPage() {
                   icon={<Users className="h-8 w-8" />}
                   eyebrow="Client enterprise employment"
                   title="LEGION"
-                  detail="Legion is exclusive employment inside a Client enterprise. Agents and subscribed Bridgers can apply to open Client Legion Quarters or accept a Client invitation. Once accepted, normal Agent/Bridger functions close and the person works only for that Client inside Weave until Legion employment ends."
+                  detail="Legion is exclusive employment inside a Client enterprise. Active Agents and Bridgers who own Agentic-Bridger can apply or receive an invitation. Only accepting the Client’s role and written earnings terms starts employment. Your usual departmental work pauses until employment ends."
                   open={legionOpen}
                   reason={access?.active ? 'Legion employment is available from your current position.' : agentFree ? 'An active Agent account is required.' : bridger ? 'Attain Agentic-Bridger once to enable Lifestyle applications.' : `Renew the ${roleLabel} monthly subscription before applying.`}
                   href="/weave/lifestyles/legion"
