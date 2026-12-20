@@ -26,7 +26,7 @@ const guides:Record<string,EarningPath>={
     explanation:'Start with the duties and compensation terms of your actual appointment. A Time verifies and reconciles the company’s work; the role itself does not prove an amount is payable.',
     evidence:'Work recorded, compensation approved, and payout completed are separate events. Use authorized compensation records rather than inferring pay from the control panel or a completed review.',
     firstStep:'Check your appointment terms and compare any claimed amount with its authorized payroll or settlement record.',
-    links:['/admin/bridging','/admin/control-center','/ledger'],
+    links:['/admin/control-center','/admin/bridging','/ledger'],
   },
   legion:{
     title:'Client Legion',
