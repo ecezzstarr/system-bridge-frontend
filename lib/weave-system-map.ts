@@ -43,7 +43,7 @@ export const WEAVE_SYSTEM_MAP = {
     bridger: {
       name: 'Bridger',
       kind: 'partner',
-      description: 'Hope · All Bridger work happens online. Find jobs, connect with prospects and introduce interested people to File Folders.',
+      description: 'Hope · All Bridger work happens online. Find jobs, connect with prospects and introduce interested people to File Folders. Working for a Client requires separate Legion employment through Lifestyle.',
     },
     agent: {
       name: 'Agent',
