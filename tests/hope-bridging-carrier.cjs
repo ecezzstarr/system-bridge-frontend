@@ -10,13 +10,16 @@ function load(file,deps={}){
 const policy=load('lib/hope-bridging-policy.ts')
 const coin=load('lib/flame-coin.ts')
 const credit=load('lib/hope-bridging-credit.ts',{'@/lib/flame-coin':coin,'@/lib/hope-bridging-policy':policy})
-for(const n of [1000,5000,10000])assert(policy.validBridgingPrice(n))
-for(const x of [0,999,2000,'1000',10000.1,Infinity])assert(!policy.validBridgingPrice(x))
+for(const n of [300,301,999,1000,2000,2350,5000,9999,10000])assert(policy.validBridgingPrice(n))
+for(const x of [0,299,300.5,10001,'1000',10000.1,Infinity,NaN])assert(!policy.validBridgingPrice(x))
 assert.equal(policy.publicProfile('javascript:alert(1)'),null)
 assert.equal(policy.publicProfile('https://example.com/a?access_token=private'),'https://example.com/a')
 assert.equal(policy.publicProfile('https://example.com/'),'https://example.com/')
 assert.equal(policy.publicProfile('https://facebook.com/profile.php?id=123'),'https://facebook.com/profile.php?id=123')
 assert.equal(policy.normalizeBuyerContact('TEST@Example.com'),'test@example.com')
+assert.equal(policy.candidateNumber('+234 800 000 0000'),'2348000000000')
+assert.equal(policy.candidateNumber('invalid'),null)
+assert.equal(policy.NUMBER_BRIDGING_REWARD_NGN,300)
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xc0QAAAAASUVORK5CYII=','base64')
 assert.equal(policy.evidenceImageType(png),'image/png')
 assert.equal(policy.evidenceImageType(Buffer.from('<svg>not screenshot</svg>')),null)
@@ -28,6 +31,7 @@ const uuid=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0')
 const admin={id:uuid(1),role:'admin'},bridge={id:uuid(2),role:'bridger'},other={id:uuid(3),role:'bridger'},mandate={id:uuid(4),role:'bridger'},attorney={id:uuid(5),role:'bridger'},forensic={id:uuid(6),role:'bridger'},unappointed={id:uuid(7),role:'bridger'}
 const appointments=new Map([[mandate.id,['mandate','forensic']],[attorney.id,['lawyer']],[forensic.id,['forensic']],[unappointed.id,['mandate']]])
 let job, snapshot, purchase, history=[], evidence, balance=20, earnings=0, ledger=[]
+const outreach={id:uuid(15),status:'pending',phone:'+2348000000000',whatsapp_number:null,bridger_id:bridge.id}
 const client={
   release(){},
   async query(raw,args=[]){
@@ -36,6 +40,15 @@ const client={
     if(sql==='COMMIT')return {rows:[]}
     if(sql==='ROLLBACK'){({job,evidence,balance,earnings,ledger,history}=snapshot);return {rows:[]}}
     if(sql.startsWith('SELECT id FROM users'))return {rows:[{id:args[0]}]}
+    if(sql.startsWith('SELECT o.id,o.status,c.phone,c.whatsapp_number'))return {rows:args[0]===outreach.id&&args[1]===outreach.bridger_id?[outreach]:[]}
+    if(sql.startsWith('SELECT id,stage FROM hope_bridging_jobs WHERE source_outreach_id'))return {rows:job?.source_outreach_id===args[0]&&job.bridger_id===args[1]?[job]:[]}
+    if(sql.includes('pg_advisory_xact_lock'))return {rows:[]}
+    if(sql.startsWith('SELECT 1 FROM market_prospect_outreach'))return {rows:args[0]===outreach.id&&args[1]===outreach.bridger_id&&outreach.status!=='invalid_number'?[{}]:[]}
+    if(sql.startsWith('INSERT INTO hope_bridging_jobs')&&sql.includes('source_outreach_id')){
+      if(job)throw Object.assign(Error('duplicate'),{code:'23505'})
+      job={id:uuid(10),platform:'whatsapp',username:args[0],profile_url:args[1],price_ngn:args[2],bridger_id:args[3],stage:'bridging',source_kind:'number',source_outreach_id:args[4]}
+      return {rows:[{id:job.id}]}
+    }
     if(sql.startsWith('INSERT INTO hope_bridging_jobs')){
       if(job)throw Object.assign(Error('duplicate'),{code:'23505'})
       job={id:uuid(9),platform:args[0],username:args[1],profile_url:args[2],occupation:args[3],price_ngn:args[4],stage:'available'}
@@ -84,7 +97,8 @@ const note='Prospect explicitly agreed to continue with the company.'
 const payment=()=>policy.connectionPaymentState({...job,has_evidence:!!evidence})
 async function test(){
   await assert.rejects(service.mutateBridging(bridge,publish),/Administrations/)
-  await assert.rejects(service.mutateBridging(admin,{...publish,priceNgn:2000}),/Choose/)
+  await assert.rejects(service.mutateBridging(admin,{...publish,priceNgn:299}),/₦300/)
+  await assert.rejects(service.mutateBridging(admin,{...publish,priceNgn:10001}),/₦10,000/)
   await service.mutateBridging(admin,publish)
   await assert.rejects(service.mutateBridging(admin,publish),/already recorded/)
   await run(bridge,'claim')
@@ -136,6 +150,48 @@ async function test(){
   await run(forensic,'complete_case',{note,purchaseSource:'direct',purchaseReference:purchase.ref})
   assert.equal(job.stage,'confirmed');assert.equal(job.file_number,'QA-FF')
   assert.equal(history.filter(e=>e[2]==='credit_bridging').length,1)
+  // Administrations can publish arbitrary whole-naira rewards, not just presets.
+  job=undefined;evidence=null
+  await service.mutateBridging(admin,{...publish,username:'different',priceNgn:2350})
+  assert.equal(job.price_ngn,2350)
+  job=undefined
+  // The original assigned number creates exactly one private ₦300 job;
+  // user-supplied contact details and price cannot override the assigned source.
+  const start={action:'start_number_job',outreachId:outreach.id,priceNgn:10000,phone:'+1234567890'}
+  await assert.rejects(service.mutateBridging(other,start),/not assigned/)
+  await assert.rejects(service.mutateBridging(admin,start),/Only Bridgers/)
+  outreach.status='invalid_number'
+  await assert.rejects(service.mutateBridging(bridge,start),/cannot start/)
+  outreach.status='pending'
+  const started=await service.mutateBridging(bridge,start)
+  assert.equal(job.price_ngn,300);assert.equal(job.username,'2348000000000')
+  assert.equal(job.bridger_id,bridge.id);assert.equal(job.stage,'bridging');assert.equal(job.source_kind,'number')
+  const second=await service.mutateBridging(bridge,start)
+  assert.equal(second.id,started.id);assert.equal(second.existing,true)
+  assert.equal(balance,30);assert.equal(ledger.length,1)
+  const numberRun=(a,action,extra={},image)=>run(a,action,{id:started.id,...extra},image)
+  await assert.rejects(numberRun(other,'claim'),/no longer available/)
+  outreach.status='invalid_number'
+  await assert.rejects(numberRun(bridge,'submit',{note,willingConnection:true},png),/no longer an eligible/)
+  outreach.status='pending'
+  await numberRun(bridge,'submit',{note,willingConnection:true},png)
+  await numberRun(mandate,'claim_case')
+  await numberRun(mandate,'confirm_connection',{note,interactionConfirmed:true})
+  await numberRun(forensic,'credit_bridging',{confirmCredit:true,amountNgn:10000})
+  assert.equal(ledger.length,2);assert.equal(ledger[1].metadata.amount_ngn,300)
+  assert.equal(ledger[1].amount,0.6);assert.equal(job.credited_amount,0.6)
+  await assert.rejects(numberRun(forensic,'credit_bridging',{confirmCredit:true}),/unpaid reward/)
+  // A second candidate row cannot fund the same number again.
+  outreach.id=uuid(16)
+  await assert.rejects(service.mutateBridging(bridge,{...start,outreachId:outreach.id}),/already recorded/)
+  // An unfinished, different private candidate closure never releases its phone publicly.
+  job=undefined;evidence=null;outreach.phone='+2348000000001'
+  const separate=await service.mutateBridging(bridge,{...start,outreachId:outreach.id})
+  await run(bridge,'release',{id:separate.id})
+  assert.equal(job.stage,'closed');assert.equal(job.bridger_id,bridge.id)
+  const pricing=fs.readFileSync('migrations/20261220_hope_bridging_pricing.sql','utf8')
+  assert(fs.readFileSync('lib/hope-bridging-schema.ts','utf8').includes(pricing))
+  assert(pricing.includes('price_ngn BETWEEN 300 AND 10000')&&pricing.includes("stage<>'available'"))
   const migration=fs.readFileSync('migrations/20261220_hope_bridging_carrier.sql','utf8')
   assert(fs.readFileSync('lib/hope-bridging-schema.ts','utf8').includes(migration))
   assert(migration.includes('image_bytes bytea'))
@@ -146,6 +202,6 @@ async function test(){
   assert(market.includes('DailyProspectClaim')&&market.includes('Claim free package'))
   assert(fs.readFileSync('app/(app)/bridger/bridging/page.tsx','utf8').includes("redirect('/weave/market/prospects')"))
   assert(fs.readFileSync('app/api/hope/bridging/evidence/route.ts','utf8').includes('private, no-store'))
-  console.log('PASS: unified Prospect Market, mandatory screenshot, independent Mandate interaction, Forensics-only fixed wallet credit, duplicate prevention and separate sale verification')
+  console.log('PASS: unified Prospect Market, configurable ₦300–₦10,000 rewards, private assigned ₦300 number jobs, mandatory screenshot, Mandate and Forensics-only wallet credit, duplicate prevention and separate sale verification')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

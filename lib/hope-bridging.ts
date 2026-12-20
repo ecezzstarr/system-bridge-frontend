@@ -6,7 +6,7 @@ import { creditBridgerForConnection } from '@/lib/hope-bridging-credit'
 import { getGuidanceStaffDepartments } from '@/lib/weave-guidance-departments'
 import { ensureRegionalManagerCommissionSchema } from '@/lib/regional-manager-commission'
 import { ensureHopeBridgingSchema } from '@/lib/hope-bridging-schema'
-import { CARRIER_POSITIONS, STAGE_OWNER, STAGE_NEXT, validBridgingPrice, publicProfile,
+import { CARRIER_POSITIONS, STAGE_OWNER, STAGE_NEXT, validBridgingPrice, publicProfile, candidateNumber, NUMBER_BRIDGING_REWARD_NGN,
   normalizeBuyerContact, eligibleCaseClaim, connectionPaymentState, canForensicCredit, evidenceImageType, type CarrierPosition } from '@/lib/hope-bridging-policy'
 
 type Actor = {id:string;role:string}
@@ -56,8 +56,8 @@ export async function listBridging(actor:Actor, scope:string, options:{query?:st
   const filter=String(options.filter||'all')
   const {rows} = await getPool().query(
     scope === 'hope' ? `SELECT j.*, ${evidence} FROM hope_bridging_jobs j
-      WHERE (j.stage='available' OR j.bridger_id=$1)
-        AND ($2='' OR concat_ws(' ',j.platform,j.username,j.occupation,j.profile_url) ILIKE '%'||$2||'%')
+      WHERE ((j.stage='available' AND j.source_kind='profile') OR j.bridger_id=$1)
+        AND ($2='' OR concat_ws(' ',j.platform,j.username,j.occupation,j.profile_url,j.id::text) ILIKE '%'||$2||'%')
         AND ($3='all' OR ($3='mine' AND j.bridger_id=$1) OR ($3='due' AND j.bridger_id=$1 AND ${due}) OR j.stage=$3)
       ORDER BY CASE WHEN j.bridger_id=$1 AND j.stage NOT IN ('closed','confirmed') THEN 0 ELSE 1 END,j.updated_at DESC,j.id
       LIMIT 51 OFFSET $4`
@@ -86,7 +86,7 @@ export async function listBridging(actor:Actor, scope:string, options:{query?:st
     const canReadEvidence=Boolean(job.has_evidence)&&(admin||ownsBridge||(positions.includes('mandate')&&job.mandate_id===actor.id)||creditViewer)
     return {
       id:job.id, platform:job.platform, username:job.username, profileUrl:job.profile_url,
-      occupation:job.occupation, priceNgn:job.price_ngn, stage:job.stage,
+      occupation:job.occupation, priceNgn:job.price_ngn, sourceKind:job.source_kind||'profile', stage:job.stage,
       paymentState:connectionPaymentState(job), ownsBridge, ownsStage, canReadEvidence, canCredit,
       mandateConfirmed:Boolean(job.mandate_confirmed_at&&job.mandate_confirmed_by),
       hasEvidence:Boolean(job.has_evidence),
@@ -176,7 +176,7 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
       const url = publicProfile(body.profileUrl)
       requireThat(url,'Enter a public HTTPS profile link.',400)
       const occupation = field(body.occupation,180,'Occupation')
-      requireThat(validBridgingPrice(body.priceNgn),'Choose ₦1,000, ₦5,000 or ₦10,000.',400)
+      requireThat(validBridgingPrice(body.priceNgn),'Enter a whole-naira reward between ₦300 and ₦10,000.',400)
       const {rows} = await client.query(`INSERT INTO hope_bridging_jobs
         (platform,username,profile_url,occupation,price_ngn,published_by)
         VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
@@ -185,6 +185,32 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
         VALUES ($1,$2,'publish','available')`,[rows[0].id,actor.id])
       await client.query('COMMIT')
       return {id:rows[0].id}
+    }
+    if(action==='start_number_job'){
+      requireThat(actor.role==='bridger','Only Bridgers may start an assigned number job.',403)
+      requireThat(isUUID(body.outreachId),'Choose an assigned candidate from My Prospects.',400)
+      const {rows:contacts}=await client.query(`SELECT o.id,o.status,c.phone,c.whatsapp_number
+        FROM market_prospect_outreach o JOIN market_prospect_contacts c ON c.id=o.contact_id
+        WHERE o.id=$1 AND o.bridger_id=$2 FOR SHARE OF o,c`,[body.outreachId,actor.id])
+      const contact=contacts[0]
+      requireThat(contact,'This candidate is not assigned to you.',403)
+      const existing=await client.query('SELECT id,stage FROM hope_bridging_jobs WHERE source_outreach_id=$1 AND bridger_id=$2',[contact.id,actor.id])
+      if(existing.rows.length){await client.query('COMMIT');return {id:existing.rows[0].id,stage:existing.rows[0].stage,existing:true}}
+      requireThat(['pending','sent','responded','opened'].includes(contact.status),'This candidate cannot start a new Bridging job.')
+      const number=candidateNumber(contact.whatsapp_number)||candidateNumber(contact.phone)
+      requireThat(number,'This candidate does not have a validly formatted international contact number.',400)
+      // Serialize retries and duplicate number claims across historical candidate rows.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['hope-number:'+number])
+      const retry=await client.query('SELECT id,stage FROM hope_bridging_jobs WHERE source_outreach_id=$1 AND bridger_id=$2',[contact.id,actor.id])
+      if(retry.rows.length){await client.query('COMMIT');return {id:retry.rows[0].id,stage:retry.rows[0].stage,existing:true}}
+      const {rows}=await client.query(`INSERT INTO hope_bridging_jobs
+        (platform,username,profile_url,occupation,price_ngn,published_by,bridger_id,stage,source_kind,source_outreach_id)
+        VALUES ('whatsapp',$1,$2,'Unverified contact · occupation not established',$3,$4,$4,'bridging','number',$5) RETURNING id`,
+        [number,'https://wa.me/'+number,NUMBER_BRIDGING_REWARD_NGN,actor.id,contact.id])
+      await client.query(`INSERT INTO hope_bridging_events(job_id,actor_id,action,to_stage)
+        VALUES ($1,$2,'start_number_job','bridging')`,[rows[0].id,actor.id])
+      await client.query('COMMIT')
+      return {id:rows[0].id,stage:'bridging'}
     }
     requireThat(isUUID(body.id),'Invalid bridging job.',400)
     const {rows} = await client.query(`SELECT j.*, EXISTS(SELECT 1 FROM hope_bridging_evidence e WHERE e.job_id=j.id AND e.submitted_by=j.bridger_id) AS has_evidence
@@ -221,12 +247,19 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
       case 'release':
         requireThat(ownBridge || admin,'Only the assigned Bridger or Administrations may release.',403)
         requireThat(job.stage === 'bridging','Only an unfinished bridging job can be released.')
-        next='available'
-        await update("stage='available',bridger_id=NULL,connection_note=NULL,connected_at=NULL")
+        if(job.source_kind==='number'){
+          next='closed';await update("stage='closed'")
+        }else{
+          next='available';await update("stage='available',bridger_id=NULL,connection_note=NULL,connected_at=NULL")
+        }
         break
       case 'submit': {
         requireThat(ownBridge,'Only the assigned Bridger may submit.',403)
         requireThat(job.stage === 'bridging','Job is not in progress.')
+        if(job.source_kind==='number'){
+          const contact=await client.query("SELECT 1 FROM market_prospect_outreach WHERE id=$1 AND bridger_id=$2 AND status<>'invalid_number' FOR SHARE",[job.source_outreach_id,actor.id])
+          requireThat(contact.rows.length,'This number is no longer an eligible assigned outreach candidate.')
+        }
         requireThat(body.willingConnection === true,'Confirm that the prospect agreed to further company contact.',400)
         const mime=screenshot&&evidenceImageType(screenshot)
         requireThat(mime && screenshot,'Upload a valid PNG, JPEG or WebP connection screenshot (up to 3 MB).',400)
@@ -243,6 +276,10 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
         requireThat(job.stage==='review' && job.mandate_id===actor.id && job.bridger_id!==actor.id,
           'Only the assigned independent Mandate may confirm this connection.',403)
         requireThat(job.has_evidence && job.connected_at && !job.mandate_confirmed_at,'A new connection screenshot is required.')
+        if(job.source_kind==='number'){
+          const contact=await client.query("SELECT 1 FROM market_prospect_outreach WHERE id=$1 AND bridger_id=$2 AND status<>'invalid_number' FOR SHARE",[job.source_outreach_id,job.bridger_id])
+          requireThat(contact.rows.length,'The assigned contact is no longer eligible for confirmation.')
+        }
         requireThat(body.interactionConfirmed===true,'Confirm you actually interacted with this prospect and verified the connection.',400)
         note=field(body.note,2000,'Mandate interaction outcome',20)
         next='mandate'

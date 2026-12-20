@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { useUsdValue } from '@/components/usd-value'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '@/lib/auth-provider'
-import { BRIDGING_PRICES, BRIDGING_STAGE_LABELS, SCREENSHOT_MAX_BYTES, type BridgingStage, type CarrierPosition } from '@/lib/hope-bridging-policy'
+import { BRIDGING_MIN_NGN, BRIDGING_MAX_NGN, validBridgingPrice, BRIDGING_STAGE_LABELS, SCREENSHOT_MAX_BYTES, type BridgingStage, type CarrierPosition } from '@/lib/hope-bridging-policy'
 
 type Scope = 'hope'|'admin'|'carrier'
 type Job = {
-  id:string; platform:string; username:string; profileUrl:string; occupation:string; priceNgn:number
+  id:string; platform:string; username:string; profileUrl:string; occupation:string; priceNgn:number; sourceKind?:'number'|'profile'
   stage:BridgingStage; paymentState:'not_earned'|'due'|'paid'; ownsBridge:boolean; ownsStage:boolean
   canClaimCase:boolean; canCompleteCase:boolean; stageAssigned:boolean; workerId?:string; workerName?:string
   connectionNote?:string; reviewNote?:string; mandateNote?:string; attorneyNote?:string; buyerContact?:string
@@ -63,10 +63,11 @@ function JobCard({job,scope,submit,busy}:{job:Job;scope:Scope;submit:Submit;busy
     <button type="button" className={button} disabled={busy||disabled} onClick={()=>void run(name,extra)}>{label}</button>
   return <article className="space-y-3 rounded-xl border border-current/15 p-4" data-bridging-stage={job.stage}>
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs capitalize opacity-70">{job.platform}</p><h2 className="text-lg font-semibold">@{job.username}</h2><p className="text-sm">{job.occupation}</p></div>
+      <div><p className="text-xs capitalize opacity-70">{job.platform}</p><h2 className="text-lg font-semibold">{job.sourceKind==='number'?'+'+job.username:'@'+job.username}</h2><p className="text-sm">{job.occupation}</p></div>
       <div className="text-right"><p className="text-lg font-bold">{money(job.priceNgn)}</p><p className="text-xs">{BRIDGING_STAGE_LABELS[job.stage]}</p></div>
     </div>
-    <a className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4" href={job.profileUrl} target="_blank" rel="noopener noreferrer">Open public profile</a>
+    <a className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4" href={job.profileUrl} target="_blank" rel="noopener noreferrer">{job.sourceKind==='number'?'Open assigned WhatsApp contact':'Open public profile'}</a>
+    {job.sourceKind==='number'&&<p className="text-xs opacity-75">Unverified contact. Reward depends on an actual willing reply and independent Mandate confirmation.</p>}
     {(scope==='admin'||job.ownsBridge||job.canCredit)&&<p className="text-sm">Bridging payment: <strong>{job.paymentState==='due'?'Mandate confirmed · awaiting Forensics credit':job.paymentState==='paid'?'Credited':'Awaiting confirmed connection'}</strong></p>}
     {job.workerId&&<p className="break-all text-xs opacity-70">Assigned Bridger: {job.workerName||job.workerId}</p>}
     {job.paymentReference&&<p className="break-all text-xs">Credit reference: {job.paymentReference}</p>}
@@ -96,7 +97,7 @@ function JobCard({job,scope,submit,busy}:{job:Job;scope:Scope;submit:Submit;busy
       <p className="text-xs opacity-75">Show the actual willing reply. Crop unrelated chats, private credentials and unnecessary personal details.</p>
       {fileError&&<p role="alert" className="text-sm text-red-400">{fileError}</p>}
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={willing} onChange={e=>setWilling(e.target.checked)}/>The prospect responded and agreed to further contact from Weave.</label>
-      <div className="flex flex-wrap gap-2">{action('Submit connection','submit',{note,willingConnection:willing},!willing||!screenshot||note.trim().length<20)}{action('Release job','release')}</div>
+      <div className="flex flex-wrap gap-2">{action('Submit connection','submit',{note,willingConnection:willing},!willing||!screenshot||note.trim().length<20)}{action(job.sourceKind==='number'?'Close number job':'Release job','release')}</div>
     </div>}
     {scope==='admin'&&(job.stage==='review'||job.stage==='mandate'&&!job.mandateConfirmed&&!job.paymentReference)&&<div className="space-y-2">
       <p className="text-sm">Awaiting an appointed Mandate's actual interaction. Administrations cannot confirm on the Mandate's behalf.</p>
@@ -153,12 +154,13 @@ export function BridgingWorkspace({scope,embedded=false}:{scope:Scope;embedded?:
   const [username,setUsername]=useState('')
   const [profileUrl,setProfileUrl]=useState('')
   const [occupation,setOccupation]=useState('')
-  const [price,setPrice]=useState<number>(1000)
+  const [price,setPrice]=useState<string>(String(BRIDGING_MIN_NGN))
   const [filter,setFilter]=useState('all')
   const [search,setSearch]=useState('')
   const [query,setQuery]=useState('')
   const [page,setPage]=useState(0)
   const [hasMore,setHasMore]=useState(false)
+  useEffect(()=>{if(scope==='hope'){const job=new URLSearchParams(window.location.search).get('job');if(job&&/^[a-f0-9-]{36}$/i.test(job)){setFilter('mine');setSearch(job);setQuery(job);setPage(0)}}},[scope])
   const headers=useCallback(()=>({...(token?{Authorization:`Bearer ${token}`}:{}),'Content-Type':'application/json'}),[token])
   const refresh=useCallback(async()=>{
     const params=new URLSearchParams({scope,...(scope==='hope'?{q:query,page:String(page),filter}:{})})
@@ -188,7 +190,7 @@ export function BridgingWorkspace({scope,embedded=false}:{scope:Scope;embedded?:
   }
   async function publish(event:FormEvent){
     event.preventDefault()
-    try{await submit({action:'publish',platform,username,profileUrl,occupation,priceNgn:price});setUsername('');setProfileUrl('');setOccupation('')}catch{}
+    try{await submit({action:'publish',platform,username,profileUrl,occupation,priceNgn:Number(price)});setUsername('');setProfileUrl('');setOccupation('')}catch{}
   }
   const role=user?.role
   if(!isInitialized)return <div className="p-6">Opening workspace…</div>
@@ -202,12 +204,12 @@ export function BridgingWorkspace({scope,embedded=false}:{scope:Scope;embedded?:
       <button className={button} disabled={busy} onClick={()=>{setError('');void refresh().catch(e=>setError(e.message))}}>Refresh</button>
     </div>
     <header className="space-y-2">
-      {embedded?<h2 className="text-2xl font-bold">Paid profile jobs</h2>:<h1 className="text-3xl font-bold">{scope==='carrier'?'Carrier · Bridging credit & File Folder interaction':'Bridging'}</h1>}
-      <p className="max-w-2xl text-sm opacity-80">{scope==='admin'?'Publish active public profiles to Prospect Market. Oversee evidence, Mandate confirmation and Forensics wallet credits.':scope==='hope'?'Choose a company-paid social or web profile job. Submit a screenshot of the willing connection. Mandate confirms through actual interaction; Forensics credits the fixed reward without requiring a File Folder purchase.':'Mandate confirms the connection through interaction, Forensics credits the Bridger, and Carrier continues separately through Mandate → Attorney → Forensics for File Folder acquisition.'}</p>
+      {embedded?<h2 className="text-2xl font-bold">Paid Bridging jobs</h2>:<h1 className="text-3xl font-bold">{scope==='carrier'?'Carrier · Bridging credit & File Folder interaction':'Bridging'}</h1>}
+      <p className="max-w-2xl text-sm opacity-80">{scope==='admin'?'Publish active public profiles to Prospect Market. Oversee evidence, Mandate confirmation and Forensics wallet credits.':scope==='hope'?'Pick a published profile job or start a ₦300 assigned number job from My Prospects. Submit a screenshot of the willing connection. Mandate confirms through actual interaction; Forensics credits the fixed reward without requiring a File Folder purchase.':'Mandate confirms the connection through interaction, Forensics credits the Bridger, and Carrier continues separately through Mandate → Attorney → Forensics for File Folder acquisition.'}</p>
       {scope==='hope'&&<Link href="/weave/carrier/bridging" className="inline-flex min-h-11 items-center text-sm underline">Carrier · appointed positions</Link>}
       {scope==='carrier'&&role==='bridger'&&<p className="text-sm">Active positions: {positions.length?positions.map(p=>BRIDGING_STAGE_LABELS[p]).join(', '):'None. Approved Lifestyle positions are required to take Carrier cases.'}</p>}
     </header>
-    {scope==='hope'&&<form className="flex gap-2" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search)}}><input className={input} aria-label="Search public profile jobs" placeholder="Search platform, occupation or username" value={search} onChange={e=>setSearch(e.target.value)} maxLength={160}/><button className={button}>Search</button></form>}
+    {scope==='hope'&&<form className="flex gap-2" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search)}}><input className={input} aria-label="Search Bridging jobs" placeholder="Search platform, occupation or identifier" value={search} onChange={e=>setSearch(e.target.value)} maxLength={160}/><button className={button}>Search</button></form>}
     {scope==='admin'&&<form className="space-y-3 rounded-xl border border-current/15 p-4" onSubmit={publish}>
       <h2 className="text-lg font-semibold">Publish a bridging job</h2>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -215,9 +217,9 @@ export function BridgingWorkspace({scope,embedded=false}:{scope:Scope;embedded?:
         <label className="space-y-1 text-sm">Username / public identifier<input className={input} placeholder="@username" maxLength={160} value={username} onChange={e=>setUsername(e.target.value)} required/></label>
         <label className="space-y-1 text-sm">Public profile URL<input className={input} type="url" placeholder="https://" value={profileUrl} onChange={e=>setProfileUrl(e.target.value)} required/></label>
         <label className="space-y-1 text-sm">Occupation / business<input className={input} maxLength={180} value={occupation} onChange={e=>setOccupation(e.target.value)} required/></label>
-        <label className="space-y-1 text-sm">Bridging price<select className={input} value={price} onChange={e=>setPrice(Number(e.target.value))}>{BRIDGING_PRICES.map(p=><option key={p} value={p}>{money(p)}</option>)}</select></label>
+        <label className="space-y-1 text-sm">Reward (₦)<input className={input} type="number" min={BRIDGING_MIN_NGN} max={BRIDGING_MAX_NGN} step={1} value={price} onChange={e=>setPrice(e.target.value)} required/><span className="block text-xs opacity-75">{money(BRIDGING_MIN_NGN)}–{money(BRIDGING_MAX_NGN)} per job, fixed on publication.</span></label>
       </div>
-      <button className={primary} disabled={busy}>Publish job</button>
+      <button className={primary} disabled={busy||!validBridgingPrice(Number(price))}>Publish job</button>
     </form>}
     {error&&<p role="alert" className="rounded-lg border border-red-500/40 p-3 text-sm text-red-600">{error}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{scope==='carrier'?'Carrier cases':'Bridging jobs'}</h2>

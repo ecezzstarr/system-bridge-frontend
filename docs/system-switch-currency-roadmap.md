@@ -17,7 +17,7 @@ not the issuance or registration of a cryptocurrency or proof of on-chain reserv
   staff wallets; OPay withdrawals convert TRX into NGN at the server quote, retaining
   the existing fee and approval procedure. No new financial conversion uses the
   configured fallback quote when the live rate is unavailable.
-- Hope Bridging: the published NGN job price (₦1,000 / ₦5,000 / ₦10,000) stays fixed.
+- Hope Bridging: the published NGN job price (any whole-naira amount from ₦300 to ₦10,000) stays fixed. Assigned unverified-number jobs carry a ₦300 reward.
   After screenshot and Mandate confirmation, Forensics converts the fixed price
   to TRX using the live rate, records the quote and credits the wallet once.
 - File Folder checkout remains TRX-only; existing agreed TRX amounts are shown

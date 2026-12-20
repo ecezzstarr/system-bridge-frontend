@@ -15,7 +15,7 @@ export const HOPE_TIKTOK_PUBLICATION_HREF = '/distribution-studio?channel=tiktok
 type FirstWorkshop = { href: string; name: string; action: string }
 export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
   hope: [
-    { href: '/weave/market/prospects', name: 'Prospect Market', action: 'Choose paid profile jobs and free candidate numbers. Screenshot, Mandate interaction, then Forensics credit.' },
+    { href: '/weave/market/prospects', name: 'Prospect Market', action: 'Choose ₦300–₦10,000 profile jobs or ₦300 jobs for assigned unverified numbers. Screenshot, Mandate interaction, then Forensics credit.' },
     { href: '/bridger/my-prospects', name: 'My Prospects', action: 'Contact your prospect, record their reply and follow up.' },
     { href: '/bridger/bridge-ai', name: 'Bridge AI', action: 'When they agree, guide them toward a Client File Folder.' },
     { href: '/distribution-studio', name: 'Social Studio', action: 'TikTok and social publication, prospect search, and daily work guidance.' },

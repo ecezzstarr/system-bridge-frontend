@@ -127,7 +127,7 @@ export function DailyProspectClaim({onOpenProspects}:{onOpenProspects:()=>void})
                 <p className="text-lg font-semibold text-white">{name}</p>
                 {phone && <p className="text-sm text-slate-400">{phone}</p>}
                 <p className="mt-2 text-xs text-slate-500">
-                  This unverified candidate is also in My Prospects with its WEAVE outreach record. Real response is what begins verification.
+                  This unverified candidate is also in My Prospects. Start its ₦300 Bridging job there; only a willing connection confirmed by Mandate qualifies for Forensics credit.
                 </p>
               </div>
 

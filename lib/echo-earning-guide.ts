@@ -2,7 +2,7 @@ type EarningPath={title:string; explanation:string; evidence:string; firstStep:s
 const guides:Record<string,EarningPath>={
   bridger:{
     title:'Hope · Bridger',
-    explanation:'Choose a company-published Bridging job for ₦1,000, ₦5,000 or ₦10,000. Establish a willing connection; Submit a screenshot, then an appointed Mandate Regional Manager confirms the connection through direct interaction; Forensics credits your fixed reward. Carrier continues separately toward the sale. File Folder sale commissions are separate.',
+    explanation:'Choose a company-published Bridging job with a reward from ₦300 to ₦10,000, or claim a free unverified number and start its ₦300 Bridging job from My Prospects. Establish a willing connection; Submit a screenshot, then an appointed Mandate Regional Manager confirms the connection through direct interaction; Forensics credits your fixed reward. Carrier continues separately toward the sale. File Folder sale commissions are separate.',
     evidence:'A sent message is not completion. A screenshot plus Mandate-confirmed interaction earns the fixed NGN job price regardless of a sale. Forensics credits the existing wallet; check your credit and ledger record. Check verified sale commissions separately.',
     firstStep:'Open Prospect Market, pick an available paid profile job, and approach the prospect respectfully. Submit the connection screenshot for Mandate confirmation.',
     links:['/weave/market/prospects','/weave/carrier/bridging','/ledger'],

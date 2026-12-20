@@ -3,6 +3,7 @@ import { useUsdValue } from '@/components/usd-value'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { BridgingWorkspace } from '@/components/bridger/bridging-workspace'
+import { candidateNumber, NUMBER_BRIDGING_REWARD_NGN } from '@/lib/hope-bridging-policy'
 import { DailyProspectClaim } from '@/components/bridger/daily-prospect-claim'
 import { getAuthHeaders } from '@/lib/auth-client'
 import { fetchJsonWithTimeout } from '@/lib/fetch-with-timeout'
@@ -84,6 +85,7 @@ export default function ProspectMarketPage() {
   const [packagesError,setPackagesError]=useState('')
   const [prospectsError,setProspectsError]=useState('')
   const [reportingId, setReportingId] = useState<string | null>(null)
+  const [startingJobId,setStartingJobId]=useState<string|null>(null)
 
   useEffect(() => {
     if (!personalBuilding&&!showProfiles) void fetchPackages()
@@ -154,6 +156,20 @@ export default function ProspectMarketPage() {
     } finally {
       setMineLoading(false)
     }
+  }
+
+  const startNumberJob=async(p:MyProspect)=>{
+    if(startingJobId)return
+    setStartingJobId(p.outreachId)
+    try{
+      const {response,data}=await fetchJsonWithTimeout('/api/hope/bridging',{
+        method:'POST',headers:getAuthHeaders(),
+        body:JSON.stringify({action:'start_number_job',outreachId:p.outreachId}),
+      })
+      if(!response.ok||!data.id)throw Error(data.error||'Could not open the number Bridging job')
+      router.push('/weave/market/prospects?job='+encodeURIComponent(data.id))
+    }catch(error){toast.error(error instanceof Error?error.message:'Could not open the number job. Retry safely.')}
+    finally{setStartingJobId(null)}
   }
 
   const handlePurchase = async (packageId: string) => {
@@ -304,7 +320,7 @@ export default function ProspectMarketPage() {
           <div>
             <p className="text-[9px] font-black uppercase tracking-[.16em] text-sky-300">Hope · Bridger Department</p>
             <h1 className="text-3xl font-black tracking-tighter text-white uppercase italic">Prospect Marketplace</h1>
-            <p className="text-slate-400 font-medium">Find public profiles and company-paid Bridging jobs, or claim free candidate numbers for truthful outreach.</p>
+            <p className="text-slate-400 font-medium">Find published profile jobs (₦300–₦10,000) or claim free unverified numbers for ₦300 Bridging jobs.</p>
           </div>
         </div>
 
@@ -322,9 +338,9 @@ export default function ProspectMarketPage() {
       {!showProfiles&&<><section className="rounded-2xl border border-emerald-300/25 bg-emerald-300/[.045] p-5" data-bridger-outreach-quick-start="true">
         <h2 className="text-xl font-bold text-white">Start real outreach · Three actions</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3 text-sm leading-6 text-slate-200">
-          <p><strong className="text-emerald-200">1. Find a candidate.</strong> Claim today's free contact or claim a published package for free. Numbers and interest are unverified.</p>
+          <p><strong className="text-emerald-200">1. Find a candidate.</strong> Claim today's free contact or claim a published package for free. Numbers and interest are unverified. In My Prospects, start a ₦300 Bridging job for an assigned number.</p>
           <p><strong className="text-emerald-200">2. Contact personally.</strong> Open WhatsApp and actually send the prepared message. Return here to confirm only after sending. Two genuine contacts per working hour is the company standard.</p>
-          <p><strong className="text-emerald-200">3. Respond and earn.</strong> Listen, then share Bridge AI only with permission. Earnings and referral rewards require actual verified transactions, not clicks or unsent drafts.</p>
+          <p><strong className="text-emerald-200">3. Respond and earn.</strong> Listen, then share Bridge AI only with permission. The ₦300 Bridging reward requires a willing reply, screenshot and independent Mandate confirmation; Forensics credits TRX. Sale commissions are separate.</p>
         </div>
         <div className="mt-4 flex flex-wrap gap-3 text-sm"><Link href="/bridger/email-outreach" className="min-h-11 rounded-xl border border-white/20 px-4 py-3 font-semibold text-emerald-100">Email Outreach</Link><Link href="/distribution-studio" className="min-h-11 rounded-xl border border-white/20 px-4 py-3 font-semibold text-emerald-100">Social publication drafts</Link><Link href="/bridger/river-call-outreach" className="min-h-11 rounded-xl border border-white/20 px-4 py-3 font-semibold text-emerald-100">Consent-based River calls</Link></div>
       </section>
@@ -334,9 +350,9 @@ export default function ProspectMarketPage() {
       </Link></>}
 
       </>}
-      {personalBuilding&&<Link href="/weave/market/prospects" className="inline-flex min-h-11 items-center rounded-lg border border-sky-400/30 px-4 text-sm font-semibold text-sky-100">Prospect Market · Paid profile jobs</Link>}
+      {personalBuilding&&<Link href="/weave/market/prospects" className="inline-flex min-h-11 items-center rounded-lg border border-sky-400/30 px-4 text-sm font-semibold text-sky-100">Prospect Market · Paid Bridging jobs</Link>}
       <div id="prospect-tabs" className="flex flex-wrap scroll-mt-24 gap-2 border-b border-slate-800">
-        {user?.role==='bridger'&&!personalBuilding&&<button onClick={()=>{setMarketView('profiles');setTab('browse')}} className={`px-4 py-2 text-sm font-bold uppercase tracking-tight ${tab==='browse'&&showProfiles?'text-blue-400 border-b-2 border-blue-400':'text-slate-500'}`}>Paid profile jobs</button>}
+        {user?.role==='bridger'&&!personalBuilding&&<button onClick={()=>{setMarketView('profiles');setTab('browse')}} className={`px-4 py-2 text-sm font-bold uppercase tracking-tight ${tab==='browse'&&showProfiles?'text-blue-400 border-b-2 border-blue-400':'text-slate-500'}`}>Paid Bridging jobs</button>}
         <button
           onClick={() => {if(personalBuilding){router.push('/weave/market/prospects?view=numbers');return};setMarketView('numbers');setTab('browse')}}
           className={`px-4 py-2 text-sm font-bold uppercase tracking-tight ${tab === 'browse' && !showProfiles ? 'text-blue-400 border-b-2 border-blue-400' : 'text-slate-500'}`}
@@ -530,6 +546,13 @@ export default function ProspectMarketPage() {
                         <MessageCircle className="h-5 w-5 text-slate-500" />
                       )}
                     </CardContent>
+                    {user?.role==='bridger'&&['pending','sent','responded','opened'].includes(p.status)&&Boolean(candidateNumber(p.prospectWhatsapp)||candidateNumber(p.phone))&&
+                      <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/80 pt-3">
+                        <p className="text-xs text-slate-300">Unverified number · ₦{NUMBER_BRIDGING_REWARD_NGN.toLocaleString('en-NG')} on confirmed connection</p>
+                        <Button size="sm" className="min-h-11 bg-amber-700 hover:bg-amber-800" disabled={startingJobId!==null} onClick={()=>void startNumberJob(p)}>
+                          {startingJobId===p.outreachId?'Opening…':'Start / open Bridging job'}
+                        </Button>
+                      </CardFooter>}
                   </Card>
                 )
               })}

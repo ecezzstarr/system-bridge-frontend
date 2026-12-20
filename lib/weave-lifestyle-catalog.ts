@@ -37,7 +37,7 @@ export const WEAVE_LIFESTYLE_CATALOG = {
     roles: ['bridger'],
     summary: 'Agentic-Bridger is attained once for 11 System Switch. This permanent Bridger specialization enables Lifestyle access and eligibility for activities such as Ace, Distribution Manager applications and Legion opportunities. Employment still requires its own approval.',
     environments: [
-      { label: 'Prospect Market', href: '/weave/market/prospects', purpose: 'Pick paid profile jobs or free number candidates; submit evidence for Mandate confirmation and Forensics credit.' },
+      { label: 'Prospect Market', href: '/weave/market/prospects', purpose: 'Pick ₦300–₦10,000 profile jobs or start a ₦300 job for an assigned number; submit evidence for Mandate confirmation and Forensics credit.' },
       { label: 'Email Outreach', href: '/bridger/email-outreach', purpose: 'Carry Prospect movement through email.' },
       { label: 'Crossing Notebook', href: '/bridger/crossing-notebook', purpose: 'Follow the Prospect-to-Client crossing movement.' },
       { label: 'Bridge AI', href: '/bridger/bridge-ai', purpose: 'Use Bridger assistance while preserving human authority.' },

@@ -1,4 +1,6 @@
-export const BRIDGING_PRICES = [1000, 5000, 10000] as const
+export const BRIDGING_MIN_NGN = 300
+export const BRIDGING_MAX_NGN = 10000
+export const NUMBER_BRIDGING_REWARD_NGN = BRIDGING_MIN_NGN
 export type CarrierPosition = 'mandate' | 'attorney' | 'forensic'
 export type BridgingStage = 'available' | 'bridging' | 'review' | CarrierPosition | 'confirmed' | 'closed'
 export const CARRIER_POSITIONS: CarrierPosition[] = ['mandate', 'attorney', 'forensic']
@@ -10,8 +12,14 @@ export const BRIDGING_STAGE_LABELS: Record<BridgingStage,string> = {
 export const STAGE_OWNER = { mandate: 'mandate_id', attorney: 'attorney_id', forensic: 'forensic_id' } as const
 export const STAGE_NEXT = { mandate: 'attorney', attorney: 'forensic', forensic: 'confirmed' } as const
 
-export function validBridgingPrice(value: unknown): value is typeof BRIDGING_PRICES[number] {
-  return typeof value === 'number' && (BRIDGING_PRICES as readonly number[]).includes(value)
+export function validBridgingPrice(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= BRIDGING_MIN_NGN && value <= BRIDGING_MAX_NGN
+}
+
+export function candidateNumber(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\+?[\d ()-]+$/.test(value.trim())) return null
+  const digits = value.replace(/\D/g,'')
+  return /^[1-9]\d{6,14}$/.test(digits) ? digits : null
 }
 
 export function publicProfile(value: unknown): string | null {

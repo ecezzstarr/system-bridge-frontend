@@ -83,7 +83,7 @@ const TASKS:Record<string,{keywords:string;requirements:string;nextStep:string}>
   },
   '/weave/market/prospects':{
     keywords:'bridging paid jobs profile social tiktok threads instagram web prospects screenshot find customers leads contacts whatsapp call reach people client find buyers sell file folder',
-    requirements:'Active Bridger; paid profile jobs require screenshot and direct Mandate confirmation before Forensics wallet credit. Number candidates remain unverified.',
+    requirements:'Active Bridger; profile jobs pay ₦300–₦10,000 and assigned unverified number jobs pay ₦300. Both require screenshot and direct Mandate confirmation before Forensics wallet credit.',
     nextStep:'Choose a paid profile job or free number candidate, contact respectfully, and submit actual connection evidence.',
   },
   '/bridger/bridge-ai':{
