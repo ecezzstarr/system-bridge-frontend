@@ -139,7 +139,8 @@ function ClientRegisterContent() {
           </CardTitle>
           <CardDescription className="text-xs font-medium text-slate-400">
             {step === 'validate'
-              ? WEAVE_WRITING.clientAccess.recognizeDetail
+              ? <>In Dream Lovely, your File Folder is your private business workspace. {WEAVE_WRITING.clientAccess.recognizeDetail}{' '}
+                  <Link href="/file-folder-preview" className="underline">Explore File Folders before you buy</Link></>
               : WEAVE_WRITING.clientAccess.detailsDetail}
           </CardDescription>
         </CardHeader>
