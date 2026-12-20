@@ -21,8 +21,8 @@ import { PublicReachRequestForm } from '@/components/reach-delivery/public-reque
 import { ReachRequestTracker } from '@/components/reach-delivery/request-tracker'
 
 const departments = [
-  { name: 'Stability', people: 'Agents', purpose: 'Serve customers and distribute products.' },
-  { name: 'Hope', people: 'Bridgers', purpose: 'Connect interested people with Weave online.' },
+  { name: 'Stability', people: 'Agents', purpose: 'Sell and distribute food made by Stability, face to face.' },
+  { name: 'Hope', people: 'Bridgers', purpose: 'Work entirely online, finding jobs and opening connections.' },
   { name: 'A Time', people: 'Administrations', purpose: 'Coordinate, verify and support work.' },
   { name: 'Dream Lovely', people: 'Clients', purpose: 'Run a business in a private File Folder.' },
 ] as const
@@ -31,7 +31,7 @@ const systems = [
   {
     icon: Workflow,
     title: 'Services',
-    copy: 'Agents fulfil verified requests, coordinate deliveries and earn through completed, recorded work.',
+    copy: 'A shop owner can join as an Agent to sell food produced by Stability or distribute it to nearby stores.',
   },
   {
     icon: Orbit,
@@ -105,8 +105,8 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <p className="weave-home-department-summary mt-6 text-base font-medium leading-relaxed sm:text-lg">How does a handmade bag reach a shop?</p>
-              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Imagine a Bridger in Hope meeting a bag maker online and introducing her to Weave. If she chooses to buy a File Folder, she becomes a Client in Dream Lovely. She runs her business privately and opens a Customer Door where buyers can see her bags and order. An Agent in Stability can take samples to a local shop, confirm an order and arrange delivery. A Time verifies the work and keeps records.</p>
+              <p className="weave-home-department-summary mt-6 text-base font-medium leading-relaxed sm:text-lg">When does an Agent work for a Client?</p>
+              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Imagine a Bridger in Hope meeting a bag maker online and introducing her to Weave. If she chooses to buy a File Folder, she becomes a Client in Dream Lovely. She runs her business privately and opens a Customer Door where buyers can see her bags and order. Her bags are her own products. A shop owner registered as an Agent sells or distributes Weave’s food products, which Stability produces. To have that Agent take bag samples to shops, the maker must first hire the Agent as a Legion through Lifestyle. A Time verifies the work and keeps records.</p>
               <div className="mx-auto mt-5 max-w-3xl space-y-3 rounded-xl bg-white p-5 text-left text-base leading-7 text-[#29465b]">
                 <h3 className="text-xl font-bold">What does that work make possible for each person?</h3>
                 <p>The maker wants a regular stockist. The Bridger is saving for school fees. The Agent wants to start a distribution business. Each person brings a different purpose to the same work. We call this <strong>Interaction in motion</strong>.</p>
@@ -263,7 +263,7 @@ export default function Home() {
               <section className="weave-home-staff p-5 sm:p-7" data-home-staff-entry>
                 <p className="text-sm font-bold text-sky-200">The Company of Time · Department Entrances</p>
                 <h2 className="mt-2 text-2xl font-black sm:text-3xl">Find your place in the company.</h2>
-                <p className="mt-3 text-base leading-7 text-slate-200">An Agent works in Stability, a Bridger works in Hope, and a Client builds through Dream Lovely. Administrations coordinates verified company operations. Select your own position to sign in, or follow the appropriate registration path to begin.</p>
+                <p className="mt-3 text-base leading-7 text-slate-200">Agents work in person in Stability. Bridgers work entirely online in Hope. Clients build businesses in Dream Lovely and can hire Agents through Legion employment in Lifestyle. Administrations coordinates verified company operations. Select your own position to sign in, or follow the appropriate registration path to begin.</p>
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {staffEntrances.map(entrance => (
                     <div key={entrance.name} className="weave-home-staff-position flex flex-col p-4">
