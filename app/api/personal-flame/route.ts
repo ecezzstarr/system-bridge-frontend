@@ -195,6 +195,18 @@ export async function POST(request:NextRequest){
       return reply({messages:await history(user.id,role),mode:'native',movement})
     }
 
+    if(user.role==='bridger'&&/^(?:echo[, ]+)?(?:please )?amplify (?:this |a |my )?(?:threads )?post[.!?]?$/i.test(message.trim())){
+      if(body?.previewOnly===true)return reply({movement:null})
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      const response='Open Threads in Social Studio. Confirm what the person does or prepare a question first. You can review the image and reply there before sharing.'
+      const movement:FlameMovement={kind:'navigation',state:'ready',summary:'Prepare a private Threads draft.',
+        directions:[{href:'/distribution-studio#hope-threads',title:'Amplify with Echo',detail:'Review work details and image permissions.',requirements:'Hope Bridger access required.'}]}
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
+        VALUES(${user.id}::uuid,${message},${response},'native',${JSON.stringify(movement)}::jsonb)`
+      return reply({messages:await history(user.id,role),mode:'native',movement})
+    }
+
     if(isFlameHelpQuestion(message)){
       if(body?.previewOnly===true)return reply({movement:null})
       await ensureSchema()

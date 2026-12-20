@@ -107,6 +107,10 @@ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
   assert.doesNotMatch(res.body.messages.at(-1).content,not)
  }
  assert.equal(turns.length,5)
+ role='bridger'
+ assert.equal((await post({message:'Echo, amplify this post.',previewOnly:true})).body.movement,null)
+ const threads=await post({message:'Echo, amplify this post.'})
+ assert.equal(threads.body.movement.directions[0].href,'/distribution-studio#hope-threads')
  assert(calls.every(s=>!s.includes('INSERT INTO weave_personal_flame_usage')))
  assert(main.indexOf('if(isFlameHelpQuestion(message))')<main.indexOf('const requestedOperation'))
  assert.equal(paid.length,0)

@@ -27,7 +27,7 @@ interface AIAgent {
 interface FlameProviderState {
   provider: { department: string; steward: string; trainingHref: string }
   agents: AIAgent[]
-  creative: { image: boolean; text: boolean }
+  creative: { dot: boolean; image: boolean; text: boolean }
 }
 
 export default function OriginSystemsPanel() {
@@ -99,6 +99,7 @@ export default function OriginSystemsPanel() {
             <Link className="mt-3 inline-block text-sm text-blue-200 underline" href={flameProvider.provider.trainingHref}>Flame Training and Deployment</Link>
             <div className="mt-3 space-y-1 text-xs text-slate-300">
               <p>Image tool: {flameProvider.creative.image ? 'Configured' : 'Not configured'}</p>
+              <p>Hope DOT processing: {flameProvider.creative.dot ? 'Configured' : 'Not configured'}</p>
               <p>Writing tool: {flameProvider.creative.text ? 'Configured' : 'Not configured'}</p>
               <p className="text-slate-400">Configuration does not verify a live generation.</p>
               <Link className="inline-block text-blue-200 underline" href="/image-workshop/production">Creative Production</Link>

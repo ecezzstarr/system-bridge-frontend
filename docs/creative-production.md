@@ -19,3 +19,15 @@ Check no-key behavior, actual model calls with test credentials, failed and dupl
 Hope has a vertical social cover and a textured 3D outreach concept. Stability has a square 3D product render and a wide outlet layout. Dream Lovely has a wide 3D business-space render and Customer Door artwork. These are original, high-quality PNG concepts, not an interactive model, actual stock, existing property, a storefront publication, or a verified advertisement. The originals remain private.
 
 Echo exposes only the signed-in role's shortcuts. Choose one and add a non-confidential brief, or type an explicit command such as `generate image stability-3d with provider: an unbranded carton on a stone studio plinth`. The server rejects another department’s recipe and retains the ordinary consent, private-media, retry, usage and budget rules. Each premium design uses one `quality: high` image request; A Time must account for its upstream cost when enabling the creative tool. Existing generic image commands retain their original quality and terms.
+
+## Hope on Threads
+
+A Bridger can say “Echo, amplify this post” in the work conversation or select Threads in Social Studio. Confirm a service from the person's own account or direct answer. When unknown, prepare a question first. Never infer a trade from a portrait. Check permission before selecting an adult portrait.
+
+### DOT integration contract for verification
+
+The Threads tool uses only the server-side WEAVE_DOT_URL and WEAVE_DOT_TOKEN. Leave both unset until Administrations verifies the machine's protocol. The registry reports configuration only. Missing settings, redirects, timeouts or invalid images cannot activate an external generator. The separate general workshop settings do not enable this path.
+
+The adapter expects an HTTPS multipart POST (HTTP only for loopback), bearer authentication and an Idempotency-Key containing the job UUID. Fields are mode (scene or portrait), work, detail, direction, size (1024x1536) and optionally image (metadata-stripped JPEG). The response must be a 1024x1536 image/png within 120 seconds and 26 MiB. Test with a synthetic reference before using personal images. This contract has been tested against a simulated worker only.
+
+The source upload is transient. A user-scoped digest and work brief are stored with the job. Creative image limits and Flame unit accounting still apply. Check the private PNG, accurate work details, likeness and disclosure. Save a draft, reload Studio history and check owner access. Obtain approval before manually replying and submitting the real Threads URL for review.
