@@ -4,6 +4,7 @@
  * This module never reads chats, a filesystem, the training upload pipeline,
  * external models, the network, operational records, or candidate datasets.
  */
+import {entryRegistrationGuidance} from '@/lib/flame-procedures'
 import {WORKSHOP_DOCUMENTATION} from '@/lib/flame-teaching'
 import {flameDirections,type FlameDirection} from '@/lib/flame-environment'
 import {isWeaveSearchRole,type WeaveSearchRole} from '@/lib/weave-action-search'
@@ -226,6 +227,11 @@ export function echoCorpusGuidance(message:string,role:string):EchoCorpusGuidanc
       guidance:'The native company reference covers departments and entry, outreach and distribution, File Folders and Customer Doors, balances and verified work, Sunshine, regional appointments, Flame Words, and the company events. Name one topic and I’ll explain it. This is reference guidance, not a live record or permission.',
       sources:[{id:'flame-teaching/workshops-index',title:'Company workshop documentation'}],directions:[],
     }
+  }
+  const registration=entryRegistrationGuidance(message)
+  if(registration){
+    const ticket=permitted.find(topic=>topic.key==='entry tickets')
+    if(ticket)return reference({...ticket,body:registration},role)
   }
   const explicit=educational.test(question)
   const untrimmedSubject=question.replace(educational,'').trim()
