@@ -22,9 +22,9 @@ import { ReachRequestTracker } from '@/components/reach-delivery/request-tracker
 
 const departments = [
   { name: 'Stability', people: 'Agents', purpose: 'Serve customers and distribute products.' },
-  { name: 'Hope', people: 'Bridgers', purpose: 'Introduce people to company opportunities.' },
+  { name: 'Hope', people: 'Bridgers', purpose: 'Connect interested people with Weave online.' },
   { name: 'A Time', people: 'Administrations', purpose: 'Coordinate, verify and support work.' },
-  { name: 'Dream Lovely', people: 'Clients', purpose: 'Build businesses and serve customers.' },
+  { name: 'Dream Lovely', people: 'Clients', purpose: 'Run a business in a private File Folder.' },
 ] as const
 
 const systems = [
@@ -79,7 +79,7 @@ export default function Home() {
               <h1 className="mx-auto max-w-5xl text-[clamp(2.65rem,7.5vw,6.5rem)] font-black leading-[.99] tracking-tight text-[#17384d]">
                 The Weave of Presence
               </h1>
-              <p className="weave-home-invitation">Give your work a place. Give your dreams a living form.</p>
+              <p className="weave-home-invitation">Weave of Presence Ltd is a company of people. Here, you can turn your skills into a business or help someone else reach customers online and in local shops.</p>
               <div className="weave-home-hero-actions">
                 <Link href="/company-grounds" className="weave-action-primary">Enter Company Grounds <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
                 <Link href="/file-folder-preview" className="weave-action-primary">Explore File Folders <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
@@ -94,7 +94,7 @@ export default function Home() {
               <p className="weave-home-credit mt-3">Interaction in Motion presents</p>
               <p className="weave-home-subject">System Switch — Bridge of Radiance</p>
               <p className="mx-auto mt-5 max-w-3xl text-base font-medium leading-7 text-[#29465b]" data-home-system-switch-explanation="website-to-3d">
-                Weave connects people, company tools and real work. System Switch is the entrance to a shared 3D Open World where visitors can find Client businesses and Customer Doors. Your own position determines which private workspaces you can enter.
+                What do you already know how to do? What would you like that ability to make possible in your life? At Weave, you can build a business, introduce someone to a service or get a product into a customer’s hands. System Switch connects you to the shared 3D Company Grounds. Your role determines which private workspaces you can enter.
               </p>
               <div className="weave-home-departments mx-auto mt-9 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4" data-company-time-departments>
                 {departments.map(department => (
@@ -105,8 +105,16 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <p className="weave-home-department-summary mt-6 text-base font-medium leading-relaxed sm:text-lg">One company. Many people. Work moving through time.</p>
-              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Across borders, Agents serve customers, Bridgers connect people to opportunities, and Clients build businesses. Administrations coordinates and verifies the work so responsibilities, payments and progress can be recorded.</p>
+              <p className="weave-home-department-summary mt-6 text-base font-medium leading-relaxed sm:text-lg">How does a handmade bag reach a shop?</p>
+              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Imagine a Bridger in Hope meeting a bag maker online and introducing her to Weave. If she chooses to buy a File Folder, she becomes a Client in Dream Lovely. She runs her business privately and opens a Customer Door where buyers can see her bags and order. An Agent in Stability can take samples to a local shop, confirm an order and arrange delivery. A Time verifies the work and keeps records.</p>
+              <div className="mx-auto mt-5 max-w-3xl space-y-3 rounded-xl bg-white p-5 text-left text-base leading-7 text-[#29465b]">
+                <h3 className="text-xl font-bold">What does that work make possible for each person?</h3>
+                <p>The maker wants a regular stockist. The Bridger is saving for school fees. The Agent wants to start a distribution business. Each person brings a different purpose to the same work. We call this <strong>Interaction in motion</strong>.</p>
+                <p>On a paid Bridging assignment, the job is to open the agreed connection. A commission for a qualifying File Folder sale is separate. Check the terms of each assignment before you start.</p>
+                <p><strong>Lifestyle</strong> brings your own plans into the picture. <strong>Sunshine Mechanized Wealth</strong> connects those plans to the work you choose. If fees are due in September, the payment date matters as much as the amount.</p>
+                <p><strong>Flame</strong> is Weave’s AI assistant. Try asking, “I have three afternoons a week and school fees due in September. Which jobs fit my time, and what payment terms should I check?”</p>
+                <Link href="/file-folder-preview" className="inline-block font-bold underline">See what a Client can build in a File Folder</Link>
+              </div>
               <div className="weave-home-loops mx-auto mt-9 grid max-w-4xl gap-3 text-left sm:grid-cols-3" data-company-time-loops>
                 <div className="weave-home-loop weave-home-loop-flame p-5">
                   <p className="weave-home-loop-label">Company Loop 1 · Flame Event</p>
