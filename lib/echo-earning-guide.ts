@@ -2,10 +2,10 @@ type EarningPath={title:string; explanation:string; evidence:string; firstStep:s
 const guides:Record<string,EarningPath>={
   bridger:{
     title:'Hope · Bridger',
-    explanation:'Start a real conversation, learn what the person is trying to do, and introduce a relevant File Folder if it fits. Follow up and keep the crossing attached to your work.',
-    evidence:'A draft, reply, or interested prospect is progress, not earnings. Check whether a qualifying sale was attributed to you and what the official commission record confirms.',
-    firstStep:'Open My Prospects, pick one appropriate person, and ask Echo to help you prepare a first message or resume a follow-up.',
-    links:['/bridger/my-prospects','/bridger/bridge-ai','/ledger'],
+    explanation:'Choose a company-published Bridging job with a reward from ₦300 to ₦10,000, or claim a free unverified number and start its ₦300 Bridging job from My Prospects. Establish a willing connection; Submit a screenshot, then an appointed Mandate Regional Manager confirms the connection through direct interaction; Forensics credits your fixed reward. Carrier continues separately toward the sale. File Folder sale commissions are separate.',
+    evidence:'A sent message is not completion. A screenshot plus Mandate-confirmed interaction earns the fixed NGN job price regardless of a sale. Forensics credits the existing wallet; check your credit and ledger record. Check verified sale commissions separately.',
+    firstStep:'Open Prospect Market, pick an available paid profile job, and approach the prospect respectfully. Submit the connection screenshot for Mandate confirmation.',
+    links:['/weave/market/prospects','/weave/carrier/bridging','/ledger'],
   },
   agent:{
     title:'Stability · Agent',
@@ -26,7 +26,7 @@ const guides:Record<string,EarningPath>={
     explanation:'Start with the duties and compensation terms of your actual appointment. A Time verifies and reconciles the company’s work; the role itself does not prove an amount is payable.',
     evidence:'Work recorded, compensation approved, and payout completed are separate events. Use authorized compensation records rather than inferring pay from the control panel or a completed review.',
     firstStep:'Check your appointment terms and compare any claimed amount with its authorized payroll or settlement record.',
-    links:['/admin/control-center','/ledger'],
+    links:['/admin/control-center','/admin/bridging','/ledger'],
   },
   legion:{
     title:'Client Legion',

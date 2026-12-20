@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {echoEarningGuide,echoPositionGuide} from '../lib/echo-earning-guide'
 import {flameDirections} from '../lib/flame-environment'
 const expectations=[
-  ['bridger','Hope','attributed','/bridger/my-prospects'],
+  ['bridger','Hope','Mandate-confirmed interaction','/weave/market/prospects'],
   ['agent','Stability','cash collected','/agent/distribution'],
   ['client','Dream Lovely','settlement','/client/system-switch'],
   ['admin','A Time','payout','/admin/control-center'],
@@ -14,7 +14,12 @@ for(const [role,title,evidence,first] of expectations){
   assert(guide.title.includes(title))
   assert((guide.evidence+' '+guide.explanation).includes(evidence))
   assert.equal(flameDirections(role,guide.links)[0]?.href,first)
-  assert(!/[$₦]|guaranteed payout/i.test(Object.values(guide).join(' ')))
+  assert(!/guaranteed payout/i.test(Object.values(guide).join(' ')))
+  if (role==='bridger') {
+    assert.match(guide.explanation,/₦300 to ₦10,000/)
+    assert.match(guide.evidence,/regardless of a sale/)
+    assert.match(guide.evidence,/Forensics credits/)
+  } else assert(!/[$₦]/.test(Object.values(guide).join(' ')))
 }
 assert.equal(echoEarningGuide('agent','What is my balance?'),null)
 assert.equal(echoEarningGuide('agent','Withdraw my earnings'),null)

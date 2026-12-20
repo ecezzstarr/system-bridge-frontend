@@ -15,7 +15,7 @@ export async function getTrxPaymentNgnRate(): Promise<TrxPaymentRate> {
   try {
     const response = await fetch(
       'https://api.coingecko.com/api/v3/simple/price?ids=tron&vs_currencies=ngn',
-      { next: { revalidate: 60 } }
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) }
     )
     if (!response.ok) throw new Error(`TRX rate provider responded ${response.status}`)
     const data = await response.json()
@@ -35,7 +35,7 @@ export async function getTrxGbpRate(): Promise<TrxGbpRate> {
   try {
     const response = await fetch(
       'https://api.coingecko.com/api/v3/simple/price?ids=tron&vs_currencies=gbp',
-      { next: { revalidate: 60 } }
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) }
     )
     if (!response.ok) throw new Error(`TRX/GBP rate provider responded ${response.status}`)
     const data = await response.json()

@@ -319,8 +319,8 @@ export default function FileFolderPurchase({
                 className={`min-h-36 border-b border-white/8 p-4 text-left transition sm:border-b-0 sm:border-r ${selectedTier === 'pro' ? 'bg-sky-300/[.06]' : 'bg-transparent'}`}
               >
                 <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-sky-200" /><p className="text-[9px] font-black uppercase tracking-[.14em]">Pro File Folder</p></div>
-                <p className="mt-4 text-2xl font-black text-sky-100">From {PRO_STARTING_PRICE.toLocaleString()}</p>
-                <p className="mt-1 text-[9px] text-stone-500">System Switch · negotiable to {PRO_NEGOTIATED_MIN.toLocaleString()}</p>
+                <p className="mt-4 text-2xl font-black text-sky-100">From <UsdValue trx={PRO_STARTING_PRICE}/></p>
+                <p className="mt-1 text-[9px] text-stone-500">{PRO_STARTING_PRICE.toLocaleString()} TRX · negotiable to <UsdValue trx={PRO_NEGOTIATED_MIN}/></p>
               </button>
               <button
                 type="button"
@@ -329,8 +329,8 @@ export default function FileFolderPurchase({
                 className={`min-h-36 p-4 text-left transition ${selectedTier === 'premium' ? 'bg-orange-300/[.06]' : 'bg-transparent'}`}
               >
                 <div className="flex items-center gap-2"><Crown className="h-4 w-4 text-orange-200" /><p className="text-[9px] font-black uppercase tracking-[.14em]">Premium</p></div>
-                <p className="mt-4 text-2xl font-black text-orange-100">{PREMIUM_PRICE.toLocaleString()}</p>
-                <p className="mt-1 text-[9px] text-stone-500">System Switch · fixed Premium value</p>
+                <p className="mt-4 text-2xl font-black text-orange-100"><UsdValue trx={PREMIUM_PRICE}/></p>
+                <p className="mt-1 text-[9px] text-stone-500">{PREMIUM_PRICE.toLocaleString()} TRX · fixed Premium value</p>
               </button>
             </div>
 
@@ -348,7 +348,7 @@ export default function FileFolderPurchase({
                     onChange={event => setProPrice(event.target.value)}
                     className="min-w-0 flex-1 bg-transparent text-2xl font-black text-white outline-none"
                   />
-                  <span className="pb-1 text-[9px] font-bold uppercase tracking-[.12em] text-stone-500">System Switch</span>
+                  <span className="pb-1 text-[9px] font-bold uppercase tracking-[.12em] text-stone-500">TRX</span>
                 </div>
                 <p className="mt-2 text-[9px] leading-4 text-stone-500">Normal Pro starting value is <UsdValue trx={PRO_STARTING_PRICE} />. Administrations may approve a negotiated Pro sale down to {PRO_NEGOTIATED_MIN.toLocaleString()}.</p>
               </div>

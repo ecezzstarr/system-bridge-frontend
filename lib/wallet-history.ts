@@ -1,5 +1,6 @@
 /** Read-only participant wallet history. Original request status and actual ledger
  * evidence are separate; no current exchange rate is presented as historical USD. */
+import { displayCurrencyName } from './flame-coin'
 export const walletHistoryKinds=['deposit','withdrawal','activity'] as const
 export type WalletHistoryKind=typeof walletHistoryKinds[number]
 export type WalletHistoryEntry={
@@ -42,5 +43,6 @@ export function walletHistoryAmount(value:unknown,currency:string){
   if(value===null||value===undefined||value==='')return 'Not recorded'
   const amount=Number(value)
   if(!Number.isFinite(amount))return 'Not recorded'
+  currency=displayCurrencyName(currency)
   return (currency==='NGN'?'₦':currency==='USD'?'$':'')+amount.toLocaleString(undefined,{maximumFractionDigits:currency==='NGN'||currency==='USD'?2:8,minimumFractionDigits:currency==='NGN'||currency==='USD'?2:0})+(currency==='NGN'||currency==='USD'?'':' '+currency)
 }

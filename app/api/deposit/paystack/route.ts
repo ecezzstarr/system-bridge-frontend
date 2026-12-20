@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { getPool } from '@/lib/db'
 import { getTrxPaymentNgnRate } from '@/lib/trx-payment'
-import { ngnToFlameCoin } from '@/lib/flame-coin'
+import { ngnToFlameCoin, isStaffCurrencyRole } from '@/lib/flame-coin'
 import { createPaystackReference, initializePaystackTransaction } from '@/lib/paystack'
 import { getPaystackConfig } from '@/lib/paystack-config'
 import { notifyDepositSubmitted } from '@/lib/deposit-notifications'
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await getAuthUser(request)
   if (!user) return NextResponse.json({error:'Unauthorized'},{status:401})
-  if (!['admin','agent','bridger','client'].includes(user.role)) return NextResponse.json({error:'This role cannot fund a System Switch wallet.'},{status:403})
+  if (!isStaffCurrencyRole(user.role)) return NextResponse.json({error:'Paystack wallet funding is reserved for staff. Clients fund wallets in TRX only.'},{status:403})
   try {
     const body = await request.json()
     const amountNgn = Number(body?.amount)
@@ -50,8 +50,9 @@ export async function POST(request: NextRequest) {
     }
     if (!user.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) return NextResponse.json({error:'A valid email is required on your Weave account for Paystack checkout.'},{status:400})
     const {rateNgnPerTrx,source:rateSource}=await getTrxPaymentNgnRate()
+    if(rateSource!=='live') return NextResponse.json({error:'Live TRX/NGN rate unavailable. No checkout created; try again later.'},{status:503})
     const flameCoin=ngnToFlameCoin(amountNgn,rateNgnPerTrx)
-    if (!Number.isFinite(flameCoin)||flameCoin<=0) return NextResponse.json({error:'This amount cannot produce a valid System Switch credit.'},{status:400})
+    if (!Number.isFinite(flameCoin)||flameCoin<=0) return NextResponse.json({error:'This amount cannot produce a valid TRX credit.'},{status:400})
     const reference=createPaystackReference(user.role.toUpperCase())
     const pool=getPool()
     const inserted=await pool.query(
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
       [user.id,amountNgn,flameCoin,reference],
     )
     await pool.query(
-      "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'Flame Coin','Paystack deposit pending payment verification',$2::jsonb)",
+      "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'TRX','Paystack deposit pending payment verification',$2::jsonb)",
       [user.id,JSON.stringify({deposit_id:inserted.rows[0].id,payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,status:'pending'})],
     )
     try {
@@ -69,23 +70,23 @@ export async function POST(request: NextRequest) {
       const checkout=await initializePaystackTransaction({
         email:user.email,amountKobo:amountKobo,reference,
         callbackUrl:origin+'/api/deposit/paystack/verify',
-        metadata:{deposit_id:inserted.rows[0].id,user_id:user.id,user_role:user.role,flame_coin_amount:flameCoin,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,custom_fields:[{display_name:'Weave deposit ID',variable_name:'weave_deposit_id',value:inserted.rows[0].id},{display_name:'System Switch credit',variable_name:'flame_coin_amount',value:String(flameCoin)}]},
+        metadata:{deposit_id:inserted.rows[0].id,user_id:user.id,user_role:user.role,flame_coin_amount:flameCoin,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,custom_fields:[{display_name:'Weave deposit ID',variable_name:'weave_deposit_id',value:inserted.rows[0].id},{display_name:'TRX credit',variable_name:'flame_coin_amount',value:String(flameCoin)}]},
       })
       await notifyDepositSubmitted({
         depositorId:user.id,
         depositorName:user.name||user.username||user.email,
-        role:user.role==='admin'?'Administrations':user.role==='client'?'Client':user.role==='bridger'?'Bridger':'Agent',
+        role:user.role==='admin'?'Administrations':user.role==='bridger'?'Bridger':'Agent',
         depositId:String(inserted.rows[0].id),
         rail:'PAYSTACK',
         amountLabel:'₦'+amountNgn.toLocaleString(),
-        secondaryLabel:flameCoin.toLocaleString()+' System Switch pending Paystack confirmation',
+        secondaryLabel:flameCoin.toLocaleString()+' TRX pending Paystack confirmation',
         adminLink:'/admin/control-center#deposits',
       })
-      return NextResponse.json({success:true,depositId:inserted.rows[0].id,reference,amountNgn,flameCoin,paymentLink:checkout.authorizationUrl,status:'pending'})
+      return NextResponse.json({success:true,depositId:inserted.rows[0].id,reference,amountNgn,trxAmount:flameCoin,flameCoin,paymentLink:checkout.authorizationUrl,status:'pending'})
     } catch(error) {
       await pool.query("UPDATE deposits SET status='rejected',updated_at=NOW() WHERE id=$1::uuid AND status='pending'",[inserted.rows[0].id])
       await pool.query(
-        "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'Flame Coin','Paystack checkout initialization failed',$2::jsonb)",
+        "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'TRX','Paystack checkout initialization failed',$2::jsonb)",
         [user.id,JSON.stringify({deposit_id:inserted.rows[0].id,payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,status:'initialization_failed'})],
       )
       throw error

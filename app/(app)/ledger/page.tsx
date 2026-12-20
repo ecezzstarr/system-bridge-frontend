@@ -148,7 +148,7 @@ export default function LedgerPage() {
             {data.warnings.map((warning,i)=><p key={i}>{warning}</p>)}
           </div>
         )}
-        <BalanceSummary available={data.balance.available} locked={data.balance.locked} currency="System Switch"/>
+        <BalanceSummary available={data.balance.available} locked={data.balance.locked} currency="TRX"/>
         {data.sections?.escrow==='available'
           ? <EscrowList escrows={data.escrow.map(item=>({...item,locked_at:new Date(item.locked_at)}))}/>
           : <p className="text-sm text-amber-200">Escrow history unavailable. No locked-balance value has been assumed.</p>}

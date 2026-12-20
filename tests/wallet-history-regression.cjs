@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript')
 const read=p=>fs.readFileSync(p,'utf8'),e={}
-vm.runInNewContext(ts.transpileModule(read('lib/wallet-history.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:e})
+const coin={}
+vm.runInNewContext(ts.transpileModule(read('lib/flame-coin.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:coin})
+vm.runInNewContext(ts.transpileModule(read('lib/wallet-history.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:e,require:n=>{assert.equal(n,'./flame-coin');return coin}})
 assert.equal(e.walletHistoryStatus('deposit',{status:'approved',credit_count:0}),'Approved · linked credit not found')
 assert.equal(e.walletHistoryStatus('deposit',{status:'approved',credit_count:1,manual_credit:true}),'Administrations credited · provider proof pending')
 assert.equal(e.walletHistoryStatus('deposit',{status:'approved',credit_count:1,refund_event:true}),'Refund event · review required')
@@ -10,6 +12,7 @@ assert.equal(e.walletHistoryStatus('deposit',{status:'approved',credit_count:2})
 assert.match(e.walletHistoryStatus('withdrawal',{status:'approved'}),/not independently confirmed/)
 assert.equal(e.walletHistoryAmount(null,'NGN'),'Not recorded')
 assert.equal(e.walletHistoryAmount(0,'NGN'),'₦0.00')
+assert.equal(e.walletHistoryAmount(10,'System Switch'),'10 TRX')
 assert.equal(e.walletHistoryStatus('activity',{amount:0}),'Recorded event')
 const route=read('app/api/wallet/history/route.ts'),ui=read('components/wallet-activity-history.tsx')
 assert(route.includes('getAuthUser(request)')&&route.includes('d.user_id=$1::uuid')&&route.includes('w.user_id=$1::uuid'))

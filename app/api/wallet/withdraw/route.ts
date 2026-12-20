@@ -9,13 +9,15 @@ export async function POST(request: NextRequest) {
     const user = await getAuthUser(request)
     if (!user) return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 })
 
+    if (user.role !== 'client') return NextResponse.json({success:false,error:'Staff withdraw in NGN via OPay. Client withdrawals use TRX only.'},{status:403})
+
     const { amount, address } = await request.json()
     const amountFlameCoin = Number(amount)
-    if (!Number.isFinite(amountFlameCoin) || !address) {
+    if (!Number.isFinite(amountFlameCoin) || Math.abs(Math.round(amountFlameCoin*1e6)-amountFlameCoin*1e6)>0.000001 || !address) {
       return NextResponse.json({ success: false, error: 'Amount and TRON address are required' }, { status: 400 })
     }
     if (amountFlameCoin < 10) {
-      return NextResponse.json({ success: false, error: 'Minimum withdrawal is 10 System Switch' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'Minimum withdrawal is 10 TRX' }, { status: 400 })
     }
     if (typeof address !== 'string' || !address.startsWith('T') || address.length !== 34) {
       return NextResponse.json({ success: false, error: 'Invalid TRON wallet address' }, { status: 400 })
@@ -27,7 +29,7 @@ export async function POST(request: NextRequest) {
     const currentBalance = Number(wallets[0]?.balance_trx || 0)
     if (!wallets[0]) return NextResponse.json({ success: false, error: 'Wallet not found' }, { status: 404 })
     if (currentBalance < amountFlameCoin) {
-      return NextResponse.json({ success: false, error: 'Insufficient System Switch balance' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'Insufficient TRX balance' }, { status: 400 })
     }
 
     const pending = await sql`
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
       RETURNING id
     `
 
-    await notifyAdminOrder({orderId:String(withdrawal.id),event:'placed',department:user.role==='agent'?'agent':user.role==='bridger'?'bridger':'client',subject:'External System Switch withdrawal request',detail:`${user.name||user.username||user.role} requested withdrawal of ${amountFlameCoin.toLocaleString()} System Switch. Administrations approval required`,adminPath:'/admin/control-center',actorId:user.id,actorName:user.name||user.role})
+    await notifyAdminOrder({orderId:String(withdrawal.id),event:'placed',department:'client',subject:'External TRX withdrawal request',detail:`${user.name||user.username||user.role} requested withdrawal of ${amountFlameCoin.toLocaleString()} TRX. Administrations approval required`,adminPath:'/admin/control-center',actorId:user.id,actorName:user.name||user.role})
 
     const receipt = await issueWeaveReceipt({
       userId: user.id,
@@ -57,7 +59,7 @@ export async function POST(request: NextRequest) {
       source: 'wallet_tron_withdrawal',
       sourceId: reference,
       amount: amountFlameCoin,
-      currency: 'Flame Coin',
+      currency: 'TRX',
       status: 'pending',
       description: 'External TRON withdrawal request',
       metadata: { destination: address, reference },

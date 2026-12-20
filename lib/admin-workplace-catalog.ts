@@ -5,6 +5,11 @@ export type AdminSpace={id:AdminSpaceId;title:string;purpose:string;stations:rea
 export const ADMIN_SPACES:readonly AdminSpace[]=[
   {id:"desk",title:"Command Desk",purpose:"See the company clearly: its people, outstanding decisions, work and confirmed activity.",stations:[
   {
+    "title": "Bridging · Carrier initiation",
+    "href": "/admin/bridging",
+    "description": "Publish public social and web profiles to Prospect Market. Oversee screenshots, Mandate confirmation, Forensics wallet credits and Carrier handoffs."
+  },
+  {
     "title": "Administrations World",
     "href": "/admin/dashboard",
     "description": "Return to the company districts and the work entrusted to A Time."

@@ -1,6 +1,7 @@
 'use client'
 
 import { useUsdValue } from '@/components/usd-value'
+import { isStaffCurrencyRole } from '@/lib/flame-coin'
 
 import { useAuth } from '@/lib/auth-provider'
 import { Button } from '@/components/ui/button'
@@ -18,7 +19,7 @@ type WithdrawalReview =
 export default function WalletDepositWithdrawPage() {
   const embedded=useContext(EchoWalletMode)==='withdraw'
   const { user } = useAuth()
-  const isOpayRole = user?.role === 'admin' || user?.role === 'agent' || user?.role === 'bridger'
+  const isOpayRole = isStaffCurrencyRole(user?.role)
   const [activeTab, setActiveTab] = useState<'deposit' | 'withdraw'>('deposit')
   const [amount, setAmount] = useState('')
   const [loading, setLoading] = useState(false)
@@ -60,13 +61,16 @@ export default function WalletDepositWithdrawPage() {
       setFlameCoinRate(null)
       return
     }
-    fetch('/api/rate/flame-coin-ngn')
-      .then(res => res.json())
-      .then(data => {
-        setFlameCoinRate(data.rate)
-        setPlatformFeePercent(data.platformFeePercent)
-      })
-      .catch(() => {})
+    return visiblePoll(async signal=>{
+      try{
+        const response=await fetch('/api/rate/flame-coin-ngn',{signal,cache:'no-store'})
+        const data=await response.json()
+        if(!signal.aborted){
+          setFlameCoinRate(response.ok&&data.source==='live'&&Number.isFinite(data.rate)&&data.rate>0?data.rate:null)
+          if(Number.isFinite(data.platformFeePercent))setPlatformFeePercent(data.platformFeePercent)
+        }
+      }catch{if(!signal.aborted)setFlameCoinRate(null)}
+    },60000)
   }, [user?.role, isOpayRole])
 
   useEffect(() => {
@@ -80,12 +84,14 @@ export default function WalletDepositWithdrawPage() {
   }, [user?.id, isOpayRole])
 
   useEffect(() => {
-    if (embedded || !user || isOpayRole) return
-    // Fetch only the Company TRX wallet and TRX peg; no NGN quote for Clients.
-    fetch('/api/bridge/file-folder')
+    if (embedded || user?.role !== 'client') return
+    // Only an authorized Client funding route may disclose payment instructions.
+    const token=localStorage.getItem('ssb_auth_token')
+    setCompanyTrxWallet('')
+    fetch('/api/deposit/tron',{cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{}})
       .then(res => res.json())
       .then(data => {
-        if (!data.success) return
+        if (!data.success || !data.fundingEnabled) return
         setCompanyTrxWallet(data.companyTrxWallet || '')
       })
       .catch(() => {})
@@ -99,7 +105,7 @@ export default function WalletDepositWithdrawPage() {
 
   // Paystack redirects back only after server-side verification is attempted.
   useEffect(() => {
-    if (embedded || !user) return
+    if (embedded || !user || !isOpayRole) return
     const paymentStatus = new URLSearchParams(window.location.search).get('deposit')
     if (paymentStatus === 'verified') {
       setMessage('Checkout returned. Check your wallet history for verified payment and any recorded credit.')
@@ -122,8 +128,8 @@ export default function WalletDepositWithdrawPage() {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       })
       const data = await response.json()
-      const newValue=Number(data?.flameCoinBalance)
-      if (!response.ok || !data?.success || data.flameCoinBalance==null || !Number.isFinite(newValue)) {
+      const newValue=Number((data?.trxBalance ?? data?.flameCoinBalance))
+      if (!response.ok || !data?.success || (data.trxBalance ?? data.flameCoinBalance)==null || !Number.isFinite(newValue)) {
         throw new Error(data?.error || 'Persistent wallet balance could not be loaded')
       }
       setBalance(newValue)
@@ -140,6 +146,7 @@ export default function WalletDepositWithdrawPage() {
   }
 
   const handleDeposit = async () => {
+    if(!isOpayRole)return
     const ngnAmount = Number(amount)
     if (!Number.isFinite(ngnAmount) || ngnAmount < 1) {
       setMessage('Enter a valid NGN amount of at least ₦1')
@@ -168,6 +175,24 @@ export default function WalletDepositWithdrawPage() {
     }
   }
 
+  const handleTronDeposit=async()=>{
+    if(user.role!=='client'||!companyTrxWallet||loading)return
+    const amountTrx=Number(amount),txHash=depositTxHash.trim().toLowerCase()
+    if(!Number.isFinite(amountTrx)||amountTrx<=0||Math.abs(Math.round(amountTrx*1e6)-amountTrx*1e6)>0.000001||! /^[0-9a-f]{64}$/.test(txHash)){
+      setMessage('Enter the exact TRX transfer amount (up to 6 decimals) and 64-character transaction hash.');return
+    }
+    setLoading(true);setMessage('')
+    try{
+      const token=localStorage.getItem('ssb_auth_token')
+      const response=await fetch('/api/deposit/tron',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({amountTrx,txHash})})
+      const data=await response.json()
+      if(!response.ok||!data.success)throw Error(data.error||'Unable to submit deposit.')
+      setMessage('Deposit submitted. Pending blockchain and Administrations confirmation. No TRX has been credited yet.')
+      setAmount('');setDepositTxHash('');fetchClientDeposits()
+    }catch(error){setMessage(error instanceof Error?error.message:'Unable to submit deposit. Check history before retrying.')}
+    finally{setLoading(false)}
+  }
+
   const copyPlatformWallet = () => {
     if (!companyTrxWallet) return
     navigator.clipboard.writeText(companyTrxWallet)
@@ -184,9 +209,10 @@ export default function WalletDepositWithdrawPage() {
     setWithdrawalMessage('');setWithdrawalStatus('idle')
     const requested=Number(amount)
     const fail=(text:string)=>{setWithdrawalStatus('error');setWithdrawalMessage(text)}
-    if(!Number.isFinite(requested)||requested<10)return fail('Enter at least 10 System Switch.')
+    if(!Number.isFinite(requested)||requested<10||Math.abs(Math.round(requested*1e6)-requested*1e6)>0.000001)return fail('Enter at least 10 TRX with up to six decimals.')
     if(balance===null||requested>balance)return fail('The available wallet balance does not cover this amount.')
     if(isOpayRole){
+      if(withdrawalEstimate===null)return fail('Live TRX/NGN rate unavailable. Try again when the rate returns.')
       const bankName=withdrawBankName.trim(),accountNumber=withdrawAccountNumber.trim(),accountName=withdrawAccountName.trim()
       if(!bankName||!accountNumber||!accountName)return fail('Enter all three bank details in this private form.')
       setReview({method:'opay',amount:requested,bankName,accountNumber,accountName,estimate:withdrawalEstimate})
@@ -247,7 +273,7 @@ export default function WalletDepositWithdrawPage() {
       <div data-wallet-withdraw-review="true" className="mt-4 grid gap-3 rounded-lg border border-amber-300/40 p-4">
         <h3 className="font-semibold">Review withdrawal</h3>
         <dl className="grid gap-2 text-sm">
-          <div><dt className="font-semibold">Amount</dt><dd>{review.amount.toLocaleString()} System Switch</dd></div>
+          <div><dt className="font-semibold">Amount</dt><dd>{review.amount.toLocaleString(undefined,{maximumFractionDigits:6})} TRX · {usd(review.amount)}</dd></div>
           {review.method==='opay'?<>
             <div><dt className="font-semibold">Bank destination entered</dt><dd className="break-words">{review.bankName} · {review.accountNumber} · {review.accountName}</dd></div>
             <div><dt className="font-semibold">Estimated payout</dt><dd>{estimateText(review.estimate)}{review.estimate!==null?' after the '+platformFeePercent+'% platform fee':''}</dd></div>
@@ -260,10 +286,11 @@ export default function WalletDepositWithdrawPage() {
         </div>
       </div>:
       <div className="mt-4 grid gap-4">
-        <label className="grid gap-2 text-sm font-semibold">Withdrawal amount (System Switch)
+        <label className="grid gap-2 text-sm font-semibold">Withdrawal amount (TRX)
           <input type="number" min={10} step="any" className={withdrawalFields} value={amount} onChange={event=>setAmount(event.target.value)}/>
         </label>
-        <p className="text-sm text-slate-300">Wallet balance: {balanceLabel} System Switch · Minimum: 10.</p>
+        <p className="text-sm text-slate-300">Wallet balance: {balanceLabel} TRX · {usd(balance)} · Minimum: 10 TRX.</p>
+        {Number(amount)>0&&<p className="text-sm text-slate-300">Current USD value: {usd(Number(amount))}{isOpayRole?' · Estimated net payout: '+estimateText(withdrawalEstimate):''}</p>}
         {isOpayRole?<>
           <label className="grid gap-2 text-sm font-semibold">Bank name<input type="text" maxLength={120} className={withdrawalFields} value={withdrawBankName} onChange={event=>setWithdrawBankName(event.target.value)}/></label>
           <label className="grid gap-2 text-sm font-semibold">Account number<input type="text" inputMode="numeric" maxLength={40} className={withdrawalFields} value={withdrawAccountNumber} onChange={event=>setWithdrawAccountNumber(event.target.value)}/></label>
@@ -275,7 +302,6 @@ export default function WalletDepositWithdrawPage() {
 
   if(embedded)return <div data-echo-wallet-withdrawal="true">{withdrawalFace}</div>
 
-  const quickAmounts = [10, 50, 100, 500, 1000]
 
   return (
     <main className="mx-auto w-full max-w-5xl p-3 md:p-6">
@@ -309,8 +335,9 @@ export default function WalletDepositWithdrawPage() {
                   <p className="text-slate-400 text-sm mb-1">Current Balance</p>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl font-bold text-cyan-400">{usd(balance)}</span>
-                    <span className="text-xl text-slate-400">USD</span>
+
                   </div>
+                  <p className="mt-1 text-sm text-slate-300">{balanceLabel} TRX</p>
                   <p className="mt-2 text-[10px] text-slate-400">
                     {balanceUpdatedAt ? 'Last persisted balance: '+new Date(balanceUpdatedAt).toLocaleString()
                       : 'Loading persistent wallet balance…'}
@@ -320,8 +347,8 @@ export default function WalletDepositWithdrawPage() {
                   </p>}
                   {isOpayRole && (
                     <p className="text-[10px] text-slate-500 mt-2 flex items-center gap-1">
-                      <Check className="h-3 w-3 text-green-500" />
-                      Automatic conversion active
+                      {flameCoinRate!==null&&<Check className="h-3 w-3 text-green-500" />}
+                      {balance!==null&&flameCoinRate!==null ? 'Naira equivalent: ₦'+(balance*flameCoinRate).toLocaleString('en-NG',{maximumFractionDigits:2}) : 'Live naira quote unavailable'}
                     </p>
                   )}
                 </div>
@@ -333,7 +360,7 @@ export default function WalletDepositWithdrawPage() {
           {/* Tabs */}
           <div className="flex gap-2 mb-6">
             <Button
-              onClick={() => setActiveTab('deposit')}
+              onClick={() => {setActiveTab('deposit');setAmount('');setMessage('');setReview(null)}}
               className={`flex-1 gap-2 ${
                 activeTab === 'deposit'
                   ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'
@@ -344,7 +371,7 @@ export default function WalletDepositWithdrawPage() {
               Deposit
             </Button>
             <Button
-              onClick={() => setActiveTab('withdraw')}
+              onClick={() => {setActiveTab('withdraw');setAmount('');setMessage('');setReview(null)}}
               className={`flex-1 gap-2 ${
                 activeTab === 'withdraw'
                   ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white'
@@ -357,7 +384,7 @@ export default function WalletDepositWithdrawPage() {
           </div>
 
           {/* Deposit Tab */}
-          {activeTab === 'deposit' && (
+          {activeTab === 'deposit' && isOpayRole && (
             <div className="space-y-6">
               <div className="group relative">
                 <div className="absolute -inset-0.5 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl opacity-20 blur"></div>
@@ -380,10 +407,10 @@ export default function WalletDepositWithdrawPage() {
                     <div className="mb-6">
                       <label className="block text-sm font-semibold text-white mb-3">Amount to Deposit (NGN)</label>
                       <input type="number" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter Naira amount" className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500" />
-                      {flameCoinRate && Number(amount) > 0 && <p className="mt-2 text-sm text-slate-300">Estimated wallet credit: {usd(Number(amount) / flameCoinRate)}</p>}
+                      {flameCoinRate && Number(amount) > 0 && <p className="mt-2 text-sm text-slate-300">Estimated wallet credit: {(Number(amount)/flameCoinRate).toLocaleString(undefined,{maximumFractionDigits:6})} TRX · {usd(Number(amount) / flameCoinRate)}</p>}
                     </div>
                   </>
-                  
+
                   {/* Quick Amounts */}
                   <div className="mb-6">
                     <p className="text-sm text-slate-400 mb-3">Quick select (NGN):</p>
@@ -408,7 +435,7 @@ export default function WalletDepositWithdrawPage() {
 
                   <Button
                     onClick={handleDeposit}
-                    disabled={loading || !amount}
+                    disabled={loading || !amount || flameCoinRate===null}
                     className="w-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white border-0 py-6 text-lg"
                   >
                     {loading ? 'Opening Paystack...' : 'Continue to Paystack'}
@@ -423,6 +450,22 @@ export default function WalletDepositWithdrawPage() {
             </div>
           )}
 
+          {activeTab==='deposit' && user.role==='client' && <section className="rounded-2xl border border-slate-700 bg-slate-900/80 p-5 text-white sm:p-8">
+            <h2 className="text-xl font-bold">Deposit TRX (TRON)</h2>
+            <p className="mt-2 text-sm text-slate-300">Send native TRX only on the TRON network. Your wallet is valued in USD at the current TRX rate. Submit the exact transfer details for verification before wallet credit.</p>
+            <div className="mt-5 rounded-lg border border-slate-700 p-4">
+              <p className="text-xs text-slate-400">Company TRON wallet</p>
+              <p className="mt-2 break-all font-mono text-sm">{companyTrxWallet||'Company TRX funding is unavailable until payment authorization and receiving wallet are confirmed. Do not send payment.'}</p>
+              {companyTrxWallet&&<Button type="button" variant="outline" className="mt-3 gap-2" onClick={copyPlatformWallet}><Copy className="h-4 w-4"/>Copy address</Button>}
+            </div>
+            <div className="mt-5 grid gap-4">
+              <label className="grid gap-2 text-sm font-semibold">Exact amount sent (TRX)<input className={withdrawalFields} type="number" min="0.000001" step="0.000001" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+              {Number(amount)>0&&<p className="text-sm text-slate-300">Current USD equivalent: {usd(Number(amount))}</p>}
+              <label className="grid gap-2 text-sm font-semibold">TRON transaction hash<input className={withdrawalFields} type="text" value={depositTxHash} onChange={e=>setDepositTxHash(e.target.value)} maxLength={64} autoCapitalize="none" autoCorrect="off" spellCheck={false}/></label>
+              {message&&<p role="status" className="rounded-lg border border-slate-600 p-3 text-sm">{message}</p>}
+              <Button type="button" disabled={loading||!companyTrxWallet||!amount||!depositTxHash} onClick={()=>void handleTronDeposit()}>{loading?'Submitting…':'Submit TRX deposit for verification'}</Button>
+            </div>
+          </section>}
           {activeTab === 'withdraw' && withdrawalFace}
 
           <div data-client-tron-deposits="history"><WalletActivityHistory key={user.id} refreshVersion={historyVersion} onRefresh={()=>void fetchBalance()} /></div>
@@ -442,7 +485,7 @@ export default function WalletDepositWithdrawPage() {
             <section className="rounded-3xl border border-sky-300/15 bg-sky-400/[0.04] p-4">
               <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-sky-300"/><p className="text-[9px] font-black uppercase tracking-[0.18em] text-sky-300">Recorded balance</p></div>
               <p className="mt-3 text-2xl font-black text-white">{usd(balance)}</p>
-              <p className="text-xs font-black text-slate-300">USD</p>
+              <p className="text-xs font-black text-slate-300">{balanceLabel} TRX</p>
               <Link href="/ledger" className="mt-4 inline-flex w-full items-center justify-between rounded-xl border border-sky-300/15 bg-sky-400/[0.06] px-3 py-2.5 text-[10px] font-black uppercase tracking-[0.1em] text-sky-100">Open Record <ArrowRight className="h-3.5 w-3.5"/></Link>
             </section>
 

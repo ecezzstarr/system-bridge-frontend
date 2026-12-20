@@ -84,7 +84,7 @@ export async function POST(request:NextRequest){
       const instructions=String(body.paymentInstructions||'').trim().slice(0,2000)
       const validFiat=!crypto&&Number.isFinite(quoted)&&quoted>0&&quoted<=1e12
         &&Math.round(quoted*100)/100===quoted&&['NGN','USD','GBP','EUR'].includes(quoteCurrency)
-      const validCrypto=crypto&&Number.isFinite(quoted)&&quoted>0&&quoted<=1e12
+      const validCrypto=crypto&&(method!=='trx'||quoted===Number(sale.flame_coin_amount))&&Number.isFinite(quoted)&&quoted>0&&quoted<=1e12
         &&Math.round(quoted*1e8)/1e8===quoted&&Boolean(network&&address)
       if(sale.status!=='awaiting_quote'||(!validFiat&&!validCrypto)||(!crypto&&instructions.length<20)){
         await conn.query('ROLLBACK')

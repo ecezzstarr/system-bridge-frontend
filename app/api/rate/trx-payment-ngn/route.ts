@@ -7,8 +7,9 @@ export async function GET() {
   return NextResponse.json({
     success: true,
     fundingAsset: 'TRX',
-    creditedAsset: 'System Switch',
+    creditedAsset: 'TRX',
     rateNgnPerTrx,
+    trxPerTrx: 1,
     flameCoinPerTrx: 1,
     source,
     companyTrxWallet: WORLD_RULES.COMPANY_TRX_WALLET,

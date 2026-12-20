@@ -32,7 +32,7 @@ export function BalanceSummary({ available, locked, currency = SYSTEM_SWITCH_NAM
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{display(safeAvailable)}</div>
-          <p className="text-xs text-muted-foreground mt-1">Ready to use</p>
+          <p className="text-xs text-muted-foreground mt-1">{displayCurrencyName(currency) === 'TRX' && safeAvailable !== null ? amount(safeAvailable)+' TRX · ' : ''}Ready to use</p>
         </CardContent>
       </Card>
 
@@ -45,7 +45,7 @@ export function BalanceSummary({ available, locked, currency = SYSTEM_SWITCH_NAM
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-yellow-600">{display(safeLocked)}</div>
-          <p className="text-xs text-muted-foreground mt-1">In active transactions</p>
+          <p className="text-xs text-muted-foreground mt-1">{displayCurrencyName(currency) === 'TRX' && safeLocked !== null ? amount(safeLocked)+' TRX · ' : ''}In active transactions</p>
         </CardContent>
       </Card>
 
@@ -55,7 +55,7 @@ export function BalanceSummary({ available, locked, currency = SYSTEM_SWITCH_NAM
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-primary">{display(total)}</div>
-          <p className="text-xs text-muted-foreground mt-1">Available + Locked</p>
+          <p className="text-xs text-muted-foreground mt-1">{displayCurrencyName(currency) === 'TRX' && total !== null ? amount(total)+' TRX · ' : ''}Available + Locked</p>
         </CardContent>
       </Card>
     </div>

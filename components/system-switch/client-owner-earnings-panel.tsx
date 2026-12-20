@@ -166,7 +166,7 @@ export default function ClientOwnerEarningsPanel({storeApiPath,systems=[]}:{
         <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
           {report.costs.map(cost=><div key={cost.id} className="flex flex-wrap justify-between gap-2 rounded-lg border border-white/10 p-3 text-xs">
             <div><p className="font-semibold">{cost.description}</p><p className="mt-1 text-slate-400">{cost.category.replaceAll('_',' ')} · {date(cost.recorded_at)}{cost.system_title?' · '+cost.system_title:''}</p></div>
-            <span className="font-bold">{displayCurrencyName(cost.currency)==='System Switch'?usd(cost.amount):fmt(cost.amount)+' '+displayCurrencyName(cost.currency)}</span>
+            <span className="font-bold">{displayCurrencyName(cost.currency)==='TRX'?usd(cost.amount):fmt(cost.amount)+' '+displayCurrencyName(cost.currency)}</span>
           </div>)}
           {report.costs.length===0&&<p className="text-xs text-slate-400">No operating costs have been reported yet.</p>}
         </div>

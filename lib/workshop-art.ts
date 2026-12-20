@@ -27,6 +27,7 @@ export function workshopArt(href: string) {
     '/weave/lifestyles/ace': 'stage', '/client/system-store': 'store',
     '/client/system-switch': 'estate', '/weave/lifestyles/pro-regional-manager/workspace': 'estate',
     '/admin/loop-workshop': 'stage', '/bridger/my-prospects': 'contacts',
+    '/bridger/bridging': 'contacts', '/admin/bridging': 'contacts', '/weave/carrier/bridging': 'archive',
   }
   const kind = exact[path] ?? equipment.find(([, pattern]) => pattern.test(path))?.[0] ?? 'control'
   return '/images/workshops/' + kind + '.webp'

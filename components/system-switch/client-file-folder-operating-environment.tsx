@@ -861,7 +861,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                   <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Money environment</p>
                 </div>
                 <p className="mt-4 text-2xl font-black text-white">
-                  {displayCurrencyName(data.vault?.currency || 'System Switch') === 'System Switch' ? <UsdValue trx={data.vault?.balance} /> : `${data.vault?.balance ?? '—'} ${data.vault?.currency}`}
+                  {displayCurrencyName(data.vault?.currency || 'System Switch') === 'TRX' ? <UsdValue trx={data.vault?.balance} /> : `${data.vault?.balance ?? '—'} ${data.vault?.currency}`}
                 </p>
                 <p className="text-[10px] text-slate-500">Client Vault</p>
                 <div className="mt-4 space-y-2 text-[10px] text-slate-400">

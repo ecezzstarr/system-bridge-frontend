@@ -202,7 +202,8 @@ export default function AceCarrierConsolePage() {
             <div className="flex items-center gap-2"><Radio className="h-5 w-5 text-yellow-300" /><p className="text-[10px] font-black uppercase tracking-[0.3em] text-yellow-300/75">Carrier · Position</p></div>
             <h1 className="mt-2 text-3xl font-black tracking-tight">CARRIER</h1>
             <p className="mt-1 text-xs font-black uppercase tracking-[0.24em] text-sky-200">Inside Carrier · You are Ace</p>
-            <Link href="/weave/lifestyles">← Lifestyle</Link><p className="mt-3 text-slate-300">Host a game for fun in Arena. Choose Enter as Ace, set up your session and return here to share it with friends.</p>
+            <Link href="/weave/lifestyles">← Lifestyle</Link>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">Host a game for fun in Arena, then return here to share it. Appointed Mandate, Attorney and Forensics staff handle verified prospects through the separate File Folder interaction desk.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {access?.active && <Button asChild className="bg-yellow-400 font-black text-slate-950 hover:bg-yellow-300"><Link href="/arena"><Gamepad2 className="mr-2 h-4 w-4" />ENTER ARENA</Link></Button>}
@@ -216,6 +217,7 @@ export default function AceCarrierConsolePage() {
           </div>
         )}
 
+        {['admin','bridger'].includes(access?.role||'')&&<Link href={access?.role==='admin'?"/admin/bridging":"/weave/carrier/bridging"} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-yellow-300/30 px-4 py-2 text-sm font-semibold text-yellow-200">Carrier · File Folder interaction</Link>}
         <div className="mt-6 grid grid-cols-3 border-y border-white/10 text-center">
           <div className="px-2 py-4"><Radio className="mx-auto h-4 w-4 text-red-300" /><p className="mt-2 text-xl font-black">{publishedCount}</p><p className="mt-1 text-[8px] font-black uppercase tracking-widest text-slate-600">Public Carriers</p></div>
           <div className="border-x border-white/10 px-2 py-4"><Users className="mx-auto h-4 w-4 text-sky-300" /><p className="mt-2 text-xl font-black">{totalReach}</p><p className="mt-1 text-[8px] font-black uppercase tracking-widest text-slate-600">Reached</p></div>

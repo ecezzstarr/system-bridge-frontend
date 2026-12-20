@@ -1,0 +1,67 @@
+-- Fixed NGN jobs run before the existing sale/commission pipeline.
+CREATE TABLE IF NOT EXISTS hope_bridging_jobs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform varchar(60) NOT NULL,
+  username varchar(160) NOT NULL,
+  profile_url text NOT NULL,
+  occupation varchar(180) NOT NULL,
+  price_ngn integer NOT NULL CHECK (price_ngn IN (1000,5000,10000)),
+  published_by uuid NOT NULL REFERENCES users(id),
+  stage varchar(24) NOT NULL DEFAULT 'available'
+    CHECK (stage IN ('available','bridging','review','mandate','attorney','forensic','confirmed','closed')),
+  bridger_id uuid REFERENCES users(id),
+  connection_note text,
+  review_note text,
+  connected_at timestamptz,
+  verified_by uuid REFERENCES users(id),
+  verified_at timestamptz,
+  payment_reference varchar(180) UNIQUE,
+  paid_by uuid REFERENCES users(id),
+  paid_at timestamptz,
+  mandate_id uuid REFERENCES users(id),
+  mandate_note text,
+  attorney_id uuid REFERENCES users(id),
+  attorney_note text,
+  buyer_contact varchar(255),
+  forensic_id uuid REFERENCES users(id),
+  file_number varchar(120) UNIQUE,
+  purchase_reference varchar(255) UNIQUE,
+  confirmed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (paid_at IS NULL OR (verified_at IS NOT NULL AND payment_reference IS NOT NULL AND paid_by IS NOT NULL)),
+  CHECK (stage NOT IN ('mandate','attorney','forensic','confirmed') OR verified_at IS NOT NULL),
+  CHECK (stage <> 'confirmed' OR (confirmed_at IS NOT NULL AND file_number IS NOT NULL AND purchase_reference IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS hope_bridging_profile_idx ON hope_bridging_jobs(lower(platform),lower(username));
+CREATE INDEX IF NOT EXISTS hope_bridging_queue_idx ON hope_bridging_jobs(stage,updated_at DESC);
+CREATE INDEX IF NOT EXISTS hope_bridging_worker_idx ON hope_bridging_jobs(bridger_id,updated_at DESC);
+CREATE TABLE IF NOT EXISTS hope_bridging_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_id uuid NOT NULL REFERENCES hope_bridging_jobs(id),
+  actor_id uuid NOT NULL REFERENCES users(id),
+  action varchar(32) NOT NULL,
+  from_stage varchar(24),
+  to_stage varchar(24) NOT NULL,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hope_bridging_events_job_idx ON hope_bridging_events(job_id,created_at);
+
+-- Evidence is private database content, never published as a public media URL.
+CREATE TABLE IF NOT EXISTS hope_bridging_evidence (
+  job_id uuid PRIMARY KEY REFERENCES hope_bridging_jobs(id) ON DELETE CASCADE,
+  submitted_by uuid NOT NULL REFERENCES users(id),
+  content_type varchar(30) NOT NULL CHECK (content_type IN ('image/png','image/jpeg','image/webp')),
+  image_bytes bytea NOT NULL CHECK (octet_length(image_bytes) BETWEEN 16 AND 3145728),
+  submitted_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS mandate_confirmed_at timestamptz;
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS mandate_confirmed_by uuid REFERENCES users(id);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS mandate_confirmation_note text;
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credited_amount numeric(24,8);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credit_rate_ngn numeric(24,8);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credit_rate_source varchar(20);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credit_ledger_id uuid;
+CREATE UNIQUE INDEX IF NOT EXISTS hope_bridging_credit_ledger_idx ON hope_bridging_jobs(credit_ledger_id) WHERE credit_ledger_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS hope_bridging_forensic_due_idx ON hope_bridging_jobs(mandate_confirmed_at) WHERE paid_at IS NULL;
