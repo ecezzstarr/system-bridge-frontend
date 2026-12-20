@@ -1,4 +1,5 @@
 'use client'
+import HopeThreads, {HopeDraftImage} from './hope-threads'
 import Link from 'next/link'
 import HopePublicationLibrary from '@/components/bridger/hope-publication-library'
 import {useEffect,useState} from 'react'
@@ -10,14 +11,14 @@ import {HOPE_OUTREACH_CHANNELS,HOPE_POST_CHANNELS,type HopePostChannel} from '@/
 type Evidence={id:string;channel_key:HopePostChannel;post_url:string;status:'pending'|'approved'|'rejected';review_note:string|null}
 type Report={plan:{direction:string;contactTarget:number}|null;contacts:{sendConfirmations:number};posts:Partial<Record<HopePostChannel,{target:number;managerReviewed:number;providerConfirmed:number;pending:number;total:number}>>;evidence:Evidence[];socialProspects:{id:string;prospect_name:string;next_step:string;follow_up_on:string;completed_at:string|null}[]}
 type Outreach={mode:string;day:string;reports:Report[];sources:{prospects:boolean;publishing:boolean;sales:boolean}}
-type Legacy={id:string;title:string;status:string;body?:string}
+type Legacy={media_url?:string|null;id:string;title:string;status:string;body?:string}
 const input='w-full min-h-11 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-sm text-white'
 const panel='space-y-4 rounded-2xl border border-white/15 bg-slate-900/70 p-4 sm:p-6'
 const button='inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-200 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-50'
 const link='inline-flex min-h-11 items-center rounded-lg border border-cyan-200/35 px-4 py-2 text-sm text-cyan-100'
 const situations:[ProspectSituation,string][]=[['observing','I found an account or publication'],['no_reply','They have not replied'],['conversation','A conversation has started'],['need','A business need has emerged'],['agreed','They agreed to a next step'],['declined','They are not interested']]
 export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
- const {token}=useAuth()
+ const {token,user}=useAuth()
  const [activeDraftId,setActiveDraftId]=useState('')
  useEffect(()=>{
   const focusDraft=()=>setActiveDraftId(/^#hope-draft-([a-f0-9-]{36})$/i.exec(window.location.hash)?.[1]||'')
@@ -37,6 +38,16 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
  const [message,setMessage]=useState('')
  const [busy,setBusy]=useState(false)
  const [channel,setChannel]=useState<HopePostChannel>('tiktok')
+ useEffect(()=>{
+  const openThreads=()=>{
+   if(window.location.hash!=='#hope-threads')return
+   setChannel('threads')
+   document.getElementById('publication')?.scrollIntoView({block:'start'})
+  }
+  openThreads()
+  window.addEventListener('hashchange',openThreads)
+  return ()=>window.removeEventListener('hashchange',openThreads)
+ },[])
  const [industry,setIndustry]=useState('')
  const [place,setPlace]=useState('')
  const [terms,setTerms]=useState<string[]>([])
@@ -107,6 +118,7 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
   <HopePublicationLibrary onCaption={setCaption}/>
   <section className={panel} id="publication">
    <h2 className="text-xl font-bold">1. Publish on {entry.name}</h2>
+   {channel==='threads'&&token&&<HopeThreads key={user?.id} token={token} onCaption={setCaption}/>}
    {channel==='tiktok'?<ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-200">
     <li>Read the current A Time event or announcement. Choose an approved image, video or File Folder preview you have permission to use.</li>
     <li>Prepare a useful original caption in your own voice. Describe actual features, not guaranteed income or invented results.</li>
@@ -155,6 +167,7 @@ export default function HopeSocialStudio({history=[]}:{history?:Legacy[]}){
     {history.map(item=>item.status==='draft'?<article key={item.id} id={'hope-draft-'+item.id} tabIndex={-1} className="mt-3 scroll-mt-24 space-y-2 rounded-lg border border-white/10 p-3 focus:outline focus:outline-cyan-200">
      <h3 className="break-words text-sm font-bold">{item.title}</h3>
      <p className="text-xs text-slate-400">Draft · Not published</p>
+     {token&&item.media_url?.startsWith('/api/image-workshop/assets/')&&<HopeDraftImage token={token} path={item.media_url}/>}
      {item.body&&<>
       <p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
       {item.body.length<=2000&&<button type="button" className={link} onClick={()=>{setCaption(item.body||'');setCopyMessage('Saved draft loaded into your caption. Nothing was published.');document.getElementById('hope-caption')?.focus()}}>{caption.trim()?'Replace current caption':'Use this caption'}</button>}
