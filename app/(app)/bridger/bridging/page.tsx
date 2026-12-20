@@ -1,2 +1,2 @@
-import { BridgingWorkspace } from '@/components/bridger/bridging-workspace'
-export default function Page(){return <BridgingWorkspace scope="hope"/>}
+import { redirect } from 'next/navigation'
+export default function Page(){redirect('/weave/market/prospects')}

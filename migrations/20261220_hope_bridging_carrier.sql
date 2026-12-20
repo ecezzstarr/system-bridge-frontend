@@ -47,3 +47,21 @@ CREATE TABLE IF NOT EXISTS hope_bridging_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS hope_bridging_events_job_idx ON hope_bridging_events(job_id,created_at);
+
+-- Evidence is private database content, never published as a public media URL.
+CREATE TABLE IF NOT EXISTS hope_bridging_evidence (
+  job_id uuid PRIMARY KEY REFERENCES hope_bridging_jobs(id) ON DELETE CASCADE,
+  submitted_by uuid NOT NULL REFERENCES users(id),
+  content_type varchar(30) NOT NULL CHECK (content_type IN ('image/png','image/jpeg','image/webp')),
+  image_bytes bytea NOT NULL CHECK (octet_length(image_bytes) BETWEEN 16 AND 3145728),
+  submitted_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS mandate_confirmed_at timestamptz;
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS mandate_confirmed_by uuid REFERENCES users(id);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS mandate_confirmation_note text;
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credited_amount numeric(24,8);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credit_rate_ngn numeric(24,8);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credit_rate_source varchar(20);
+ALTER TABLE hope_bridging_jobs ADD COLUMN IF NOT EXISTS credit_ledger_id uuid;
+CREATE UNIQUE INDEX IF NOT EXISTS hope_bridging_credit_ledger_idx ON hope_bridging_jobs(credit_ledger_id) WHERE credit_ledger_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS hope_bridging_forensic_due_idx ON hope_bridging_jobs(mandate_confirmed_at) WHERE paid_at IS NULL;

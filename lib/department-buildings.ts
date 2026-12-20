@@ -15,8 +15,7 @@ export const HOPE_TIKTOK_PUBLICATION_HREF = '/distribution-studio?channel=tiktok
 type FirstWorkshop = { href: string; name: string; action: string }
 export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
   hope: [
-    { href: '/bridger/bridging', name: 'Bridging', action: 'Pick up company-paid connection jobs; a verified connection earns the listed NGN price.' },
-    { href: '/weave/market/prospects', name: 'Prospect Market', action: 'Find a prospect to contact.' },
+    { href: '/weave/market/prospects', name: 'Prospect Market', action: 'Choose paid profile jobs and free candidate numbers. Screenshot, Mandate interaction, then Forensics credit.' },
     { href: '/bridger/my-prospects', name: 'My Prospects', action: 'Contact your prospect, record their reply and follow up.' },
     { href: '/bridger/bridge-ai', name: 'Bridge AI', action: 'When they agree, guide them toward a Client File Folder.' },
     { href: '/distribution-studio', name: 'Social Studio', action: 'TikTok and social publication, prospect search, and daily work guidance.' },
@@ -34,7 +33,7 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
     { href: '/market', name: 'Open Market', action: 'See the published Customer Doors as customers see them.' },
   ],
   administrations: [
-    { href: '/admin/bridging', name: 'Bridging', action: 'Publish prospects, verify connections, settle NGN earnings and initiate Carrier.' },
+    { href: '/admin/bridging', name: 'Bridging', action: 'Publish public profiles and oversee Mandate confirmation and Forensics credit.' },
     { href: '/admin/control-center', name: 'Control Center', action: 'Review the work that needs an administrator.' },
     { href: '/admin/orders', name: 'Orders and Payments', action: 'Inspect order alerts and payment exceptions.' },
     { href: '/admin/loop-workshop', name: 'Loop Workshop', action: 'Manage the company’s events and department responsibilities.' },

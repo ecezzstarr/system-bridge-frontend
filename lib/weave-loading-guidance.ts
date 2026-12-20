@@ -265,6 +265,12 @@ const BRIDGER_GUIDES:ReadonlyArray<{match:(pathname:string)=>boolean;guide:Weave
     steps:['Open your issued Bridge AI entrance and inspect the offer you are sharing.','Explain Client File Folder ownership, what the prospect can build and the actual quoted price.','Send the correct link, listen for a real response and record the outcome.'],
     nextHref:'/bridger/bridge-ai',nextLabel:'Open Bridge AI'
   }},
+  {match:path=>path==='/weave/market/prospects'||path==='/bridger/bridging',guide:{
+    title:'Prospect Market · Bridging',
+    explanation:'Administrations publishes public profiles with fixed NGN job rewards. Existing free number packages remain available separately.',
+    steps:['Pick an available profile and establish a willing connection.','Submit a private screenshot and the agreed contact channel.','Mandate confirms through direct interaction; Forensics credits the reward independently of any File Folder sale.'],
+    nextHref:'/weave/market/prospects',nextLabel:'Open Prospect Market'
+  }},
   {match:path=>/prospect|number-bay|numbers|whatsapp/.test(path),guide:{
     title:'Work through your current Prospects',
     explanation:'Prospect records are possible contacts, not guaranteed sales. Check their real statuses and observe daily limits.',

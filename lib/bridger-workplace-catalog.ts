@@ -29,10 +29,9 @@ export const BRIDGER_WORKPLACE_SPACES: readonly BridgerWorkplaceSpace[] = [
     shortName: 'Work desk',
     description: 'Pick up company-paid bridging jobs, open willing connections and return to your active work.',
     places: [
-      { label: 'Bridging', href: '/bridger/bridging', detail: 'Pick up ₦1,000, ₦5,000 or ₦10,000 company jobs. Earn upon verified connection, before File Folder sales.' },
       { label: 'Hope Daily Outreach', href: '/weave/lifestyles/regional-manager/hope-outreach', detail: 'See your outreach assignment, find platforms, record social prospects and manage follow-ups.', access: 'approval' },
       { label: 'My Prospects', href: '/bridger/my-prospects', detail: 'Return to your acquired prospects, previous contacts and the responses you need to follow.' },
-      { label: 'Prospect Market', href: '/weave/market/prospects', detail: 'Claim your daily free candidate or acquire unverified prospect packages.' },
+      { label: 'Prospect Market', href: '/weave/market/prospects', detail: 'Choose paid ₦1,000, ₦5,000 or ₦10,000 public-profile Bridging jobs and free candidate numbers. Screenshot and Mandate confirmation precede Forensics credit.' },
       { label: 'Bridge AI', href: '/bridger/bridge-ai', detail: 'Share your Bridge AI path when a prospect agrees to explore a File Folder.' },
       { label: 'Notifications', href: '/notifications', detail: 'Read company messages, decisions and work updates.' },
       { label: 'Manager Work Support', href: '/weave/lifestyles/support', detail: 'Request verified manager assistance or eligible restricted work support for a legitimate blocked outreach task.' },
@@ -44,7 +43,7 @@ export const BRIDGER_WORKPLACE_SPACES: readonly BridgerWorkplaceSpace[] = [
     shortName: 'Prospects',
     description: 'Find someone to contact, follow their response and guide a willing prospect toward a Client File Folder.',
     places: [
-      { label: 'Prospect Market', href: '/weave/market/prospects', detail: 'Claim your daily free candidate or acquire unverified prospect packages.' },
+      { label: 'Prospect Market', href: '/weave/market/prospects', detail: 'Choose paid ₦1,000, ₦5,000 or ₦10,000 public-profile Bridging jobs and free candidate numbers. Screenshot and Mandate confirmation precede Forensics credit.' },
       { label: 'My Prospects', href: '/bridger/my-prospects', detail: 'Return to your acquired prospects, previous contacts and the responses you need to follow.' },
       { label: 'Email Outreach', href: '/bridger/email-outreach', detail: 'Acquire email candidates and review messages and replies separately from My Prospects.' },
       { label: 'Bridge AI', href: '/bridger/bridge-ai', detail: 'Share your Bridge AI path when a prospect agrees to explore a File Folder.' },

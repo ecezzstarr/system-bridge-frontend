@@ -7,7 +7,7 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Bridging · Carrier initiation",
     "href": "/admin/bridging",
-    "description": "Publish paid social-prospect jobs, verify willing connections, record NGN payments and oversee Carrier handoffs."
+    "description": "Publish public social and web profiles to Prospect Market. Oversee screenshots, Mandate confirmation, Forensics wallet credits and Carrier handoffs."
   },
   {
     "title": "Administrations World",

@@ -3,7 +3,7 @@ export type CarrierPosition = 'mandate' | 'attorney' | 'forensic'
 export type BridgingStage = 'available' | 'bridging' | 'review' | CarrierPosition | 'confirmed' | 'closed'
 export const CARRIER_POSITIONS: CarrierPosition[] = ['mandate', 'attorney', 'forensic']
 export const BRIDGING_STAGE_LABELS: Record<BridgingStage,string> = {
-  available: 'Available', bridging: 'Bridging in progress', review: 'Connection review',
+  available: 'Available', bridging: 'Bridging in progress', review: 'Awaiting Mandate confirmation',
   mandate: 'Mandate · Regional Manager', attorney: 'Attorney', forensic: 'Forensics',
   confirmed: 'File Folder confirmed', closed: 'Closed',
 }
@@ -19,7 +19,7 @@ export function publicProfile(value: unknown): string | null {
   try {
     const url = new URL(value.trim())
     if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.') ||
-        /^(localhost|\d|\[)/i.test(url.hostname) || !url.pathname.replace(/\//g,'')) return null
+        /^(localhost|\d|\[)/i.test(url.hostname)) return null
     url.hash = ''
     // Preserve required public profile identifiers (e.g. profile.php?id=...).
     // Remove common tracking and credential parameters.
@@ -43,12 +43,29 @@ export function normalizeBuyerContact(value: unknown): string | null {
 
 export function eligibleCaseClaim(stage: CarrierPosition, userId: string, positions: CarrierPosition[], job: Record<string,unknown>) {
   if (!positions.includes(stage) || job[STAGE_OWNER[stage]]) return false
+  if (stage === 'mandate' && job.bridger_id === userId) return false
   // The original bridge is paid separately; forensic examination is independent
   // of the commercial workers whose handoffs are being examined.
   if (stage === 'forensic' && (job.mandate_id === userId || job.attorney_id === userId)) return false
   return true
 }
 
-export function connectionPaymentState(job: {verified_at?:unknown; paid_at?:unknown}) {
-  return job.paid_at ? 'paid' : job.verified_at ? 'due' : 'not_earned'
+export const SCREENSHOT_MAX_BYTES = 3 * 1024 * 1024
+
+export function evidenceImageType(bytes: Uint8Array): 'image/png'|'image/jpeg'|'image/webp'|null {
+  if (bytes.length < 16 || bytes.length > SCREENSHOT_MAX_BYTES) return null
+  if ([137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b)) return 'image/png'
+  if (bytes[0]===255 && bytes[1]===216 && bytes[2]===255 &&
+      bytes[bytes.length-2]===255 && bytes[bytes.length-1]===217) return 'image/jpeg'
+  if ([82,73,70,70].every((b,i)=>bytes[i]===b) && [87,69,66,80].every((b,i)=>bytes[i+8]===b)) return 'image/webp'
+  return null
+}
+
+export function connectionPaymentState(job: {verified_at?:unknown; mandate_confirmed_at?:unknown; mandate_confirmed_by?:unknown; has_evidence?:unknown; paid_at?:unknown}) {
+  return job.paid_at ? 'paid' : job.verified_at && job.mandate_confirmed_at && job.mandate_confirmed_by && job.has_evidence ? 'due' : 'not_earned'
+}
+
+export function canForensicCredit(actorId:string, positions:CarrierPosition[], job:Record<string,unknown>) {
+  return positions.includes('forensic') && connectionPaymentState(job)==='due' &&
+    Boolean(job.bridger_id) && job.bridger_id!==actorId && job.mandate_confirmed_by!==actorId
 }

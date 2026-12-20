@@ -25,7 +25,7 @@ const nextByRole:Record<string,EchoNextMovement[]>={
   ],
   bridger:[
     {title:'Continue a real relationship',detail:'Open Bridge AI to support a responding Prospect or assigned Client.',href:'/bridger/bridge-ai'},
-    {title:'Review your Prospect movement',detail:'Use your available candidates and record actual outreach responses.',href:'/weave/market/prospects'},
+    {title:'Open Prospect Market',detail:'Pick a paid profile job, submit a willing connection screenshot, then follow Mandate confirmation and Forensics credit. Free candidate numbers remain available.',href:'/weave/market/prospects'},
   ],
   client:[
     {title:'Continue your File Folder',detail:'Inspect actual build state, requirements and the next available system.',href:'/client/system-switch'},

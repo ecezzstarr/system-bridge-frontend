@@ -82,9 +82,9 @@ const TASKS:Record<string,{keywords:string;requirements:string;nextStep:string}>
     nextStep:'Read the recorded commission and its verification status.',
   },
   '/weave/market/prospects':{
-    keywords:'find customers leads contacts prospects whatsapp call reach people client find buyers sell file folder',
-    requirements:'Bridger position and current candidate contact limits; leads are unverified.',
-    nextStep:'Choose a candidate, contact respectfully and record the actual response.',
+    keywords:'bridging paid jobs profile social tiktok threads instagram web prospects screenshot find customers leads contacts whatsapp call reach people client find buyers sell file folder',
+    requirements:'Active Bridger; paid profile jobs require screenshot and direct Mandate confirmation before Forensics wallet credit. Number candidates remain unverified.',
+    nextStep:'Choose a paid profile job or free number candidate, contact respectfully, and submit actual connection evidence.',
   },
   '/bridger/bridge-ai':{
     keywords:'what is weave introduce explain prospects file folder sell customer support invitation ai bridge',
