@@ -287,10 +287,7 @@ export async function POST(request: NextRequest) {
 
       case 'deploy_status': {
         const services = {
-          'api-server': 'https://api-server-823579957639.us-central1.run.app/health',
-          'ssbnow-core': 'https://ssbnow-core-823579957639.us-central1.run.app/health',
-          'ssbnowshop': 'https://ssbnowshop-823579957639.us-central1.run.app/health',
-          'cloudrun': 'https://ssbnow.shop/api/health',
+          'weave-public': 'https://weavingsystem.online/api/health',
         }
         const results: Record<string, { status: string; latency: number }> = {}
         for (const [name, url] of Object.entries(services)) {
@@ -544,8 +541,7 @@ export async function POST(request: NextRequest) {
           checks['database'] = { status: 'offline', latency: Date.now() - dbStart }
         }
         const services = {
-          'api-server': 'https://api-server-823579957639.us-central1.run.app/health',
-          'ssbnow-core': 'https://ssbnow-core-823579957639.us-central1.run.app/health',
+          'weave-public': 'https://weavingsystem.online/api/health',
         }
         for (const [name, url] of Object.entries(services)) {
           const start = Date.now()
