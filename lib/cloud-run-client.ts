@@ -1,17 +1,14 @@
 /**
- * Cloud Run API Client
- * Connects to the backend services running on Google Cloud Run
+ * Legacy Weave API compatibility client
+ * Connects only to native or explicitly configured owned services
  */
 
-// API Server - Auth & User Hub
-const API_SERVER_URL = process.env.NEXT_PUBLIC_API_SERVER_URL || 'https://api-server-823579957639.us-central1.run.app'
-// Core API - Business Logic
-const CORE_API_URL = process.env.NEXT_PUBLIC_CORE_API_URL || 'https://ssbnow-core-823579957639.us-central1.run.app'
-// Shop API - E-commerce
-const SHOP_API_URL = process.env.NEXT_PUBLIC_SHOP_API_URL || 'https://ssbnowshop-823579957639.us-central1.run.app'
+const OWNED_API_URL = process.env.NEXT_PUBLIC_WEAVE_API_SERVER_URL || ''
 
-// Default to API Server for auth operations
-const CLOUD_RUN_API_URL = API_SERVER_URL
+function requireOwnedApi() {
+  if (!OWNED_API_URL) throw new Error('Weave-owned API service is not configured for this legacy operation')
+  return OWNED_API_URL.replace(/\/$/, '')
+}
 
 interface ApiResponse<T = unknown> {
   success: boolean
@@ -26,7 +23,7 @@ interface RequestOptions {
 }
 
 /**
- * Make authenticated request to Cloud Run backend
+ * Make authenticated request to Weave backend
  */
 async function cloudRunFetch<T>(
   endpoint: string,
@@ -44,7 +41,7 @@ async function cloudRunFetch<T>(
   }
 
   try {
-    const response = await fetch(`${CLOUD_RUN_API_URL}${endpoint}`, {
+    const response = await fetch(`${endpoint === '/api/auth/login' || endpoint === '/api/auth/register' ? '' : requireOwnedApi()}${endpoint}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -62,7 +59,7 @@ async function cloudRunFetch<T>(
     const data = await response.json()
     return { success: true, data }
   } catch (error) {
-    console.error('[CloudRun] API Error:', error)
+    console.error('[Weave API] API Error:', error)
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Network error connecting to backend',
