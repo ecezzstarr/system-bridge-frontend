@@ -3,7 +3,7 @@
 
 import { getSql } from './db'
 
-const CLOUD_RUN_BASE_URL = process.env.GOOGLE_CLOUD_RUN_URL || 'https://ssbnow-backend.run.app'
+const OWNED_ENGINE_BASE_URL = process.env.WEAVE_ENGINE_BASE_URL || ''
 
 interface UserContext {
   userId: string
@@ -59,7 +59,7 @@ export async function getEngineRoute(userId: string): Promise<EngineRoute> {
     
     return {
       engine,
-      url: `${CLOUD_RUN_BASE_URL}/api/engine/${engine}`,
+      url: `/api/engine/${engine}`,
       context,
     }
   } catch (error) {
@@ -78,12 +78,13 @@ export async function callEngineAPI(
   try {
     console.log('[WEAVE] Calling engine API:', engine, endpoint)
     
-    const url = `${CLOUD_RUN_BASE_URL}/api/engine/${engine}${endpoint}`
+    if (!OWNED_ENGINE_BASE_URL) throw new Error('Independent Weave-owned engine service is not configured')
+    const url = `${OWNED_ENGINE_BASE_URL.replace(/\/$/, '')}/api/engine/${engine}${endpoint}`
     const response = await fetch(url, {
       method,
       headers: {
         'Content-Type': 'application/json',
-        'X-API-Key': process.env.CLOUD_RUN_API_KEY || '',
+        'X-API-Key': process.env.WEAVE_ENGINE_API_KEY || '',
       },
       body: body ? JSON.stringify(body) : undefined,
     })
@@ -115,4 +116,4 @@ export async function getUserRoles(userId: string) {
   return callEngineAPI('role', `/roles?userId=${userId}`)
 }
 
-export { CLOUD_RUN_BASE_URL }
+export { OWNED_ENGINE_BASE_URL }
