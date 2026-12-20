@@ -26,7 +26,7 @@ export const WEAVE_LIFESTYLE_CATALOG = {
     summary: 'Ace is the Lifestyle identity that operates Arena and Carrier. Arena is the game ground; Carrier is the outward distribution instrument. For Agents, Carrier also carries WEAVE food sales and Bridger formation through a permanent public door.',
     environments: [
       { label: 'Arena', href: '/arena', purpose: 'Play, stream and settle eligible Arena games as Ace.' },
-      { label: 'Carrier', href: '/weave/carrier', purpose: 'Carry Ace activity outward through public links; subscribed Agents also receive a permanent Food Carrier Door for WEAVE products and Bridger formation.' },
+      { label: 'Carrier', href: '/weave/carrier', purpose: 'Carry Ace activity outward through public links; eligible Agents also receive a permanent Food Carrier Door for WEAVE products and Bridger formation.' },
     ],
   },
   [AGENTIC_BRIDGER_LIFESTYLE]: {
@@ -35,7 +35,7 @@ export const WEAVE_LIFESTYLE_CATALOG = {
     route: '/weave/lifestyles/agentic-bridger',
     parent: ACE_LIFESTYLE,
     roles: ['bridger'],
-    summary: 'Agentic-Bridger is attained once for 11 System Switch. This permanent Bridger specialization enables Lifestyle access and eligibility for activities such as Ace, Distribution Manager applications and Legion opportunities. Employment still requires its own approval.',
+    summary: 'Agentic-Bridger is attained once for 11 System Switch. Agents use the same purchase for Lifestyle and Carrier Door access. The Bridger specialization enables Lifestyle access and eligibility for activities such as Ace, Distribution Manager applications and Legion opportunities. Employment still requires its own approval.',
     environments: [
       { label: 'Prospect Market', href: '/weave/market/prospects', purpose: 'Work unverified Prospect candidates toward real interaction.' },
       { label: 'Email Outreach', href: '/bridger/email-outreach', purpose: 'Carry Prospect movement through email.' },

@@ -19,7 +19,7 @@ const required=[
   'Hope',
   'A Time',
   'Dream',
-  'One company. Many people. Work moving through time.',
+  'Weave of Presence Ltd is a company of people.',
   'Company Loop 1 · Flame Event',
   'Burning River',
   'Company Loop 2 · Country Event',

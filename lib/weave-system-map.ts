@@ -43,12 +43,12 @@ export const WEAVE_SYSTEM_MAP = {
     bridger: {
       name: 'Bridger',
       kind: 'partner',
-      description: 'Hope: the Bridger introduces WEAVE digital File Folders to interested people worldwide, reaches out to unverified prospects and guides willing people toward verified Client ownership.',
+      description: 'Hope · All Bridger work happens online. Find jobs, connect with prospects and introduce interested people to File Folders. Working for a Client requires separate Legion employment through Lifestyle.',
     },
     agent: {
       name: 'Agent',
       kind: 'employee',
-      description: 'Stability: the Agent sells and physically distributes WEAVE products, delivers orders to customers, manages shop supply, and participates in attached Bridger programs with qualifying commissions. The Agent’s field of work is physical delivery and distribution, not online outreach.',
+      description: 'Stability · Work face to face. Sell food made by Stability in your shop or distribute it to other stores. Working for a Client requires separate Legion employment through Lifestyle.',
     },
     admin: {
       name: 'Administrations',

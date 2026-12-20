@@ -96,23 +96,23 @@ export default function ManagerDashboardPage(){
   const sharePath=state?.referralCode?`/register?ref=${encodeURIComponent(state.referralCode)}`:''
   const copyReferral=async()=>{if(!sharePath)return;try{await navigator.clipboard.writeText(`${window.location.origin}${sharePath}`);setCopied(true);window.setTimeout(()=>setCopied(false),1500)}catch{}}
   const companySupportLink=<Link href="/weave/lifestyles/support" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/40 bg-cyan-300/10 px-4 py-3 text-sm font-bold text-cyan-100">Employee Support · Private conversations and advances →</Link>
-  const agentFree=user?.role==='agent'
+
 
   if(!isInitialized||isLoading||(!state&&!error))return <div className="flex min-h-[520px] items-center justify-center text-xs font-black uppercase tracking-widest text-amber-200">Restoring Distribution Manager Lifestyle…</div>
   if(error&&!state)return <main className="mx-auto max-w-3xl space-y-4 px-4 py-12"><div role="alert" className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 text-sm text-rose-200">{error}</div><Button onClick={()=>void load().catch(err=>setError(String(err)))}>Retry workspace connection</Button><Link href="/weave/lifestyles/work" className="block text-sm text-cyan-200">Return to approved workspaces</Link></main>
 
   if(!state?.continuance?.active){
-    const roleLabel=agentFree?'Agent':'Bridger'
-    return <main className="mx-auto max-w-3xl px-4 py-12" data-distribution-manager-lifestyle-locked={agentFree?'agent-position':'agentic-bridger'}>
+
+    return <main className="mx-auto max-w-3xl px-4 py-12" data-distribution-manager-lifestyle-locked={'agentic-bridger'}>
       <section className="rounded-3xl border border-amber-300/20 bg-amber-300/[.035] p-6 md:p-8">
         <LockKeyhole className="h-8 w-8 text-amber-300"/>
         <p className="mt-4 text-[10px] font-black uppercase tracking-[.2em] text-amber-300">Distribution Manager Lifestyle</p>
-        <h1 className="mt-2 text-3xl font-black text-white">{agentFree?'Your Agent account must be active.':'Attain Agentic-Bridger to enable Lifestyle.'}</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-400">{agentFree?'Agents use WEAVE Lifestyle, Ace and Distribution Manager through the Agent company position with no monthly subscription. Restore the Agent account position to continue.':`Pay ${usd(11)} once to attain Agentic-Bridger. Agentic-Bridger enables Lifestyle and applications for eligible employment positions; appointments require separate approval. No monthly subscription.`}</p>
+        <h1 className="mt-2 text-3xl font-black text-white">{'Attain Agentic-Bridger to enable Lifestyle.'}</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-400">{`Pay ${usd(11)} once to attain Agentic-Bridger. Agentic-Bridger enables Lifestyle and applications for eligible employment positions; appointments require separate approval. No monthly subscription.`}</p>
         {error&&<p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
         {state?.employment&&<EmploymentActions position="distribution_manager" onStatusChange={()=>void load()}/>}
         <div className="mt-6 grid gap-3 sm:grid-cols-2"><Metric icon={<Target className="h-4 w-4"/>} label="Company distribution" value="Team outreach"/><Metric icon={<CalendarClock className="h-4 w-4"/>} label="Employment document" value="Terms after access"/></div>
-        {agentFree?<Button asChild className="mt-6 w-full bg-amber-600 font-black uppercase tracking-wider hover:bg-amber-700"><Link href="/agent/dashboard">RETURN TO AGENT POSITION</Link></Button>:<><Button onClick={subscribe} disabled={busy} className="mt-6 w-full bg-amber-600 font-black uppercase tracking-wider hover:bg-amber-700">{busy?'Activating Agentic-Bridger…':`Attain Agentic-Bridger · ${usd(11)} once`}</Button><p className="mt-3 text-center text-[10px] text-slate-500">Agentic-Bridger attainment costs <UsdValue trx={11} /> once. It is not a recurring subscription or automatic Manager employment.</p></>}
+        {<><Button onClick={subscribe} disabled={busy} className="mt-6 w-full bg-amber-600 font-black uppercase tracking-wider hover:bg-amber-700">{busy?'Activating Agentic-Bridger…':`Attain Agentic-Bridger · ${usd(11)} once`}</Button><p className="mt-3 text-center text-[10px] text-slate-500">Agentic-Bridger attainment costs <UsdValue trx={11} /> once. It is not a recurring subscription or automatic Manager employment.</p></>}
       </section>
     </main>
   }
@@ -124,7 +124,7 @@ export default function ManagerDashboardPage(){
         <h1 className="mt-3 text-3xl font-black text-white">{user?.name}</h1>
         {['ended','rejected'].includes(state?.employment?.status||'')&&<EmploymentActions position="distribution_manager" onStatusChange={()=>void load()}/>}
         {state?.employment?.status==='rejected'&&<p className="mt-3 border border-rose-300/25 p-3 text-xs text-rose-200">Administrations did not approve the previous application. {state.employment.verification_note||'You may sign a new application after reviewing the requirements.'}</p>}
-        <p className="mt-2 text-sm text-slate-400">Your underlying WEAVE position remains {String(user?.role||'').toUpperCase()}. {agentFree?'As an Agent, Distribution Manager is carried through your active Agent position with no monthly subscription.':'Distribution Manager access is permanently available through your purchased Agentic-Bridger identity.'}</p>
+        <p className="mt-2 text-sm text-slate-400">Your underlying WEAVE position remains {String(user?.role||'').toUpperCase()}. {'Distribution Manager access is permanently available through your purchased Agentic-Bridger identity.'}</p>
         {error&&<p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
         <div className="mt-6 space-y-3 rounded-2xl border border-white/10 bg-black/20 p-5 text-sm leading-6 text-slate-300">
           <p><strong className="text-white">Administrations verification.</strong> Signing submits your application for review. One-month probation begins only when Administrations verifies the appointment, not when you sign.</p>
@@ -134,7 +134,7 @@ export default function ManagerDashboardPage(){
           <p><strong className="text-white">Administrations oversight.</strong> Administrations reviews your signed appointment, verified referrals and team reports, but does not join or overwrite internal team messages. Normal institutional compliance and payment approvals remain in force.</p>
           <p><strong className="text-white">Monthly target.</strong> 300 verified Agent or Bridger referrals shared by the Manager and up to two appointed assistants in their first one-month probation period, then 500 each subsequent team employment month. No separate individual quota.</p>
           <p><strong className="text-white">Salary condition.</strong> ₦70,000 full monthly salary when the team reaches 300 verified referrals in the first probation month, or 500 in a later team employment month. Below the applicable target, receive only ₦500 for each qualifying referral you personally made; no full salary. Salary requires month-end payroll verification and referral bonuses are never paid twice.</p>
-          <p><strong className="text-white">Lifestyle access.</strong> {agentFree?'Agent position access is free. Distribution Manager remains open while the Agent account is active.':`The one-time ${usd(11)} payment attains Agentic-Bridger, which enables Lifestyle access permanently while your Bridger position remains eligible and active. Employment still requires approval.`}</p>
+          <p><strong className="text-white">Lifestyle access.</strong> {`The one-time ${usd(11)} payment attains Agentic-Bridger, which enables Lifestyle access permanently while your position remains eligible and active. Employment still requires approval.`}</p>
         </div>
         <label className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 p-3 text-xs text-slate-300"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} className="mt-1"/><span>I accept the Distribution Manager Lifestyle document and understand that Administrations must approve the signed application before probation begins.</span></label>
         <label htmlFor="distribution-manager-signature" className="mt-4 block text-sm font-semibold text-white">Sign with your full account name</label>
@@ -164,7 +164,7 @@ export default function ManagerDashboardPage(){
   return <main className="mx-auto max-w-6xl px-4 py-8 md:px-7 md:py-12" data-distribution-manager-lifestyle-room="true">
     <ManagerDesk name={user?.name} position="Distribution Manager Workspace"
       description="Start with your team, then assign work and review what came back."
-      signal={<><strong>{statusLabel}</strong><p>{agentFree?'Active Agent position access.':'Agentic-Bridger position access.'}</p><ManagerDeskAction href="#distribution-manager-workday">Open today’s work</ManagerDeskAction></>}/>
+      signal={<><strong>{statusLabel}</strong><p>{'Agentic-Bridger position access.'}</p><ManagerDeskAction href="#distribution-manager-workday">Open today’s work</ManagerDeskAction></>}/>
 
     <section id="distribution-manager-workday" data-distribution-manager-first-day="verified-actions" className="mt-5 scroll-mt-6 rounded-2xl border border-amber-300/25 bg-amber-300/[.04] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-black text-white">My distribution work today</h2><p className="mt-1 text-sm text-slate-300">Follow these four actions in order. Use real assignments and verified registrations.</p></div><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void load().catch(err=>setError(String(err)))}>Refresh work</Button></div>

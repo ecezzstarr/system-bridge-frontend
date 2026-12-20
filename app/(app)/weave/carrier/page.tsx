@@ -38,7 +38,7 @@ type Draft = { headline: string; message: string }
 type CarrierAccess = {
   active: boolean
   role?: string
-  gate?: 'administration' | 'agent_position' | 'agentic_bridger_one_time' | 'client_subscription' | 'lord_lady' | 'unsupported'
+  gate?: 'administration' | 'agentic_bridger_one_time' | 'client_subscription' | 'lord_lady' | 'unsupported'
   reason?: string
   position?: 'Ace' | null
   qualifyingState?: string | null
@@ -98,26 +98,23 @@ export default function AceCarrierConsolePage() {
   const totalReach = useMemo(() => games.reduce((sum, game) => sum + Number(game.carrier?.uniqueViews || 0), 0), [games])
   const totalSupport = useMemo(() => games.reduce((sum, game) => sum + Number(game.carrier?.supports || 0), 0), [games])
 
-  const gateHref = access?.gate === 'agent_position'
-    ? '/weave/lifestyles'
-    : access?.gate === 'agentic_bridger_one_time'
+  const gateHref = access?.gate === 'agentic_bridger_one_time'
+
       ? '/weave/lifestyles'
       : access?.gate === 'lord_lady' || access?.gate === 'client_subscription'
         ? '/client/system-switch#enterprise'
         : '/'
 
-  const gateLabel = access?.gate === 'agent_position'
-    ? 'RETURN TO AGENT POSITION'
-    : access?.gate === 'agentic_bridger_one_time'
-      ? 'OPEN CONTINUANCE'
+  const gateLabel = access?.gate === 'agentic_bridger_one_time'
+
+      ? 'OPEN LIFESTYLE'
       : access?.gate === 'lord_lady' || access?.gate === 'client_subscription'
         ? 'ENTER ENTERPRISE DREAM'
         : 'RETURN TO WEAVE'
 
-  const gateTitle = access?.gate === 'agent_position'
-    ? 'AN ACTIVE AGENT POSITION OPENS CARRIER'
-    : access?.gate === 'agentic_bridger_one_time'
-      ? 'CARRIER OPENS WITH ACTIVE CONTINUANCE'
+  const gateTitle = access?.gate === 'agentic_bridger_one_time'
+
+      ? 'OPEN CARRIER THROUGH LIFESTYLE'
       : access?.gate === 'lord_lady'
         ? 'CARRIER OPENS WHEN THE CLIENT BECOMES LORD OR LADY'
         : 'CARRIER ENTRANCE IS CLOSED'
@@ -191,7 +188,12 @@ export default function AceCarrierConsolePage() {
     }
     await copyLink(game)
   }
-
+  if (access?.active && access.role === 'agent') return <main className="mx-auto max-w-xl p-6 text-white">
+    <Link href="/weave/lifestyles">← Lifestyle</Link>
+    <h1 className="mt-8 text-3xl font-bold">Carrier Door</h1>
+    <p className="my-4">Your customers can order from the stock you have received. Review quantities, prices and orders before sharing your Door.</p>
+    <Link className="inline-block rounded-xl bg-emerald-200 p-4 font-bold text-slate-950" href="/weave/carrier/food">Open stock and customer orders →</Link>
+  </main>
   return (
     <main className="weave-operating-environment min-h-[75vh] overflow-hidden border-y border-yellow-300/15 bg-[#07101a]/82 text-white sm:rounded-[2rem] sm:border">
       <header className="border-b border-white/10 px-4 py-6 sm:px-7">
@@ -200,7 +202,7 @@ export default function AceCarrierConsolePage() {
             <div className="flex items-center gap-2"><Radio className="h-5 w-5 text-yellow-300" /><p className="text-[10px] font-black uppercase tracking-[0.3em] text-yellow-300/75">Carrier · Position</p></div>
             <h1 className="mt-2 text-3xl font-black tracking-tight">CARRIER</h1>
             <p className="mt-1 text-xs font-black uppercase tracking-[0.24em] text-sky-200">Inside Carrier · You are Ace</p>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">Your main Weave role remains outside this environment. Inside Carrier every admitted Admin, Agent, Bridger, Lord or Lady carries the same Ace identity. Arena is where the Ace plays; Carrier is where the Ace carries each activity outward for people to enter, watch and support.</p>
+            <Link href="/weave/lifestyles">← Lifestyle</Link><p className="mt-3 text-slate-300">Host a game for fun in Arena. Choose Enter as Ace, set up your session and return here to share it with friends.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {access?.active && <Button asChild className="bg-yellow-400 font-black text-slate-950 hover:bg-yellow-300"><Link href="/arena"><Gamepad2 className="mr-2 h-4 w-4" />ENTER ARENA</Link></Button>}
@@ -210,7 +212,7 @@ export default function AceCarrierConsolePage() {
 
         {access?.active && (
           <div className="mt-5 border-y border-yellow-300/10 bg-yellow-300/[0.025] px-4 py-3 text-xs leading-5 text-slate-400">
-            Entrance carried by <strong className="text-yellow-200">{access.gate === 'administration' ? 'Administrations' : access.gate === 'agent_position' ? 'Agent position · no subscription' : access.gate === 'agentic_bridger_one_time' ? 'Agentic-Bridger · Permanent' : 'Lord / Lady elevation'}</strong>. Position inside Carrier: <strong className="text-white">ACE</strong>.
+            Entrance carried by <strong className="text-yellow-200">{access.gate === 'administration' ? 'Administrations' : access.gate === 'agentic_bridger_one_time' ? 'Agentic-Bridger · Permanent' : 'Lord / Lady elevation'}</strong>. Position inside Carrier: <strong className="text-white">ACE</strong>.
           </div>
         )}
 

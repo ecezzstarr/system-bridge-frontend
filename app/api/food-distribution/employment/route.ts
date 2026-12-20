@@ -21,7 +21,7 @@ export async function GET(request:NextRequest) {
       `);return rows})(),
     ])
     return NextResponse.json({success:true,eligible:access.active&&!legion.active,appointment,managers,
-      monthlyDistributionTarget:200, message:!access.active?'An active Agent position is required.':legion.active?'Exclusive Legion service temporarily suspends other employment.':undefined},
+      monthlyDistributionTarget:200, message:!access.active?'An active Agent position with Agentic-Bridger is required.':legion.active?'Exclusive Legion service temporarily suspends other employment.':undefined},
       {headers:{'Cache-Control':'private, no-store'}})
   } catch(error) {
     console.error('[food distribution employment] state failed',error)
@@ -40,7 +40,7 @@ export async function POST(request:NextRequest) {
     return NextResponse.json({success:false,error:'Choose a position and provide 30–2,000 characters describing your food distribution plan.'},{status:400})
   const access=await getLifestyleAccess(user.id)
   const legion=await getActiveLegionEmployment(sql,user.id)
-  if(!access.active||legion.active)return NextResponse.json({success:false,error:'An active Agent position without exclusive Legion service is required.'},{status:403})
+  if(!access.active||legion.active)return NextResponse.json({success:false,error:'An active Agent position with Agentic-Bridger without exclusive Legion service is required.'},{status:403})
   await ensureFoodDistributionEmploymentSchema()
   const pool=getPool()
   const client=await pool.connect()

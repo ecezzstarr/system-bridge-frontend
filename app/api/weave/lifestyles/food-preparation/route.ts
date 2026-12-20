@@ -99,7 +99,7 @@ export async function POST(request:NextRequest){
   if(!user||user.role!=='agent')return NextResponse.json({success:false,error:'Only active Agents can apply for food preparation positions.'},{status:403})
   try{
     const access=await getLifestyleAccess(user.id)
-    if(!access.active)return NextResponse.json({success:false,error:'Active Agent standing is required before applying.'},{status:403})
+    if(!access.active)return NextResponse.json({success:false,error:'Agentic-Bridger ownership is required before applying.'},{status:403})
     const body=await request.json().catch(()=>({}))
     const position=body.position
     if(!isFoodPreparationPosition(position))return NextResponse.json({success:false,error:'Choose Food Preparation Manager or Assistant Food Preparation Manager.'},{status:400})

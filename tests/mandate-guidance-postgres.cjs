@@ -18,6 +18,18 @@ function request(method,who,body,query=''){const req=new Request('http://localho
 const application={department:'forensic',note:'I can support careful record review and escalate unresolved business questions.',status:'approved',role:'admin'}
 const decision=(id,state)=>({applicationId:id,decision:state,reviewNote:'QA review: assignment verified for synthetic test only.'})
 const reply=()=>staff.POST(request('POST','worker',{department:'forensic',requesterId:ids.requester,content:'QA forensic reply from the real assigned Agent identity.'}))
+const carrier=load('lib/carrier-access.ts',{'@/lib/db':db,'@/lib/weave-lifestyle':lifestyle})
+const foodDoor=load('app/api/carrier/food/[code]/route.ts',{
+ ...deps,'node:crypto':require('node:crypto'),'@/lib/carrier-access':carrier,
+ '@/lib/admin-order-notifications':{},'@/lib/agility-catalog':{},'@/lib/weave-food-economics':{},'@/lib/food-forensic-settlement':{},
+ '@/lib/carrier-food':{
+  ensureCarrierFoodSchema:async()=>{},expireCarrierFoodPaymentIntents:async()=>{},recordCarrierFoodView:async()=>{},
+  getAgentByCarrierFoodCode:async()=>({id:ids.worker,name:'Existing Agent',referral_code:'qa-existing'}),
+  getCarrierFoodProductAvailability:async()=>[],getCarrierFoodAgentPaymentAccount:async()=>null,
+  getCarrierFoodBridgerInfoUrl:()=>'/info',getCarrierFoodBridgerJoinUrl:()=>'/join',
+ },
+})
+const existingDoor=method=>foodDoor[method](request(method,null,method==='POST'?{action:'prepare_payment'}:null),{params:Promise.resolve({code:'qa-existing'})})
 async function run(){
  const admin=new Pool({connectionString:rootUri});try{await admin.query('CREATE DATABASE weave_mandate_test')}catch(e){if(e.code!=='42P04')throw e}finally{await admin.end()}
  await pool.query(`DROP TABLE IF EXISTS bridger_agentic_purchases,weave_guidance_staff_applications,arena_ace_accounts,arena_live_predictions,arena_matches,enterprise_legions,lounge_messages,notifications,sessions,users CASCADE;
@@ -34,6 +46,14 @@ async function run(){
  assert.equal((await apply.POST(request('POST',null,application))).status,403)
  assert.equal((await apply.POST(request('POST','client',application))).status,403)
  assert.equal((await apply.POST(request('POST','due',application))).status,403,'Expired Bridger standing prevents applications')
+ assert.equal((await apply.POST(request('POST','worker',application))).status,403,'Agent without one-time ownership cannot use Lifestyle guidance')
+ assert.equal((await existingDoor('GET')).status,410,'Existing public food door closes until the Agent pays')
+ assert.equal((await existingDoor('POST')).status,410,'Existing door rejects orders before the Agent pays')
+ await agentic.ensureAgenticBridgerPurchaseTable()
+ await pool.query('INSERT INTO bridger_agentic_purchases(user_id,paid_flame_coin) VALUES($1,11)',[ids.worker])
+ const paidDoor=await existingDoor('GET')
+ assert.equal(paidDoor.status,200,'Paid Agent reopens the same existing public door')
+ assert.equal((await paidDoor.json()).active,true)
  let res=await apply.POST(request('POST','worker',application));assert.equal(res.status,201);const item=(await res.json()).application;assert.equal(item.status,'pending','Payload cannot self-appoint')
  assert.equal((await apply.POST(request('POST','worker',application))).status,409)
  assert.equal((await staff.GET(request('GET','worker',null,'?department=forensic'))).status,403,'Pending application cannot read requester messages')
