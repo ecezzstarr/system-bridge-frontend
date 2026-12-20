@@ -27,8 +27,9 @@ export const BRIDGER_WORKPLACE_SPACES: readonly BridgerWorkplaceSpace[] = [
     id: 'desk',
     name: 'Daily work desk',
     shortName: 'Work desk',
-    description: 'Contact two prospects each working hour. Start with your assigned targets and return to the people already in your care.',
+    description: 'Pick up company-paid bridging jobs, open willing connections and return to your active work.',
     places: [
+      { label: 'Bridging', href: '/bridger/bridging', detail: 'Pick up ₦1,000, ₦5,000 or ₦10,000 company jobs. Earn upon verified connection, before File Folder sales.' },
       { label: 'Hope Daily Outreach', href: '/weave/lifestyles/regional-manager/hope-outreach', detail: 'See your outreach assignment, find platforms, record social prospects and manage follow-ups.', access: 'approval' },
       { label: 'My Prospects', href: '/bridger/my-prospects', detail: 'Return to your acquired prospects, previous contacts and the responses you need to follow.' },
       { label: 'Prospect Market', href: '/weave/market/prospects', detail: 'Claim your daily free candidate or acquire unverified prospect packages.' },
@@ -93,6 +94,7 @@ export const BRIDGER_WORKPLACE_SPACES: readonly BridgerWorkplaceSpace[] = [
       { label: 'Hope Daily Outreach', href: '/weave/lifestyles/regional-manager/hope-outreach', detail: 'See your outreach assignment, find platforms, record social prospects and manage follow-ups.', access: 'approval' },
       { label: 'Regional Manager Application', href: '/weave/lifestyles/regional-manager', detail: 'Review and apply for a region-based appointment.', access: 'approval' },
       { label: 'Mandate, Forensics & Attorney', href: '/weave/lifestyles/mandate', detail: 'Apply for eligible Company Guidance department appointments.', access: 'approval' },
+      { label: 'Carrier · File Folder interaction', href: '/weave/carrier/bridging', detail: 'Appointed Mandate Regional Managers, Attorneys and Forensics carry verified connections through File Folder confirmation.', access: 'approval' },
       { label: 'Approved Guidance Inbox', href: '/weave/lifestyles/mandate/inbox', detail: 'Read and answer assigned guidance conversations after authorization.', access: 'approval' },
       { label: 'Forensic Food Review', href: '/weave/lifestyles/mandate/forensic-food', detail: 'Assigned food-settlement examination for approved Forensics personnel.', access: 'approval' },
       { label: 'Legion Employment', href: '/weave/lifestyles/legion', detail: 'Client enterprise work is exclusive while active; review the agreement before accepting.', access: 'approval' },

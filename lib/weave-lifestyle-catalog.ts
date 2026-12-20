@@ -42,7 +42,8 @@ export const WEAVE_LIFESTYLE_CATALOG = {
       { label: 'Crossing Notebook', href: '/bridger/crossing-notebook', purpose: 'Follow the Prospect-to-Client crossing movement.' },
       { label: 'Bridge AI', href: '/bridger/bridge-ai', purpose: 'Use Bridger assistance while preserving human authority.' },
       { label: 'Arena', href: '/arena', purpose: 'Enter the Ace game ground with Agentic-Bridger standing.' },
-      { label: 'Carrier', href: '/weave/carrier', purpose: 'Distribute the Ace stream outward.' },
+      { label: 'Carrier', href: '/weave/carrier', purpose: 'Distribute the Ace stream outward and enter the appointed prospect interaction system.' },
+      { label: 'Carrier · File Folder interaction', href: '/weave/carrier/bridging', purpose: 'Approved Bridger positions carry verified connections through Mandate Regional Manager, Attorney and Forensics.' },
     ],
   },
   [WEAVE_MANDATE_LIFESTYLE]: {

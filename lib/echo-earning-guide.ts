@@ -2,10 +2,10 @@ type EarningPath={title:string; explanation:string; evidence:string; firstStep:s
 const guides:Record<string,EarningPath>={
   bridger:{
     title:'Hope · Bridger',
-    explanation:'Start a real conversation, learn what the person is trying to do, and introduce a relevant File Folder if it fits. Follow up and keep the crossing attached to your work.',
-    evidence:'A draft, reply, or interested prospect is progress, not earnings. Check whether a qualifying sale was attributed to you and what the official commission record confirms.',
-    firstStep:'Open My Prospects, pick one appropriate person, and ask Echo to help you prepare a first message or resume a follow-up.',
-    links:['/bridger/my-prospects','/bridger/bridge-ai','/ledger'],
+    explanation:'Choose a company-published Bridging job for ₦1,000, ₦5,000 or ₦10,000. Establish a willing connection; Administrations verifies job completion before Carrier continues through a Mandate Regional Manager, Attorney and Forensics. File Folder sale commissions are separate.',
+    evidence:'A sent message is not completion. A verified willing connection earns the fixed NGN job price regardless of a sale. Check the Bridging payment record; a due payment is not cash received. Check verified sale commissions separately.',
+    firstStep:'Open Bridging, pick an available job, and approach the public profile respectfully. Submit the agreed connection for verification.',
+    links:['/bridger/bridging','/weave/carrier/bridging','/ledger'],
   },
   agent:{
     title:'Stability · Agent',
@@ -26,7 +26,7 @@ const guides:Record<string,EarningPath>={
     explanation:'Start with the duties and compensation terms of your actual appointment. A Time verifies and reconciles the company’s work; the role itself does not prove an amount is payable.',
     evidence:'Work recorded, compensation approved, and payout completed are separate events. Use authorized compensation records rather than inferring pay from the control panel or a completed review.',
     firstStep:'Check your appointment terms and compare any claimed amount with its authorized payroll or settlement record.',
-    links:['/admin/control-center','/ledger'],
+    links:['/admin/bridging','/admin/control-center','/ledger'],
   },
   legion:{
     title:'Client Legion',
