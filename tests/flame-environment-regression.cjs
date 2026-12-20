@@ -90,9 +90,22 @@ const curriculum={}
 vm.runInNewContext(ts.transpileModule(read('lib/flame-operational-curriculum.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:curriculum})
 assert.throws(()=>curriculum.approvedOperationalCurriculum(false))
 const approved=curriculum.approvedOperationalCurriculum(true).trim().split('\n').map(JSON.parse)
-assert.equal(approved.length,20)
-assert.equal(new Set(approved.map(r=>r.source_id)).size,20)
-assert.equal(approved.filter(r=>r.split==='validation').length,6)
+assert.equal(approved.length,38)
+assert.equal(new Set(approved.map(r=>r.source_id)).size,approved.length)
+assert.equal(approved.filter(r=>r.split==='validation').length,12)
+assert.equal(new Set(approved.map(r=>r.messages[0].content.toLowerCase().trim())).size,approved.length)
+const roles=['eight','echo','river']
+for (const role of roles) {
+ const cases=approved.filter(r=>r.source_id.startsWith('weave-flame-role-practice-v2:'+role+':'))
+ assert.equal(cases.filter(r=>r.split==='train').length,4)
+ assert.equal(cases.filter(r=>r.split==='validation').length,2)
+}
+const probesText=read('flame-model/evaluate.py')
+for (const name of ["eight_exact_main","eight_scope_correction","echo_staff_recovery","echo_fulfillment_evidence","river_unavailable_host","river_independent_roles"]) {
+ assert(probesText.includes('"name":"'+name+'"'))
+}
+for (const row of approved) assert(!probesText.includes(JSON.stringify(row.messages[0].content)))
+assert(probesText.includes('"release_approved":False'))
 for(const row of approved){
  assert.equal(row.approved,true)
  assert.equal(row.messages[0].role,'user')

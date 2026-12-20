@@ -39,7 +39,7 @@ assert.ok(arena.includes("fetch('/api/carrier/access'")&&arena.includes('Inside 
 
 assert.ok(appHeader.includes("fetch('/api/carrier/access'")&&appHeader.includes("router.push('/weave/lifestyles')")&&appHeader.includes('Lifestyle · Position Access'),'Agent Bridger and Client users can enter Lifestyle from global position controls')
 assert.ok(appHeader.includes('Carrier · Enter as Ace')&&appHeader.includes('carrierOpen &&'),'Qualified users may still reach Carrier quickly from global position controls')
-assert.ok(carrierConsole.includes('Inside Carrier · You are Ace')&&carrierConsole.includes('PUBLISH CARRIER')&&carrierConsole.includes('WHATSAPP'),'Carrier is an Ace instrument with its publishing system inside it')
+assert.ok(carrierConsole.includes('Position inside Carrier:')&&carrierConsole.includes('ACE IS INSIDE CARRIER')&&carrierConsole.includes('PUBLISH CARRIER')&&carrierConsole.includes('WHATSAPP'),'Carrier is an Ace instrument with its publishing system inside it')
 assert.ok(lifestyle.includes('AGENT POSITION · FREE LIFESTYLE ACCESS')&&lifestyle.includes('title="ACE"')&&lifestyle.includes('Carrier is the Ace distribution instrument'),'Lifestyle presents free Agent access while keeping Carrier inside Ace')
 assert.ok(!lifestyle.includes('Carrier Entrance')&&!lifestyle.includes('ENTER AS ACE'),'Lifestyle catalog no longer presents Carrier itself as the Lifestyle identity')
 assert.ok(acePage.includes('data-lifestyle-home="ace"')&&acePage.includes('data-ace-environment="arena"')&&acePage.includes('data-ace-environment="carrier"'),'Ace home visibly contains both Arena and Carrier')

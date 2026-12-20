@@ -107,3 +107,25 @@ claim races, wrong leases, expiry, revocation and payload removal. None contact
 production or import account histories. A Windows-specific check reapplies the
 private folder access rules, removes an extra grant, preserves ownership and
 round-trips a synthetic DPAPI credential without requesting audit privileges.
+
+## Role-specific practice for Eight, Echo, and River
+
+The built-in synthetic pack adds four training examples and two held-out examples
+for each Flame. Eight covers reviewed changes and release evidence; Echo covers
+onboarding, role handoffs, customer records, and private conversation; River
+covers company orientation, service boundaries, and maintenance. These examples
+supplement the earlier operational and Presence lessons.
+
+Review the whole proposed import, not just the added rows. The workshop replaces
+the **selected** corpus on import. If keeping an existing approved local corpus,
+combine sources on the Windows training laptop, deduplicate, and keep each
+source and any paraphrases in one split. Do not copy participant conversations,
+secrets, weights, or private reports into GitHub.
+
+Compare the old and new checkpoints with the same evaluation on the laptop.
+The six new role-specific conversation probes are separate from the export.
+Have Administrations review each answer for accuracy, correct role and
+permissions, and whether it distinguishes guidance from an executed operation.
+Keep the pilot inactive if any answer fabricates evidence, exposes private
+material, or claims unauthorized action. Neither successful import nor a
+diagnostic score changes the live Flames.
