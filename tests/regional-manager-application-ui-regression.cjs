@@ -20,7 +20,7 @@ assert.ok(admin.includes('Approve appointment')&&admin.includes('Reject applicat
 assert.ok(adminControl.includes('/admin/regional-manager-applications'),'Administration Control Center links to the review queue')
 assert.ok(api.includes("const ELIGIBLE_ROLES = ['bridger', 'agent']"),'Standard Regional Manager API permits only Bridger or Agent')
 assert.ok(applicant.includes("['bridger','agent'].includes(user?.role||'')"),'Regular application page excludes Client accounts')
-assert.ok(lifestyle.includes("['agent','bridger'].includes(access?.role || '')"),'Regular Lifestyle position excludes Client accounts')
+assert.ok(lifestyle.includes("const staff = agent || bridger")&&lifestyle.includes("access?.role === 'agent'")&&lifestyle.includes("access?.role === 'bridger'"),'Regular Lifestyle position excludes Client accounts')
 assert.ok(reviewApi.includes('Math.min(100')&&reviewApi.includes('OFFSET'),'Review API uses paginated retrieval rather than loading the entire queue')
 assert.ok(lifestyle.includes("const distributionManagerAvailable = access?.role === 'bridger'"),'Legacy Distribution Manager roles no longer appear in Agent Lifestyle')
 assert.ok(lifestyle.includes('title="FOOD DISTRIBUTION MANAGER"')&&lifestyle.includes('title="ASSISTANT FOOD DISTRIBUTION MANAGER"'),'Agent Lifestyle names both Food Distribution roles')

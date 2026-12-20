@@ -21,17 +21,17 @@ assert.ok(employment.includes("employment_status='active'"),'Legion employment h
 assert.ok(auth.includes("role:'legion'")&&auth.includes('baseRole:user.role'),'Active Legion runtime auth suspends normal Agent/Bridger API identity while preserving the base role')
 assert.ok(lifestyle.includes('title="LEGION"')&&lifestyle.includes('exclusive employment'),'Lifestyle catalog exposes Legion as Client enterprise employment')
 assert.ok(legionPage.includes('Apply to be Legion')&&legionPage.includes('Accept exclusive Legion employment'),'Eligible Agents and Bridgers can apply or accept Client invitations')
-assert.ok(legionPage.includes('Bridgers who own Agentic-Bridger can apply')&&legionPage.includes('Agent position with no monthly subscription'),'Legion UI states that active Agents enter free while Bridgers own permanent Agentic-Bridger')
-assert.ok(legionApi.includes("baseRole==='agent'")&&legionApi.includes('An active Agent account is required')&&legionApi.includes('Attain Agentic-Bridger once for 11 System Switch'),'Legion application gate distinguishes free Agent position from one-time Agentic-Bridger attainment')
-assert.ok(clientMarket.includes("u.role='agent'")&&clientMarket.includes("bridger_agentic_purchases"),'Client recruitment accepts active Agents without subscription while retaining Agentic ownership checks')
-assert.ok(clientMarket.includes("String(application.role)==='agent'")&&clientMarket.includes('The Bridger applicant must own Agentic-Bridger'),'Client acceptance only checks permanent Agentic ownership for Bridgers')
+assert.ok(legionPage.includes('Agents and Bridgers qualify through the one-time Agentic-Bridger purchase'),'Both staff roles see the shared eligibility rule')
+assert.ok(legionApi.includes("['agent','bridger'].includes(baseRole)")&&legionApi.includes('Attain Agentic-Bridger once for 11 System Switch'),'Legion applies shared access only to Agent and Bridger roles')
+assert.ok(clientMarket.includes("u.role IN ('agent','bridger')")&&clientMarket.includes("EXISTS(SELECT 1 FROM bridger_agentic_purchases abp WHERE abp.user_id=u.id)"),'Client recruitment requires paid access for both staff roles')
+assert.ok(clientMarket.includes("getAgenticBridgerPurchase(String(application.applicant_user_id))")&&clientMarket.includes('The applicant must own Agentic-Bridger'),'Client acceptance checks current ownership for either staff role')
 assert.ok(clientRecruitment.includes('Search available people')&&clientRecruitment.includes('Offer employment terms'),'Client Legion Quarter has search and bilateral employment offer controls')
 assert.ok(clientMarket.includes("status='offered'")&&legionApi.includes("action==='accept_offer'"),'Exclusive Legion begins only when Agent or Bridger accepts Client pay terms')
 assert.ok(enterprisePanel.includes('/client/enterprise/legions')&&!enterprisePanel.includes('onClick={addLegion}'),'Enterprise Dream routes Legion creation through recruitment instead of manual entry')
 assert.ok(oldLegionRoute.includes('Manual Legion creation is closed'),'Legacy manual Legion creation endpoint is retired')
 assert.ok(appLayout.includes("router.replace('/weave/lifestyles/legion')")&&appLayout.includes('data-legion-exclusive'),'Protected app runtime locks an accepted Legion into the Client employment environment')
 
-console.log('Legion Lifestyle keeps free Agent eligibility, permanent Agentic-Bridger ownership, Client recruitment and exclusive employment')
+console.log('Legion Lifestyle checks permanent Agentic ownership for both staff roles, Client recruitment and exclusive employment')
 
 async function checkLightweightPosition(){
   const ts=require('typescript')
