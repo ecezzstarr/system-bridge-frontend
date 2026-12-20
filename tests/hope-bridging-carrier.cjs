@@ -53,7 +53,7 @@ const client={
     if(sql.startsWith('SELECT id FROM ledger_entries'))return {rows:ledger.filter(x=>x.metadata.source_key===args[1])}
     if(sql.startsWith('UPDATE wallets')){balance+=args[0];return {rows:[{balance_trx:balance}]}}
     if(sql.startsWith('INSERT INTO ledger_entries')){
-      ledger.push({id:uuid(98),user:args[0],amount:args[1],metadata:JSON.parse(args[5])})
+      ledger.push({id:uuid(98),user:args[0],amount:args[1],currency:sql.includes("'TRX'")?'TRX':'other',metadata:JSON.parse(args[5])})
       return {rows:[{id:uuid(98)}]}
     }
     if(sql.startsWith('UPDATE bridger_profiles')){earnings+=args[0];return {rowCount:1,rows:[]}}
@@ -117,6 +117,7 @@ async function test(){
   await run(forensic,'credit_bridging',{confirmCredit:true,amountNgn:10000})
   assert.equal(payment(),'paid');assert.equal(balance,30);assert.equal(earnings,10)
   assert.equal(ledger.length,1);assert.equal(ledger[0].metadata.amount_ngn,5000)
+  assert.equal(ledger[0].currency,'TRX');assert.equal(ledger[0].metadata.rate_ngn_per_trx,500)
   assert.equal(job.credited_amount,10);assert.equal(job.credit_rate_ngn,500)
   await assert.rejects(run(forensic,'credit_bridging',{confirmCredit:true}),/unpaid reward/)
   assert.equal(balance,30);assert.equal(ledger.length,1)

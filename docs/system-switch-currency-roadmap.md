@@ -1,23 +1,31 @@
-# System Switch — WEAVE platform currency and future digital-asset roadmap
+# Weave currency: TRX, USD valuation and staff NGN conversion
 
-## Current status
+System Switch is Weave's gateway and platform name, not a separate currency.
+New wallet records are denominated in native TRX units. Current USD equivalents
+use the live TRX/USD quote; missing quotes display unavailable, not an invented
+USD price. Existing numerical balances, agreed tier values and historical records
+remain unchanged (legacy labels identify the same recorded TRX units). This is
+not the issuance or registration of a cryptocurrency or proof of on-chain reserves.
 
-**System Switch** is the public name of WEAVE's existing internal platform currency, formerly displayed as Flame Coin. This is a naming change, not the issuance or registration of a cryptocurrency.
+- Clients: USD display; native TRX on TRON only for new wallet funding and
+  withdrawals. The client deposit route is enabled only when the existing crypto
+  payment authorization and company receiving-wallet ownership controls are active.
+  A submitted hash remains pending. Approval requires independent ownership review
+  and a confirmed successful native transfer of the exact amount to the company
+  address, followed by one atomic wallet/ledger/receipt credit.
+- Staff: TRX balance, USD valuation, and live NGN exchange value. Paystack funds
+  staff wallets; OPay withdrawals convert TRX into NGN at the server quote, retaining
+  the existing fee and approval procedure. No new financial conversion uses the
+  configured fallback quote when the live rate is unavailable.
+- Hope Bridging: the published NGN job price (₦1,000 / ₦5,000 / ₦10,000) stays fixed.
+  After screenshot and Mandate confirmation, Forensics converts the fixed price
+  to TRX using the live rate, records the quote and credits the wallet once.
+- File Folder checkout remains TRX-only; existing agreed TRX amounts are shown
+  in USD, not repriced. Shared transaction-scoped hash locks exclude duplicate
+  use between wallet deposits, File Folder and Bridge purchases, and public TRX
+  purchase enquiries. Previously submitted legacy payments remain reconcilable.
 
-- All existing balances, authorized charges, pricing calculations, commissions and transaction histories retain their numeric values.
-- Historical records and database identifiers, including `FLAME_COIN`, `balance_trx`, `amount_flame_coin`, and existing URL/API paths, remain in place until a separately authorized, tested accounting migration.
-- User-facing historical records map legacy currency labels to **System Switch** without changing the stored financial evidence.
-- The existing TRX reference and conversion settings remain unchanged by the naming release.
-- The System Switch internal balance and the System Switch gateway to the 3D world are distinct capabilities that share the company name.
-
-## Future digital cryptoasset proposal — not implemented
-
-WEAVE may separately evaluate a digital token named System Switch. Before any launch or public cryptoasset claim, it would need to:
-
-1. Verify name rights, legal entity structure, applicable rules, registrations and licences in every relevant jurisdiction.
-2. Define supply, issuance, reserve backing if any, redemption terms, consumer disclosures, custody, governance and how existing accounts would or would not migrate.
-3. Complete blockchain/contract architecture, independent code and financial-security audits, and custody/key-management controls.
-4. Establish independent reconciliation between existing company platform balances and any proposed on-chain units; avoid silent conversions or duplicate credit.
-5. Secure required approvals, publish terms and risk disclosures, and authorize any migration only after operational testing and clear user communication.
-
-**Do not describe System Switch as an already-registered cryptocurrency, a tradable on-chain coin, a stablecoin, or an investment with guaranteed returns.**
+Compatibility keys and table columns such as FLAME_COIN, flameCoinBalance,
+amount_flame_coin and balance_trx are retained; they do not represent a new token.
+A Weave wallet credit is a recorded company liability, not an on-chain transfer.
+Withdrawals are requests until external payout is confirmed.

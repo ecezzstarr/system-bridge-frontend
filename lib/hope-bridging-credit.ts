@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg'
-import { ngnToFlameCoin } from '@/lib/flame-coin'
+import { ngnToTrxUnits } from '@/lib/flame-coin'
 import { validBridgingPrice } from '@/lib/hope-bridging-policy'
 import type { TrxPaymentRate } from '@/lib/trx-payment'
 
@@ -7,8 +7,8 @@ import type { TrxPaymentRate } from '@/lib/trx-payment'
 export async function creditBridgerForConnection(client:PoolClient, job:{id:string;bridger_id:string;price_ngn:number}, forensicId:string, quote:TrxPaymentRate) {
   const price=Number(job.price_ngn)
   const rate=Number(quote.rateNgnPerTrx)
-  if(!validBridgingPrice(price)||!Number.isFinite(rate)||rate<=0)throw Error('Bridging price or NGN conversion rate is unavailable.')
-  const amount=ngnToFlameCoin(price,rate)
+  if(quote.source!=='live'||!validBridgingPrice(price)||!Number.isFinite(rate)||rate<=0)throw Error('Bridging price or live TRX/NGN conversion rate is unavailable.')
+  const amount=ngnToTrxUnits(price,rate)
   if(!Number.isFinite(amount)||amount<=0)throw Error('Bridging credit cannot be calculated.')
   const sourceKey='hope:bridging:'+job.id
   const {rows:wallets}=await client.query(`SELECT id,balance_trx FROM wallets WHERE user_id=$1::uuid
@@ -25,10 +25,10 @@ export async function creditBridgerForConnection(client:PoolClient, job:{id:stri
   if(updated.length!==1||!Number.isFinite(after)||Math.abs(after-before-amount)>0.000002)throw Error('Bridging wallet credit did not reconcile.')
   const {rows:ledger}=await client.query(`INSERT INTO ledger_entries
     (id,user_id,entry_type,amount,currency,description,balance_before,balance_after,metadata,created_at)
-    VALUES(gen_random_uuid(),$1::uuid,'earning',$2,'Flame Coin',$3,$4,$5,$6::jsonb,now()) RETURNING id`,
+    VALUES(gen_random_uuid(),$1::uuid,'earning',$2,'TRX',$3,$4,$5,$6::jsonb,now()) RETURNING id`,
     [job.bridger_id,amount,'Hope Bridging · ₦'+price.toLocaleString('en-NG'),before,after,
      JSON.stringify({commerce_type:'hope_bridging',source_key:sourceKey,job_id:job.id,amount_ngn:price,
-       rate_ngn_per_flame_coin:rate,rate_source:quote.source,credited_by:forensicId})])
+       rate_ngn_per_trx:rate,rate_ngn_per_flame_coin:rate,rate_source:quote.source,credited_by:forensicId})])
   if(ledger.length!==1)throw Error('Bridging ledger credit did not persist.')
   const {rowCount}=await client.query(`UPDATE bridger_profiles SET total_earnings=COALESCE(total_earnings,0)+$1,updated_at=now()
     WHERE user_id=$2::uuid`,[amount,job.bridger_id])

@@ -54,12 +54,15 @@ export async function GET(request: NextRequest) {
       success: true,
       ...(entryLoan ? { entryLoan } : {}),
       // Backward-compatible field: this is the main operational wallet.
+      trxBalance: actualBalance,
       flameCoinBalance: actualBalance,
       recordedAt:new Date().toISOString(),
       playFlameCoin: Number(wallet?.play_balance || 0),
-      currency: 'System Switch',
+      currency: 'TRX',
+      valuationCurrency: 'USD',
+      payoutCurrency: user.role === 'client' ? 'TRX' : 'NGN',
       legacyCurrencyCode: 'FLAME_COIN',
-      peg: '1 System Switch = 1 TRX',
+
       ...(clientMoney ? {
         clientMoney: {
           vault: clientMoney.vault,

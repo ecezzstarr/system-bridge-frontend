@@ -16,7 +16,7 @@ export interface TransactionItemProps {
 
 export function TransactionItem({ type, amount, currency, description, date, balanceAfter }: TransactionItemProps) {
   const usd = useUsdValue()
-  const legacy = displayCurrencyName(currency) === 'System Switch'
+  const legacy = displayCurrencyName(currency) === 'TRX'
   const display = (value: number) => legacy ? usd(value) : `${value} ${currency}`
   const isIncoming = type === 'deposit' || type === 'earning' || type === 'escrow_release'
   const isEscrow = type === 'escrow_lock' || type === 'escrow_release'

@@ -2,7 +2,7 @@ import { notifyAdminOrder } from '@/lib/admin-order-notifications'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPool } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth-api'
-import { flameCoinToNgn } from '@/lib/flame-coin'
+import { flameCoinToNgn, isStaffCurrencyRole } from '@/lib/flame-coin'
 import { getTrxPaymentNgnRate } from '@/lib/trx-payment'
 import { WORLD_RULES } from '@/lib/world/constants'
 import { issueWeaveReceipt } from '@/lib/weave-receipts'
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if (!authedUser) {
     return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 })
   }
-  if (authedUser.role === 'client') {
+  if (!isStaffCurrencyRole(authedUser.role)) {
     return NextResponse.json(
       { success: false, error: 'OPay withdrawal is reserved for admin, agent, and bridger accounts. This account is not enabled for OPay withdrawal.' },
       { status: 403 },
@@ -25,9 +25,9 @@ export async function POST(request: NextRequest) {
   const accountNumber = String(body.accountNumber || '').trim().slice(0, 40)
   const accountName = String(body.accountName || '').trim().slice(0, 160)
 
-  if (!Number.isFinite(amountFlameCoin) || amountFlameCoin < 10 || !bankName || !accountNumber || !accountName) {
+  if (!Number.isFinite(amountFlameCoin) || Math.abs(Math.round(amountFlameCoin*1e6)-amountFlameCoin*1e6)>0.000001 || amountFlameCoin < 10 || !bankName || !accountNumber || !accountName) {
     return NextResponse.json(
-      { success: false, error: 'Valid amount, bank name, account number, and account name are required. Minimum withdrawal is 10 System Switch.' },
+      { success: false, error: 'Valid amount, bank name, account number, and account name are required. Minimum withdrawal is 10 TRX.' },
       { status: 400 },
     )
   }
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const quote = await getTrxPaymentNgnRate()
     rate = Number(quote.rateNgnPerTrx || 0)
     source = quote.source
-    if (!Number.isFinite(rate) || rate <= 0) throw new Error('Withdrawal rate unavailable')
+    if (source !== 'live' || !Number.isFinite(rate) || rate <= 0) throw new Error('Withdrawal rate unavailable')
   } catch (error) {
     console.error('OPay withdrawal rate error:', error)
     return NextResponse.json({ success: false, error: 'Withdrawal conversion rate is temporarily unavailable' }, { status: 503 })
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
     client.release()
   }
 
-  if(withdrawalId&&['agent','bridger'].includes(authedUser.role))await notifyAdminOrder({orderId:withdrawalId,event:'placed',department:authedUser.role as 'agent'|'bridger',subject:'OPay withdrawal approval request',detail:`${authedUser.name||'WEAVE staff'} requested ${amountFlameCoin.toLocaleString()} System Switch withdrawal (estimated ₦${amountNgn.toLocaleString()}). Administrations approval required`,adminPath:'/admin/control-center',actorId:authedUser.id,actorName:authedUser.name||authedUser.role})
+  if(withdrawalId&&['agent','bridger'].includes(authedUser.role))await notifyAdminOrder({orderId:withdrawalId,event:'placed',department:authedUser.role as 'agent'|'bridger',subject:'OPay withdrawal approval request',detail:`${authedUser.name||'WEAVE staff'} requested ${amountFlameCoin.toLocaleString()} TRX withdrawal (estimated ₦${amountNgn.toLocaleString()}). Administrations approval required`,adminPath:'/admin/control-center',actorId:authedUser.id,actorName:authedUser.name||authedUser.role})
 
   let receipt = null
   try {
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
       source: 'wallet_opay_withdrawal',
       sourceId: reference,
       amount: amountFlameCoin,
-      currency: 'Flame Coin',
+      currency: 'TRX',
       status: 'pending',
       description: 'OPay withdrawal request',
       metadata: {
@@ -134,6 +134,7 @@ export async function POST(request: NextRequest) {
         accountName,
         amountNgn,
         rateUsed: rate,
+        rateSource: source,
         platformFeePercent: WORLD_RULES.PLATFORM_FEE_PERCENT,
       },
     })
@@ -143,7 +144,7 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    message: 'Withdrawal request submitted: ' + amountFlameCoin + ' System Switch approx NGN ' + amountNgn.toLocaleString() + ' via OPay',
+    message: 'Withdrawal request submitted: ' + amountFlameCoin + ' TRX approx NGN ' + amountNgn.toLocaleString() + ' via OPay',
     reference,
     receipt,
     rateUsed: rate,

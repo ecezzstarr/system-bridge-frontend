@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useUsdValue } from '@/components/usd-value'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '@/lib/auth-provider'
 import { BRIDGING_PRICES, BRIDGING_STAGE_LABELS, SCREENSHOT_MAX_BYTES, type BridgingStage, type CarrierPosition } from '@/lib/hope-bridging-policy'
@@ -43,6 +44,7 @@ function ScreenshotViewer({id}:{id:string}){
 }
 
 function JobCard({job,scope,submit,busy}:{job:Job;scope:Scope;submit:Submit;busy:boolean}) {
+  const usd=useUsdValue()
   const [note,setNote]=useState('')
   const [willing,setWilling]=useState(false)
   const [confirmedInteraction,setConfirmedInteraction]=useState(false)
@@ -68,7 +70,7 @@ function JobCard({job,scope,submit,busy}:{job:Job;scope:Scope;submit:Submit;busy
     {(scope==='admin'||job.ownsBridge||job.canCredit)&&<p className="text-sm">Bridging payment: <strong>{job.paymentState==='due'?'Mandate confirmed · awaiting Forensics credit':job.paymentState==='paid'?'Credited':'Awaiting confirmed connection'}</strong></p>}
     {job.workerId&&<p className="break-all text-xs opacity-70">Assigned Bridger: {job.workerName||job.workerId}</p>}
     {job.paymentReference&&<p className="break-all text-xs">Credit reference: {job.paymentReference}</p>}
-    {job.creditedAmount!=null&&<p className="text-sm font-semibold">Wallet credit: {Number(job.creditedAmount).toLocaleString('en-NG',{maximumFractionDigits:6})} System Switch {job.creditRate!=null&&<span className="text-xs opacity-75">(₦{Number(job.creditRate).toLocaleString('en-NG',{maximumFractionDigits:6})} / unit)</span>}</p>}
+    {job.creditedAmount!=null&&<p className="text-sm font-semibold">Wallet credit: {Number(job.creditedAmount).toLocaleString('en-NG',{maximumFractionDigits:6})} TRX · {usd(job.creditedAmount)} {job.creditRate!=null&&<span className="text-xs opacity-75">(₦{Number(job.creditRate).toLocaleString('en-NG',{maximumFractionDigits:6})} / TRX)</span>}</p>}
     {job.hasEvidence&&<p className="text-xs text-emerald-400">Connection screenshot submitted</p>}
     {job.canReadEvidence&&<ScreenshotViewer id={job.id}/>}
     {job.mandateConfirmedBy&&<p className="break-all text-xs opacity-75">Mandate confirmation by: {job.mandateConfirmedBy}</p>}

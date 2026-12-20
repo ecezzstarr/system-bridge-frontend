@@ -2,15 +2,15 @@
 
 ## Scope
 
-Paystack is used to fund System Switch wallets and to collect approved File Folder purchase payments:
+Paystack is used to fund staff TRX wallets:
 - Administration, Agents and Bridgers use Paystack instead of the manual OPay deposit process.
-- Clients use Paystack instead of sending TRX to the Company wallet to purchase System Switch.
+- Clients use native TRX only for new wallet deposits and withdrawals, with USD valuation. Previously initiated Paystack payments remain reconcilable.
 
-Withdrawals remain on their existing methods and are not changed by this integration. Customer Door orders, food, stock, subscriptions and other unrelated commerce flows remain outside this change. Department Entry Tickets use a separate Paystack checkout and never credit a wallet. File Folder purchases use a separate Paystack checkout and remain pending until server-side payment verification succeeds and Administration approves the purchase.
+Staff withdraw in NGN via OPay; clients withdraw in TRX. Customer Door orders, food, stock, subscriptions and other unrelated commerce flows remain outside this change. Department Entry Tickets use a separate Paystack checkout and never credit a wallet. New File Folder purchases use TRX only. Existing Paystack purchase references may still be reconciled.
 
 ## Deposit lifecycle
 
-1. The authenticated user submits an NGN amount. Weave resolves the current NGN/TRX rate server-side and stores the resulting System Switch amount before redirecting to Paystack.
+1. The authenticated user submits an NGN amount. Weave resolves the current NGN/TRX rate server-side and stores the resulting TRX amount before redirecting to Paystack.
 2. The server creates a unique reference and initializes a Paystack NGN transaction in kobo. The callback URL must use the canonical HTTPS `WEAVE_PUBLIC_ORIGIN`.
 3. The webhook validates `x-paystack-signature` against the raw request body. Both webhook and browser callback call the same server-side Paystack transaction verification path.
 4. Weave requires a successful transaction with matching reference, NGN currency, exact kobo amount and account email.
@@ -26,9 +26,9 @@ Withdrawals remain on their existing methods and are not changed by this integra
 
 ## Release gate
 
-This branch must pass the full Production Check, then complete a real test-mode deposit for each role group (staff and Client), verify the matching wallet and Administration ledger record, and verify duplicate webhook delivery causes no second credit. Do not activate live keys until those checks pass.
+This branch must pass the full Production Check, then complete a real test-mode deposit for staff roles, plus a controlled Client TRX deposit, verify the matching wallet and Administration ledger record, and verify duplicate webhook delivery causes no second credit. Do not activate live keys until those checks pass.
 
-Department Entry ticket checkout verifies the unique reference, exact NGN amount, NGN currency and payer email directly with Paystack. Only verified payments enter Administration's existing approval queue; departmental codes are still issued only after Administration approves. Manual ticket reference submission is disabled. File Folder checkout applies the same reference, amount, currency and payer-email checks; its File Number is not issued until Administration approves the verified purchase. Withdrawals remain on their existing methods.
+Department Entry ticket checkout verifies the unique reference, exact NGN amount, NGN currency and payer email directly with Paystack. Only verified payments enter Administration's existing approval queue; departmental codes are still issued only after Administration approves. Manual ticket reference submission is disabled. Legacy Paystack File Folder checkout applies the same reference, amount, currency and payer-email checks; its File Number is not issued until Administration approves the verified purchase. Withdrawals remain on their existing methods.
 
 ## Bridger/Agent Administration reconciliation (November 2026)
 

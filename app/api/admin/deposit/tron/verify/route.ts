@@ -18,6 +18,7 @@ export async function POST(request:NextRequest){
       decision:body.status,
       confirmation:String(body?.confirmation||''),
       verifiedAmountTrx:body?.verifiedAmountTrx,
+      ownershipConfirmed:body?.ownershipConfirmed===true,
     })
     // Notifications run after the committed wallet and deposit transaction.
     await notifyDepositDecision({
@@ -40,11 +41,11 @@ export async function POST(request:NextRequest){
       }catch(error){console.error('[TRX verify] File Folder funding refresh unavailable',error)}
     }
     return NextResponse.json({
-      success:true,message:result.decision==='approved'?'Client System Switch credited and receipt issued.':'Client deposit rejected. No wallet credit applied.',
+      success:true,message:result.decision==='approved'?'Client TRX credited and receipt issued.':'Client deposit rejected. No wallet credit applied.',
       depositId:result.depositId,status:result.decision,
       paidTrx:result.paidTrx,flameCoinAmount:result.flameCoinAmount,
       newBalance:result.balance,receipt:result.receipt,buildFunding,
-      peg:'1 System Switch = 1 TRX',
+      currency:'TRX',
     },{headers:{'Cache-Control':'private, no-store'}})
   }catch(error:any){
     const message=String(error?.message||'Client deposit decision failed')

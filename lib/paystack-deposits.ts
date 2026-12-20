@@ -36,7 +36,7 @@ export async function settlePaystackDeposit(reference: string, signedEvent?: Pay
       return { settled: false, reason: paystackMismatchReason(matchInput) || 'Paystack could not match the original checkout.' }
     }
     const flameCoin = Number(deposit.amount_trx)
-    if (!Number.isFinite(flameCoin) || flameCoin <= 0) throw new Error('Stored System Switch credit is invalid')
+    if (!Number.isFinite(flameCoin) || flameCoin <= 0) throw new Error('Stored TRX credit is invalid')
     // An old manual approval may already have credited the wallet. Inspect
     // immutable ledger evidence before ANY repair, including pending records.
     const previous = await client.query(
@@ -65,7 +65,7 @@ export async function settlePaystackDeposit(reference: string, signedEvent?: Pay
         )
         if (proof.rowCount !== 1) throw new Error('Historical deposit proof reconciliation conflict')
         await client.query(
-          "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'Flame Coin','Historical Paystack payment evidence reconciled',$2::jsonb)",
+          "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'TRX','Historical Paystack payment evidence reconciled',$2::jsonb)",
           [deposit.user_id, JSON.stringify({deposit_id:deposit.id,payment_method:'Paystack',reference,paystack_paid_at:transaction.paid_at,existing_credited_flame_coin:creditedAmount,proof_only:true})],
         )
         await client.query('COMMIT')
@@ -88,8 +88,8 @@ export async function settlePaystackDeposit(reference: string, signedEvent?: Pay
     )
     if (wallet.rowCount !== 1) throw new Error('Primary wallet missing or duplicated; no deposit credit was applied')
     await client.query(
-      "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',$2,'Flame Coin','Verified Paystack deposit credited',$3::jsonb)",
-      [deposit.user_id, flameCoin, JSON.stringify({deposit_id:deposit.id,payment_method:'Paystack',reference,ngn_amount:Number(deposit.amount_usd),amount_kobo:expectedKobo,credited_flame_coin:flameCoin,paystack_channel:transaction.channel,paystack_paid_at:transaction.paid_at,confirmation_source:confirmationSource})],
+      "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',$2,'TRX','Verified Paystack deposit credited',$3::jsonb)",
+      [deposit.user_id, flameCoin, JSON.stringify({deposit_id:deposit.id,payment_method:'Paystack',reference,ngn_amount:Number(deposit.amount_usd),amount_kobo:expectedKobo,credited_trx:flameCoin,credited_flame_coin:flameCoin,paystack_channel:transaction.channel,paystack_paid_at:transaction.paid_at,confirmation_source:confirmationSource})],
     )
     const updated = await client.query(
       "UPDATE deposits SET status='approved',verified_at=NOW(),updated_at=NOW() WHERE id=$1::uuid AND status IN ('pending','rejected') RETURNING id",
@@ -115,7 +115,7 @@ export async function settlePaystackDeposit(reference: string, signedEvent?: Pay
           title:'Paystack confirmed · '+notification.role+' wallet credited',
           content:notification.name+' paid ₦'+notification.amountNgn.toLocaleString()
             +' via Paystack. '+notification.flameCoin.toLocaleString()
-            +' System Switch has been credited automatically (no Administrations approval). '
+            +' TRX has been credited automatically (no Administrations approval). '
             +'Reference: '+notification.reference+'. Deposit: '+notification.depositId+'.',
           link:'/admin/control-center#deposits',
           fromUserName:'WEAVE Paystack',

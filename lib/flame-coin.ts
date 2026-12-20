@@ -1,11 +1,9 @@
-/**
- * System Switch is WEAVE's public name for its existing internal balance unit.
- * This is not a blockchain token or a registered cryptocurrency.
- * The internal accounting identifier and 1-TRX unit reference remain unchanged.
- * Keep legacy database names until a separately reviewed migration.
- */
-export const SYSTEM_SWITCH_NAME = 'System Switch'
-/** @deprecated Historical identifier; display System Switch instead. */
+/** Wallet units are denominated in TRX. Legacy identifiers retain their
+ * original numeric values; no token issuance or on-chain reserve is implied. */
+export const TRX_CURRENCY = 'TRX'
+/** @deprecated Monetary label only; the System Switch platform keeps its name. */
+export const SYSTEM_SWITCH_NAME = TRX_CURRENCY
+/** @deprecated Historical identifier; display TRX instead. */
 export const FLAME_COIN_NAME = SYSTEM_SWITCH_NAME
 export const FLAME_COIN_CODE = 'FLAME_COIN'
 /** Persisted wallet/ledger code is unchanged for backwards compatibility. */
@@ -14,7 +12,7 @@ export const SYSTEM_SWITCH_ACCOUNTING_CODE = FLAME_COIN_CODE
 /** Map old receipt and ledger labels only at presentation time. */
 export function displayCurrencyName(value: string | null | undefined): string {
   const code = String(value || '').trim().toUpperCase().replace(/[\s-]+/g, '_')
-  return ['FLAME_COIN', 'FLAMECOIN', 'SYSTEM_SWITCH'].includes(code) ? SYSTEM_SWITCH_NAME : String(value || '')
+  return ['FLAME_COIN', 'FLAMECOIN', 'SYSTEM_SWITCH', 'TRX'].includes(code) ? SYSTEM_SWITCH_NAME : String(value || '')
 }
 
 export function trxToFlameCoin(trxAmount: number): number {
@@ -44,3 +42,8 @@ export function formatSystemSwitch(amount: number): string {
 }
 /** @deprecated Existing callers continue to work. */
 export const formatFlameCoin = formatSystemSwitch
+
+export const isTrxCurrency = (value: string | null | undefined) => displayCurrencyName(value) === TRX_CURRENCY
+export const isStaffCurrencyRole = (role: string | null | undefined) => role === "admin" || role === "bridger" || role === "agent"
+export const ngnToTrxUnits = ngnToFlameCoin
+export const trxUnitsToNgn = flameCoinToNgn

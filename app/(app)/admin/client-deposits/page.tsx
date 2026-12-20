@@ -59,14 +59,14 @@ export default function AdminClientDepositsPage() {
     if(!deposit || busy)return
     const approved=status==='approved'
     if(!window.confirm(approved
-      ? 'Have you independently verified the TRON transaction, its amount, and receipt at the Company TRX wallet? Confirm only after all three match.'
+      ? 'Have you independently verified this Client owns the payment, the TRON transaction, its amount, and receipt at the Company TRX wallet? Confirm only after all four match.'
       : 'Reject this Client deposit? No wallet credit will be issued.'))return
     setBusy(depositId)
     try {
       const res = await fetch('/api/admin/deposit/tron/verify', {
         method: 'POST',
         headers: headers(),
-        body: JSON.stringify({ depositId, status, confirmation: status==='approved' ? 'VERIFIED TRX' : 'REJECT TRX', ...(status==='approved'?{verifiedAmountTrx:Number(deposit.amount_trx)}:{}) }),
+        body: JSON.stringify({ depositId, status, confirmation: status==='approved' ? 'VERIFIED TRX' : 'REJECT TRX', ...(status==='approved'?{verifiedAmountTrx:Number(deposit.amount_trx),ownershipConfirmed:true}:{}) }),
       })
       const data = await res.json()
       if (!res.ok || !data.success) throw new Error(data.error || 'Deposit decision failed')
@@ -131,7 +131,7 @@ export default function AdminClientDepositsPage() {
                         Inspect TRON transaction on Tronscan
                       </a>
                     )}
-                    <p className="mt-2 text-xs text-amber-200">Approval requires independently verifying the transfer arrived in the Company wallet for this exact TRX amount. A submitted hash is not proof of payment.</p>
+                    <p className="mt-2 text-xs text-amber-200">Approval requires verifying the claimant owns the payment and the transfer arrived in the Company wallet for this exact TRX amount. A submitted hash is not proof of payment.</p>
                     <p className="mt-2 text-sm text-slate-500">{new Date(deposit.created_at).toLocaleString()}</p>
                   </div>
                   <div className="flex gap-2 lg:flex-col">

@@ -15,7 +15,7 @@ for (const token of ['initializePaystackTransaction','verifyPaystackTransaction'
 for (const token of ["WHERE d.method='paystack'","FOR UPDATE OF d","deposit.status === 'approved'","balance_trx=balance_trx+$2","Verified Paystack deposit credited","amount_kobo"]) {
   if (!settlement.includes(token)) throw new Error('Missing idempotent settlement guard: ' + token)
 }
-for (const token of ["['admin','agent','bridger','client']","amountKobo:amountKobo","notifyDepositSubmitted","status:'pending'"]) {
+for (const token of ["isStaffCurrencyRole(user.role)","amountKobo:amountKobo","notifyDepositSubmitted","status:'pending'"]) {
   if (!depositRoute.includes(token)) throw new Error('Missing Paystack deposit initialization requirement: ' + token)
 }
 if (!webhook.includes("request.headers.get('x-paystack-signature')") || !webhook.includes('settlePaystackDeposit')) throw new Error('Webhook must validate signature and invoke server verification')
@@ -25,7 +25,7 @@ if (!callback.includes("method='paystack' AND receipt_data=$1 AND status='approv
   throw new Error('Callback must recognize a previously authenticated webhook credit immediately')
 }
 if (!walletUi.includes("fetch('/api/deposit/paystack'") || !walletUi.includes('window.location.href = data.paymentLink')) throw new Error('Wallet deposit UI is not connected to Paystack checkout')
-for (const token of ['Administration, Agents and Bridgers','Clients use Paystack','Withdrawals remain on their existing methods','Customer Door orders','PAYSTACK_SECRET_KEY','/api/deposit/paystack/webhook']) {
+for (const token of ['Administration, Agents and Bridgers','Clients use native TRX only','Staff withdraw in NGN','Customer Door orders','PAYSTACK_SECRET_KEY','/api/deposit/paystack/webhook']) {
   if (!docs.toLowerCase().includes(token.toLowerCase())) throw new Error('Missing scoped rollout requirement: ' + token)
 }
 const fileFolderCheckout = read('app/api/bridge/file-folder/purchase/route.ts')

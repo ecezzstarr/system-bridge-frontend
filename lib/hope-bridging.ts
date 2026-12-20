@@ -263,7 +263,7 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
         requireThat(body.confirmCredit===true,'Confirm the fixed job reward credit.',400)
         requireThat(quote,'The NGN wallet conversion is currently unavailable.')
         const credit=await creditBridgerForConnection(client,{id:job.id,bridger_id:job.bridger_id,price_ngn:job.price_ngn},actor.id,quote)
-        note='Credited '+job.price_ngn+' NGN equivalent: '+credit.amount+' System Switch'
+        note='Credited '+job.price_ngn+' NGN equivalent: '+credit.amount+' TRX'
         await update('paid_at=now(),paid_by=$2,payment_reference=$3,credited_amount=$4,credit_rate_ngn=$5,credit_rate_source=$6,credit_ledger_id=$7',
           [actor.id,credit.reference,credit.amount,credit.rate,credit.rateSource,credit.ledgerId])
         break

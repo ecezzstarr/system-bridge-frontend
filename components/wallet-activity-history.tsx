@@ -1,6 +1,8 @@
 'use client'
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
+import { useUsdValue } from '@/components/usd-value'
+import { isTrxCurrency } from '@/lib/flame-coin'
 import {getClientToken} from '@/lib/client-auth'
 import {visiblePoll} from '@/lib/visible-poll'
 import {walletHistoryStatus,walletHistoryAmount,type WalletHistoryEntry,type WalletHistoryKind} from '@/lib/wallet-history'
@@ -13,9 +15,10 @@ function Detail({label,value}:{label:string;value:string}){
   return <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-all text-sm font-medium">{value}</dd></div>
 }
 function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
+  const usd=useUsdValue()
   const [copied,setCopied]=useState('')
   async function copy(value:string){try{await navigator.clipboard.writeText(value);setCopied(value)}catch{setCopied('unavailable')}}
-  const originalCurrency=kind==='withdrawal'?'NGN':row.method==='paystack'?'NGN':String(row.currency||'')
+  const originalCurrency=kind==='withdrawal'?(row.method==='opay'?'NGN':'TRX'):row.method==='paystack'?'NGN':String(row.currency||'')
   const original=originalCurrency&&row.original_amount!=null?walletHistoryAmount(row.original_amount,originalCurrency):null
   const amount=kind==='activity'?walletHistoryAmount(row.amount,row.currency||'recorded units'):original||walletHistoryAmount(row.amount_trx,'TRX')
   return <article className="min-w-0 rounded-xl border border-border bg-background p-3 sm:p-4">
@@ -30,8 +33,9 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
       <dl className="mt-3 grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
         <Detail label="Record ID" value={row.id}/>
         <Detail label="Created" value={date(row.created_at)}/>
+        {(kind!=='activity'||isTrxCurrency(row.currency))&&<Detail label="Current USD equivalent (not historical cost)" value={usd(kind==='activity'?row.amount:row.amount_trx)}/>}
         {kind!=='activity'&&<><Detail label="Recorded status" value={row.status||'Not recorded'}/><Detail label="Last updated" value={date(row.updated_at)}/><Detail label="Payment method" value={method(row.method)}/><Detail label={kind==='deposit'?'Recorded wallet credit quote':'Requested wallet amount'} value={walletHistoryAmount(row.amount_trx,'TRX')}/>{original&&<Detail label={kind==='deposit'?'Original payment request':'Recorded payout amount'} value={original}/>}</>}
-        {kind==='deposit'&&<><Detail label="Verification timestamp" value={date(row.verified_at)}/><Detail label="Linked positive wallet credits" value={Number(row.credit_count)>0?walletHistoryAmount(row.credited_amount,'TRX equivalent'):'No linked credit found'}/><Detail label="Latest linked credit" value={date(row.last_credit_at)}/>{row.refund_event&&<Detail label="Provider event" value="Refund recorded; this does not establish a wallet reversal."/>}</>}
+        {kind==='deposit'&&<><Detail label="Verification timestamp" value={date(row.verified_at)}/><Detail label="Linked positive wallet credits" value={Number(row.credit_count)>0?walletHistoryAmount(row.credited_amount,'TRX'):'No linked credit found'}/><Detail label="Latest linked credit" value={date(row.last_credit_at)}/>{row.refund_event&&<Detail label="Provider event" value="Refund recorded; this does not establish a wallet reversal."/>}</>}
         {kind==='activity'&&<><Detail label="Entry type" value={row.entry_type||'Not recorded'}/><Detail label="Recorded amount" value={walletHistoryAmount(row.amount,row.currency||'recorded units')}/><Detail label="Balance before" value={walletHistoryAmount(row.balance_before,row.currency||'recorded units')}/><Detail label="Balance after" value={walletHistoryAmount(row.balance_after,row.currency||'recorded units')}/>{row.transaction_id&&<Detail label="Transaction ID" value={row.transaction_id}/>}</>}
         {row.reference&&<Detail label="Payment reference" value={row.reference}/>}
         {row.purchase_id&&<><Detail label="Flame purchase receipt" value={row.purchase_id}/><Detail label="Recorded purchase price" value={row.purchase_usd_cents!=null?walletHistoryAmount(Number(row.purchase_usd_cents)/100,'USD'):'Not recorded'}/><Detail label="Usage units" value={row.purchase_units||'Not recorded'}/></>}

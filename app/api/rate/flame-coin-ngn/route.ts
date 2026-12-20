@@ -7,9 +7,9 @@ export async function GET() {
   return NextResponse.json({
     rate: rateNgnPerTrx,
     source,
-    currency: 'System Switch',
+    currency: 'TRX',
     legacyCurrencyCode: 'FLAME_COIN',
-    peg: '1 System Switch = 1 TRX',
+    valuationCurrency: 'NGN',
     platformFeePercent: WORLD_RULES.PLATFORM_FEE_PERCENT,
   })
 }

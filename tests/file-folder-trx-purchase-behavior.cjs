@@ -17,7 +17,19 @@ const sql = async (strings, ...values) => {
   }
   return []
 }
+let walletReferenceUsed=false
 const handlers = {
+  '@/lib/db':{getPool:()=>({connect:async()=>({
+    release(){},
+    async query(query,values=[]){
+      queries.push(query)
+      if(query.includes('FROM deposits')&&walletReferenceUsed)return {rows:[{id:'already-used'}]}
+      if(query.includes('INSERT INTO file_folder_purchases')){
+        writes.push({query,values});return {rows:[{id:'test-order',status:'pending_admin_confirmation',amount_trx:180}]}
+      }
+      return {rows:[]}
+    }
+  })})},
   'next/server': { NextResponse: { json: (body, init) => ({ body, status: init?.status || 200 }) } },
   '@/lib/pg-neon': { neon: () => sql },
   '@/lib/client-file-folder': { ensureClientFileFolderSchema: async () => {} },
@@ -52,6 +64,10 @@ const submit = body => exportsObject.POST({ json: async () => body })
   assert.equal((await submit({ ...input, paymentMethod: 'paystack', paymentReference: hash })).status, 400)
   assert.equal((await submit({ ...input, paymentMethod: 'trx', paymentReference: 'invalid' })).status, 400)
   assert.equal(queries.length, 0, 'Invalid payment cannot reach the database')
+  walletReferenceUsed=true
+  assert.equal((await submit({...input,paymentMethod:'trx',paymentReference:hash})).status,409)
+  assert.equal(writes.length,0,'A wallet deposit hash cannot also purchase a File Folder')
+  walletReferenceUsed=false
   const valid = await submit({ ...input, paymentMethod: 'trx', paymentReference: hash })
   assert.equal(valid.status, 201)
   assert.equal(valid.body.purchase.status, 'pending_admin_confirmation')

@@ -76,7 +76,7 @@ const cases=[
   ['app/api/video-service/[code]/route.ts',["subject:'Video Ad Studio service order'"]],
   ['app/api/client/system-store/route.ts',["subject:'Client System Store version submitted'"]],
   ['app/api/enterprise-systems/route.ts',["subject:'Enterprise system acquisition request'"]],
-  ['app/api/wallet/withdraw/route.ts',["subject:'External System Switch withdrawal request'"]],
+  ['app/api/wallet/withdraw/route.ts',["subject:'External TRX withdrawal request'"]],
   ['app/api/wallet/withdraw/opay/route.ts',["subject:'OPay withdrawal approval request'"]],
 ]
 for(const [path,checks] of cases){
@@ -97,7 +97,8 @@ assert(publicFileFolder.includes('submitFileFolderPurchase(request)'),'One sale 
 const entry=read('lib/department-entry-tickets.ts')
 assert(entry.includes('await notifyAdmins('),'Entry Ticket payment already alerts Administration')
 assert(read('app/api/deposit/paystack/route.ts').includes('notifyDepositSubmitted('),'Active Paystack deposit route retains deposit verification alerts')
-for(const path of ['app/api/deposit/opay/route.ts','app/api/deposit/tron/route.ts'])
+assert(read('app/api/deposit/tron/route.ts').includes('if(!result.existing)await notifyDepositSubmitted'), 'Client TRX deposit alerts only once for a new request')
+for(const path of ['app/api/deposit/opay/route.ts'])
   assert(read(path).includes('status: 410'),path+' is retired and cannot create duplicate deposit alerts')
 const feed=read('app/api/admin/orders/route.ts')
 assert(feed.includes("user.role!=='admin'"),'The Admin order inbox must be private')

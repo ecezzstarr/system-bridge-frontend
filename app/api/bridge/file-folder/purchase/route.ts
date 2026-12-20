@@ -2,6 +2,7 @@ import { recordCompanyFormationMovement } from '@/lib/company-formation-movement
 import { notifyAdminOrder } from '@/lib/admin-order-notifications'
 import { NextRequest, NextResponse } from 'next/server'
 import { neon } from '@/lib/pg-neon'
+import { getPool } from '@/lib/db'
 import { ensureClientFileFolderSchema } from '@/lib/client-file-folder'
 import { FILE_FOLDER_PRICING, fileFolderTierLabel, getFileFolderTier, isValidFileFolderAmount } from '@/lib/file-folder-pricing'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
@@ -163,7 +164,7 @@ export async function POST(request: NextRequest) {
     }
     if (!validPrice(amountFlameCoin, requestedTier) || !fileFolderTier) {
       return NextResponse.json({
-        error: `Choose Standard from ${FILE_FOLDER_PRICING.standardMinimumFlameCoin.toLocaleString()} to ${FILE_FOLDER_PRICING.standardMaximumFlameCoin.toLocaleString()} System Switch, an explicitly negotiated Pro sale from ${FILE_FOLDER_PRICING.proNegotiatedMinimumFlameCoin.toLocaleString()} up to below ${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString()} System Switch (normal Pro starting value ${FILE_FOLDER_PRICING.proStartingFlameCoin.toLocaleString()}), or Premium at exactly ${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString()} System Switch; Plus is ${FILE_FOLDER_PRICING.plusFlameCoin.toLocaleString()} System Switch priced at ${FILE_FOLDER_PRICING.plusTrx.toLocaleString()} TRX (reference ${FILE_FOLDER_PRICING.plusUsdt.toLocaleString()} USDT).`,
+        error: `Choose Standard from ${FILE_FOLDER_PRICING.standardMinimumFlameCoin.toLocaleString()} to ${FILE_FOLDER_PRICING.standardMaximumFlameCoin.toLocaleString()} TRX, an explicitly negotiated Pro sale from ${FILE_FOLDER_PRICING.proNegotiatedMinimumFlameCoin.toLocaleString()} up to below ${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString()} TRX (normal Pro starting value ${FILE_FOLDER_PRICING.proStartingFlameCoin.toLocaleString()}), or Premium at exactly ${FILE_FOLDER_PRICING.premiumFlameCoin.toLocaleString()} TRX; Plus is ${FILE_FOLDER_PRICING.plusFlameCoin.toLocaleString()} TRX priced at ${FILE_FOLDER_PRICING.plusTrx.toLocaleString()} TRX (reference ${FILE_FOLDER_PRICING.plusUsdt.toLocaleString()} USDT).`,
       }, { status: 400 })
     }
     if (fileNumber) {
@@ -171,9 +172,29 @@ export async function POST(request: NextRequest) {
       if (!folder) return NextResponse.json({ error: 'File Folder not found' }, { status: 404 })
       if (folder.client_id) return NextResponse.json({ error: 'File Folder is already active' }, { status: 409 })
     }
-    const [existing] = await sql`SELECT id FROM file_folder_purchases WHERE LOWER(payment_reference)=${paymentReference} LIMIT 1`
-    if (existing) return NextResponse.json({ error: 'Payment reference already recorded' }, { status: 409 })
-    const [record] = await sql`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status) VALUES (${fileNumber},${clientId || null},${buyerName},${buyerEmail},${buyerPhone},${amountFlameCoin},${fileFolderTier},${paymentMethod},${paymentReference},${bridgeCode},${providerKey},${providerName},${flameName},${flameExternalId},${directBridgerId || movementBridgerId}::uuid,${movementAttribution?.movement_code || null},NULL,'pending_admin_confirmation') RETURNING *`
+    // The same native TRX transfer must never fund a wallet and a File Folder.
+    const paymentLock = await getPool().connect()
+    let record:any
+    try {
+      await paymentLock.query('BEGIN')
+      await paymentLock.query('SELECT pg_advisory_xact_lock(hashtext($1))',['client-tron:'+paymentReference])
+      const existing=await paymentLock.query('SELECT id FROM file_folder_purchases WHERE LOWER(payment_reference)=$1 LIMIT 1',[paymentReference])
+      const deposit=await paymentLock.query("SELECT id FROM deposits WHERE method='tron' AND lower(trim(receipt_data))=$1 AND status IN ('pending','approved') LIMIT 1",[paymentReference])
+      const orderTable=await paymentLock.query("SELECT to_regclass('weave_flame_coin_orders') AS name")
+      const order=orderTable.rows[0]?.name?await paymentLock.query("SELECT id FROM weave_flame_coin_orders WHERE payment_method='trx' AND lower(trim(bank_reference))=$1 LIMIT 1",[paymentReference]):{rows:[]}
+      const bridgeTable=await paymentLock.query("SELECT to_regclass('bridge_deposits') AS name")
+      const bridge=bridgeTable.rows[0]?.name?await paymentLock.query("SELECT id FROM bridge_deposits WHERE lower(trim(tx_hash))=$1 AND status IN ('pending','approved') LIMIT 1",[paymentReference]):{rows:[]}
+      if(existing.rows.length||deposit.rows.length||bridge.rows.length||order.rows.length){
+        await paymentLock.query('ROLLBACK')
+        return NextResponse.json({error:'Payment reference already recorded'}, {status:409})
+      }
+      const inserted=await paymentLock.query(`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status)
+        VALUES ($1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::uuid,$16,NULL,'pending_admin_confirmation') RETURNING *`,
+        [fileNumber,clientId||null,buyerName,buyerEmail,buyerPhone,amountFlameCoin,fileFolderTier,paymentMethod,paymentReference,bridgeCode,providerKey,providerName,flameName,flameExternalId,directBridgerId||movementBridgerId,movementAttribution?.movement_code||null])
+      record=inserted.rows[0]
+      await paymentLock.query('COMMIT')
+    }catch(error){await paymentLock.query('ROLLBACK').catch(()=>{});throw error}
+    finally{paymentLock.release()}
     const tierLabel = fileFolderTierLabel(fileFolderTier)
     await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${amountFlameCoin.toLocaleString()} TRX through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/file-folder-sales-manager',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
     await recordCompanyFormationMovement('file_folder_payment_submitted',String(record.id))

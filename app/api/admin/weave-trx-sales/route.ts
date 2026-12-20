@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server'
 const retired=()=>NextResponse.json({
-  error:'TRX sales retired. Forensics now manages System Switch purchases and wallet credits.',
+  error:'The obsolete external sale endpoint is retired. Forensics manages TRX wallet purchase reviews and credits.',
   adminPath:'/admin/weave-flame-coin-sales'
 },{status:410})
 export async function GET(){return retired()}
