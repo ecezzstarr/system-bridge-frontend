@@ -44,7 +44,8 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
       <div className={styles.center}>
         <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Weave of Presence Ltd · Online address'}</p>
         <h1>Company Grounds</h1>
-        <p className={styles.intro}>Enter the live company grounds or go directly to your workspace.</p>
+        <p className={styles.intro}>Weave of Presence Ltd is a company of people. Clients build businesses, Bridgers work entirely online and Agents sell or distribute food made by Stability, person to person.{' '}
+          <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
         {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>}
         <div className={styles.find}>
           <Search aria-hidden size={21} strokeWidth={1.65}/>
@@ -58,7 +59,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
           <ul className={styles.destinations}>{shown.map(item=><li key={item.id}><DirectoryLink item={item}/></li>)}</ul>
           {searching&&!shown.length&&<p className={styles.empty}>No destinations match. Try “File Folder”, “Store”, or “Support”.</p>}
         </section>
-        {isInitialized&&!user&&<p className={styles.next}>New to Weave? <Link href="/register" prefetch={false}>Register as staff</Link> <span aria-hidden>·</span> <Link href="/client/register" prefetch={false}>Register as a Client</Link></p>}
+        {isInitialized&&!user&&<p className={styles.next}>New to Weave? <Link href="/register" prefetch={false}>Register as staff</Link> <span aria-hidden>·</span> <Link href="/client/register" prefetch={false}>Register with a File Number</Link></p>}
       </div>
     </div>
   </main>

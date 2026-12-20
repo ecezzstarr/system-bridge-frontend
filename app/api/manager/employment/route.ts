@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   const state = await getManagerEmploymentState(user.id)
-  const agentFree = user.role === 'agent'
+
   return NextResponse.json({
     success:true,
     state,
@@ -38,11 +38,10 @@ export async function GET(request: NextRequest) {
       administrationVerificationRequired:true,
       probationStartRule:'Probation begins only after Administrations verifies a signed Distribution Manager appointment.',
       documentVersion:MANAGER_DOCUMENT_VERSION,
-      continuanceNgn:agentFree ? 0 : MANAGER_CONTINUANCE_NGN,
-      positionSubscriptionNgn:agentFree ? 0 : POSITION_MONTHLY_SUBSCRIPTION_NGN,
-      subscriptionRule:agentFree
-        ? 'The active Agent position opens Distribution Manager Lifestyle without a monthly subscription.'
-        : 'A one-time payment of 11 System Switch attains Agentic-Bridger, which enables Lifestyle access and eligibility to apply for Distribution Manager employment. Appointment requires Administrations verification. There is no monthly Bridger subscription.',
+      continuanceNgn:MANAGER_CONTINUANCE_NGN,
+      positionSubscriptionNgn:POSITION_MONTHLY_SUBSCRIPTION_NGN,
+      subscriptionRule:
+        'A one-time payment of 11 System Switch attains Agentic-Bridger, which enables Lifestyle access and eligibility to apply for Distribution Manager employment. Appointment requires Administrations verification. There is no monthly staff subscription.',
       coreDuty:DISTRIBUTION_MANAGER_CORE_DUTY,
     },
   }, { headers:{ 'Cache-Control':'private, no-store' } })
@@ -58,13 +57,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
 
   if (body?.action === 'buy_agentic_bridger' || body?.action === 'subscribe_continuance') {
-    if (user.role === 'agent') {
-      return NextResponse.json({
-        success:true,
-        result:{success:true,renewed:false,reason:'agent_position_free',flameCoinAmount:0},
-        state:await getManagerEmploymentState(user.id),
-      })
-    }
+    if (user.role === 'agent' && body.action !== 'buy_agentic_bridger') return NextResponse.json({success:false,error:'Confirm the purchase in Lifestyle.'},{status:409})
     const result=await subscribeManagerContinuance(user.id)
     if(!result.success){
       if(result.reason==='insufficient_balance') return NextResponse.json({...result,error:'You need 11 System Switch for one-time Agentic-Bridger attainment.'},{status:402})
@@ -82,9 +75,8 @@ export async function POST(request: NextRequest) {
     if (result.reason === 'continuance_required') {
       return NextResponse.json({
         success:false,
-        error:user.role === 'agent'
-          ? 'An active Agent account is required before Distribution Manager Lifestyle can begin.'
-          : 'Attain Agentic-Bridger with one payment of 11 System Switch to enable Lifestyle and submit a Distribution Manager application.',
+        error:
+          'Attain Agentic-Bridger with one payment of 11 System Switch to enable Lifestyle and submit a Distribution Manager application.',
       }, { status:403 })
     }
     if (result.reason === 'already_applied') return NextResponse.json({success:false,error:'An application is already recorded. Refresh your verification status.'},{status:409})

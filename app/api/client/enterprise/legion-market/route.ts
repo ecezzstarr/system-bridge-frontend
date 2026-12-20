@@ -56,10 +56,7 @@ export async function GET(request:NextRequest){
     FROM users u
     WHERE u.role IN ('agent','bridger')
       AND COALESCE(u.is_active,true)=true
-      AND (
-        u.role='agent'
-        OR EXISTS(SELECT 1 FROM bridger_agentic_purchases abp WHERE abp.user_id=u.id)
-      )
+      AND EXISTS(SELECT 1 FROM bridger_agentic_purchases abp WHERE abp.user_id=u.id)
       AND NOT EXISTS(
         SELECT 1 FROM enterprise_legions l
         WHERE l.source_user_id=u.id AND l.active=true AND l.employment_status='active'
@@ -118,10 +115,7 @@ export async function POST(request:NextRequest){
       FROM users u
       WHERE u.id=${userId}::uuid AND u.role IN ('agent','bridger')
         AND COALESCE(u.is_active,true)=true
-        AND (
-          u.role='agent'
-          OR EXISTS(SELECT 1 FROM bridger_agentic_purchases abp WHERE abp.user_id=u.id)
-        )
+        AND EXISTS(SELECT 1 FROM bridger_agentic_purchases abp WHERE abp.user_id=u.id)
         AND NOT EXISTS(SELECT 1 FROM enterprise_legions l WHERE l.source_user_id=u.id AND l.active=true AND l.employment_status='active')
       LIMIT 1
     `
@@ -157,8 +151,8 @@ export async function POST(request:NextRequest){
       LIMIT 1
     `
     if(!application)return NextResponse.json({success:false,error:'Legion application not found.'},{status:404})
-    const accessCurrent=String(application.role)==='agent'||Boolean(await getAgenticBridgerPurchase(String(application.applicant_user_id)))
-    if(!accessCurrent)return NextResponse.json({success:false,error:'The Bridger applicant must own Agentic-Bridger to receive a Legion employment offer.'},{status:409})
+    const accessCurrent=Boolean(await getAgenticBridgerPurchase(String(application.applicant_user_id)))
+    if(!accessCurrent)return NextResponse.json({success:false,error:'The applicant must own Agentic-Bridger to receive a Legion employment offer.'},{status:409})
     const currentCapacity=await capacityState(clientId)
     if(currentCapacity.count>=currentCapacity.capacity)return NextResponse.json({success:false,error:'Legion Quarter capacity is full.'},{status:409})
     // Applying expresses interest in the enterprise, not agreement to

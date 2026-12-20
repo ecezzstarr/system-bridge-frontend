@@ -113,7 +113,7 @@ export async function POST(request:NextRequest){
         SELECT a.id FROM weave_guidance_staff_applications a JOIN users u ON u.id=a.user_id
         WHERE a.user_id=$1::uuid AND a.department=$2 AND a.source_role=$3 AND a.status='approved'
           AND u.role=$3 AND COALESCE(u.is_active,true)=true
-          AND (u.role='agent' OR EXISTS (
+          AND (EXISTS (
             SELECT 1 FROM bridger_agentic_purchases ap WHERE ap.user_id=u.id
           ))
         FOR SHARE OF a,u

@@ -326,7 +326,7 @@ assert.ok(fs.existsSync(path.join(root,'migrations/20260924_dj_live_broadcast.sq
 assert.ok(!homePageSource.includes('<WeaveWorldEnvironment'),'Public homepage does not mount a duplicate WEAVE world')
 assert.ok(homePageSource.includes('Interaction in Motion presents')&&homePageSource.includes('The Company of Time'),'Homepage uses founder-approved Company of Time introduction')
 const weaveSystemMapSource=fs.readFileSync(path.join(root,'lib/weave-system-map.ts'),'utf8')
-assert.ok(homePageSource.includes('One company. Many people. Work moving through time.')&&homePageSource.includes('System Switch — Bridge of Radiance'),'Homepage introduces the four-department institution using its approved wording')
+assert.ok(homePageSource.includes('Weave of Presence Ltd is a company of people.')&&homePageSource.includes('System Switch — Bridge of Radiance')&&homePageSource.includes('data-company-time-departments')&&homePageSource.includes('Only then do they work for her as Legions.'),'Company overview explains the four departments and separates departmental participation from Client employment')
 assert.ok(weaveSystemMapSource.includes('An interactional company where human participation can become organized work, value, systems and opportunity.'),'Canonical system map identifies WEAVE as an interactional company')
 assert.ok(homePageSource.includes("title: 'Services'") && homePageSource.includes("title: 'Instruments'") && homePageSource.includes("title: 'Systems'"),'Homepage explains WEAVE services, instruments and systems')
 assert.ok(homePageSource.includes('Client Access Point'),'Homepage contains a dedicated Client access surface')

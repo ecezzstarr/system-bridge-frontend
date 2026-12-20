@@ -19,8 +19,8 @@ function Link(props: ComponentProps<typeof NextLink>) {
 }
 
 const buildings = [
-  {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:15,height:14,x:23,y:39,description:'Bridgers · outreach, prospects and client conversion'},
-  {name:'Stability',role:'agent',workplace:'/agent/dashboard',entrance:'/login',left:29,top:30,width:11,height:15,x:36,y:38,description:'Agents · distribution, stores and everyday support'},
+  {name:'Hope',role:'bridger',workplace:'/bridger/dashboard',entrance:'/login',left:14,top:32,width:15,height:14,x:23,y:39,description:'Bridgers · online jobs, connections and opportunities'},
+  {name:'Stability',role:'agent',workplace:'/agent/dashboard',entrance:'/login',left:29,top:30,width:11,height:15,x:36,y:38,description:'Agents · in-person sales and distribution of Stability food products'},
   {name:'Administrations · A Time',role:'admin',workplace:'/admin/dashboard',entrance:'/login?portal=admin',left:40,top:20,width:16,height:25,x:48,y:36,description:'Administrations · company systems, releases and oversight'},
   {name:'Dream Lovely',role:'client',workplace:'/client/dashboard',entrance:'/client/login',left:56,top:32,width:13,height:14,x:61,y:39,description:'Clients · File Folders, enterprises and Customer Doors'},
   {name:'File Folder',role:'client',workplace:'/client/system-switch',entrance:'/file-folder-preview',left:30,top:74,width:26,height:5,x:43,y:76.5,description:'Client estates · public File Folder previews'},
@@ -331,6 +331,7 @@ export default function CompanyGrounds(){
         <Link href="/lifestyle">Lifestyle</Link>
         <Link href="/enterprise">Enterprise</Link>
         <Link href="/stream">Streaming</Link>
+        <Link href="/company-overview">How Weave works</Link>
         <Link href="/company">Company information</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>

@@ -38,7 +38,7 @@ export async function purchaseAgenticBridger(userId: string) {
     // Lock the user so simultaneous purchases cannot charge twice.
     const users = await client.query('SELECT id,role,is_active FROM users WHERE id=$1::uuid FOR UPDATE', [userId])
     const user = users.rows[0]
-    if (!user || user.role !== 'bridger' || user.is_active === false) {
+    if (!user || !['agent', 'bridger'].includes(user.role) || user.is_active === false) {
       await client.query('ROLLBACK')
       return { success:false as const, reason:'bridger_unavailable' as const }
     }

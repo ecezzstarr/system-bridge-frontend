@@ -11,7 +11,7 @@ export type CarrierAccessUser = {
 export type CarrierAccess = {
   active: boolean
   role: string
-  gate: 'administration' | 'agent_position' | 'agentic_bridger_one_time' | 'client_subscription' | 'lord_lady' | 'unsupported'
+  gate: 'administration' | 'agentic_bridger_one_time' | 'client_subscription' | 'lord_lady' | 'unsupported'
   reason: string
   position: 'Ace' | null
   qualifyingState?: string | null
@@ -31,24 +31,10 @@ export async function getCarrierAccess(user: CarrierAccessUser): Promise<Carrier
     }
   }
 
-  if (role === 'agent') {
-    const access = await getLifestyleAccess(user.id)
-    return {
-      active: access.active,
-      role,
-      gate: 'agent_position',
-      reason: access.active
-        ? 'The Agent position opens Lifestyle, Ace and Carrier directly. No monthly subscription is required for Agents.'
-        : 'This Agent account is inactive. An active Agent position is required to enter Ace and Carrier.',
-      position: access.active ? 'Ace' : null,
-      qualifyingState: access.status,
-    }
-  }
-
-  if (role === 'bridger') {
+  if (role === 'agent' || role === 'bridger') {
     const subscription = await getLifestyleAccess(user.id)
 
-    if (!subscription.active) {
+    if (role === 'bridger' && !subscription.active) {
       await deactivateBridgerAceForExpiredContinuance(user.id)
     }
 
@@ -57,8 +43,8 @@ export async function getCarrierAccess(user: CarrierAccessUser): Promise<Carrier
       role,
       gate: 'agentic_bridger_one_time',
       reason: subscription.active
-        ? 'Your permanent Agentic-Bridger purchase opens Lifestyle, Ace and Carrier without any recurring Bridger subscription.'
-        : 'Attain Agentic-Bridger once for 11 System Switch to enable eligible Lifestyle, Ace and Carrier access. Normal Bridger work remains free.',
+        ? 'Your permanent Agentic-Bridger purchase opens Lifestyle, Ace and Carrier without any recurring staff subscription.'
+        : 'Attain Agentic-Bridger once for 11 System Switch to enable eligible Lifestyle, Ace and Carrier access. Ordinary departmental work is separate.',
       position: subscription.active ? 'Ace' : null,
       qualifyingState: subscription.status,
     }
