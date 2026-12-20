@@ -227,7 +227,7 @@ function RegisterContent() {
         <CardHeader className="text-center flex flex-col items-center">
           <WeaveLogo size="md" className="mb-2" />
           <CardTitle className="text-xl sm:text-2xl uppercase tracking-tighter">{WEAVE_WRITING.positionAccess.chooseTitle}</CardTitle>
-          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Choose between in-person work with Stability and fully online work with Hope.{' '}
+          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Choose in-person work with Stability or online work with Hope. For either role, working for a Client requires accepting a Legion position through Lifestyle.{' '}
             <Link href="/company-overview" className="underline">Compare the roles and learn about Legion employment</Link></CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
