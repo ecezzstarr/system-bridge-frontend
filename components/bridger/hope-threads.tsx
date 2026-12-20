@@ -4,10 +4,10 @@ import {useEffect, useRef, useState} from 'react'
 
 const field='mt-1 block w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-white'
 const button='min-h-11 rounded-lg bg-cyan-200 px-4 py-2 font-bold text-slate-950 disabled:opacity-50'
-const production='/api/image-workshop/production'
+const production='/api/hope/amplify'
 const assets='/api/image-workshop/assets/'
 const headers=(token:string)=>({Authorization:'Bearer '+token})
-type Tools={portrait:boolean;image:boolean;costs:{image:number}}
+type Tools={dot:boolean;costs:{image:number}}
 
 export function HopeDraftImage({token,path}:{token:string;path:string}){
  const [url,setUrl]=useState(''),[error,setError]=useState(false)
@@ -55,9 +55,9 @@ export default function HopeThreads({token,onCaption}:{token:string;onCaption:(t
  const [custom,setCustom]=useState<string|null>(null)
  const request=useRef(''),lock=useRef(false)
  const confirmed=Boolean(source&&work.trim()&&detail.trim())
- const enabled=file?tools?.portrait:tools?.image
+ const enabled=tools?.dot
  const reply=custom??(!confirmed?'Hi! I’m a Hope Bridger with Weave. Is there work you’d like more people to discover?':
-  asset?'I’m a Hope Bridger with Weave. Here’s an AI-created concept inspired by your work ('+work.trim()+'). What would you like people to know about it?':
+  asset?'I’m a Hope Bridger with Weave. Here’s a Weave-generated concept inspired by your work ('+work.trim()+'). What would you like people to know about it?':
   'I’m a Hope Bridger with Weave. Would you like to see a visual idea for sharing your work ('+work.trim()+') through a Weave Customer Door?')
  useEffect(()=>{
   const controller=new AbortController()
@@ -86,14 +86,9 @@ export default function HopeThreads({token,onCaption}:{token:string;onCaption:(t
    }else{
     if(!confirmed||!consent||!enabled||(file&&!permission))return
     request.current ||= crypto.randomUUID()
-    if(file){
-     endpoint='/api/hope/portrait'
-     body=new FormData()
-     body.set('image',await resize(file),'portrait.jpg')
-     for(const [key,value] of Object.entries({source,work,detail,permission:'yes',provider:'yes',requestId:request.current}))body.set(key,value)
-    }else{
-     body=JSON.stringify({requestId:request.current,kind:'image',preset:'hope-work',prompt:'Confirmed work: '+work.trim()+'. Scene: '+detail.trim(),allowProvider:true})
-    }
+    body=new FormData()
+    if(file)body.set('image',await resize(file),'portrait.jpg')
+    for(const [key,value] of Object.entries({source,work,detail,permission:permission?'yes':'no',process:'yes',requestId:request.current}))body.set(key,value)
    }
    if(typeof body==='string')auth['Content-Type']='application/json'
    const response=await fetch(endpoint,{method:'POST',headers:auth,body})
@@ -119,13 +114,13 @@ export default function HopeThreads({token,onCaption}:{token:string;onCaption:(t
    <p>Use public work details. Leave out personal identifiers and private information.</p>
    <label className="block">Their actual service or product<input className={field} maxLength={80} value={work} onChange={e=>{reset();setWork(e.target.value)}}/></label>
    <label className="block">Action, tools or setting they confirmed<input className={field} maxLength={300} value={detail} onChange={e=>{reset();setDetail(e.target.value)}}/></label>
-   {tools?.portrait&&<label className="block">Optional adult portrait · crop out bystanders and social account details
+   {tools?.dot&&<label className="block">Optional adult portrait · crop out bystanders and social account details
     <input type="file" className={field} accept="image/png,image/jpeg,image/webp" onChange={e=>{reset();setFile(e.target.files?.[0])}}/>
    </label>}
-   {file&&<label className="block"><input type="checkbox" checked={permission} onChange={e=>{setPermission(e.target.checked);setConsent(false)}}/> The adult has agreed to AI editing and sharing this portrait.</label>}
-   {tools&&!tools.portrait&&<p>Portrait editing is disabled. {tools.image?'Work scenes exclude people.':'You can prepare a text reply.'}</p>}
+   {file&&<label className="block"><input type="checkbox" checked={permission} onChange={e=>{setPermission(e.target.checked);setConsent(false)}}/> The adult has agreed to image editing and sharing this portrait.</label>}
+   {tools&&!tools.dot&&<p>DOT processing is not configured. You can still prepare a text reply.</p>}
    {enabled&&confirmed&&!asset&&<>
-    <label className="block"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send these details{file?' and the portrait':''} to OpenAI for one private image · {tools?.costs.image} Flame units.</label>
+    <label className="block"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send these details{file?' and the portrait':''} to Weave DOT for one private image · {tools?.costs.image} Flame units.</label>
     <button type="button" className={button} disabled={!consent||Boolean(file&&!permission)} onClick={()=>run(false)}>Create {file?'portrait':'work scene'} with Echo</button>
    </>}
   </div>:<p>A selfie or handle cannot establish a job. Ask the person before illustrating their work.</p>}

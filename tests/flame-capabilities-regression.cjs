@@ -22,7 +22,7 @@ for(const [role,design] of [['bridger','hope-3d'],['agent','stability-3d'],['cli
  const disabled=e.flameCapabilities(role,false,{image:false,text:true}).actions
  assert.equal(enabled.find(x=>x.id===design).command,'generate image '+design+' with provider: ')
  assert.equal(disabled.find(x=>x.id===design).available,false)
- assert.equal(enabled.filter(x=>x.command?.includes(' with provider: ')).length,role==='bridger'?3:2)
+ assert.equal(enabled.filter(x=>x.command?.includes(' with provider: ')).length,2)
 }
 const ui=read('components/personal-flame.tsx')
 assert(ui.includes('previewOnly:true')&&ui.includes('Open workshop')&&read('components/flame-workshop-handoff.tsx').includes('Confirm operation')&&read('components/flame-workshop-handoff.tsx').includes('claimHandoff(owner,pathname')&&ui.includes('if(!preview||busy||executionRef.current)return'))

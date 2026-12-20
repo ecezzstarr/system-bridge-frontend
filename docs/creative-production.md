@@ -12,7 +12,7 @@ The initial proposed tariffs are 50 Flame units for one image and 5 for written 
 Users choose image style and size or written content, supply a brief and explicitly authorize sending that brief to the provider. Flame accepts "generate image with provider: [brief]" and "write content with provider: [brief]" with a client request ID. The same service verifies role, consent, budget and usage. Only the explicit brief is sent; do not include private data or credentials. Images are saved under the private media namespace and displayed/downloaded through existing owner-checked routes. Written content is saved in the owner's production record. File Folder support conversation is shared with its assigned Bridger; private productions should use the manual workshop or Personal Flame. Upstream results are drafts requiring human review; they do not authorize publication or commercial claims.
 
 ## Verification and limits
-Check no-key behavior, actual model calls with test credentials, failed and duplicate jobs, cross-account asset access, usage reconciliation, and backup/restore. The general workshop supports prompt-to-image and text generation. It does not provide video generation, music generation, unlimited model capability or a Weave-trained model. No provider call or production configuration is performed by committing this source.
+Check no-key behavior, actual model calls with test credentials, failed and duplicate jobs, cross-account asset access, usage reconciliation, and backup/restore. This is prompt-to-image and text generation, not image editing, video generation, music generation, unlimited model capability or a Weave-trained model. No provider call or production configuration is performed by committing this source.
 
 ## Department visual briefs
 
@@ -22,10 +22,12 @@ Echo exposes only the signed-in role's shortcuts. Choose one and add a non-confi
 
 ## Hope on Threads
 
-A Bridger can say “Echo, amplify this post” in the work conversation or select Threads in Social Studio. The Bridger reads the original post. Weave does not scrape accounts or guess a profession. Confirm a public description or direct answer and describe the work in non-confidential terms. When unknown, start with the question. The work-scene option uses the existing image configuration and excludes people.
+A Bridger can say “Echo, amplify this post” in the work conversation or select Threads in Social Studio. Confirm a service from the person's own account or direct answer. When unknown, prepare a question first. Never infer a trade from a portrait. Check permission before selecting an adult portrait.
 
-For a portrait, Administrations must first confirm edit access to gpt-image-1.5, provider data handling and budget. Set WEAVE_HOPE_PORTRAITS=true alongside WEAVE_CREATIVE_ENABLED and WEAVE_CREATIVE_API_KEY. Check Origin Systems → Flame Registry. Configuration alone does not verify provider access. Setting the portrait flag to false disables new edits independently of general image creation.
+### DOT integration contract for verification
 
-With the adult’s permission the Bridger selects a cropped photo and explicitly approves provider processing. The browser resizes it. The server validates and re-encodes it before sending the image and work description to OpenAI. Weave retains a user-scoped image digest with the work brief and evidence category for retry checks. It stores the generated PNG privately and does not persist the original upload. Normal creative image units, daily limits and job history apply.
+The Threads tool uses only the server-side WEAVE_DOT_URL and WEAVE_DOT_TOKEN. Leave both unset until Administrations verifies the machine's protocol. The registry reports configuration only. Missing settings, redirects, timeouts or invalid images cannot activate an external generator. The separate general workshop settings do not enable this path.
 
-Verify on preview using an authorized test photo. Check likeness, accurate work details and the private download. Save a draft, reload history and verify only the owner can retrieve the image. Review the disclosure and obtain approval before manual sharing. Submit the real Threads reply URL to Social Studio for review. Record an agreed follow-up through the existing prospect workflow. Drafts never represent verified publication.
+The adapter expects an HTTPS multipart POST (HTTP only for loopback), bearer authentication and an Idempotency-Key containing the job UUID. Fields are mode (scene or portrait), work, detail, direction, size (1024x1536) and optionally image (metadata-stripped JPEG). The response must be a 1024x1536 image/png within 120 seconds and 26 MiB. Test with a synthetic reference before using personal images. This contract has been tested against a simulated worker only.
+
+The source upload is transient. A user-scoped digest and work brief are stored with the job. Creative image limits and Flame unit accounting still apply. Check the private PNG, accurate work details, likeness and disclosure. Save a draft, reload Studio history and check owner access. Obtain approval before manually replying and submitting the real Threads URL for review.

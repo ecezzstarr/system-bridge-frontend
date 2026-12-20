@@ -8,7 +8,9 @@ const compile=p=>ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKi
 vm.runInNewContext(compile('lib/company-flame.ts'),{exports:institution})
 vm.runInNewContext(compile('lib/flame-visual-briefs.ts'),{exports:briefs})
 let upstream=0,db=0,authRole='bridger'
+const dot={}
 const modules={
+ '@/lib/hope-dot':dot,
  'node:crypto':{randomUUID:()=> 'id'},
  'next/server':{NextResponse:{json:(body,opts)=>({body,status:opts?.status||200,headers:opts?.headers})}},
  '@/lib/company-flame':institution,
@@ -21,6 +23,21 @@ const modules={
  '@/lib/flame-usage-policy':{FLAME_USAGE_COST:{creative_image:50,creative_text:5}},
 }
 vm.runInNewContext(js,{exports:out,require:p=>modules[p],process:{env},fetch:()=>{upstream++;throw Error('Unexpected provider')}})
+let dotCalls=0
+vm.runInNewContext(compile('lib/hope-dot.ts'),{exports:dot,require:()=>({default:require('sharp')}),process:{env},URL,FormData,Buffer,AbortSignal,
+ fetch:async(url,options)=>{
+  dotCalls++
+  assert.equal(String(url),'https://dot.test/render')
+  assert.equal(options.headers.Authorization,'Bearer dot-test')
+  assert.equal(options.redirect,'error')
+  assert.equal(options.body.get('work'),'Wheel repair')
+  assert.equal(options.body.get('mode'),dotCalls===1?'portrait':'scene')
+  if(dotCalls===1)assert.equal(options.body.get('image').name,'portrait.jpg')
+  else assert.equal(options.body.has('image'),false)
+  if(dotCalls===3)return new Response('offline',{status:503})
+  const png=await require('sharp')({create:{width:1024,height:1536,channels:3,background:'navy'}}).png().toBuffer()
+  return new Response(png,{headers:{'Content-Type':'image/png'}})
+ }})
 const registry={}
 modules['@/lib/weave-creative-production']=out
 vm.runInNewContext(compile('app/api/ai-registry/status/route.ts'),{exports:registry,require:p=>modules[p],process:{env}})
@@ -51,8 +68,7 @@ async function run(){
  assert.equal((await out.runCreativeProduction({id,role:'client'},body)).status,503)
  for(const [role,key,size] of [['bridger','hope-3d','1024x1536'],['agent','stability-3d','1024x1024'],['client','dream-3d','1536x1024']]){
   const designs=out.creativeAvailability(role).designs
-  assert.equal(designs.length,role==='bridger'?3:2)
-  assert.equal(designs.some(d=>d.id==='hope-work'),role==='bridger')
+  assert.equal(designs.length,2)
   assert.equal(designs.find(d=>d.id===key)?.size,size)
   assert.equal(out.flameCreativeIntent('generate image '+key+' with provider: a studio concept').preset,key)
  }
@@ -92,18 +108,8 @@ async function run(){
  }
  const image=Buffer.from([137,80,78,71,13,10,26,10,0])
  vm.runInNewContext(js,{exports:generated,require:p=>engineModules[p],process:{env},Buffer,TextDecoder,AbortSignal,FormData,
-  fetch:async(url,options)=>{if(url.endsWith('/edits')){
-    assert.equal(url,'https://api.openai.com/v1/images/edits')
-    assert.equal(options.body.get('model'),'gpt-image-1.5')
-    assert.equal(options.body.get('input_fidelity'),'high')
-    assert.equal(options.body.get('image').name,'portrait.jpg')
-    assert(options.body.get('prompt').includes('Wheel repair'))
-    assert(!options.body.get('prompt').includes('fingerprint'))
-    sent.push(options.body)
-   }else{
-    assert.equal(url,'https://api.openai.com/v1/images/generations')
-    sent.push(JSON.parse(options.body))
-   }
+  fetch:async(url,options)=>{assert.equal(url,'https://api.openai.com/v1/images/generations')
+   sent.push(JSON.parse(options.body))
    return new Response(JSON.stringify({data:[{b64_json:image.toString('base64')}]}))}
  })
  for(const [i,[role,preset,size,detail]] of [
@@ -130,27 +136,36 @@ async function run(){
  const routeModules={...engineModules,sharp:{default:sharp},'node:crypto':require('node:crypto'),
   '@/lib/auth-api':{getAuthUser:async()=>({id,role:authRole})},
   '@/lib/weave-creative-production':generated}
- vm.runInNewContext(compile('app/api/hope/portrait/route.ts'),{exports:route,require:p=>routeModules[p],Buffer,Response,Blob,Uint8Array})
+ vm.runInNewContext(compile('app/api/hope/amplify/route.ts'),{exports:route,require:p=>routeModules[p],Buffer,Response,Blob,Uint8Array})
  async function post(fields={},bytes=portrait){
   const form=new FormData()
-  for(const [key,value] of Object.entries({requestId:id,work:'Wheel repair',detail:'Spoke wrench',source:'direct',permission:'yes',provider:'yes',...fields}))form.set(key,value)
-  form.set('image',new Blob([bytes],{type:'image/jpeg'}),'private-name.jpg')
+  for(const [key,value] of Object.entries({requestId:id,work:'Wheel repair',detail:'Spoke wrench',source:'direct',permission:'yes',process:'yes',...fields}))form.set(key,value)
+  if(bytes)form.set('image',new Blob([bytes],{type:'image/jpeg'}),'private-name.jpg')
   return route.POST(new Request('https://example.org',{method:'POST',body:form}))
  }
  authRole='bridger'
  assert.equal((await post()).status,503)
- env.WEAVE_HOPE_PORTRAITS='true'
+ delete env.WEAVE_CREATIVE_API_KEY
+ env.WEAVE_CREATIVE_ENABLED='false'
+ env.WEAVE_DOT_URL='http://dot.test/render'
+ env.WEAVE_DOT_TOKEN='dot-test'
+ assert.equal((await post()).status,503)
+ env.WEAVE_DOT_URL='https://dot.test/render'
  authRole='client'
  assert.equal((await post()).status,403)
  authRole='bridger'
- for(const invalid of [{source:''},{permission:'no'},{provider:'no'},{work:' '},{detail:''}])assert.equal((await post(invalid)).status,400)
+ for(const invalid of [{source:''},{permission:'no'},{process:'no'},{work:' '},{detail:''}])assert.equal((await post(invalid)).status,400)
  assert.equal((await post({},Buffer.alloc(120))).status,400)
  assert.equal((await post({},Buffer.alloc(4*1024*1024))).status,413)
  assert.equal(sent.length,3)
  assert.equal((await post()).status,200)
  assert.equal((await post()).body.replayed,true)
  assert.equal((await post({work:'Another trade'})).status,409)
- assert.equal(sent.length,4);assert.equal(billed.length,4)
+ assert.equal((await post({requestId:require('node:crypto').randomUUID()},null)).status,200)
+ assert.equal((await post({requestId:require('node:crypto').randomUUID()},null)).status,503)
+ assert.equal(dotCalls,3)
+ assert.equal(sent.length,3)
+ assert.equal(billed.length,6)
  assert(saved[3].path.startsWith('weave-private/images/'+id+'/'))
 
  assert(engine.includes("pg_advisory_xact_lock(hashtext('weave-creative-budget'))"))

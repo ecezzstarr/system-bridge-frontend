@@ -1,9 +1,5 @@
 /** A Time's approved visual directions. These produce raster artwork, never meshes. */
 export const FLAME_VISUAL_BRIEFS = {
- 'hope-work': {
-  role:'bridger',label:'Hope · Confirmed work scene',size:'1024x1536',
-  direction:'Create an editorial photograph of the confirmed service or product in the supplied brief. Use only the described work, tools and setting. Never infer a trade from appearance or a handle. Compose a tactile close-up with natural side light and a clear focal point above the lower third. This is an imagined scene. No people, lettering, testimonials, invented qualifications, earnings or business claims.',
- },
  'hope-social': {
   role:'bridger',label:'Hope · Social campaign',size:'1024x1536',
   direction:'Design a phone-first TikTok or social campaign cover. Set one clear focal point, keep the important subject inside the central safe crop, and leave space for caption overlays. Use only supplied, verified claims and exact text. No platform logos, reviews or made-up endorsements.',

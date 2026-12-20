@@ -1,3 +1,4 @@
+import {dotConfig} from '@/lib/hope-dot'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { FLAME_INSTITUTION } from '@/lib/company-flame'
@@ -40,6 +41,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     success: true, provider, agents,
-    creative: { portrait: creative.portrait, image: creative.image, text: creative.text },
+    creative: { dot: Boolean(dotConfig()), image: creative.image, text: creative.text },
   }, { headers })
 }
