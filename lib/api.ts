@@ -1,14 +1,15 @@
 /**
- * API Client for Eight Backend (Cloud Run)
+ * API Client for Weave-owned backend
  * All data comes from the real backend - no mock data
  */
 
 // Core API for Arena, Sessions, Rooms, etc.
-const CORE_API_URL = process.env.NEXT_PUBLIC_CORE_API_URL || 'https://ssbnow-core-823579957639.us-central1.run.app'
-// API Server for Auth
-const API_SERVER_URL = process.env.NEXT_PUBLIC_API_SERVER_URL || 'https://api-server-823579957639.us-central1.run.app'
-// Default for general requests
-const CLOUD_RUN_API_URL = CORE_API_URL
+const OWNED_CORE_API_URL = process.env.NEXT_PUBLIC_WEAVE_CORE_API_URL || ''
+
+function requireOwnedCore() {
+  if (!OWNED_CORE_API_URL) throw new Error('Weave-owned core service is not configured for this legacy operation')
+  return OWNED_CORE_API_URL.replace(/\/$/, '')
+}
 
 export interface ApiResponse<T> {
   success: boolean
@@ -62,7 +63,7 @@ class ApiClient {
     }
 
     try {
-      const response = await fetch(`${CLOUD_RUN_API_URL}${endpoint}`, {
+      const response = await fetch(`${endpoint === '/auth/login' || endpoint === '/users' || endpoint.startsWith('/users?') ? '/api' : requireOwnedCore()}${endpoint}`, {
         ...options,
         headers,
         cache: 'no-store',
@@ -90,7 +91,7 @@ class ApiClient {
     }
   }
 
-  // Auth - these now go to Cloud Run
+  // Authentication uses the native Weave route
   async login(credentials: { email: string; password: string }): Promise<ApiResponse<{ user: unknown; token: string }>> {
     return this.request('/auth/login', {
       method: 'POST',
@@ -252,7 +253,7 @@ class ApiClient {
     })
   }
 
-  // Arena - uses the local WEAVE API routes served by Cloud Run
+  // Arena - uses the local WEAVE API routes served by Weave
   async getArenaMatches(params?: { status?: string; category?: string; limit?: number }): Promise<ApiResponse<{ matches: unknown[] }>> {
     const searchParams = new URLSearchParams()
     if (params?.status) searchParams.set('status', params.status)
