@@ -10,7 +10,8 @@ export default function PublicLifestylePage() {
       <header className="py-8">
         <p className="text-xs font-black uppercase tracking-widest text-amber-200">Open WEAVE · Ways to participate</p>
         <h1 className="mt-3 text-4xl font-black">Lifestyle</h1>
-        <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-300">Explore Lifestyle here, then enter through your existing WEAVE position. Agents receive Lifestyle with their active Agent position. Bridgers have no monthly subscription. A permanent 11 System Switch Agentic-Bridger purchase opens eligible Lifestyle jobs; Client access follows Client subscription and eligibility. Employment and departmental work require the relevant approval.</p>
+        <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-300">Start with your position in Weave. Lifestyle shows what else you can do, from running a Farm to Family sale to applying for a company appointment or working for a Client.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300"> Agents receive Lifestyle with their active Agent position. Bridgers have no monthly subscription. A permanent 11 System Switch Agentic-Bridger purchase opens eligible Lifestyle jobs; Client access follows Client subscription and eligibility. Employment and departmental work require the relevant approval.</p>
         <div className="mt-5 flex flex-wrap gap-3"><Link href="/weave/lifestyles" className="rounded-lg bg-amber-200 px-4 py-3 text-sm font-black text-slate-950">Open my Lifestyle</Link><Link href="/register" className="rounded-lg border border-white/20 px-4 py-3 text-sm font-bold">Join WEAVE</Link><Link href="/client/login" className="px-4 py-3 text-sm font-bold text-sky-100">Client entrance →</Link></div>
       </header>
       <section className="grid gap-4 sm:grid-cols-2" aria-label="WEAVE Lifestyles">
@@ -20,7 +21,7 @@ export default function PublicLifestylePage() {
           <p className="mt-3 text-sm leading-6 text-slate-300">{lifestyle.summary}</p>
           <Link href={lifestyle.route} className="mt-4 inline-flex min-h-10 items-center text-sm font-bold text-amber-100">Enter through my position →</Link>
         </article>)}
-        <article className="rounded-xl border border-amber-200/20 bg-white/[.04] p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-200">Client enterprise employment</p><h2 className="mt-2 text-xl font-black">Legion</h2><p className="mt-3 text-sm leading-6 text-slate-300">Agents and eligible Bridgers can apply to a Client enterprise or accept its invitation. Accepted Legion employment carries exclusive work for that Client until the employment ends.</p><Link href="/weave/lifestyles/legion" className="mt-4 inline-flex min-h-10 items-center text-sm font-bold text-amber-100">Open Legion through my position →</Link></article>
+        <article className="rounded-xl border border-amber-200/20 bg-white/[.04] p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-200">Client enterprise employment</p><h2 className="mt-2 text-xl font-black">Legion</h2><p className="mt-3 text-sm leading-6 text-slate-300">A File Folder comes without staff. A Client can recruit both Agents and Bridgers through Legion Quarters. Each person must accept the role and written earnings terms before work begins. While employed, they work exclusively for that Client inside Weave. Their usual departmental work pauses and their account remains intact.</p><Link href="/weave/lifestyles/legion" className="mt-4 inline-flex min-h-10 items-center text-sm font-bold text-amber-100">Open Legion through my position →</Link></article>
       </section>
     </div>
   </main>
