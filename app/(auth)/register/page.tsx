@@ -227,7 +227,7 @@ function RegisterContent() {
         <CardHeader className="text-center flex flex-col items-center">
           <WeaveLogo size="md" className="mb-2" />
           <CardTitle className="text-xl sm:text-2xl uppercase tracking-tighter">{WEAVE_WRITING.positionAccess.chooseTitle}</CardTitle>
-          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Choose in-person work with Stability or online work with Hope. For either role, working for a Client requires accepting a Legion position through Lifestyle.{' '}
+          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Optional Lifestyle access costs 11 System Switch once for either role. Choose in-person work with Stability or online work with Hope. For either role, working for a Client requires accepting a Legion position through Lifestyle.{' '}
             <Link href="/company-overview" className="underline">Compare the roles and learn about Legion employment</Link></CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -363,7 +363,7 @@ function RegisterContent() {
             <p><strong className="text-slate-300">1. Platform Nature.</strong> WEAVE is a paid operational platform. Access to Arena, Casino, the Enterprise Systems Exchange, and related paid functions may require an active balance, subscription, contract, or company approval.</p>
             <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents sell and distribute food produced by Stability in person. An Agent may work for a Client only through Legion employment in Lifestyle. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : 'Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. File Folder sales commissions depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening; Echo is free; Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.'}</p>
             <p><strong className="text-slate-300">3. Financial Conduct.</strong> All deposits, withdrawals, and client fund handling must go through WEAVE's official channels. Off-platform arrangements with clients are not covered or protected by WEAVE.</p>
-            <p><strong className="text-slate-300">4. Continuance & Access.</strong> Bridger positions do not expire due to monthly fees. Lifestyle job access for Bridgers follows permanent Agentic-Bridger ownership.</p>
+            <p><strong className="text-slate-300">4. Continuance & Access.</strong> Bridger positions do not expire due to monthly fees. Lifestyle job access for Agents and Bridgers follows permanent Agentic-Bridger ownership.</p>
             <p><strong className="text-slate-300">5. Conduct.</strong> Misrepresentation of WEAVE, fraudulent client dealings, or circumventing platform fees may result in immediate suspension.</p>
             <p><strong className="text-slate-300">6. Data & Communication.</strong> Your registered contact details may be used by WEAVE Administrations for account verification, payouts, and platform notices.</p>
             <p><strong className="text-slate-300">7. Changes.</strong> WEAVE may update these terms; continued use of the platform after an update constitutes acceptance.</p>

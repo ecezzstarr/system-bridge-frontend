@@ -12,7 +12,7 @@ export const ARENA_SETTLEMENT_DELAY_MINUTES = 20
 export const AGENTIC_BRIDGER_EARNING_RATE = 0.45
 export const ACE_STANDARD_EARNING_RATE = 0.30
 
-export type LifestyleAccessSource = 'role_monthly_subscription' | 'agentic_bridger_one_time' | 'agent_position' | 'administration' | 'unsupported'
+export type LifestyleAccessSource = 'role_monthly_subscription' | 'agentic_bridger_one_time' | 'administration' | 'unsupported'
 
 export type LifestyleAccess = {
   active: boolean
@@ -27,9 +27,7 @@ export async function ensureWeaveLifestyleSchema() {
   const pool = getPool()
   const client = await pool.connect()
   try {
-    // Agents carry Lifestyle as part of the Agent company position with no monthly
-    // subscription. Bridger Lifestyle access is enabled by permanent, one-time
-    // Agentic-Bridger attainment; Clients follow their own subscription.
+    // Active staff use permanent ownership. Clients keep separate subscription terms.
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_status varchar(20) DEFAULT 'active'`)
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_expiry timestamptz`)
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_subscription_exempt boolean DEFAULT false`)
@@ -100,19 +98,7 @@ export async function getLifestyleAccess(userId: string): Promise<LifestyleAcces
     }
   }
 
-  if (role === 'agent') {
-    const active = row?.is_active !== false
-    return {
-      active,
-      status: active ? 'active' : 'inactive',
-      expiresAt: null,
-      role,
-      source: 'agent_position',
-      positionScoped: true,
-    }
-  }
-
-  if (!['bridger', 'client'].includes(role)) {
+  if (!['agent','bridger', 'client'].includes(role)) {
     return {
       active: false,
       status: 'unsupported',
@@ -154,9 +140,9 @@ export async function requireLifestyleAccess(userId: string) {
   const access = await getLifestyleAccess(userId)
   if (!access.active) {
     const position = access.role ? `${access.role[0]?.toUpperCase()}${access.role.slice(1)}` : 'WEAVE'
-    const reason = access.role === 'agent'
-      ? 'An active Agent account is required to enter Lifestyle'
-      : access.role === 'bridger' ? 'Attain Agentic-Bridger with a one-time 11 System Switch payment to enable Lifestyle access and eligible job applications' : `${position} monthly subscription is required to enter Lifestyle`
+    const reason = ['agent','bridger'].includes(access.role)
+
+      ? 'Attain Agentic-Bridger with a one-time 11 System Switch payment to enable Lifestyle access and eligible job applications' : `${position} monthly subscription is required to enter Lifestyle`
     const error = new Error(reason) as Error & { status?: number; lifestyleAccess?: LifestyleAccess }
     error.status = 403
     error.lifestyleAccess = access
@@ -169,9 +155,7 @@ export async function ensureAceAccount(userId: string, fallbackName: string, rol
   await ensureWeaveLifestyleSchema()
   const pool = getPool()
   const safeName = String(fallbackName || 'Ace').trim().slice(0, 80) || 'Ace'
-  // Ace is the parent Lifestyle. Agents enter it directly as part of their free
-  // company position. Bridgers carry the Agentic-Bridger specialization while
-  // their permanent Agentic-Bridger purchase is owned.
+  // Shared access does not grant Agents the Bridger commission rate.
   const lifestyle = String(role || '').toLowerCase() === 'bridger' ? AGENTIC_BRIDGER_LIFESTYLE : ACE_LIFESTYLE
   await pool.query(
     `INSERT INTO arena_ace_accounts (user_id,ace_name,status,lifestyle)

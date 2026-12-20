@@ -108,7 +108,7 @@ export async function getManagerContinuanceAccess(userId: string) {
     lastPaidAt:row.subscription_last_paid_at||null,
     isExempt:Boolean(row.is_subscription_exempt),
     amountNgn:POSITION_MONTHLY_SUBSCRIPTION_NGN,
-    source:row.role==='bridger'?'agentic_bridger_one_time':'agent_position',
+    source:lifestyleAccess.source,
   }
 }
 

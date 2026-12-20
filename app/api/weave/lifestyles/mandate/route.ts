@@ -42,7 +42,7 @@ export async function POST(request:NextRequest){
     if(!access.active)
       return NextResponse.json({success:false,error:user.role==='bridger'
         ? 'Permanent Agentic-Bridger attainment is required to open this Lifestyle and apply.'
-        : 'An active Agent position is required to apply.'}, {status:403})
+        : 'An active Agent position with Agentic-Bridger is required to apply.'}, {status:403})
     const body=await request.json().catch(()=>({}))
     const department=body.department
     const note=typeof body.note==='string'?body.note.trim():''

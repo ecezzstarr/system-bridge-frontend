@@ -110,7 +110,7 @@ export async function POST(request:NextRequest){
   const access=await getLifestyleAccess(user.id)
   if(!access.active){
     const error=baseRole==='agent'
-      ? 'An active Agent account is required before applying to become a Legion.'
+      ? 'Attain Agentic-Bridger once for 11 System Switch before applying to become a Legion.'
       : 'Attain Agentic-Bridger once for 11 System Switch before applying to become a Legion.'
     return NextResponse.json({success:false,error},{status:403})
   }

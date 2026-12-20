@@ -18,7 +18,7 @@ export const ENTERPRISE_LEGION_RULES = [
   'Real Client product sales fund expenses, agreed Legion compensation, operations and expansion; there is no guaranteed surplus.',
   'Lord or Lady is the Client title; General means enterprise leadership, never military authority.',
   'Only an approved enterprise with active Legion Quarters recruits Legions.',
-  'Agents qualify through their active position; Bridgers require the one-time 11 System Switch Agentic-Bridger purchase.',
+  'Agents and Bridgers require the one-time 11 System Switch Agentic-Bridger purchase.',
   'Applications and invitations are voluntary and do not guarantee employment.',
   'Active Legions serve one Client enterprise exclusively inside WEAVE.',
   'Employment and earning terms must be clear; do not promise automatic sales or income.',
@@ -137,7 +137,7 @@ export const ENTERPRISE_LEGION_PAGES: EnterpriseLegionPage[] = [
     "audience": "agent",
     "title": "The Agent Enters Through Stability",
     "story": "An experienced carrier already knows how to bring work to people.",
-    "meaning": "An active Agent is eligible through the Agent company position. The existing Legion Lifestyle does not require an extra monthly Agent subscription.",
+    "meaning": "An active Agent must own Agentic-Bridger. The existing Legion Lifestyle does not require an extra monthly Agent subscription.",
     "action": [
       "Sign in through the active Agent position.",
       "Enter Lifestyle → Legion to view employment opportunities."

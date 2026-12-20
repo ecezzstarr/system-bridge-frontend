@@ -21,7 +21,7 @@ type AccessState = {
   status: string
   expiresAt: string | null
   role: string
-  source: 'role_monthly_subscription' | 'agentic_bridger_one_time' | 'agent_position' | 'administration' | 'unsupported'
+  source: 'role_monthly_subscription' | 'agentic_bridger_one_time' | 'administration' | 'unsupported'
   positionScoped: true
 }
 
@@ -61,7 +61,7 @@ export default function WeaveLifestylesPage() {
   }
 
   const attainAgenticBridger = async () => {
-    if (access?.role !== 'bridger' || access.active || agenticAttainmentPending) return
+    if (!access || !['agent','bridger'].includes(access.role) || access.active || agenticAttainmentPending) return
     setAgenticAttainmentPending(true)
     setAgenticAttainmentError(null)
     try {
@@ -77,7 +77,7 @@ export default function WeaveLifestylesPage() {
         }
 
         if (data.reason === 'bridger_unavailable') {
-          setAgenticAttainmentError('This Bridger account is inactive. Contact Administrations to check your position.')
+          setAgenticAttainmentError('This staff account is inactive. Contact Administrations to check your position.')
           return
         }
         throw new Error(data.error || 'Could not complete Agentic-Bridger attainment.')
@@ -98,8 +98,9 @@ export default function WeaveLifestylesPage() {
     return role === 'bridger' ? 'Bridger' : role === 'agent' ? 'Agent' : role === 'client' ? 'Client' : role === 'admin' ? 'Administrations' : 'WEAVE'
   }, [access?.role])
 
-  const agentFree = access?.role === 'agent'
+  const agent = access?.role === 'agent'
   const bridger = access?.role === 'bridger'
+  const staff = agent || bridger
   const aceOpen = Boolean(access?.active && carrier?.active && carrier?.position === 'Ace')
   const agenticAvailable = access?.role === 'bridger'
   const agenticOpen = Boolean(agenticAvailable && aceOpen)
@@ -123,14 +124,14 @@ export default function WeaveLifestylesPage() {
         <div className="mt-2 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-black tracking-tight text-white">LIFESTYLE</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">{access?.role === 'agent' ? 'Agents enter Lifestyle through their active Agent position and can apply for Food Distribution Manager or Assistant Food Distribution Manager appointments. Administrations approval is required before either appointment becomes active.' : `Bridgers can attain Agentic-Bridger with one payment of ${usd(11)}. Agentic-Bridger then enables Lifestyle access and eligibility for Bridger-specific Distribution Manager and Legion opportunities. Regular Bridger work has no subscription; Clients follow their own access terms.`}</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">What would you like to do today? Open Carrier, plan a goal with Sunshine or explore work that fits your skills. Company appointments and Client employment require separate approval.</p>
           </div>
           <Sparkles className="h-8 w-8 shrink-0 text-yellow-400" />
         </div>
-        {(access?.role==='agent'||access?.role==='bridger')&&<Link href="/image-workshop/business" data-lifestyle-branding-business="true" className="mt-5 mr-3 inline-flex min-h-12 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-sm font-bold text-amber-100">Start a branding business · Image templates, product mockups and ads →</Link>}
-        {['agent','bridger','client'].includes(access?.role||'')&&<Link href="/weave/lifestyles/sunshine" data-sunshine-wealth-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-xs font-black text-amber-100">Sunshine · Mechanized Wealth →</Link>}
+        {access?.active && (access?.role==='agent'||access?.role==='bridger')&&<Link href="/image-workshop/business" data-lifestyle-branding-business="true" className="mt-5 mr-3 inline-flex min-h-12 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-sm font-bold text-amber-100">Start a branding business · Image templates, product mockups and ads →</Link>}
+        {access?.active && ['agent','bridger','client'].includes(access?.role||'')&&<Link href="/weave/lifestyles/sunshine" data-sunshine-wealth-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-xs font-black text-amber-100">Sunshine · Mechanized Wealth →</Link>}
         {(access?.role==='agent'||access?.role==='bridger')&&<Link href="/weave/lifestyles/support" data-company-support-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center border border-cyan-300/30 bg-cyan-300/[.06] px-5 py-3 text-xs font-black text-cyan-200">Work Support · Talk to a Manager →</Link>}
-        {(access?.role==='agent'||access?.role==='bridger')&&<Link href="/weave/lifestyles/work" data-lifestyle-my-workspaces="true"
+        {access?.active && (access?.role==='agent'||access?.role==='bridger')&&<Link href="/weave/lifestyles/work" data-lifestyle-my-workspaces="true"
           className="mt-5 inline-flex min-h-11 items-center border border-emerald-300/30 bg-emerald-300/[.06] px-5 py-3 text-xs font-black text-emerald-200">
           My approved company workspaces →
         </Link>}
@@ -140,15 +141,15 @@ export default function WeaveLifestylesPage() {
         <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-yellow-400" /></div>
       ) : (
         <>
-          <section className="mt-6 border-y border-white/10 py-4" data-lifestyle-entitlement={agentFree ? 'agent-position' : bridger ? 'agentic-permanent' : 'position-subscription'}>
+          <section className="mt-6 border-y border-white/10 py-4" data-lifestyle-entitlement={staff ? 'agentic-permanent' : 'position-subscription'}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-500">{agentFree ? 'Agent position access' : bridger ? 'Agentic-Bridger · permanent access' : `${roleLabel} monthly subscription`}</p>
-                <p className="mt-1 text-sm font-black text-white">{access?.active ? 'LIFESTYLE LAYER OPEN' : 'LIFESTYLE LAYER CLOSED'}</p>
-                <p className="mt-1 text-xs text-slate-500">{agentFree ? 'Agents enter Lifestyle at no additional monthly charge.' : bridger ? `One payment of ${usd(11)} attains Agentic-Bridger permanently. Agentic-Bridger enables Lifestyle access; job appointments still require application and approval.` : 'Your Client subscription determines Lifestyle access.'}</p>
-                {!agentFree && !bridger && access?.expiresAt && <p className="mt-1 text-xs text-slate-500">Current period ends {new Date(access.expiresAt).toLocaleDateString()}</p>}
+                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-500">{staff ? 'Agentic-Bridger · permanent access' : `${roleLabel} monthly subscription`}</p>
+                <p className="mt-1 text-sm font-black text-white">{access?.active ? 'LIFESTYLE OPEN' : 'LIFESTYLE CLOSED'}</p>
+                <p className="mt-1 text-xs text-slate-500">{staff ? `One payment of ${usd(11)} attains Agentic-Bridger permanently. Agentic-Bridger enables Lifestyle access; job appointments still require application and approval.` : 'Your Client subscription determines Lifestyle access.'}</p>
+                {!agent && !bridger && access?.expiresAt && <p className="mt-1 text-xs text-slate-500">Current period ends {new Date(access.expiresAt).toLocaleDateString()}</p>}
               </div>
-              {!agentFree && !bridger && !access?.active && (
+              {!agent && !bridger && !access?.active && (
                 <div className="max-w-sm border-l border-amber-300/20 pl-3 text-xs leading-5 text-amber-100/70">
                   <span className="inline-flex items-center gap-2 font-black text-amber-200"><LockKeyhole className="h-4 w-4" />Renew your {roleLabel} monthly subscription</span>
                   <p className="mt-1 text-slate-500">Lifestyle reopens automatically when the position subscription returns to active. No separate Lifestyle payment is taken.</p>
@@ -157,15 +158,16 @@ export default function WeaveLifestylesPage() {
             </div>
           </section>
 
-          {access?.role === 'bridger' && (
+          {staff && access?.status === 'inactive' && <p role="alert">Your account is inactive. Contact Administrations before making a purchase.</p>}
+          {access && staff && access.status === 'not_purchased' && (
             <section className="mt-5 rounded-2xl border border-emerald-300/25 bg-emerald-400/[.05] p-5 sm:p-6" data-lifestyle-agentic-purchase="self-service">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">Attain Agentic-Bridger · Enable Lifestyle</p>
                   <h2 className="mt-2 text-2xl font-black text-white"><UsdValue trx={WORLD_RULES.AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN} /> <span className="text-sm text-slate-300">· one time</span></h2>
-                  <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-300">Pay <UsdValue trx={11} /> once to attain Agentic-Bridger. This permanent attainment enables Lifestyle access, including applications for eligible Distribution Manager and Legion positions. Appointment and employment are separate approval processes. Regular Bridger activity remains free.</p>
+                  <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-300">Pay <UsdValue trx={11} /> once to attain Agentic-Bridger. Agentic-Bridger then enables Lifestyle access, including applications for eligible Distribution Manager and Legion positions. Appointment and employment are separate approval processes. Your department stays the same.</p>
                   <p className="mt-2 text-xs text-slate-400">Bridge AI costs <UsdValue trx={8} /> per new template. Echo is free. Agentic-Bridger is attained once for <UsdValue trx={11} />; there is no recurring Bridger or Agentic-Bridger subscription.</p>
-                  
+
                 </div>
                 <span className={`rounded-full border px-3 py-1.5 text-[10px] font-black uppercase ${access.active ? 'border-emerald-300/25 text-emerald-200' : 'border-amber-300/25 text-amber-200'}`}>{access.active ? 'Attained permanently' : 'Not attained'}</span>
               </div>
@@ -176,13 +178,18 @@ export default function WeaveLifestylesPage() {
                   </button>
                 )}
                 <Link href="/wallet/deposit-withdraw" className="inline-flex min-h-11 items-center rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-xs font-black text-white">Fund System Switch Wallet</Link>
-                <Link href="/weave/lifestyles/agentic-bridger" className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 py-3 text-xs font-black text-emerald-100">Agentic-Bridger · Permanent attainment</Link>
+
               </div>
               {agenticAttainmentError && <p role="alert" className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[.08] px-4 py-3 text-xs leading-5 text-rose-200">{agenticAttainmentError}</p>}
             </section>
           )}
 
-          {['agent','bridger'].includes(access?.role || '') && (
+          {staff && aceOpen && <Link href="/weave/carrier" className="mt-5 block rounded-2xl border border-amber-200/40 bg-amber-100 p-6 text-slate-950">
+            <span className="text-xs font-bold uppercase tracking-widest">Lifestyle · Carrier</span>
+            <h2 className="mt-2 text-2xl font-black">{agent ? 'Open your Carrier Door →' : 'Host a game in Arena →'}</h2>
+            <p className="mt-2 text-sm">{agent ? 'Check received stock, set prices and share your shop with customers.' : 'Choose a game for fun, invite people and share your live session.'}</p>
+          </Link>}
+          {access?.active && staff && (
             <section className="mt-6 border border-amber-300/25 bg-amber-300/[.04] p-5 sm:p-6" data-regional-manager-opportunity="true">
               <p className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200">Regional leadership · Application open</p>
               <h2 className="mt-2 text-2xl font-black text-white">REGIONAL MANAGER</h2>
@@ -190,7 +197,7 @@ export default function WeaveLifestylesPage() {
               <Link href="/weave/lifestyles/regional-manager" className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-amber-300/25 bg-amber-200 px-4 py-3 text-xs font-black uppercase tracking-wider text-slate-950 hover:bg-amber-100">Apply to become Regional Manager</Link>
             </section>
           )}
-          {['agent','bridger'].includes(access?.role || '') && (
+          {access?.active && staff && (
             <section className="mt-6 rounded-2xl border border-sky-300/30 bg-sky-300/[.05] p-5 sm:p-6" data-pro-regional-manager-opportunity="true">
               <p className="text-[10px] font-black uppercase tracking-[.22em] text-sky-200">Pro company position · Open applications</p>
               <h2 className="mt-2 text-2xl font-black text-white">PRO REGIONAL MANAGER</h2>
@@ -220,7 +227,7 @@ export default function WeaveLifestylesPage() {
                 title="ACE"
                 detail="Ace is the playing and outward-distribution identity. Arena is the Ace game ground. Carrier is the Ace distribution instrument. They are not separate Lifestyles."
                 open={aceOpen}
-                reason={carrier?.reason || (access?.active ? 'Your current position has not opened Ace.' : agentFree ? 'An active Agent account is required.' : bridger ? `Attain Agentic-Bridger for a one-time ${usd(11)} payment.` : `Renew the ${roleLabel} monthly subscription first.`)}
+                reason={carrier?.reason || (access?.active ? 'Your current position has not opened Ace.' : staff ? `Attain Agentic-Bridger for a one-time ${usd(11)} payment.` : `Renew the ${roleLabel} monthly subscription first.`)}
                 href="/weave/lifestyles/ace"
                 action="Enter Ace"
                 tools={[{icon:<Gamepad2 className="h-3.5 w-3.5"/>,label:'Arena'},{icon:<Megaphone className="h-3.5 w-3.5"/>,label:'Carrier'}]}
@@ -250,7 +257,7 @@ export default function WeaveLifestylesPage() {
                   title="WEAVE MANDATE"
                   detail="Agents and Bridgers can apply for Company Guidance departments: Mandate, Forensics or Attorney. Administrations reviews each application. Approved personnel can answer only the guidance conversations assigned to their department. No additional Lifestyle payment."
                   open={mandateOpen}
-                  reason={access?.active ? 'Mandate is open for applications from your position.' : agentFree ? 'An active Agent account is required.' : `Attain Agentic-Bridger for a one-time ${usd(11)} payment.`}
+                  reason={access?.active ? 'Mandate is open for applications from your position.' : `Attain Agentic-Bridger for a one-time ${usd(11)} payment.`}
                   href="/weave/lifestyles/mandate"
                   action="Apply to Weave Mandate"
                   tools={[{icon:<ShieldCheck className="h-3.5 w-3.5"/>,label:'Department application'},{icon:<BriefcaseBusiness className="h-3.5 w-3.5"/>,label:'Company Guidance'}]}
@@ -264,7 +271,7 @@ export default function WeaveLifestylesPage() {
                   title="FOOD DISTRIBUTION MANAGER"
                   detail="A separate Agent employment path for Food Distribution Manager and Assistant Food Distribution Manager. Coordinate stock movement, outlet supply, carrier handoffs and delivery confirmation against real WEAVE food orders. Administrations must approve the appointment; the operating target is 200 verifiable food distributions monthly."
                   open={foodDistributionOpen}
-                  reason={access?.active ? 'Apply for Administrations appointment or open your approved food distribution role.' : 'An active Agent position is required.'}
+                  reason={access?.active ? 'Apply for Administrations appointment or open your approved food distribution role.' : 'Attain Agentic-Bridger once to apply.'}
                   href="/weave/lifestyles/food-distribution"
                   action="Apply / Open Food Distribution"
                   tools={[{icon:<ShoppingBasket className="h-3.5 w-3.5"/>,label:'Stock & outlet supply'},{icon:<BriefcaseBusiness className="h-3.5 w-3.5"/>,label:'200 verified distributions'}]}
@@ -279,7 +286,7 @@ export default function WeaveLifestylesPage() {
                   title="ASSISTANT FOOD DISTRIBUTION MANAGER"
                   detail="Support the approved Food Distribution Manager with stock movement, outlet supply, carrier handoffs and delivery confirmation. Assistants apply through the same food-distribution employment desk and must select an approved lead. The team records only verifiable food distributions."
                   open={foodDistributionOpen}
-                  reason={access?.active ? 'Apply for Assistant Food Distribution Manager appointment.' : 'An active Agent position is required.'}
+                  reason={access?.active ? 'Apply for Assistant Food Distribution Manager appointment.' : 'Attain Agentic-Bridger once to apply.'}
                   href="/weave/lifestyles/food-distribution"
                   action="Apply for Assistant Food Distribution Manager"
                   tools={[{icon:<Users className="h-3.5 w-3.5"/>,label:'Assistant appointment'},{icon:<ShoppingBasket className="h-3.5 w-3.5"/>,label:'Food logistics'}]}
@@ -293,7 +300,7 @@ export default function WeaveLifestylesPage() {
                   title="FOOD PREPARATION TEAM"
                   detail="The Head of WEAVE Stability leads Agent food operations and allocates work to two Assistant Managers. One lead and two assistant application places are available. Eligible Agents can apply for a vacant position and, following Administrations approval, prepare verified Agility, Electrolyte, Ember and Daisy Pastries orders."
                   open={foodPreparationOpen}
-                  reason={access?.active ? 'Apply for Administrations appointment.' : 'An active Agent position is required to apply.'}
+                  reason={access?.active ? 'Apply for Administrations appointment.' : 'Attain Agentic-Bridger once to apply.'}
                   href="/weave/lifestyles/food-preparation"
                   action="Apply / Open Kitchen Desk"
                   tools={[{icon:<ChefHat className="h-3.5 w-3.5"/>,label:'Preparation & packaging'},{icon:<BriefcaseBusiness className="h-3.5 w-3.5"/>,label:'1 Manager · 2 Assistants'}]}
@@ -322,7 +329,7 @@ export default function WeaveLifestylesPage() {
                   title="DISTRIBUTION MANAGER"
                   detail="Distribution Manager is an actual WEAVE distribution position carried by an existing Agent or Bridger: public distribution, campaign movement, Agent/Bridger acquisition, coordination and reporting back to Administrations."
                   open={distributionManagerOpen}
-                  reason={access?.active ? 'Distribution Manager entry is available from your current position.' : agentFree ? 'An active Agent account is required.' : bridger ? `Attain Agentic-Bridger for a one-time ${usd(11)} payment.` : `Renew the ${roleLabel} monthly subscription to reopen this Lifestyle.`}
+                  reason={access?.active ? 'Distribution Manager entry is available from your current position.' : staff ? `Attain Agentic-Bridger for a one-time ${usd(11)} payment.` : `Renew the ${roleLabel} monthly subscription to reopen this Lifestyle.`}
                   href="/manager/dashboard"
                   action="Enter Distribution Manager"
                   tools={[{icon:<Megaphone className="h-3.5 w-3.5"/>,label:'Distribution Studio'},{icon:<BriefcaseBusiness className="h-3.5 w-3.5"/>,label:'WEAVE employment'}]}
@@ -337,7 +344,7 @@ export default function WeaveLifestylesPage() {
                   title="ASSISTANT DISTRIBUTION MANAGER"
                   detail="Work alongside verified WEAVE Distribution Managers on campaigns, outreach, follow-up and verified Agent/Bridger acquisition. Up to twenty appointments are available, two per each of up to ten lead Managers. Read the salary, monthly target and payment conditions inside the employment document before submitting an application."
                   open={distributionManagerOpen}
-                  reason={access?.active ? 'Assistant Distribution Manager applications are available.' : agentFree ? 'An active Agent account is required.' : 'Attain Agentic-Bridger once to enable Lifestyle applications.'}
+                  reason={access?.active ? 'Assistant Distribution Manager applications are available.' : 'Attain Agentic-Bridger once to enable Lifestyle applications.'}
                   href="/weave/lifestyles/distribution-assistant"
                   action="Apply for Assistant Distribution Manager"
                   tools={[{icon:<BriefcaseBusiness className="h-3.5 w-3.5"/>,label:'Employment application'},{icon:<Users className="h-3.5 w-3.5"/>,label:'Monthly referrals'}]}
@@ -352,7 +359,7 @@ export default function WeaveLifestylesPage() {
                   title="LEGION"
                   detail="Legion is exclusive employment inside a Client enterprise. Active Agents and Bridgers who own Agentic-Bridger can apply or receive an invitation. Only accepting the Client’s role and written earnings terms starts employment. Your usual departmental work pauses until employment ends."
                   open={legionOpen}
-                  reason={access?.active ? 'Legion employment is available from your current position.' : agentFree ? 'An active Agent account is required.' : bridger ? 'Attain Agentic-Bridger once to enable Lifestyle applications.' : `Renew the ${roleLabel} monthly subscription before applying.`}
+                  reason={access?.active ? 'Legion employment is available from your current position.' : staff ? 'Attain Agentic-Bridger once to enable Lifestyle applications.' : `Renew the ${roleLabel} monthly subscription before applying.`}
                   href="/weave/lifestyles/legion"
                   action="Enter Legion Market"
                   tools={[{icon:<Users className="h-3.5 w-3.5"/>,label:'Client recruitment'},{icon:<BriefcaseBusiness className="h-3.5 w-3.5"/>,label:'Exclusive employment'}]}
@@ -361,8 +368,8 @@ export default function WeaveLifestylesPage() {
 
               <div className="border-y border-white/10 px-4 py-5 sm:border" data-lifestyle-position-rule="true">
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-slate-500">Position rule</p>
-                <h2 className="mt-1 text-xl font-black text-white">{agentFree ? 'AGENT POSITION · FREE LIFESTYLE ACCESS' : 'POSITION-SCOPED LIFESTYLE ACCESS'}</h2>
-                <p className="mt-2 text-xs leading-5 text-slate-500">{agentFree ? 'The Agent position itself opens Lifestyle and Ace. No Agent monthly subscription is required. Legion remains the exclusive-employment exception: normal Agent functions pause while the Agent serves a Client as Legion.' : 'Your core account role remains Administrations, Agent, Bridger or Client. Legion is the exclusive-employment exception: the underlying Agent/Bridger identity is preserved, but its normal work functions are suspended while the person serves a Client as Legion.'}</p>
+            <h2 className="text-xl font-black">Your position and Lifestyle</h2>
+            <p>Agents and Bridgers unlock Lifestyle with one purchase. Accepting Legion employment pauses normal departmental work.</p>
               </div>
             </div>
           </section>

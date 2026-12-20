@@ -11,7 +11,7 @@ export default function PublicLifestylePage() {
         <p className="text-xs font-black uppercase tracking-widest text-amber-200">Open WEAVE · Ways to participate</p>
         <h1 className="mt-3 text-4xl font-black">Lifestyle</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-300">Start with your position in Weave. Lifestyle shows what else you can do, from running a Farm to Family sale to applying for a company appointment or working for a Client.</p>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300"> Agents receive Lifestyle with their active Agent position. Bridgers have no monthly subscription. A permanent 11 System Switch Agentic-Bridger purchase opens eligible Lifestyle jobs; Client access follows Client subscription and eligibility. Employment and departmental work require the relevant approval.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300"> Agents and Bridgers pay 11 System Switch once for Agentic-Bridger. Through Carrier, Agents sell their stock and Bridgers host games in Arena for fun. Client access follows Client subscription and eligibility. Employment and departmental work require the relevant approval.</p>
         <div className="mt-5 flex flex-wrap gap-3"><Link href="/weave/lifestyles" className="rounded-lg bg-amber-200 px-4 py-3 text-sm font-black text-slate-950">Open my Lifestyle</Link><Link href="/register" className="rounded-lg border border-white/20 px-4 py-3 text-sm font-bold">Join WEAVE</Link><Link href="/client/login" className="px-4 py-3 text-sm font-bold text-sky-100">Client entrance →</Link></div>
       </header>
       <section className="grid gap-4 sm:grid-cols-2" aria-label="WEAVE Lifestyles">

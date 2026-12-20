@@ -14,7 +14,7 @@ const arenaDetail=read('app/api/arena/matches/[id]/route.ts')
 
 assert.ok(lifestyle.includes('AGENTIC_BRIDGER_EARNING_RATE = 0.45'),'Original Agentic earning rate remains 45%')
 assert.ok(catalog.includes("AGENTIC_BRIDGER_LIFESTYLE = 'agentic_bridger'")&&catalog.includes('parent: ACE_LIFESTYLE'),'Agentic is inside Ace')
-assert.ok(purchase.includes('user.role !== \'bridger\'')&&purchase.includes('bridger_agentic_purchases'),'Purchase is Bridger-only and durable')
+assert.ok(purchase.includes("!['agent', 'bridger'].includes(user.role)") && purchase.includes('bridger_agentic_purchases'))
 assert.ok(lifestyle.includes('getAgenticBridgerPurchase(userId)')&&lifestyle.includes("source: 'agentic_bridger_one_time'"),'Agentic follows permanent ownership')
 assert.ok(lifestyle.includes('eligible = subscription.role')&&lifestyle.includes('const active = eligible'),'Permanent purchased entitlement applies even before first Ace visit')
 assert.ok(carrierAccess.includes("gate: 'agentic_bridger_one_time'")&&carrierAccess.includes('permanent Agentic-Bridger purchase'),'Carrier gates only Agentic ownership')

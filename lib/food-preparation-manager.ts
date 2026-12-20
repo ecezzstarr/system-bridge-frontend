@@ -157,7 +157,7 @@ export async function ensurePreparationOrderSources(){
 export async function getActiveFoodPreparationManager(user:{id:string;role:string}){
   if(user.role!=='agent')throw new PreparationAccessError('Only a current Agent may work as Food Preparation Manager.')
   const access=await getLifestyleAccess(user.id)
-  if(!access.active)throw new PreparationAccessError('An active Agent position is required.')
+  if(!access.active)throw new PreparationAccessError('An active Agent position with Agentic-Bridger is required.')
   await ensureFoodPreparationManagerSchema()
   const {rows}=await getPool().query(`
     SELECT m.id,m.agent_id,m.status,m.position,m.monthly_salary_ngn
