@@ -46,7 +46,7 @@ export async function creativeHistory(userId:string){
  await ensure()
  return (await getPool().query('SELECT id,kind,prompt,preset,status,asset_id,content,created_at FROM weave_creative_jobs WHERE user_id=$1::uuid ORDER BY created_at DESC LIMIT 20',[userId])).rows
 }
-type CreativeInput={kind:CreativeKind;prompt:string;requestId:string;preset:ImagePreset|FlameVisualBriefId;size:ImageSize}
+type CreativeInput={kind:CreativeKind;prompt:string;requestId:string;preset:ImagePreset|FlameVisualBriefId|'hope-work';size:ImageSize}
 function parse(body:any):CreativeInput|null{
  if(body?.allowProvider!==true||!uuid.test(String(body?.requestId||'')))return null
  if(body.kind!=='image'&&body.kind!=='text')return null
@@ -120,6 +120,16 @@ export async function runCreativeProduction(user:{id:string;role:string},body:un
  if(isFlameVisualBrief(input.preset)&&!canUseFlameVisualBrief(user.role,input.preset))return reply({error:'This design belongs to a different department.'},403)
  const available=creativeAvailability(user.role)
  if(!available[input.kind])return reply({error:'A Time has not enabled this production tool.'},503)
+ return produce(user,input,()=>generate(input))
+}
+
+export async function runHopeDot(user:{id:string;role:string},requestId:string,prompt:string,render:()=>Promise<{model:string;bytes:Buffer}>){
+ if(user.role!=='bridger')return reply({error:'Hope access required.'},403)
+ if(!uuid.test(requestId))return reply({error:'Invalid request ID.'},400)
+ return produce(user,{kind:'image',preset:'hope-work',size:'1024x1536',prompt,requestId},render)
+}
+
+async function produce(user:{id:string;role:string},input:CreativeInput,render:()=>Promise<{model:string;bytes?:Buffer;text?:string}>){
  const reserved=await reserveJob(String(user.id),input)
  if('conflict' in reserved)return reply({error:'Request identifier conflict.'},409)
  if('limited' in reserved)return reply({error:'Daily creative production limit reached.'},429)
@@ -133,7 +143,7 @@ export async function runCreativeProduction(user:{id:string;role:string},body:un
  try{
   const result=await withFlameUsage(user.id,user.role,input.kind==='image'?'creative_image':'creative_text',async()=>{
    try{
-    const generated=await generate(input)
+    const generated=await render()
     if(input.kind==='text'&&generated.text){
      await pool.query("UPDATE weave_creative_jobs SET status='completed',content=$3,completed_at=now() WHERE id=$1::uuid AND user_id=$2::uuid",[input.requestId,user.id,generated.text])
      return reply({success:true,kind:'text',content:generated.text})
