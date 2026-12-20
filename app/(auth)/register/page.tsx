@@ -227,7 +227,8 @@ function RegisterContent() {
         <CardHeader className="text-center flex flex-col items-center">
           <WeaveLogo size="md" className="mb-2" />
           <CardTitle className="text-xl sm:text-2xl uppercase tracking-tighter">{WEAVE_WRITING.positionAccess.chooseTitle}</CardTitle>
-          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail}</CardDescription>
+          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Agents work with products and customers in Stability. Bridgers start conversations online in Hope.{' '}
+            <Link href="/company-overview" className="underline">See how both roles support a Client’s business</Link></CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -360,7 +361,7 @@ function RegisterContent() {
             className="h-64 overflow-y-auto bg-slate-900/60 border border-slate-700 rounded-lg p-4 text-xs text-slate-400 space-y-3"
           >
             <p><strong className="text-slate-300">1. Platform Nature.</strong> WEAVE is a paid operational platform. Access to Arena, Casino, the Enterprise Systems Exchange, and related paid functions may require an active balance, subscription, contract, or company approval.</p>
-            <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents work in Stability through WEAVE product and service sales, stock distribution and customer orders. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : 'Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. Earnings depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening; Echo is free; Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.'}</p>
+            <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents work in Stability through WEAVE product and service sales, stock distribution and customer orders. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : 'Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. File Folder sales commissions depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening; Echo is free; Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.'}</p>
             <p><strong className="text-slate-300">3. Financial Conduct.</strong> All deposits, withdrawals, and client fund handling must go through WEAVE's official channels. Off-platform arrangements with clients are not covered or protected by WEAVE.</p>
             <p><strong className="text-slate-300">4. Continuance & Access.</strong> Bridger positions do not expire due to monthly fees. Lifestyle job access for Bridgers follows permanent Agentic-Bridger ownership.</p>
             <p><strong className="text-slate-300">5. Conduct.</strong> Misrepresentation of WEAVE, fraudulent client dealings, or circumventing platform fees may result in immediate suspension.</p>
@@ -406,7 +407,7 @@ function RegisterContent() {
               'Open Prospect Market, Email Outreach or Number Bay. A candidate is not a verified person, contact or customer.',
               'Reach out respectfully to interested people through digital channels worldwide, including Europe, and listen to their actual needs.',
               'Explain the File Folder, its cloud-based building possibilities, real prices and authorized Bridge AI entrance before requesting a decision.',
-              'Guide willing prospects through verified Client crossing. Earnings depend on actual qualifying File Folder purchases, not on sending messages.',
+              'A File Folder sales commission requires a qualifying purchase. For a separate paid Bridging assignment, check what counts as a completed connection before starting.',
             ]).map((instruction,index)=>(
               <div key={instruction} className="flex gap-3">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500/20 text-green-400 text-xs font-bold flex items-center justify-center">{index+1}</span>
