@@ -70,7 +70,7 @@ export function PublicReachRequestForm() {
               <select value={kind} onChange={event => setKind(event.target.value as RequestKind)} className="mt-2 min-h-12 w-full rounded-lg border border-white/15 bg-slate-950 px-3 text-sm text-white">
                 <option value="message">Carry a message</option>
                 <option value="item">Purchase and deliver an item</option>
-                <option value="lawful_task">Another lawful task</option>
+                <option value="lawful_task">Physical errand (e.g. bank payment or document pickup)</option>
               </select>
             </label>
             <div className="flex items-end text-xs leading-5 text-slate-300"><MapPin className="mr-2 h-4 w-4 shrink-0 text-sky-200" />Agent availability and destination distance affect the quote.</div>

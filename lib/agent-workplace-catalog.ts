@@ -24,7 +24,8 @@ export const AGENT_SPACES: readonly AgentSpace[] = [
     purpose: 'Start with your position, complete real work, and understand what needs attention next.',
     stations: [
       {title:'Agent Presence',href:'/agent/presence',description:'Understand your Stability position and the company activities attached to it.'},
-      {title:'Agent Work',href:'/agent/work',description:'Order products, serve customers and follow your commissions.'},
+      {title:'Agent Work',href:'/agent/work',description:'Pick up physical jobs, order Weave products and follow your commissions.'},
+      {title:'Physical Jobs',href:'/weave/reach-delivery?view=agent',description:'Pick up a released physical errand in your region, see its fee and return original evidence.'},
       {title:'Daily Carton Training',href:'/agent/outlet-training',description:'Learn how to approach stores, supply cartons, use WEAVE prices and record settlements.'},
       {title:'My Notifications',href:'/notifications',description:'Read actual company notices, decisions and task updates.'},
       {title:'Company Loop 1 · Flame Event',href:'/event',description:'Join Burning River and discover the company’s current shared work.'},
