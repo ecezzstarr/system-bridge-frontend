@@ -139,7 +139,7 @@ function ClientRegisterContent() {
           </CardTitle>
           <CardDescription className="text-xs font-medium text-slate-400">
             {step === 'validate'
-              ? <>In Dream Lovely, your File Folder is your private business workspace. To have an Agent work for your business, hire them as a Legion through Lifestyle. {WEAVE_WRITING.clientAccess.recognizeDetail}{' '}
+              ? <>In Dream Lovely, your File Folder is your private business workspace. To hire an Agent or a Bridger, use Legion employment through Lifestyle. Each worker must accept your written terms. {WEAVE_WRITING.clientAccess.recognizeDetail}{' '}
                   <Link href="/file-folder-preview" className="underline">Explore File Folders before you buy</Link></>
               : WEAVE_WRITING.clientAccess.detailsDetail}
           </CardDescription>
