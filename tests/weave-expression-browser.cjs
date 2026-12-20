@@ -733,7 +733,7 @@ async function checkEchoWalletConversation(browser) {
       return method==='POST'?route.fulfill({status:402,json:{error:'Prepaid usage required'}}):route.fulfill({json:{messages:[]}})
     }
     if(url.pathname==='/api/wallet/balance')return route.fulfill({json:{success:true,flameCoinBalance:100,recordedAt:time}})
-    if(url.pathname==='/api/rate/flame-coin-ngn')return route.fulfill({json:{rate:100,platformFeePercent:5}})
+    if(url.pathname==='/api/rate/flame-coin-ngn')return route.fulfill({json:{rate:100,source:'live',platformFeePercent:5}})
     if(url.pathname==='/api/deposit/paystack'&&method==='POST'){
       writes.push(['deposit',request.postDataJSON()])
       return route.fulfill({json:{success:true,status:'pending',depositId:id,reference:'ECHO-FIXTURE',amountNgn:1.25,paymentLink:'https://checkout.paystack.com/echo-fixture'}})
@@ -779,7 +779,7 @@ async function checkEchoWalletConversation(browser) {
     await echo.getByText('Paystack verified · wallet credited',{exact:false}).first().waitFor()
 
     await say('Withdraw to my account')
-    await echo.getByLabel('Withdrawal amount (System Switch)').fill('10')
+    await echo.getByLabel('Withdrawal amount (TRX)').fill('10')
     await echo.getByLabel('Bank name').fill('Fixture bank')
     await echo.getByLabel('Account number').fill('0123456789')
     await echo.getByLabel('Account name').fill('Fixture owner')
