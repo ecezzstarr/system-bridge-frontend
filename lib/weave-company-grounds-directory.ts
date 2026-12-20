@@ -7,8 +7,8 @@ export type GroundsLink = {
 }
 
 const roles: Readonly<Record<string, GroundsLink>> = {
-  agent: { id:'department', title:'Stability', description:'Agent workspace for distribution and delivery.', href:'/agent/dashboard', keywords:'my department agents work' },
-  bridger: { id:'department', title:'Hope', description:'Bridger workspace for outreach and Client introductions.', href:'/bridger/dashboard', keywords:'my department bridgers work outreach' },
+  agent: { id:'department', title:'Stability', description:'Sell or distribute food made by Stability in person.', href:'/agent/dashboard', keywords:'my department agents work' },
+  bridger: { id:'department', title:'Hope', description:'Find online jobs, open connections and explore opportunities online.', href:'/bridger/dashboard', keywords:'my department bridgers work outreach' },
   client: { id:'department', title:'Dream Lovely', description:'Your Client workspace and File Folder.', href:'/client/dashboard', keywords:'my department client work file folder' },
   admin: { id:'department', title:'A Time', description:'Your Administrations workspace.', href:'/admin/dashboard', keywords:'my department Administrations work' },
 }
@@ -31,7 +31,7 @@ export function companyGroundsDirectory(role?: string | null) {
     { id:'help', title:'Support', description:'Find help for the work you’re doing.', href:'/support', keywords:'help contact' },
     { id:'install', title:'Install Weave', description:'Add Weave to your device from its own store.', href:'/download', keywords:'install download company app android iphone pwa' },
     { id:'world', title:'3D Company Grounds', description:'Explore the company environment.', href:'/company-grounds/3d', keywords:'company open world walk 3d' },
-    { id:'company', title:'About Weave', description:'See how a bag maker, a Bridger and an Agent work together.', href:'/company-overview', keywords:'company information a time stability hope dream lovely departments lifestyle sunshine mechanized wealth flame how weave works' },
+    { id:'company', title:'About Weave', description:'Explore online jobs, food distribution and Legion employment.', href:'/company-overview', keywords:'company information a time stability hope dream lovely departments lifestyle legion employment food sunshine mechanized wealth flame how weave works' },
   ]
   return { department, links }
 }
