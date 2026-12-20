@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
-echo 'Automatic pushes are disabled. Review changes, commit canonical main, and use scripts/deploy-weave.py.' >&2
+set -euo pipefail
+echo 'Retired deployment entrypoint. Use the Weave Release Workshop and verified Weave-owned host release procedure.' >&2
 exit 1
