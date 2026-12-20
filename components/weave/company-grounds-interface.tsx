@@ -44,7 +44,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
       <div className={styles.center}>
         <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Weave of Presence Ltd · Online address'}</p>
         <h1>Company Grounds</h1>
-        <p className={styles.intro}>Weave of Presence Ltd is a company of people. Clients build businesses, Bridgers open connections online and Agents sell and deliver products in local communities.{' '}
+        <p className={styles.intro}>Weave of Presence Ltd is a company of people. Clients build businesses, Bridgers work entirely online and Agents sell or distribute food made by Stability, person to person.{' '}
           <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
         {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>}
         <div className={styles.find}>
