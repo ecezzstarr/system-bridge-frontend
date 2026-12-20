@@ -227,8 +227,8 @@ function RegisterContent() {
         <CardHeader className="text-center flex flex-col items-center">
           <WeaveLogo size="md" className="mb-2" />
           <CardTitle className="text-xl sm:text-2xl uppercase tracking-tighter">{WEAVE_WRITING.positionAccess.chooseTitle}</CardTitle>
-          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Agents work with products and customers in Stability. Bridgers start conversations online in Hope.{' '}
-            <Link href="/company-overview" className="underline">See how both roles support a Client’s business</Link></CardDescription>
+          <CardDescription>{WEAVE_WRITING.positionAccess.chooseDetail} Choose between in-person work with Stability and fully online work with Hope.{' '}
+            <Link href="/company-overview" className="underline">Compare the roles and learn about Legion employment</Link></CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -361,7 +361,7 @@ function RegisterContent() {
             className="h-64 overflow-y-auto bg-slate-900/60 border border-slate-700 rounded-lg p-4 text-xs text-slate-400 space-y-3"
           >
             <p><strong className="text-slate-300">1. Platform Nature.</strong> WEAVE is a paid operational platform. Access to Arena, Casino, the Enterprise Systems Exchange, and related paid functions may require an active balance, subscription, contract, or company approval.</p>
-            <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents work in Stability through WEAVE product and service sales, stock distribution and customer orders. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : 'Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. File Folder sales commissions depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening; Echo is free; Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.'}</p>
+            <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents sell and distribute food produced by Stability in person. An Agent may work for a Client only through Legion employment in Lifestyle. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : 'Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. File Folder sales commissions depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening; Echo is free; Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.'}</p>
             <p><strong className="text-slate-300">3. Financial Conduct.</strong> All deposits, withdrawals, and client fund handling must go through WEAVE's official channels. Off-platform arrangements with clients are not covered or protected by WEAVE.</p>
             <p><strong className="text-slate-300">4. Continuance & Access.</strong> Bridger positions do not expire due to monthly fees. Lifestyle job access for Bridgers follows permanent Agentic-Bridger ownership.</p>
             <p><strong className="text-slate-300">5. Conduct.</strong> Misrepresentation of WEAVE, fraudulent client dealings, or circumventing platform fees may result in immediate suspension.</p>
@@ -394,7 +394,7 @@ function RegisterContent() {
         <CardHeader className="text-center flex flex-col items-center">
           <Target className="h-8 w-8 text-green-400 mb-2" />
           <CardTitle className="text-xl sm:text-2xl uppercase tracking-tighter">{formData.role === 'agent' ? 'Stability · First Agent Activities' : 'Hope · First Bridger Activities'}</CardTitle>
-          <CardDescription>{formData.role === 'agent' ? 'Sell products and serve Nigerian customers. Bridger coordination is a separate commission stream.' : 'Introduce digital File Folders to interested people worldwide and guide informed Client crossings.'}</CardDescription>
+          <CardDescription>{formData.role === 'agent' ? 'Sell food made by Stability directly to customers or supply local shops. Bridger coordination is a separate commission stream.' : 'Explore online jobs, connect with people online and explain File Folders to interested prospects.'}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-3 text-sm text-slate-300" data-role-first-activities={formData.role}>
