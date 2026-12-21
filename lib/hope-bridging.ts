@@ -1,4 +1,5 @@
 import { getPool } from '@/lib/db'
+import { notifyAdministrators, notifyUser } from '@/lib/deposit-notifications'
 import type { PoolClient } from 'pg'
 import { getTrxPaymentNgnRate } from '@/lib/trx-payment'
 import { creditBridgerForConnection } from '@/lib/hope-bridging-credit'
@@ -165,6 +166,15 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
   const client = await getPool().connect()
   try {
     await client.query('BEGIN')
+    // Install-before-cutover and old-package rollback are safe. The trigger
+    // ignores old writers; a new writer without the migration keeps the old
+    // notifications rather than suppressing them or interrupting work.
+    const alertMode=await client.query(`SELECT CASE WHEN EXISTS(
+      SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.hope_bridging_events')
+        AND tgname='weave_hope_work_event_alert' AND NOT tgisinternal AND tgenabled IN ('O','A')
+    ) THEN set_config('weave.hope_work_alerts','v1',true) END AS version`)
+    const transactionAlerts=alertMode.rows[0]?.version==='v1'
+
     const active = await client.query('SELECT id FROM users WHERE id=$1 AND role=$2 AND is_active=true FOR SHARE',[actor.id,actor.role])
     requireThat(active.rows.length,'Your current position is not active.',403)
     if (action === 'publish') {
@@ -356,6 +366,15 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
     await client.query(`INSERT INTO hope_bridging_events(job_id,actor_id,action,from_stage,to_stage,note)
       VALUES ($1,$2,$3,$4,$5,$6)`,[job.id,actor.id,action,job.stage,next,note])
     await client.query('COMMIT')
+    // Notification failures cannot roll back a completed job or duplicate payment.
+    if(!transactionAlerts)try {
+      if(action==='submit') await notifyAdministrators({type:'bridging_review',title:'Bridging screenshot awaiting Mandate',content:'A Bridger submitted connection evidence for direct Mandate interaction.',link:'/admin/bridging'})
+      if(action==='confirm_connection') await notifyAdministrators({type:'bridging_review',title:'Bridging reward ready for Forensics',content:'Mandate confirmed the prospect connection. Forensics may now credit the Bridger.',link:'/admin/bridging'})
+      if(['confirm_connection','credit_bridging','return','return_connection'].includes(String(action))) {
+        await notifyUser(job.bridger_id,{type:'bridging_update',title:action==='confirm_connection'?'Mandate confirmed connection':action==='credit_bridging'?'Bridging reward credited':'Connection returned for review',
+          content:action==='confirm_connection'?`Your ₦${job.price_ngn.toLocaleString('en-NG')} reward is ready for Forensics credit, independently of File Folder sale.`:action==='credit_bridging'?'Forensics credited your fixed NGN reward equivalent in your existing wallet. Check your ledger.':'Review the correction reason in Hope.',link:'/weave/market/prospects'})
+      }
+    } catch(error) { console.error('[Hope bridging notification]',error) }
     return {id:job.id,stage:next}
   } catch (error:any) {
     await client.query('ROLLBACK').catch(()=>{})

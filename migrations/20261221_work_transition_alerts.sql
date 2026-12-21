@@ -3,11 +3,14 @@
 -- caller's existing table rights (no SECURITY DEFINER). No external sends.
 BEGIN;
 CREATE OR REPLACE FUNCTION public.weave_work_alert(
-  recipients uuid[], kind text, subject text, body text, route text
+  recipients uuid[], kind text, subject text, body text, route text, intake_window text DEFAULT NULL
 ) RETURNS void LANGUAGE sql SET search_path TO public,pg_temp AS $$
-  INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
-  SELECT DISTINCT id,kind,subject,body,'WEAVE',route
-  FROM users WHERE id=ANY(recipients) AND is_active=true;
+  INSERT INTO notifications(id,user_id,type,title,content,from_user_name,link)
+  SELECT DISTINCT CASE WHEN intake_window IS NULL THEN gen_random_uuid()
+    ELSE md5('weave-physical-intake:'||intake_window||':'||id::text)::uuid END,
+    id,kind,subject,body,'WEAVE',route
+  FROM users WHERE id=ANY(recipients) AND is_active=true
+  ON CONFLICT DO NOTHING;
 $$;
 
 CREATE OR REPLACE FUNCTION public.weave_work_active_department(position_name text, hope boolean)
@@ -34,6 +37,9 @@ DECLARE
   next_holder uuid;
   worker_note text;
 BEGIN
+  -- Only the new writer opts in for this transaction. Old packages keep their
+  -- after-commit behavior without a second trigger alert, including rollback.
+  IF current_setting('weave.hope_work_alerts',true) IS DISTINCT FROM 'v1' THEN RETURN NEW; END IF;
   SELECT * INTO job FROM hope_bridging_jobs WHERE id=NEW.job_id;
   CASE NEW.action
     WHEN 'publish' THEN subject:='Bridger job published'; body:='A public profile job is available in Hope.';
@@ -89,12 +95,15 @@ DECLARE
   worker boolean:=false;
   team boolean:=false;
   region boolean:=false;
+  intake_window text;
 BEGIN
   SELECT * INTO job FROM weave_reach_delivery_requests WHERE id=request_id;
   -- Keep anonymous generic delivery and item requests on their existing private tracker.
   IF job.request_kind IS DISTINCT FROM 'lawful_task' THEN RETURN; END IF;
   CASE event
-    WHEN 'submitted' THEN subject:='Physical request awaiting costing'; body:='Forensics can review a new physical request.'; department:='forensic';
+    WHEN 'submitted' THEN subject:='Physical request awaiting costing'; body:='Forensics can review new physical requests in the costing queue.'; department:='forensic';
+      -- Public submissions remain distinct requests; only the routine inbox nudge is coalesced.
+      intake_window:=floor(EXTRACT(EPOCH FROM now())/900)::text;
     WHEN 'quoted' THEN subject:='Physical request ready for a ticket'; body:='Mandate can review the recorded quote and issue a ticket.'; department:='mandate';
     WHEN 'ticket_issued' THEN subject:='Physical request ticket issued'; body:='The request is waiting for the requester to accept privately.';
     WHEN 'requester_accepted' THEN subject:='Physical request accepted'; body:='Mandate can review the accepted request and its release requirements.'; department:='mandate';
@@ -110,10 +119,10 @@ BEGIN
     WHEN 'client_settled' THEN subject:='Client repayment recorded'; body:='Forensics recorded the verified repayment separately from the Agent fee.'; region:=true;
     ELSE RETURN;
   END CASE;
-  PERFORM weave_work_alert(ARRAY(SELECT id FROM users WHERE role='admin' AND is_active),'physical_work',subject,body,'/admin/control-center');
+  PERFORM weave_work_alert(ARRAY(SELECT id FROM users WHERE role='admin' AND is_active),'physical_work',subject,body,'/admin/control-center',intake_window);
   IF department IS NOT NULL THEN
     PERFORM weave_work_alert(ARRAY(SELECT id FROM weave_work_active_department(department,false) AS eligible(id)
-      WHERE department<>'forensic' OR id IS DISTINCT FROM job.assigned_agent_id),'physical_work',subject,body,'/weave/reach-delivery?view='||department);
+      WHERE department<>'forensic' OR id IS DISTINCT FROM job.assigned_agent_id),'physical_work',subject,body,'/weave/reach-delivery?view='||department,intake_window);
   END IF;
   IF manager IS NULL THEN SELECT regional_manager_id INTO manager FROM weave_reach_physical_job_records WHERE weave_reach_physical_job_records.request_id=weave_reach_work_alert.request_id; END IF;
   IF region AND manager IS NOT NULL
@@ -175,13 +184,13 @@ DROP TRIGGER IF EXISTS weave_reach_record_alerts ON weave_reach_physical_job_rec
 CREATE TRIGGER weave_reach_record_alerts AFTER INSERT OR UPDATE ON weave_reach_physical_job_records
 FOR EACH ROW EXECUTE FUNCTION public.weave_reach_record_alerts();
 -- Keep the in-app alert helpers private to the owner and configured runtime.
-REVOKE EXECUTE ON FUNCTION public.weave_work_alert(uuid[],text,text,text,text),
+REVOKE EXECUTE ON FUNCTION public.weave_work_alert(uuid[],text,text,text,text,text),
   public.weave_work_active_department(text,boolean),public.weave_hope_work_event_alert(),
   public.weave_reach_work_alert(uuid,text,uuid),public.weave_reach_request_alerts(),public.weave_reach_record_alerts() FROM PUBLIC;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='weave_app') THEN
-    GRANT EXECUTE ON FUNCTION public.weave_work_alert(uuid[],text,text,text,text),
+    GRANT EXECUTE ON FUNCTION public.weave_work_alert(uuid[],text,text,text,text,text),
       public.weave_work_active_department(text,boolean),public.weave_hope_work_event_alert(),
       public.weave_reach_work_alert(uuid,text,uuid),public.weave_reach_request_alerts(),public.weave_reach_record_alerts() TO weave_app;
   END IF;

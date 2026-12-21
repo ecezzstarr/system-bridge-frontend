@@ -75,6 +75,7 @@ async function run(){
     let credited=0
     const service=load('lib/hope-bridging.ts',{
       '@/lib/db':{getPool:()=>db},
+      '@/lib/deposit-notifications':{notifyUser:async()=>{throw Error('new writer must not send fallback notices')},notifyAdministrators:async()=>{throw Error('new writer must not send fallback notices')}},
       '@/lib/weave-guidance-departments':{getGuidanceStaffDepartments:async u=>dept[Object.keys(users).find(name=>users[name].id===u.id)]||[]},
       '@/lib/regional-manager-commission':{ensureRegionalManagerCommissionSchema:async()=>{}},
       '@/lib/hope-bridging-schema':{ensureHopeBridgingSchema:async()=>{}},
@@ -89,6 +90,10 @@ async function run(){
     await hop('bridger','claim')
     await assert.rejects(hop('bridger','claim'))
     await assertAlert('Bridger job picked up',[...admins,'bridger'])
+    await assertAlert('Bridger job published',admins)
+    // A schema-first deploy or old-package rollback cannot emit a trigger alert.
+    await db.query("INSERT INTO hope_bridging_events(job_id,actor_id,action,to_stage) VALUES($1,$2,'publish','available')",[published.id,users.admin.id])
+    await assertAlert('Bridger job published',[])
     await hop('bridger','submit',{note,willingConnection:true},png)
     await assertAlert('Bridging evidence awaiting Mandate',[...admins,'mandate'])
     await hop('mandate','claim_case')
@@ -134,7 +139,7 @@ async function run(){
       recipientName:'PRIVATE Recipient',originAddress:'PRIVATE pickup',destinationAddress:'PRIVATE drop',
       requestDetails:'PRIVATE reason for a routine lawful physical task',consentConfirmed:true})
     await assertAlert('Physical request awaiting costing',[...admins,'forensic','mandate'])
-    const {id}= (await db.query('SELECT id FROM weave_reach_delivery_requests')).rows[0]
+    const {id}= (await db.query('SELECT id FROM weave_reach_delivery_requests WHERE public_reference=$1',[submitted.reference])).rows[0]
     const go=(person,action,fields={})=>send(person,{action,requestId:id,...fields})
     const track=(action,fields={})=>send('',{action,trackingCode:submitted.trackingCode,...fields})
     await go('forensic','quote',{itemCostNgn:1000,travelCostNgn:500,agentCompensationNgn:500,otherCostNgn:0,companyProfitNgn:500})
@@ -180,11 +185,16 @@ async function run(){
       await db.ddl(migration('20261221_work_transition_alerts.sql'))
       await db.ddl('SET ROLE weave_app')
       try{
+        await db.ddl("BEGIN; SELECT set_config('weave.hope_work_alerts','v1',true)")
         await db.query("INSERT INTO hope_bridging_events(job_id,actor_id,action,to_stage) VALUES($1,$2,'publish','available')",[published.id,users.admin.id])
+        await db.ddl('COMMIT')
         await assert.rejects(db.ddl("CREATE TABLE should_not_create (id int)"),/permission denied/)
       }finally{await db.ddl('RESET ROLE')}
-      await assertAlert('Bridger job published',[...admins,...admins])
+      await assertAlert('Bridger job published',admins)
     }
+    await db.query("SELECT weave_work_alert(ARRAY[$1::uuid],'physical_work','coalescing test','Generic summary','/weave/reach-delivery','fixture-window')",[users.admin.id])
+    await db.query("SELECT weave_work_alert(ARRAY[$1::uuid],'physical_work','coalescing test','Generic summary','/weave/reach-delivery','fixture-window')",[users.admin.id])
+    await assertAlert('coalescing test',['admin'])
     console.log('PASS: actual Hope and Stability transition alerts, role isolation, retry/return handling, separate settlement and privacy')
   }finally{if(db)await db.end();if(owner)await owner.end()}
 }

@@ -30,6 +30,7 @@ assert(!policy.eligibleCaseClaim('forensic','a',['forensic'],{mandate_id:'a'}))
 const uuid=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0')
 const admin={id:uuid(1),role:'admin'},bridge={id:uuid(2),role:'bridger'},other={id:uuid(3),role:'bridger'},mandate={id:uuid(4),role:'bridger'},attorney={id:uuid(5),role:'bridger'},forensic={id:uuid(6),role:'bridger'},unappointed={id:uuid(7),role:'bridger'}
 const appointments=new Map([[mandate.id,['mandate','forensic']],[attorney.id,['lawyer']],[forensic.id,['forensic']],[unappointed.id,['mandate']]])
+let fallbackAlerts=0
 let job, snapshot, purchase, history=[], evidence, balance=20, earnings=0, ledger=[]
 const outreach={id:uuid(15),status:'pending',phone:'+2348000000000',whatsapp_number:null,bridger_id:bridge.id}
 const client={
@@ -39,6 +40,7 @@ const client={
     if(sql==='BEGIN'){snapshot={job:job&&{...job},evidence,balance,earnings,ledger:[...ledger],history:[...history]};return {rows:[]}}
     if(sql==='COMMIT')return {rows:[]}
     if(sql==='ROLLBACK'){({job,evidence,balance,earnings,ledger,history}=snapshot);return {rows:[]}}
+    if(sql.includes('FROM pg_trigger'))return {rows:[{version:null}]}
     if(sql.startsWith('SELECT id FROM users'))return {rows:[{id:args[0]}]}
     if(sql.startsWith('SELECT o.id,o.status,c.phone,c.whatsapp_number'))return {rows:args[0]===outreach.id&&args[1]===outreach.bridger_id?[outreach]:[]}
     if(sql.startsWith('SELECT id,stage FROM hope_bridging_jobs WHERE source_outreach_id'))return {rows:job?.source_outreach_id===args[0]&&job.bridger_id===args[1]?[job]:[]}
@@ -83,7 +85,7 @@ const client={
 }
 const service=load('lib/hope-bridging.ts',{
   '@/lib/db':{getPool:()=>({connect:async()=>client,query:(...args)=>client.query(...args)})},
-  '@/lib/deposit-notifications':{notifyUser:async()=>true,notifyAdministrators:async()=>true},
+  '@/lib/deposit-notifications':{notifyUser:async()=>{fallbackAlerts++;return true},notifyAdministrators:async()=>{fallbackAlerts++;return true}},
   '@/lib/weave-guidance-departments':{getGuidanceStaffDepartments:async a=>appointments.get(a.id)||[]},
   '@/lib/regional-manager-commission':{ensureRegionalManagerCommissionSchema:async()=>{}},
   '@/lib/hope-bridging-schema':{ensureHopeBridgingSchema:async()=>{}},
@@ -109,6 +111,7 @@ async function test(){
   await assert.rejects(run(bridge,'submit',{note,willingConnection:true},Buffer.alloc(20)),/screenshot/)
   await run(bridge,'submit',{note,willingConnection:true},png)
   assert.equal(job.stage,'review');assert.equal(payment(),'not_earned')
+  assert.equal(fallbackAlerts,1,'without the migration the old admin notice still runs')
   assert.equal(evidence.type,'image/png')
   await assert.rejects(run(admin,'verify',{note}),/Unknown/)
   await assert.rejects(run(forensic,'credit_bridging',{confirmCredit:true}),/Mandate confirmation/)
