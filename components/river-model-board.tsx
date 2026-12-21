@@ -77,7 +77,7 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
       <button type="button" disabled={busy} onClick={()=>setApproval(null)}>Cancel</button>
      </div>
     </section>}
-    <p role="status" className={styles.secondary}>{busy?'River is preparing a reply…':status||(ready===null?'Opening River’s databoard…':ready?'':nativeUnits!==null?'The model provider is unavailable. River can still explain public access, outages and uncertain payments.':'River is unavailable.')}</p>
+    <p role="status" className={styles.secondary}>{busy?'River is preparing a reply…':status||(ready===null?'Opening River’s databoard…':ready?'':nativeUnits!==null?'The model provider is unavailable. River can still explain Weave roles, public access, outages and uncertain payments.':'River is unavailable.')}</p>
     <div ref={end}/>
    </div>
   </div>
@@ -85,7 +85,7 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
    onChange={value=>{setDraft(value);setApproval(null);setStatus('')}} onSend={()=>{
     const message=draft.trim()
     if(riverProcedure(message)?nativeUnits!==null:ready)setApproval(message)
-    else setStatus('This question needs a model provider. No message was sent. Try asking about an outage or an uncertain payment.')
+    else setStatus('This question needs a model provider. No message was sent. Try “Hi River,” ask about a Weave role, or ask about an outage.')
    }}/>
  </section>
 }
