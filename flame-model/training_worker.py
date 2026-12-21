@@ -126,8 +126,8 @@ class Workshop:
             current=self.status()
             if (current["candidateCycle"] or {}).get("state")=="running" or any(r["state"] in ("queued","training","evaluating") for r in current["runs"]):
                 raise ValueError("Finish the existing candidate work first.")
-            for sha in snapshots.values():
-                self.reviewed_snapshot(sha,actor)
+            for flame,sha in snapshots.items():
+                self.candidate_corpus(sha,actor,flame)
             row={"id":uuid.uuid4().hex,"state":"running","snapshots":snapshots,"steps":steps,"actor":actor,"createdAt":now(),"runs":{}}
             atomic(self.campaign_path,row)
             return row
@@ -137,6 +137,21 @@ class Workshop:
         if not p.is_file() or read(p).get("actor")!=actor:
             raise ValueError("Each snapshot must be imported and reviewed by the approving operator.")
         return self.root/("corpus-"+sha+".jsonl")
+
+    def candidate_corpus(self,sha,actor,flame):
+        corpus=self.reviewed_snapshot(sha,actor)
+        with corpus.open("rb") as source:
+            reviewed=source.read(LIMIT+1)
+        if len(reviewed)>LIMIT or hashlib.sha256(reviewed).hexdigest()!=sha:
+            raise ValueError("Candidate corpus size or hash mismatch.")
+        text=reviewed.decode("utf-8")
+        validate_corpus(text)
+        for line in text.splitlines():
+            if line.strip():
+                role=json.loads(line).get("flame")
+                if not isinstance(role,str) or role.strip().casefold()!=flame.casefold():
+                    raise ValueError("Every candidate row must name its assigned Flame.")
+        return corpus
 
     def advance_cycle(self):
         with self.lock:
@@ -183,7 +198,7 @@ class Workshop:
                 raise ValueError("Corpus selection changed; refresh and confirm.")
             if not cycle_id and (status["candidateCycle"] or {}).get("state")=="running":
                 raise ValueError("Wait until the approved candidate cycle finishes.")
-            corpus=self.reviewed_snapshot(sha,actor) if cycle_id else self.root/("corpus-"+sha+".jsonl")
+            corpus=self.candidate_corpus(sha,actor,flame) if cycle_id else self.root/("corpus-"+sha+".jsonl")
             with corpus.open("rb") as source:
                 reviewed_bytes=source.read(LIMIT+1)
             if len(reviewed_bytes)>LIMIT or hashlib.sha256(reviewed_bytes).hexdigest()!=sha:

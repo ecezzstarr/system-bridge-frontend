@@ -77,7 +77,7 @@ export function FlameTrainingWorkshop(){
    <h4 className="font-semibold">2 · Native training</h4>
    <fieldset className="my-3 space-y-2 rounded-lg border p-3">
     <legend>Private Flame candidate cycle</legend>
-    <p className="text-xs">Import and review a separate corpus for each Flame above, and keep each displayed SHA-256. This runs up to 240 CPU steps per candidate on the paired laptop, one at a time. It stops on a failed candidate or device interruption and never activates a model.</p>
+    <p className="text-xs">Import and review a separate corpus for each Flame above, tag every row with its Flame name, and keep each displayed SHA-256. This runs up to 240 CPU steps per candidate on the paired laptop, one at a time. It stops on a failed or interrupted run. There is no cancel button; start only when you can keep the laptop available. Evaluated means the report completed, not that the model passed. No model is activated.</p>
     {cycleFlames.map(flame=><label key={flame} className="block text-xs">{flame} reviewed corpus SHA-256
      <input className="block w-full rounded border bg-background p-1" value={cycleSnapshots[flame]} maxLength={64} disabled={busy||training} onChange={event=>setCycleSnapshots(previous=>({...previous,[flame]:event.target.value.trim()}))}/>
     </label>)}

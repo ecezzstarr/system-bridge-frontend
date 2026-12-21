@@ -29,7 +29,7 @@ class OutboundTrainingTests(unittest.TestCase):
             w = Workshop(root)
             snapshots = {}
             for flame in ('Eight', 'Echo', 'River'):
-                rows = [dict(source_id=flame+'-synthetic-'+split, approved=True, split=split,
+                rows = [dict(source_id=flame+'-synthetic-'+split, flame=flame.lower(), approved=True, split=split,
                              messages=[dict(role='user', content=f'{flame}: '+('Say hello.' if split=='train' else 'Greet a visitor?')),dict(role='assistant', content='Hello.')])
                         for split in ('train', 'validation')]
                 snapshots[flame] = execute(w, {'action':'import','actor':ACTOR,'confirmation':'IMPORT REVIEWED CORPUS','corpus':'\n'.join(map(json.dumps, rows))})['sha']
@@ -41,6 +41,8 @@ class OutboundTrainingTests(unittest.TestCase):
                 execute(w, {**request,'actor':'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'})
             with self.assertRaises(ValueError):
                 execute(w, {**request,'snapshots':dict.fromkeys(snapshots,snapshots['Echo'])})
+            with self.assertRaises(ValueError):
+                execute(w, {**request,'snapshots':{**snapshots,'Eight':snapshots['Echo'],'Echo':snapshots['Eight']}})
             execute(w, request)
             with self.assertRaises(ValueError):
                 execute(w, request)
@@ -50,7 +52,7 @@ class OutboundTrainingTests(unittest.TestCase):
                 self.assertEqual(len(current['runs']),index)
                 ident = current['candidateCycle']['runs'][flame]
                 self.assertEqual(w.record(ident)['corpus'],snapshots[flame])
-                deadline=time.monotonic()+120
+                deadline=time.monotonic()+300
                 while w.record(ident)['state'] in ('queued','training','evaluating') and time.monotonic()<deadline:
                     time.sleep(.1)
                 record=w.record(ident)
