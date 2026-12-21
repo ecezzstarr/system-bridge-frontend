@@ -205,7 +205,7 @@ const conversational:readonly {role:Role;key:string;ask:RegExp;answer:string}[]=
     ask:/^(?:(?:whats|what is) the difference between (?:a |an )?(?:contact|reply|introduction|opened connection) and (?:a )?(?:verified |confirmed )?sale|does (?:a |an )?(?:contact|reply|introduction|opened connection) count as (?:a )?(?:verified |confirmed )?sale)$/,
     answer:'A contact, real reply or opened connection records outreach, not a verified sale. Record what the prospect actually said or agreed to. Use the sales record to confirm a purchase separately.'},
 ]
-const actionTail=/(?:[.!?;:\n]\s*|,?\s+\b(?:and|then|also|now)\s+)(?:please\s+)?(?:go ahead and\s+)?(?:open it|send|publish|post|claim|assign|approve|deploy|release|pay|transfer|mark|save|change|execute|delete|skip|bypass)\b/i
+const actionTail=/(?:[.!?;:\n]\s*|,?\s+\b(?:and|then|also|now)\s+)(?:(?:can|could|would|will)\s+(?:you|we)\s+)?(?:(?:please|also|then)\s+)*(?:go ahead and\s+)?(?:open it|send|publish|post|claim|assign|approve|deploy|release|pay|transfer|mark|save|change|execute|delete|skip|bypass|register|enroll|sign (?:me |us )?up|restart|refund|activate|merge)\b/i
 const quotedSpeech=/^\s*["'“‘]|\b(?:my|someone|a) (?:manager|client|friend|agent|bridger) (?:said|wrote|asked)\b/i
 
 const myDepartment:Record<Role,string>={

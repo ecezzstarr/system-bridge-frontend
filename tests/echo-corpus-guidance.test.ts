@@ -133,6 +133,10 @@ for(const compound of [
   'Tell me about physical distribution. Assign this to another Agent.',
   'Teach me about prospect outreach; publish my draft.',
   'Explain stock handover and please approve the payout.',
+  'Teach me about prospect outreach, and can you also register me?',
+  'Explain stock handover. Could you also sign me up?',
+  'Tell me about physical distribution then please refund the buyer.',
+  'Teach me about prospect outreach; then restart the worker.',
   'My manager said “teach me about prospect outreach”',
 ]){
   for(const role of ['agent','bridger'] as const)assert.equal(echoCorpusGuidance(compound,role),null,compound)
@@ -195,13 +199,18 @@ import {runInNewContext} from 'node:vm'
   assert.equal(response.body.operationReview,undefined)
  }
  assert.deepEqual(fallback,[])
- const compound='Tell me about physical distribution. Assign this to another Agent.'
+ const compounds=[
+  'Tell me about physical distribution. Assign this to another Agent.',
+  'Tell me about physical distribution, and can you also register me with the code I just pasted?',
+ ]
  role='agent'
- const unrelated=await post({message:compound})
- assert.equal(unrelated.status,200)
- assert.equal(unrelated.body.movement,null)
- assert.equal(unrelated.body.operationReview,undefined)
- assert.deepEqual(fallback,[compound],'Do not rewrite compound text into a standalone command')
- assert.deepEqual(charged,['native_reply','native_reply','native_reply'])
- assert.equal(saved.length,3)
+ for(const message of compounds){
+  const unrelated=await post({message})
+  assert.equal(unrelated.status,200)
+  assert.equal(unrelated.body.movement,null)
+  assert.equal(unrelated.body.operationReview,undefined)
+ }
+ assert.deepEqual(fallback,compounds,'Do not rewrite compound text into a standalone command')
+ assert.deepEqual(charged,Array(heldOut.length+compounds.length).fill('native_reply'))
+ assert.equal(saved.length,heldOut.length+compounds.length)
 })().catch(error=>{console.error(error);process.exitCode=1})
