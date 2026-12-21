@@ -59,7 +59,9 @@ async function test(ownerManaged = false) {
   batch = [row]
   await deliverPushBatch()
   assert.equal(sent.length, 1)
-  assert.equal(JSON.parse(sent[0][1]).body, 'World')
+  assert.deepEqual(JSON.parse(sent[0][1]), ownerManaged
+    ? { title: 'WEAVE', body: 'You have a new notification. Open your Weave inbox to read it.' }
+    : { id: 'id', title: 'Hello', body: 'World' })
   assert(queries.some(q => q.query.startsWith('DELETE FROM weave_push_queue')))
   failure = { statusCode: 410 }
   await deliverPushBatch()
@@ -77,4 +79,32 @@ async function test(ownerManaged = false) {
   assert.equal(sent.length, count + (ownerManaged ? 0 : 1), 'Windows queue drops old device work, not inbox records')
   console.log('Phone push worker, retries, stale subscriptions, ownership and service worker tests passed')
 }
-test().then(() => test(true)).catch(error => { console.error(error); process.exitCode = 1 })
+async function health() {
+  const source = ts.transpileModule(fs.readFileSync('app/api/admin/notification-health/route.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText
+  for (const configured of [false, true]) {
+    const module = { exports: {} }
+    let role = 'agent'
+    let queries = 0
+    const requireModule = name => ({
+      'next/server': { NextResponse: { json: (body, options) => ({ body, status: options?.status ?? 200 }) } },
+      '@/lib/auth-api': { getAuthUser: async () => ({ id: 'fixture-admin', role }) },
+      '@/lib/web-push': { phonePushWorkerConfigured: () => configured },
+      '@/lib/db': { getPool: () => ({ query: async sql => {
+        queries++
+        assert.doesNotMatch(sql, /public_key|private_key|p256dh|\bs\.auth\b/)
+        return { rows: sql.includes('to_regclass') ? [{ subscriptions: 'exists', queue: 'exists' }] : [] }
+      } }) },
+    })[name]
+    vm.runInNewContext(source, { module, exports: module.exports, console, require: requireModule })
+    assert.equal((await module.exports.GET({})).status, 403)
+    assert.equal(queries, 0)
+    role = 'admin'
+    const output = await module.exports.GET({})
+    assert.equal(output.status, 200)
+    assert.equal(output.body.push.workerConfigured, configured)
+    assert.equal(output.body.push.initialized, true)
+  }
+}
+test().then(() => test(true)).then(health).catch(error => { console.error(error); process.exitCode = 1 })

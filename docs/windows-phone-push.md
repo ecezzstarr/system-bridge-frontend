@@ -23,4 +23,6 @@ a separate reviewed release operation.
    discards queued device deliveries older than 15 minutes, not the inbox
    messages, to avoid sending stale backlog when service returns.
 
+Windows sends only a generic lock-screen message; it does not include the notice title, content, or identifier. Open the signed-in inbox for details. The health workshop reports host configuration separately from real device delivery.
+
 No actual device delivery is proven by the automated tests.

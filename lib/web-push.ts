@@ -2,8 +2,11 @@ import webpush from 'web-push'
 import { getPool } from '@/lib/db'
 
 const ownerManagedPushSchema = () => typeof process !== 'undefined' && process.env.WEAVE_PUSH_OWNER_SCHEMA === '1'
+export function phonePushWorkerConfigured() {
+  return typeof process === 'undefined' || process.env.WEAVE_DISABLE_PUSH_WORKER !== '1'
+}
 export function phonePushEnabled() {
-  return !ownerManagedPushSchema() || process.env.WEAVE_DISABLE_PUSH_WORKER !== '1'
+  return !ownerManagedPushSchema() || phonePushWorkerConfigured()
 }
 
 let initialization: Promise<{ publicKey: string; privateKey: string }> | undefined
@@ -79,8 +82,9 @@ export async function deliverPushBatch() {
       if (!discard) {
         try {
           await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-            JSON.stringify({ id: row.notification_id, title: String(row.title || 'WEAVE').slice(0,120),
-              body: String(row.content || '').slice(0,800) }), {
+            JSON.stringify(ownerManagedPushSchema() ? { title: 'WEAVE', body: 'You have a new notification. Open your Weave inbox to read it.' } :
+              { id: row.notification_id, title: String(row.title || 'WEAVE').slice(0,120),
+                body: String(row.content || '').slice(0,800) }), {
               vapidDetails: { subject: 'https://weavingsystem.online', ...keys }, TTL: 86400, timeout: 5000,
             })
           discard = true
