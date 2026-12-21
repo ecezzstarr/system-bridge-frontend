@@ -39,6 +39,22 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
     INSERT INTO weave_river_board_turns(message) VALUES('do not return this secret row');
     SET LOCAL ROLE ${name};
   `)
+  // No business rows are needed; model the precise restricted trigger rights
+  // and then remove one canonical non-Flame permission/presence independently.
+  const alerts=lib.RECOVERY_CATALOG.find(group=>group.id==='work-alerts').requires
+  const relations=[...new Set(alerts.map(row=>row.relation))]
+  assert(relations.includes('weave_regional_manager_agents'))
+  await ddl('RESET ROLE;')
+  for(const relation of relations){
+   const rights=alerts.filter(row=>row.relation===relation)
+   const columns=[...new Set(rights.map(row=>row.column))]
+   await ddl('CREATE TABLE '+relation+'('+columns.map(column=>column+' text').join(',')+');')
+   for(const privilege of [...new Set(rights.map(row=>row.privilege))]){
+    const permitted=rights.filter(row=>row.privilege===privilege).map(row=>row.column)
+    await ddl('GRANT '+privilege+'('+permitted.join(',')+') ON '+relation+' TO '+name+';')
+   }
+  }
+  await ddl('SET LOCAL ROLE '+name+';')
   const queries=[]
   const query=(text,values)=>{queries.push(text);return db.query(text,values)}
   assert.equal((await db.query("SELECT has_schema_privilege(current_schema(),'CREATE') AS ddl")).rows[0].ddl,false)
@@ -65,6 +81,8 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   assert.equal(status(report,'database'),'passed')
   assert.equal(status(report,'river-history'),'passed','effective column-only grants must count')
   assert.equal(status(report,'eight-history'),'failed','missing column prevents a pass')
+  assert.equal(status(report,'work-alerts'),'passed','canonical work alert tables and column grants are adequate')
+  assert.equal(status(report,'withdrawals'),'failed','unprovisioned withdrawal requests cannot be treated as available')
   assert.equal(status(report,'flame-usage'),'failed','missing tables prevent a pass')
   assert(!JSON.stringify(report).includes('secret'))
   assert.equal(queries.length,2)
@@ -80,6 +98,13 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   const locked=await (await route.GET(entry)).json()
   assert.equal(status(locked,'river-history'),'failed','actual INSERT privilege is required')
   assert.equal(status(locked,'eight-history'),'unknown','RLS must not be treated as verified operational access')
+  await ddl('RESET ROLE; REVOKE INSERT(id) ON notifications FROM '+name+'; SET LOCAL ROLE '+name+';')
+  const deniedNotice=await (await route.GET(entry)).json()
+  assert.match(deniedNotice.checks.find(c=>c.id==='work-alerts').detail,/effective privilege/)
+  await ddl('RESET ROLE; GRANT INSERT(id) ON notifications TO '+name+'; DROP TABLE weave_regional_manager_agents; SET LOCAL ROLE '+name+';')
+  const missingRegional=await (await route.GET(entry)).json()
+  assert.equal(status(missingRegional,'work-alerts'),'failed')
+  assert.match(missingRegional.checks.find(c=>c.id==='work-alerts').detail,/table or column/)
   const offline=await lib.inspectRecoveryDatabase(async()=>{throw Error('private password and host')})
   assert.equal(offline[0].status,'unavailable')
   assert(offline.slice(1).every(c=>c.status==='unknown'))

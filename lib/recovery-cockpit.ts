@@ -27,6 +27,63 @@ export const RECOVERY_CATALOG=[
  {id:'river-history',label:'River Board conversation history',requires:[
   ...spec('weave_river_board_turns',{SELECT:'id user_id message response created_at',INSERT:'user_id message response'}),
  ]},
+ {id:'work-alerts',label:'Hope and Stability work alert prerequisites',requires:[
+  ...spec('users',{SELECT:'id role is_active'}),
+  ...spec('weave_guidance_staff_applications',{SELECT:'user_id source_role department status'}),
+  ...spec('bridger_agentic_purchases',{SELECT:'user_id'}),
+  ...spec('enterprise_legions',{SELECT:'source_user_id active employment_status'}),
+  ...spec('weave_regional_manager_appointments',{SELECT:'user_id source_role status'}),
+  ...spec('weave_regional_manager_agents',{SELECT:'agent_user_id regional_manager_user_id status'}),
+  ...spec('hope_bridging_jobs',{SELECT:'id bridger_id mandate_id attorney_id'}),
+  ...spec('hope_bridging_events',{INSERT:'job_id actor_id action from_stage to_stage note'}),
+  ...spec('weave_reach_delivery_requests',{SELECT:'id request_kind assigned_agent_id status'}),
+  ...spec('weave_reach_physical_job_records',{SELECT:'request_id regional_manager_id posted_at'}),
+  ...spec('notifications',{INSERT:'id user_id type title content from_user_name link'}),
+ ]},
+ {id:'withdrawals',label:'Withdrawal request records',requires:[
+  ...spec('withdrawal_requests',{
+   SELECT:'id user_id amount_trx wallet_address status admin_note method payout_details amount_ngn created_at updated_at',
+   INSERT:'user_id amount_trx wallet_address status admin_note method payout_details amount_ngn created_at updated_at',
+   UPDATE:'status admin_note updated_at',
+  }),
+ ]},
+ {id:'receipts',label:'Weave receipt records',requires:[
+  ...spec('weave_receipts',{
+   SELECT:'id receipt_number user_id kind source source_id amount currency status description metadata created_at',
+   INSERT:'receipt_number user_id kind source source_id amount currency status description metadata',
+  }),
+ ]},
+ {id:'customer-door',label:'Customer Door orders and settlement records',requires:[
+  ...spec('client_store_orders',{
+   SELECT:'id store_id item_id customer_name customer_contact customer_wallet payment_reference customer_note amount currency status payment_status created_at updated_at legion_id legion_sales_code legion_attributed_at',
+   INSERT:'store_id item_id customer_name customer_contact customer_wallet payment_reference customer_note amount currency status payment_status legion_id legion_sales_code legion_attributed_at',
+   UPDATE:'payment_reference status payment_status updated_at',
+  }),
+  ...spec('client_business_stores',{SELECT:'id client_id name'}),
+  ...spec('client_store_items',{SELECT:'id offer_type'}),
+  ...spec('wallets',{SELECT:'id user_id balance_trx is_primary',UPDATE:'balance_trx updated_at'}),
+  ...spec('ledger_entries',{INSERT:'id user_id entry_type amount currency description balance_before balance_after metadata created_at'}),
+  ...spec('client_customer_door_settlements',{
+   SELECT:'id order_id store_id client_id funding_user_id payment_source original_amount original_currency credited_flame_coin payment_reference verified_by verification_note client_balance_after receipt_number created_at',
+   INSERT:'order_id store_id client_id funding_user_id payment_source original_amount original_currency credited_flame_coin payment_reference verified_by verification_note client_balance_after receipt_number',
+  }),
+ ]},
+ {id:'legion-lifecycle',label:'Legion applications, employment and releases',requires:[
+  ...spec('enterprise_legions',{
+   SELECT:'id client_id enterprise_application_id file_number name contact livelihood_role source_user_id source_role active employment_status accepted_at released_at released_by release_reason function_title profit_participation sales_code sales_enabled created_at updated_at',
+   INSERT:'client_id enterprise_application_id file_number name contact livelihood_role source_user_id source_role active employment_status accepted_at function_title profit_participation',
+   UPDATE:'active employment_status released_at released_by release_reason sales_enabled sales_code updated_at',
+  }),
+  ...spec('legion_lifestyle_applications',{
+   SELECT:'id applicant_user_id applicant_role client_id enterprise_application_id file_number direction status note function_title profit_participation created_at updated_at accepted_at',
+   INSERT:'applicant_user_id applicant_role client_id enterprise_application_id file_number direction status note function_title profit_participation',
+   UPDATE:'status updated_at accepted_at',
+  }),
+  ...spec('legion_employment_releases',{
+   SELECT:'id legion_id client_id source_user_id actor_user_id actor_position reason pending_orders unpaid_orders released_at',
+   INSERT:'legion_id client_id source_user_id actor_user_id actor_position reason pending_orders unpaid_orders',
+  }),
+ ]},
  {id:'training',label:'Private paired training records (optional)',requires:[
   ...spec('weave_laptop_pairings',{SELECT:'id code_hash label created_by created_at expires_at used_at',INSERT:'code_hash label created_by expires_at',UPDATE:'used_at'}),
   ...spec('weave_laptop_devices',{SELECT:'id label token_hash created_by created_at expires_at revoked_at last_seen_at snapshot',INSERT:'label token_hash created_by expires_at',UPDATE:'revoked_at last_seen_at snapshot'}),
