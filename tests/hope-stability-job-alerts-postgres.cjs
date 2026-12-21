@@ -41,9 +41,13 @@ async function run(){
       CREATE TABLE users(id uuid PRIMARY KEY,role text NOT NULL,is_active boolean NOT NULL DEFAULT true);
       CREATE TABLE notifications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid REFERENCES users(id),type text NOT NULL,
         title text NOT NULL,content text NOT NULL,from_user_name text,link text);
-      CREATE TABLE weave_regional_manager_agents(regional_manager_user_id uuid,agent_user_id uuid,status text);
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='weave_app') THEN CREATE ROLE weave_app; END IF;
+      END $$;
+      GRANT USAGE ON SCHEMA public TO weave_app;
       CREATE TABLE weave_regional_manager_appointments(user_id uuid PRIMARY KEY,status text,source_role text);
-      CREATE TABLE enterprise_legions(source_user_id uuid,active boolean,employment_status text);
+      CREATE TABLE enterprise_legions(active boolean NOT NULL DEFAULT true);
+      INSERT INTO enterprise_legions VALUES(false);
       CREATE TABLE weave_guidance_staff_applications(user_id uuid,source_role text,department text,status text);
       CREATE TABLE bridger_agentic_purchases(user_id uuid PRIMARY KEY);
       CREATE TABLE market_prospect_outreach(id uuid PRIMARY KEY);
@@ -54,6 +58,15 @@ async function run(){
     await db.ddl(migration('20261220_hope_bridging_carrier.sql'))
     await db.ddl(migration('20261220_hope_bridging_pricing.sql'))
     await db.ddl(migration('20261220_stability_physical_jobs.sql'))
+    await db.ddl(migration('20261221_work_alert_schema_prerequisites.sql'))
+    await db.ddl(migration('20261221_work_alert_schema_prerequisites.sql'))
+    const legacy=(await db.query("SELECT active,source_user_id,employment_status FROM enterprise_legions")).rows
+    assert.deepEqual(legacy,[{active:false,source_user_id:null,employment_status:'active'}])
+    assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM weave_regional_manager_agents')).rows[0].n,0)
+    assert.equal((await db.query("SELECT has_column_privilege('weave_app','notifications','id','INSERT') AS insert_id")).rows[0].insert_id,true)
+    const rights=(await db.query(`SELECT has_table_privilege('weave_app','notifications','INSERT') AS insert_all,
+      has_column_privilege('weave_app','weave_regional_manager_agents','assigned_by','SELECT') AS assigned_by`)).rows[0]
+    assert.deepEqual(rights,{insert_all:false,assigned_by:false})
     await db.ddl(migration('20261221_work_transition_alerts.sql'))
     await db.ddl(migration('20261221_work_transition_alerts.sql'))
     for(const [name,u] of Object.entries(users))await db.query('INSERT INTO users VALUES($1,$2,$3)',[u.id,u.role,name!=='inactiveAdmin'])
@@ -61,9 +74,9 @@ async function run(){
       if(name!=='unpaidForensic')await db.query('INSERT INTO bridger_agentic_purchases VALUES($1)',[users[name].id])
       for(const p of positions)await db.query("INSERT INTO weave_guidance_staff_applications VALUES($1,'bridger',$2,'approved')",[users[name].id,p])
     }
-    for(const name of ['restrictedForensic','legionAgent'])await db.query("INSERT INTO enterprise_legions VALUES($1,true,'active')",[users[name].id])
+    for(const name of ['restrictedForensic','legionAgent'])await db.query("INSERT INTO enterprise_legions (source_user_id,active,employment_status) VALUES($1,true,'active')",[users[name].id])
     await db.query("INSERT INTO weave_regional_manager_appointments VALUES($1,'active','agent'),($2,'active','bridger')",[users.manager.id,users.mandate.id])
-    await db.query("INSERT INTO weave_regional_manager_agents VALUES($1,$2,'active'),($1,$3,'active')",[users.manager.id,users.agent.id,users.legionAgent.id])
+    await db.query("INSERT INTO weave_regional_manager_agents (regional_manager_user_id,agent_user_id,status) VALUES($1,$2,'active'),($1,$3,'active')",[users.manager.id,users.agent.id,users.legionAgent.id])
     const admins=['admin','secondAdmin']
     async function assertAlert(title,recipientNames,clear=true){
       const rows=(await db.query("SELECT user_id,type,link,content,from_user_name FROM notifications WHERE title=$1 ORDER BY user_id",[title])).rows
@@ -178,9 +191,9 @@ async function run(){
     await assertAlert('Client repayment recorded',[...admins,'manager'])
     if(embedded){
       // Runtime holds only the table rights already needed by these routes.
-      await db.ddl(`CREATE ROLE weave_app; GRANT USAGE ON SCHEMA public TO weave_app;
-        GRANT SELECT ON users,weave_guidance_staff_applications,bridger_agentic_purchases,enterprise_legions,weave_regional_manager_appointments,weave_regional_manager_agents,hope_bridging_jobs,weave_reach_delivery_requests,weave_reach_physical_job_records TO weave_app;
-        GRANT INSERT ON notifications,hope_bridging_events TO weave_app;
+      await db.ddl(`GRANT SELECT ON users,hope_bridging_jobs,weave_reach_delivery_requests,weave_reach_physical_job_records TO weave_app;
+        GRANT INSERT (user_id,type,title,content,from_user_name,link) ON notifications TO weave_app;
+        GRANT INSERT ON hope_bridging_events TO weave_app;
         GRANT UPDATE ON weave_reach_physical_job_records TO weave_app;`)
       await db.ddl(migration('20261221_work_transition_alerts.sql'))
       await db.ddl('SET ROLE weave_app')
