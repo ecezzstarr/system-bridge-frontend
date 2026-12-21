@@ -30,8 +30,9 @@ async function main() {
   Object.assign(dependencies,{
     'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},
     '@/lib/auth-api':{getAuthUser:async()=>({id:randomUUID(),role:'bridger'})},
-    '@/lib/db':{sql:async(parts,...values)=>{writes.push([parts.join(''),values]);return []}},
+    '@/lib/db':{getPool:()=>{throw Error('Sunshine intake must not read physical jobs')},sql:async(parts,...values)=>{writes.push([parts.join(''),values]);return []}},
     '@/lib/sunshine-presence':helper,
+    '@/lib/echo-physical-jobs':load('lib/echo-physical-jobs.ts'),
     '@/lib/flame-capabilities':capabilities,
     '@/lib/echo-operation-adapters':{echoOperationAdapter:()=>null},
     '@/lib/personal-flame':{PERSONAL_FLAME_MAX_MESSAGE:4000},
