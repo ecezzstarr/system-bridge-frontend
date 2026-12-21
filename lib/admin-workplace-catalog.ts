@@ -377,6 +377,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Read the company rules covering roles, verified money, customer service, code review, information and operating responsibility."
   },
   {
+    "title": "Flame Provider",
+    "href": "/admin/flame-provider",
+    "description": "Review recorded Flame usage, prepaid allowance purchases and your Administrations inbox."
+  },
+  {
     "title": "Weave One Training Workshop",
     "href": "/admin/flame-training",
     "description": "Import reviewed institutional dialogue, train native weights, evaluate and deploy private pilot checkpoints."
