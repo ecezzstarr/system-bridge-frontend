@@ -78,7 +78,16 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
   assert.match(answer,/reconcile/)
   assert.doesNotMatch(JSON.stringify(turns),/Earlier River question|Private Echo notes/)
  }
- assert.deepEqual(usage,['model_reply','model_reply','native_reply','native_reply','native_reply'])
+ for(const text of ['Hi River','I am a new agent','What does a Bridger do?']){
+  const response=await route.exports.POST(req({...procedure,message:text}))
+  assert.equal(response.status,200)
+  const answer=(await response.json()).messages.at(-1).content
+  assert.match(answer,/Weave Flame made by Administrations/)
+  assert.match(answer,/Hope.*Stability.*Dream Lovely/)
+  assert.match(answer,/Echo/)
+  assert.match(answer,/cannot check your account/)
+ }
+ assert.deepEqual(usage,['model_reply','model_reply','native_reply','native_reply','native_reply','native_reply','native_reply','native_reply'])
  assert.equal(callCount,2)
  assert.equal(rows.get('a').length,2)
  console.log('PASS: River model consent, usage, owner-only history and separate model context')

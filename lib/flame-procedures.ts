@@ -16,7 +16,8 @@ export function windowsReleaseGuidance(message:string){
  const release=/\b(?:release|live site|production|deploy\w*|cutover|rollout|go live|checks?|ci)\b/.test(q)
  const windowsPackage=/\bwindows (?:release |candidate )?(?:package|artifact|candidate)\b/.test(q)
  const nextStep=/\b(?:what (?:next|remains|is left|else)|whats (?:next|left)|next step)\b/.test(q)
- if(!windowsPackage&&!(revision&&release&&(packageStep||liveMismatch||nextStep))&&
+ const shortRelease=/^(?:(?:eight|please) )*(?:(?:how (?:do|can) (?:i|we)|how to) (?:release|deploy)(?: (?:weave|main|a (?:new )?release|the (?:latest |new )?(?:release|update|build)))?|(?:what is|whats) (?:the )?(?:release|deployment) process|(?:what is|whats) next after (?:the )?(?:merge|checks pass|green checks))$/.test(q)
+ if(!shortRelease&&!windowsPackage&&!(revision&&release&&(packageStep||liveMismatch||nextStep))&&
     !(packageStep&&/\brelease workshop\b/.test(q)))return null
  return [
   'If the site still reports the previous release, treat the new one as unverified. Green checks alone do not install it.',
@@ -29,12 +30,13 @@ export function windowsReleaseGuidance(message:string){
 // Registration and DepartmentEntryTicketGate own these steps and the one-use code.
 export function entryRegistrationGuidance(message:string){
  const q=question(message)
+ const approvedLoanPhrase=/\b(?:loan (?:was |is |got |has been )?approved|approved (?:my |the )?loan|got (?:my |the )?loan approved)\b/.test(q)
  const loan=/\b(?:entry|registration|ticket|department|agent|bridger) (?:fee )?loan\b/.test(q)
  const registration=/\b(?:register|registering|registration|sign up|signup|entry ticket|enrolment|enrollment)\b/.test(q)
  const recovery=/\b(?:password|recover(?:y)?|reset|forgotten|forgot)\b/.test(q)
  const code=/\b(?:code|codes)\b/.test(q)
  if(/\b(?:approve|reject|mark|reissue|generate|send me)\b/.test(q))return null
- if(!(loan&&(code||recovery||registration&&/\b(?:approved|granted|accepted|finish|complete|resume)\b/.test(q))||
+ if(!(approvedLoanPhrase&&(registration||recovery||code||/\b(?:whats next|what (?:now|next|do i do)|next step)\b/.test(q))||loan&&(code||recovery||registration&&/\b(?:approved|granted|accepted|finish|complete|resume)\b/.test(q))||
       registration&&code&&(recovery||/\b(?:agent|stability|bridger|hope|departmental|one use)\b/.test(q))))return null
  const agent=/\b(?:agent|stability)\b/.test(q)
  const bridger=/\bbridger\b/.test(q)||!agent&&/\bhope\b/.test(q)
@@ -54,6 +56,7 @@ export function entryRegistrationGuidance(message:string){
 // selfhost/hosting-continuity/edge-fallback.mjs and docs/paystack-platform-integration.md.
 export function riverProcedure(message:string){
  const q=question(message)
+ if(/^(?:(?:hi|hello|hey)(?: river)?|what can (?:you|river) do|how (?:can|do) i get started(?: in weave)?|(?:im|i am) (?:an? )?(?:new )?(?:agent|bridger|client)|what (?:is|does) (?:an? )?(?:agent|bridger|client)(?: do)?)$/.test(q))return 'I’m River, a Weave Flame made by Administrations. Bridgers work online through Hope, Agents handle physical work through Stability, and Clients use Dream Lovely and their File Folder. For help with your account, work or next step, open Echo in Flame. I can explain what to do during maintenance, but cannot check your account or make changes here.'
  const origin=/\b(?:laptop|origin|host|server|backend|back end|private app)\b/.test(q)
  const fallback=/\b(?:brochure|public (?:site|page|pages|preview|fallback|website)|cloudflare pages|static (?:site|page)|fallback)\b/.test(q)
  const outage=/\b(?:asleep|sleep\w*|offline|unavailable|down|unreachable|off|outage|fails?|failed|cannot|cant|wont|not working)\b/.test(q)

@@ -105,3 +105,12 @@ for(const q of ['check production status','open Release Workshop','read source a
 for(const q of ['How do workshops fit together?','Check my payment status','Retry the payment now','What if my laptop sleeps during a movie?'])
  assert.equal(riverProcedure(q),null,q)
 console.log('PASS: all approved institutional seed rows and workshop topics, four role scopes, no candidate data or live/execute authority')
+
+for(const text of ['My loan was approved. What now?', 'My loan got approved, how do I sign up?']){
+ const answer=echoCorpusGuidance(text,'agent')?.guidance||''
+ assert.match(answer,/Use Code & Continue Registration/)
+ assert.match(answer,/Do not pay again/)
+}
+for(const text of ['How do I deploy?', 'How do we release Weave?', 'What’s next after the merge?']){
+ assert.match(windowsReleaseGuidance(text)||'',/Approve verified package/)
+}
