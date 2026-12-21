@@ -1,8 +1,48 @@
 import { getPool } from '@/lib/db'
 
+
+/** Production schema is applied by the database owner at release time.
+ * The web application checks its own narrow access without issuing DDL.
+ */
+async function checkInstalledSchema() {
+  const {rows} = await getPool().query(`
+    SELECT (
+      to_regclass('public.hope_bridging_jobs') IS NOT NULL
+      AND to_regclass('public.hope_bridging_events') IS NOT NULL
+      AND to_regclass('public.hope_bridging_evidence') IS NOT NULL
+      AND to_regclass('public.hope_bridging_outreach_idx') IS NOT NULL
+      AND to_regclass('public.hope_bridging_credit_ledger_idx') IS NOT NULL
+      AND (SELECT count(*) FROM pg_attribute
+        WHERE attrelid=to_regclass('public.hope_bridging_jobs') AND NOT attisdropped
+        AND attname::text=ANY(ARRAY[
+          'mandate_confirmed_at','mandate_confirmed_by','mandate_confirmation_note',
+          'credited_amount','credit_rate_ngn','credit_rate_source','credit_ledger_id',
+          'source_kind','source_outreach_id'
+        ]::text[]))=9
+      AND (SELECT count(*) FROM pg_constraint WHERE conrelid=to_regclass('public.hope_bridging_jobs')
+        AND convalidated AND conname::text=ANY(ARRAY['hope_bridging_jobs_price_range_check','hope_bridging_jobs_source_check']::text[]))=2
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_jobs'),'SELECT'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_jobs'),'INSERT'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_jobs'),'UPDATE'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_events'),'SELECT'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_events'),'INSERT'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_evidence'),'SELECT'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_evidence'),'INSERT'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_evidence'),'UPDATE'),false)
+      AND COALESCE(has_table_privilege(to_regclass('public.hope_bridging_evidence'),'DELETE'),false)
+    ) AS ready
+  `)
+  if (rows[0]?.ready!==true) throw new Error('Hope Bridging database setup is not ready. Apply the owner migrations and scoped runtime grants.')
+}
+
 let ready: Promise<void> | null = null
 export function ensureHopeBridgingSchema() {
-  if (!ready) ready = getPool().query(`-- Fixed NGN jobs run before the existing sale/commission pipeline.
+  if (ready) return ready
+  if (process.env.NODE_ENV === 'production') {
+    ready = checkInstalledSchema().catch(error => { ready = null; throw error })
+    return ready
+  }
+  ready = getPool().query(`-- Fixed NGN jobs run before the existing sale/commission pipeline.
 CREATE TABLE IF NOT EXISTS hope_bridging_jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   platform varchar(60) NOT NULL,

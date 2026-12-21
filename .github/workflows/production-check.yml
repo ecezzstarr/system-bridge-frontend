@@ -200,6 +200,9 @@ jobs:
           node tests/pro-file-folder-textured-world-regression.cjs
           node tests/pro-file-folder-building-plan-parts-speed-bay-regression.cjs
 
+      - name: Hope Bridging restricted runtime regression
+        run: node tests/hope-bridging-restricted-runtime.cjs
+
       - name: Bridger outreach and Agent daily work integrity
         run: |
           node tests/bridger-agent-daily-work-integrity.cjs
