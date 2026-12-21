@@ -1,4 +1,5 @@
 'use client'
+import {StabilityWorkYield} from '@/components/stability-work-yield'
 import { UsdValue } from '@/components/usd-value'
 import Link from 'next/link'
 import {useCallback,useEffect,useState} from 'react'
@@ -77,6 +78,7 @@ export default function CompanyMovementPage(){
       <h1 className="text-3xl font-black">Company Movement Intelligence</h1>
       <p className="max-w-4xl text-sm leading-6 text-slate-300">Observe what each department is moving: purchases, verified fulfilment, registrations, payment queues and staff records. A recorded attempt is not a verified sale, and a wallet credit is not company profit.</p>
     </div>
+    <StabilityWorkYield token={token}/>
     <div className="flex flex-wrap items-center gap-2" aria-label="Reporting window">
       {periodOptions.map(d=><button key={d} type="button" onClick={()=>setDays(d)}
         aria-pressed={days===d} className={'min-h-10 rounded-lg border px-4 py-2 text-sm '+(days===d?'border-cyan-300 bg-cyan-300/15 text-white':'border-white/15 text-slate-300')}>
