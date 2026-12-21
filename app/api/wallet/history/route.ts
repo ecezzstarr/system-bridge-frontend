@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
+import {basicHistoryQuery} from '@/lib/wallet-history-basic'
 import {getPool} from '@/lib/db'
 import {isWalletHistoryKind,type WalletHistoryKind} from '@/lib/wallet-history'
 
@@ -13,8 +14,8 @@ function cursorValue(raw:string|null,kind:WalletHistoryKind,search:string){
   if(raw.length>1024)throw Error('Invalid history cursor')
   try{
     const value=JSON.parse(Buffer.from(raw,'base64url').toString('utf8'))
-    if(value.kind!==kind||value.search!==search||typeof value.id!=='string'||!uuid.test(value.id)||typeof value.at!=='string'||value.at.length>80||!Number.isFinite(Date.parse(value.at)))throw Error('Invalid cursor')
-    return {id:value.id as string,at:value.at as string}
+    if(value.kind!==kind||value.search!==search||typeof value.id!=='string'||(!uuid.test(value.id)&&!(value.limited===true&&/^\d{1,20}$/.test(value.id)))||typeof value.at!=='string'||value.at.length>80||!Number.isFinite(Date.parse(value.at)))throw Error('Invalid cursor')
+    return {id:value.id as string,at:value.at as string,limited:value.limited===true}
   }catch{throw Error('Invalid history cursor')}
 }
 // Page first, then correlate only the selected records to the same owner's ledger.
@@ -33,7 +34,7 @@ const depositQuery=`
   )
   SELECT p.*,p.created_at::text AS cursor_at,
     evidence.credit_count,evidence.credited_amount,evidence.last_credit_at,
-    evidence.manual_credit,evidence.refund_event,evidence.failure_event,events.items AS events
+    evidence.manual_credit,evidence.refund_event,evidence.failure_event,evidence.checkout_unknown,events.items AS events
   FROM page p
   LEFT JOIN LATERAL (
     SELECT COUNT(*) FILTER(WHERE l.amount>0 AND l.currency IN ('TRX','Flame Coin','System Switch')) AS credit_count,
@@ -41,6 +42,7 @@ const depositQuery=`
       MAX(l.created_at) FILTER(WHERE l.amount>0 AND l.currency IN ('TRX','Flame Coin','System Switch')) AS last_credit_at,
       COALESCE(BOOL_OR(l.amount>0 AND l.metadata->>'event_type'='paystack.manual_admin_credit'),false) AS manual_credit,
       COALESCE(BOOL_OR(l.metadata->>'event_type'='refund.processed'),false) AS refund_event,
+      COALESCE(BOOL_OR(l.metadata->>'status'='initialization_unknown'),false) AS checkout_unknown,
       COALESCE(BOOL_OR(l.metadata->>'event_type'='charge.failed' OR l.metadata->>'status'='initialization_failed'),false) AS failure_event
     FROM ledger_entries l WHERE l.user_id=$1::uuid AND l.entry_type='deposit' AND l.metadata->>'deposit_id'=p.id::text
   ) evidence ON true
@@ -80,18 +82,27 @@ export async function GET(request:NextRequest){
   const kind=request.nextUrl.searchParams.get('kind')||'deposit'
   const search=(request.nextUrl.searchParams.get('search')||'').trim()
   if(!isWalletHistoryKind(kind)||search.length>200)return reply({success:false,error:'Invalid history filter.'},400)
-  let cursor:{id:string;at:string}|null
+  let cursor:{id:string;at:string;limited:boolean}|null
   try{cursor=cursorValue(request.nextUrl.searchParams.get('cursor'),kind,search)}
   catch{return reply({success:false,error:'Invalid history page. Refresh to start again.'},400)}
   try{
     const query=kind==='deposit'?depositQuery:kind==='withdrawal'?withdrawalQuery:activityQuery
-    const result=await getPool().query(query,[user.id,cursor?.at||null,cursor?.id||null,size+1,search])
+    const values=[user.id,cursor?.at||null,cursor?.id||null,size+1,search]
+    let limited=cursor?.limited??false
+    const read=()=>getPool().query(limited?basicHistoryQuery(kind):query,values)
+    const result=await read().catch(error=>{
+      // Only retry schema differences. Keep the same pagination order after page one.
+      if(cursor||limited||!['42703','42P01','42883','42804'].includes(error?.code))throw error
+      console.warn('[wallet history] basic records only',{kind,code:error.code})
+      limited=true
+      return read()
+    })
     const page=result.rows.slice(0,size)
     const last=page.at(-1)
-    const nextCursor=result.rows.length>size&&last?Buffer.from(JSON.stringify({kind,search,at:last.cursor_at,id:last.id})).toString('base64url'):null
-    return reply({success:true,entries:page.map(({cursor_at,...row})=>row),nextCursor,readAt:new Date().toISOString()})
+    const nextCursor=result.rows.length>size&&last?Buffer.from(JSON.stringify({kind,search,at:last.cursor_at,id:last.id,limited})).toString('base64url'):null
+    return reply({success:true,limited,entries:page.map(({cursor_at,...row})=>row),nextCursor,readAt:new Date().toISOString()})
   }catch(error){
-    console.error('[wallet history] read failed',error)
-    return reply({success:false,error:'Wallet history is temporarily unavailable. Existing records have not been erased.'},503)
+    console.error('[wallet history] read failed',{kind,code:(error as {code?:string})?.code})
+    return reply({success:false,error:'History unavailable. Refresh or open the full financial record.'},503)
   }
 }

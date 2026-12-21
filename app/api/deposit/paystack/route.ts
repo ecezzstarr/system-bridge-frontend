@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
   const user = await getAuthUser(request)
   if (!user) return NextResponse.json({error:'Unauthorized'},{status:401})
   if (!isStaffCurrencyRole(user.role)) return NextResponse.json({error:'Paystack wallet funding is reserved for staff. Clients fund wallets in TRX only.'},{status:403})
+  let providerAttempted=false
   try {
     const body = await request.json()
     const amountNgn = Number(body?.amount)
@@ -50,23 +51,28 @@ export async function POST(request: NextRequest) {
     }
     if (!user.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) return NextResponse.json({error:'A valid email is required on your Weave account for Paystack checkout.'},{status:400})
     const {rateNgnPerTrx,source:rateSource}=await getTrxPaymentNgnRate()
-    if(rateSource!=='live') return NextResponse.json({error:'Live TRX/NGN rate unavailable. No checkout created; try again later.'},{status:503})
+    if(rateSource!=='live') return NextResponse.json({checkoutState:'not_created',error:'Live TRX/NGN rate unavailable. No checkout was created. Try again later.'},{status:503})
     const flameCoin=ngnToFlameCoin(amountNgn,rateNgnPerTrx)
     if (!Number.isFinite(flameCoin)||flameCoin<=0) return NextResponse.json({error:'This amount cannot produce a valid TRX credit.'},{status:400})
     const reference=createPaystackReference(user.role.toUpperCase())
     const pool=getPool()
+    const config=await getPaystackConfig()
+    const origin=(config.publicOrigin||process.env.WEAVE_PUBLIC_ORIGIN||new URL(request.url).origin).replace(/\/$/,'')
+    if (!origin.startsWith('https://')) throw new Error('WEAVE_PUBLIC_ORIGIN must use HTTPS')
+    // One statement prevents an orphaned pending request if the ledger write fails.
     const inserted=await pool.query(
-      "INSERT INTO deposits(user_id,amount_usd,amount_trx,status,method,currency,receipt_data,created_at,updated_at) VALUES($1::uuid,$2,$3,'pending','paystack','NGN',$4,NOW(),NOW()) RETURNING id",
-      [user.id,amountNgn,flameCoin,reference],
-    )
-    await pool.query(
-      "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'TRX','Paystack deposit pending payment verification',$2::jsonb)",
-      [user.id,JSON.stringify({deposit_id:inserted.rows[0].id,payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,status:'pending'})],
+      `WITH request AS (
+         INSERT INTO deposits(user_id,amount_usd,amount_trx,status,method,currency,receipt_data,created_at,updated_at)
+         VALUES($1::uuid,$2,$3,'pending','paystack','NGN',$4,NOW(),NOW()) RETURNING id
+       )
+       INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata)
+       SELECT $1::uuid,'deposit',0,'TRX','Paystack deposit pending payment verification',
+         $5::jsonb || jsonb_build_object('deposit_id',request.id) FROM request
+       RETURNING metadata->>'deposit_id' AS id`,
+      [user.id,amountNgn,flameCoin,reference,JSON.stringify({payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,status:'pending'})],
     )
     try {
-      const config=await getPaystackConfig()
-      const origin=(config.publicOrigin||process.env.WEAVE_PUBLIC_ORIGIN||new URL(request.url).origin).replace(/\/$/,'')
-      if (!origin.startsWith('https://')) throw new Error('WEAVE_PUBLIC_ORIGIN must be the canonical HTTPS production origin')
+      providerAttempted=true
       const checkout=await initializePaystackTransaction({
         email:user.email,amountKobo:amountKobo,reference,
         callbackUrl:origin+'/api/deposit/paystack/verify',
@@ -84,15 +90,18 @@ export async function POST(request: NextRequest) {
       })
       return NextResponse.json({success:true,depositId:inserted.rows[0].id,reference,amountNgn,trxAmount:flameCoin,flameCoin,paymentLink:checkout.authorizationUrl,status:'pending'})
     } catch(error) {
-      await pool.query("UPDATE deposits SET status='rejected',updated_at=NOW() WHERE id=$1::uuid AND status='pending'",[inserted.rows[0].id])
+      // A broken handoff does not prove that the provider rejected the request.
+      // Preserve the pending reference for owner reconciliation and webhooks.
       await pool.query(
-        "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'TRX','Paystack checkout initialization failed',$2::jsonb)",
-        [user.id,JSON.stringify({deposit_id:inserted.rows[0].id,payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,status:'initialization_failed'})],
+        "INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata) VALUES($1::uuid,'deposit',0,'TRX','Paystack checkout status unconfirmed',$2::jsonb)",
+        [user.id,JSON.stringify({deposit_id:inserted.rows[0].id,payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,status:'initialization_unknown'})],
       )
       throw error
     }
   } catch(error) {
     console.error('[Paystack deposit initialization]',error)
-    return NextResponse.json({error:error instanceof Error?error.message:'Paystack checkout could not be initialized.'},{status:503})
+    return NextResponse.json(providerAttempted
+      ? {checkoutState:'unknown',error:'Check deposit history before trying again.'}
+      : {checkoutState:'not_created',error:'Checkout was not created. Please try again later.'},{status:503})
   }
 }

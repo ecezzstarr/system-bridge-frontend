@@ -108,3 +108,19 @@
 .modelBar label{font-size:.875rem;font-weight:650}
 .modelBar select{min-height:44px;max-width:100%;min-width:6rem;padding:.35rem .55rem;border:1px solid var(--seam);border-radius:.5rem;color:var(--foreground);background:var(--well)}
 .modelBar p{min-width:0;flex:1 1 14rem;color:var(--muted-text);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
+
+/* Keep the current model and sound control on a single line on phones. */
+@media(max-width:39.99rem){
+ .workspace{
+   display:grid;grid-template-columns:minmax(0,1fr) auto;
+   align-items:center;padding:0;border:0;box-shadow:none;background:var(--well);
+ }
+ .workspace .frontage{padding:.25rem .35rem;gap:.38rem;min-width:0;border:0;background:transparent}
+ .frontage h1{font-size:.88rem;line-height:1.2;letter-spacing:0}
+ .frontageHint,.kicker,.signalBar{display:none}
+ .workspace .modelBar{padding:.25rem .3rem;border:0;background:transparent;gap:0}
+ .modelBar p,.modelBar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .modelBar select{min-width:5.4rem;font-size:1rem}
+ .flamePanel,.workspaceTools{grid-column:1/-1}
+ .workspaceTools{margin:0;padding:0 .45rem;border:0}
+}

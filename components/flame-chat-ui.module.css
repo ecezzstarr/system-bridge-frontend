@@ -65,9 +65,30 @@
 }
 
 /* The form shows focus as a single ring instead of boxing in the textarea. */
-:global(html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace='admin']) .composer textarea[data-flame-composer-input]{
+:global(html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace]) .composer textarea[data-flame-composer-input]{
  background:transparent!important;border:0!important;box-shadow:none;outline:none!important;color:#382e23!important;
 }
 @media(forced-colors:active){
  :global([data-flame-primary-workspace='admin']) .composer:focus-within{outline:2px solid Highlight}
+}
+
+.walletPane{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.chat [hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .walletPane{animation:openWallet .16s ease-out}
+ .chip,.send,.toolsButton{transition:background-color .15s ease-out}
+}
+@keyframes openWallet{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:39.99rem){
+ :global([data-flame-primary-workspace]) .chat .identity[data-flame-chat-state='ready']{display:none}
+ :global([data-flame-primary-workspace]) .primary{
+   min-height:0;height:clamp(19rem,calc(100dvh - 8.75rem),54rem);border-radius:.85rem;
+ }
+ :global([data-flame-primary-workspace]) .chat [aria-label="Conversation type"]{
+   padding:.1rem .5rem;gap:.25rem;
+ }
+ :global([data-flame-primary-workspace]) .chat [aria-label="Conversation type"] .chip{
+   border:0;flex:1;justify-content:center;border-radius:.6rem
+ }
+ .composerDock{padding-inline:.4rem}
 }

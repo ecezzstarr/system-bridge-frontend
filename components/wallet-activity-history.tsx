@@ -9,8 +9,8 @@ import {walletHistoryStatus,walletHistoryAmount,type WalletHistoryEntry,type Wal
 
 const date=(v:string|null|undefined)=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString():'Not recorded'
 const method=(v:string|null|undefined)=>v==='paystack'?'Paystack':v==='tron'?'TRON':v==='opay'?'OPay':v||'Not recorded'
-const tabs: {id:WalletHistoryKind;label:string}[]=[{id:'deposit',label:'Deposits'},{id:'withdrawal',label:'Withdrawals'},{id:'activity',label:'Wallet activity'}]
-type Page={key:string;entries:WalletHistoryEntry[];nextCursor:string|null;readAt:string}
+const tabs: {id:WalletHistoryKind;label:string}[]=[{id:'deposit',label:'Deposits'},{id:'withdrawal',label:'Withdrawals'},{id:'activity',label:'Activity'}]
+type Page={key:string;limited:boolean;entries:WalletHistoryEntry[];nextCursor:string|null;readAt:string}
 function Detail({label,value}:{label:string;value:string}){
   return <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-all text-sm font-medium">{value}</dd></div>
 }
@@ -35,7 +35,7 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
         <Detail label="Created" value={date(row.created_at)}/>
         {(kind!=='activity'||isTrxCurrency(row.currency))&&<Detail label="Current USD equivalent (not historical cost)" value={usd(kind==='activity'?row.amount:row.amount_trx)}/>}
         {kind!=='activity'&&<><Detail label="Recorded status" value={row.status||'Not recorded'}/><Detail label="Last updated" value={date(row.updated_at)}/><Detail label="Payment method" value={method(row.method)}/><Detail label={kind==='deposit'?'Recorded wallet credit quote':'Requested wallet amount'} value={walletHistoryAmount(row.amount_trx,'TRX')}/>{original&&<Detail label={kind==='deposit'?'Original payment request':'Recorded payout amount'} value={original}/>}</>}
-        {kind==='deposit'&&<><Detail label="Verification timestamp" value={date(row.verified_at)}/><Detail label="Linked positive wallet credits" value={Number(row.credit_count)>0?walletHistoryAmount(row.credited_amount,'TRX'):'No linked credit found'}/><Detail label="Latest linked credit" value={date(row.last_credit_at)}/>{row.refund_event&&<Detail label="Provider event" value="Refund recorded; this does not establish a wallet reversal."/>}</>}
+        {kind==='deposit'&&!row.limited&&<><Detail label="Verification timestamp" value={date(row.verified_at)}/><Detail label="Linked positive wallet credits" value={Number(row.credit_count)>0?walletHistoryAmount(row.credited_amount,'TRX'):'No linked credit found'}/><Detail label="Latest linked credit" value={date(row.last_credit_at)}/>{row.refund_event&&<Detail label="Provider event" value="Refund recorded; this does not establish a wallet reversal."/>}</>}
         {kind==='activity'&&<><Detail label="Entry type" value={row.entry_type||'Not recorded'}/><Detail label="Recorded amount" value={walletHistoryAmount(row.amount,row.currency||'recorded units')}/><Detail label="Balance before" value={walletHistoryAmount(row.balance_before,row.currency||'recorded units')}/><Detail label="Balance after" value={walletHistoryAmount(row.balance_after,row.currency||'recorded units')}/>{row.transaction_id&&<Detail label="Transaction ID" value={row.transaction_id}/>}</>}
         {row.reference&&<Detail label="Payment reference" value={row.reference}/>}
         {row.purchase_id&&<><Detail label="Flame purchase receipt" value={row.purchase_id}/><Detail label="Recorded purchase price" value={row.purchase_usd_cents!=null?walletHistoryAmount(Number(row.purchase_usd_cents)/100,'USD'):'Not recorded'}/><Detail label="Usage units" value={row.purchase_units||'Not recorded'}/></>}
@@ -46,7 +46,10 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
     </details>
   </article>
 }
-export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='deposit'}:{refreshVersion?:number;onRefresh?:()=>void;initialKind?:WalletHistoryKind}){
+export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='deposit',watchedReference,onCredit}:{
+  refreshVersion?:number;onRefresh?:()=>void;initialKind?:WalletHistoryKind
+  watchedReference?:string;onCredit?:(credited:true)=>void
+}){
   const [kind,setKind]=useState<WalletHistoryKind>(initialKind)
   const [draft,setDraft]=useState('')
   const [search,setSearch]=useState('')
@@ -68,7 +71,13 @@ export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='d
         const response=await fetch('/api/wallet/history?'+params.toString(),{signal,cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{}})
         const data=await response.json()
         if(!response.ok||!data.success||!Array.isArray(data.entries))throw Error(data.error||'Unable to load wallet history.')
-        if(live&&!signal.aborted){setPage({key,entries:data.entries,nextCursor:data.nextCursor||null,readAt:data.readAt});setError('')}
+        if(live&&!signal.aborted){
+          setPage({key,limited:data.limited===true,entries:data.entries,nextCursor:data.nextCursor||null,readAt:data.readAt})
+          setError('')
+          if(kind==='deposit'&&watchedReference&&data.entries.some((row:WalletHistoryEntry)=>
+            row.reference===watchedReference&&row.method==='paystack'&&Number(row.credit_count)>0
+          ))onCredit?.(true)
+        }
       }catch(e){if(live&&!document.hidden){setError(signal.aborted?'Wallet history took too long. Refresh to try again.':e instanceof Error?e.message:'Wallet history unavailable.');setErrorKey(key)}}
     }
     // Only the newest page follows live activity. Older pages remain stable.
@@ -80,19 +89,22 @@ export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='d
     const timeout=window.setTimeout(()=>controller.abort(),10000)
     void load(controller.signal).finally(()=>window.clearTimeout(timeout))
     return()=>{live=false;window.clearTimeout(timeout);controller.abort()}
-  },[kind,search,cursor,key,refresh,refreshVersion])
+  },[kind,search,cursor,key,refresh,refreshVersion,watchedReference,onCredit])
   function choose(next:WalletHistoryKind){setKind(next);setTrail([null]);setSearch('');setDraft('')}
-  return <section data-client-tron-deposits data-wallet-activity-history="true" className="mt-6 min-w-0 rounded-2xl border border-border bg-background p-3 text-foreground sm:p-5">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">My financial history</h2><p className="mt-1 text-xs text-muted-foreground">Your recorded funding, withdrawals and wallet activity.</p></div><button type="button" onClick={()=>{setRefresh(v=>v+1);onRefresh?.()}} className="rounded-lg border border-border px-3 py-2 text-xs">Refresh</button></div>
-    <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-muted/50 p-1" aria-label="History category">{tabs.map(tab=><button type="button" key={tab.id} aria-pressed={kind===tab.id} onClick={()=>choose(tab.id)} className={'min-h-11 rounded-lg px-1 text-xs font-medium sm:text-sm '+(kind===tab.id?'bg-background text-foreground shadow-sm':'text-muted-foreground')}>{tab.label}</button>)}</div>
+  return <section data-client-tron-deposits data-wallet-activity-history="true" className="mt-4 min-w-0 border-t border-border pt-4 text-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">My financial history</h2><p className="mt-1 text-xs text-muted-foreground">Tap a record for details.</p></div><button type="button" onClick={()=>{setRefresh(v=>v+1);onRefresh?.()}} className="rounded-lg border border-border px-3 py-2 text-xs">Refresh</button></div>
+    <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-muted/50 p-1" aria-label="History category">{tabs.map(tab=><button type="button" key={tab.id} aria-pressed={kind===tab.id} onClick={()=>choose(tab.id)} className={'min-h-11 min-w-0 break-words rounded-lg px-1 text-xs font-medium sm:text-sm '+(kind===tab.id?'bg-background text-foreground shadow-sm':'text-muted-foreground')}>{tab.label}</button>)}</div>
+    <details className="mt-1">
+      <summary className="cursor-pointer py-3 text-sm underline">{search?'Edit active search':'Search records'}</summary>
     <form className="mt-3 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setSearch(draft.trim());setTrail([null]);setRefresh(v=>v+1)}}>
       <input aria-label="Search by record ID or payment reference" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)} placeholder={kind==='withdrawal'?'Search record ID':'Search ID or reference'} className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"/>
       <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm">Search</button>
       {search&&<button type="button" onClick={()=>{setDraft('');setSearch('');setTrail([null])}} className="rounded-lg border border-border px-3 py-2 text-sm">Clear</button>}
     </form>
-    {kind==='deposit'&&<p className="mt-3 text-xs text-muted-foreground">Payment requests and actual wallet credits are shown separately. Older records may not have a linked ledger entry.</p>}
-    {kind==='withdrawal'&&<p className="mt-3 text-xs text-muted-foreground">An approved withdrawal is not necessarily a completed external payout.</p>}
-    {kind==='activity'&&<p className="mt-3 text-xs text-muted-foreground">Recorded ledger amounts use their original units. Zero-amount entries record events, not money movements.</p>}
+    </details>
+    {kind==='withdrawal'&&<p className="mt-3 text-xs text-muted-foreground">Approval alone does not confirm payout.</p>}
+    {kind==='activity'&&<p className="mt-3 text-xs text-muted-foreground">Zero amounts mark events without a transfer.</p>}
+    {current?.limited&&<p role="status" className="mt-3 text-sm">Basic records only. Some payment details and credit checks are unavailable. Search by record ID.</p>}
     {error&&errorKey===key&&<p role="alert" className="mt-3 text-sm text-destructive">{error}{current?' Showing last retrieved records.':''}</p>}
     <div className="mt-3 space-y-2" aria-live="polite">
       {!current?error&&errorKey===key?null:<p className="text-sm text-muted-foreground">Loading records…</p>:current.entries.length?current.entries.map(row=><Record key={kind+':'+row.id} row={row} kind={kind}/>):<p className="py-5 text-sm text-muted-foreground">{search?'No matching records.':'No recorded entries in this category.'}</p>}

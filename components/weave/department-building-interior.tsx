@@ -21,6 +21,7 @@ export function DepartmentBuildingInterior({ children }: { children: ReactNode }
   const path = usePathname() || '/'
   const { user } = useAuth()
   const role = user?.role
+  if(path==='/wallet/deposit-withdraw')return <>{children}</>
   if (!(role === 'bridger' || role === 'agent' || role === 'client' || role === 'admin') ||
       path === '/' + role + '/dashboard' || ownWorlds.has(path) || isFlameEventVisualRoute(path)) {
     return <><WeaveExistingPageImage />{children}</>

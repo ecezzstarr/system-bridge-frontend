@@ -40,6 +40,16 @@ export const RECOVERY_CATALOG=[
   ...spec('weave_reach_physical_job_records',{SELECT:'request_id regional_manager_id posted_at'}),
   ...spec('notifications',{INSERT:'id user_id type title content from_user_name link'}),
  ]},
+ {id:'wallet-history',label:'Wallet balance and financial history',requires:[
+  ...spec('wallets',{SELECT:'user_id is_primary balance_trx balance_usdt play_balance created_at'}),
+  ...spec('deposits',{SELECT:'id user_id created_at updated_at verified_at status method currency amount_trx amount_usd receipt_data'}),
+  ...spec('withdrawal_requests',{SELECT:'id user_id created_at updated_at status method amount_trx amount_ngn'}),
+  ...spec('ledger_entries',{SELECT:'id user_id created_at entry_type amount currency description balance_before balance_after transaction_id metadata'}),
+ ]},
+ {id:'wallet-checkout',label:'Paystack checkout records',requires:[
+  ...spec('deposits',{SELECT:'id',INSERT:'user_id amount_usd amount_trx status method currency receipt_data created_at updated_at'}),
+  ...spec('ledger_entries',{SELECT:'metadata',INSERT:'user_id entry_type amount currency description metadata'}),
+ ]},
  {id:'withdrawals',label:'Withdrawal request records',requires:[
   ...spec('withdrawal_requests',{
    SELECT:'id user_id amount_trx wallet_address status admin_note method payout_details amount_ngn created_at updated_at',

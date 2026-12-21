@@ -14,6 +14,7 @@ import { PresenceIndicator } from "@/components/presence-indicator"
 import { NotificationBell } from "@/components/notification-bell"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth-provider"
+import {watchBalance,refreshBalance} from '@/lib/wallet-balance-client'
 import { visiblePoll } from "@/lib/visible-poll"
 import { AmbiencePreferenceControl } from '@/components/world/ambience-preference'
 
@@ -29,7 +30,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const usd = useUsdValue()
   const router = useRouter()
   const [search, setSearch] = useState("")
-  const { user: authUser, logout } = useAuth()
+  const { user: authUser, token, logout } = useAuth()
   const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
   const [accountOpen, setAccountOpen] = useState(false)
   const isAdministrator=authUser?.role==='admin'
@@ -51,28 +52,23 @@ export function AppHeader({ user }: AppHeaderProps) {
     }
 
     setFlameCoinBalance(null)
-    const token = localStorage.getItem('ssb_auth_token')
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
-    // Balance refresh must not wait on slow/failed Paystack gateway requests.
-    const refreshWallet = async (signal: AbortSignal) => {
-      const result = await fetch('/api/wallet/balance', {
-        headers, cache: 'no-store', signal,
-      })
-      if (!result.ok) return
-      const data = await result.json()
-      if (!signal.aborted && data.success &&
-          data.flameCoinBalance != null && Number.isFinite(Number(data.flameCoinBalance))) {
-        setFlameCoinBalance(Number(data.flameCoinBalance))
-      }
-    }
-    let stopBalance = visiblePoll(refreshWallet, 20000)
-    const onWalletChange=()=>{stopBalance();stopBalance=visiblePoll(refreshWallet,20000)}
-    window.addEventListener('weave:flame-usage',onWalletChange)
+    const stopBalance=watchBalance(authUser.id,token,snapshot=>setFlameCoinBalance(snapshot?.balance??null))
+    let nextRecovery=0
+    const resumeRecovery=()=>{nextRecovery=0}
+    window.addEventListener('weave:deposit-attempt',resumeRecovery)
     const stopRecovery = ['admin', 'agent', 'bridger', 'client'].includes(authUser.role || '')
       ? visiblePoll(async signal => {
-          await fetch('/api/deposit/paystack/reconcile', {
+          if(Date.now()<nextRecovery)return
+          const response=await fetch('/api/deposit/paystack/reconcile', {
             method: 'POST', headers, signal, cache: 'no-store',
-          }).catch(() => {})
+          })
+          if(!response.ok)return
+          const data=await response.json()
+          if(signal.aborted)return
+          if(data.credited>0)refreshBalance(authUser.id,token)
+          // Keep active reconciliation responsive, back off when there is no pending work.
+          if(data.checked===0)nextRecovery=Date.now()+120000
         }, 20000)
       : () => {}
 
@@ -84,8 +80,11 @@ export function AppHeader({ user }: AppHeaderProps) {
       .then(data => setCarrierOpen(Boolean(data?.access?.active)))
       .catch(() => setCarrierOpen(false))
 
-    return () => { window.removeEventListener('weave:flame-usage',onWalletChange);stopBalance(); stopRecovery() }
-  }, [authUser?.id, authUser?.role])
+    return () => {
+      window.removeEventListener('weave:deposit-attempt',resumeRecovery)
+      stopBalance();stopRecovery()
+    }
+  }, [authUser?.id, authUser?.role,token])
 
   if (!effectiveUser) return null
 
@@ -113,7 +112,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const lifestyleVisible=['agent','bridger','client'].includes(effectiveUser.role)
 
   const renderAvatar = (mobile = false) => (
-    <span data-weave-position-avatar className={`relative flex ${mobile ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[1px]`}>
+    <span data-weave-position-avatar className={`relative flex ${mobile ? 'h-8 w-8 max-[380px]:hidden' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[1px]`}>
       <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-950">
         {effectiveUser.avatar ? (
           <img

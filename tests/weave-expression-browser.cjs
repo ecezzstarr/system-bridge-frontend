@@ -745,7 +745,7 @@ async function checkEchoWalletConversation(browser) {
     if(url.pathname==='/api/wallet/history'){
       const kind=url.searchParams.get('kind')
       const entries=kind==='withdrawal'?(queued?[{id,status:'pending',method:'opay',amount_trx:10,created_at:time,updated_at:time}]:[]):
-        writes.some(w=>w[0]==='deposit')?[{id,status:paid?'approved':'pending',method:'paystack',amount_trx:1,created_at:time,updated_at:time,credit_count:paid?1:0,verified_at:paid?time:null}]:[]
+        writes.some(w=>w[0]==='deposit')?[{id,status:paid?'approved':'pending',method:'paystack',reference:'ECHO-FIXTURE',amount_trx:1,created_at:time,updated_at:time,credit_count:paid?1:0,verified_at:paid?time:null}]:[]
       return route.fulfill({json:{success:true,entries,nextCursor:null,readAt:time}})
     }
     if(url.pathname==='/api/flame-subscription'){
@@ -770,13 +770,18 @@ async function checkEchoWalletConversation(browser) {
     await echo.getByRole('textbox',{name:'Amount (NGN)'}).fill('1.25')
     await echo.getByRole('button',{name:'Review deposit'}).tap()
     assert.equal(writes.length,0,'review cannot begin checkout')
-    await echo.getByRole('button',{name:'Create Paystack checkout'}).tap()
+    const create=echo.getByRole('button',{name:'Create Paystack checkout'})
+    assert(await create.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'checkout action is visible on first review')
+    assert.equal(await echo.locator('[data-weave-flame-tabs]').isVisible(),false)
+    await create.tap()
     await echo.getByText('Awaiting Paystack verification',{exact:false}).first().waitFor()
     assert.equal(await echo.getByRole('link',{name:'Open secure Paystack checkout'}).getAttribute('href'),'https://checkout.paystack.com/echo-fixture')
     assert.deepEqual(writes[0],['deposit',{amount:1.25}])
     paid=true
     await echo.getByRole('button',{name:'Refresh',exact:true}).tap()
     await echo.getByText('Paystack verified · wallet credited',{exact:false}).first().waitFor()
+    await echo.getByText('Credit recorded for ECHO-FIXTURE',{exact:false}).waitFor()
+    assert.equal(await echo.getByRole('link',{name:'Open secure Paystack checkout'}).count(),0)
 
     await say('Withdraw to my account')
     await echo.getByLabel('Withdrawal amount (TRX)').fill('10')
