@@ -20,7 +20,9 @@ def execute(w, body):
     action, actor = body.get('action'), body.get('actor')
     if not isinstance(actor, str) or not re.fullmatch(r'[a-fA-F0-9-]{36}', actor):
         raise ValueError('Invalid operator')
-    if action in ('import', 'train'):
+    if action in ('activate', 'test') and (w.status().get('candidateCycle') or {}).get('state') == 'running':
+        raise ValueError('Wait until the candidate cycle finishes before loading a pilot model.')
+    if action in ('import', 'train', 'train_cycle'):
         used = sum(p.stat().st_size for p in w.root.rglob('*') if p.is_file())
         if used > 2 * 1024**3 or shutil.disk_usage(w.root).free < 2 * 1024**3:
             raise ValueError('Private storage budget reached; local archive review required')
@@ -28,6 +30,8 @@ def execute(w, body):
         return w.import_corpus(body.get('corpus'), actor)
     if action == 'train' and body.get('confirmation') == 'START TRAINING':
         return w.start(body.get('sha'), body.get('steps'), actor, body.get('parent'))
+    if action == 'train_cycle' and body.get('confirmation') == 'APPROVE PRIVATE FLAME CANDIDATES':
+        return w.approve_cycle(body.get('snapshots'),body.get('steps'),actor)
     if action == 'report':
         return w.report(body.get('id'))
     if action == 'activate' and body.get('confirmation') == 'DEPLOY PILOT':
@@ -118,6 +122,7 @@ def main():
                         if attempt == 2:
                             raise
                         time.sleep(2)
+            w.advance_cycle()
         except Exception:
             raise SystemExit('Training exchange unavailable. Inspect workshop history before restarting.')
         time.sleep(5)

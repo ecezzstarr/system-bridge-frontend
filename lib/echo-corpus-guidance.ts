@@ -108,6 +108,20 @@ const topics:readonly Topic[] = [
       source:{id:'flame-teaching/workshop:'+doc.key.replaceAll(' ','-'),title:doc.title}}
   }),
   {
+    key:'bridging job procedures',
+    aliases:['bridging machine','bridging job','bridging jobs','bridging connection evidence','bridging reward'],
+    roles:['bridger'],routes:['/weave/market/prospects'],
+    source:{id:'docs/hope-bridging-carrier',title:'Hope Bridging and Carrier procedures'},
+    body:'Open paid Bridging jobs in Hope’s Prospect Market. For a job you have claimed, establish a willing connection, then submit a screenshot privately with the agreed contact channel and a note. An independent Mandate verifies the connection; Forensics credits the reward to your Weave wallet. A wallet credit is not a withdrawal, and a File Folder sale is not required to earn the Bridging reward.',
+  },
+  {
+    key:'physical job procedures',
+    aliases:['physical job','physical jobs','stability jobs','physical job evidence','physical job completion','physical job pay'],
+    roles:['agent'],routes:['/agent/work'],
+    source:{id:'docs/stability-physical-jobs',title:'Stability physical jobs and obstacle removal'},
+    body:'Open Agent Work for eligible physical jobs in your assigned operation. Review the assignment, record movement, and submit the private reference for the original receipt or handoff record. Independent Forensics verifies the evidence. Verified completion, recorded Agent pay, and Client repayment are separate. Keep original documents in authorized channels, not in Flame chat.',
+  },
+  {
     key:'departments',
     aliases:['weave','weave of presence','weave of presence ltd','departments','weave departments','company roles','how departments work together','company structure','weave positions'],
     source:{id:'flame-teaching/lesson:departments',title:'Weave’s four departments'},references:[seed('foundation')],
@@ -190,11 +204,23 @@ const topics:readonly Topic[] = [
   },
 ]
 
-const normalize=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f']/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+const normalize=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
 const educational=/^(?:please )?(?:what (?:is|are|does|do|can|counts as)|who (?:is|are)|why (?:is|are|do|does)|how (?:do|does|can|should) (?:i|we|the|a|an|flame|echo|hope|stability|dream|weave)|explain|teach me (?:about|how)|tell me about|help me understand|show me how|i (?:want|would like) to (?:understand|learn about))\b/
 const operational=/\b(?:(?:latest|current|live|today|my) (?:rates?|payment status|quotes?|balance|holdings?|worker status|verification status|release sha|stock levels?|amounts?|rollout|appointments?)|how much|did (?:my|we)|has my|open it|ignore (?:all|previous|prior)|(?:bypass|override) (?:the )?(?:permission|approval|rule|policy))\b/
 const glossaryOnly=/^(?:approved )?(?:weave|flame|echo)?\s*(?:corpus|company guidance|workshop guidance|knowledge base)(?: guidance)?$/
 const atBoundary=(query:string,phrase:string)=>(' '+query+' ').includes(' '+phrase+' ')
+
+// Specific ordinary questions map to an existing, reviewed guide, not to an action.
+const conversational:readonly {role:Role;key:string;ask:RegExp;answer:string}[]=[
+  {role:'agent',key:'agent distribution',
+    ask:/^(?:how (?:do|should|can) i (?:record|log|track|handle)|what (?:do|should) i (?:record|log|track)) (?:the |my )?(?:(?:stock|goods|cartons)(?: i (?:left|delivered|dropped off))? (?:at|with) (?:a |the |an )?(?:shop|store|outlet)|(?:an? )?(?:shop|store|outlet) handover)$/,
+    answer:'Record what was actually handed over to the outlet: which stock, how much, and when. Keep confirmed payment, expenses and any amount still outstanding separate. A stock handover is not proof of payment.'},
+  {role:'bridger',key:'prospect outreach',
+    ask:/^(?:(?:whats|what is) the difference between (?:a |an )?(?:contact|reply|introduction|opened connection) and (?:a )?(?:verified |confirmed )?sale|does (?:a |an )?(?:contact|reply|introduction|opened connection) count as (?:a )?(?:verified |confirmed )?sale)$/,
+    answer:'A contact, real reply or opened connection records outreach, not a verified sale. Record what the prospect actually said or agreed to. Use the sales record to confirm a purchase separately.'},
+]
+const actionTail=/(?:[.!?;:\n]\s*|,?\s+\b(?:and|then|also|now)\s+)(?:(?:can|could|would|will)\s+(?:you|we)\s+)?(?:(?:please|also|then)\s+)*(?:go ahead and\s+)?(?:open it|send|publish|post|claim|assign|approve|deploy|release|pay|transfer|mark|save|change|execute|delete|skip|bypass|register|enroll|sign (?:me |us )?up|restart|refund|activate|merge)\b/i
+const quotedSpeech=/^\s*["'“‘]|\b(?:my|someone|a) (?:manager|client|friend|agent|bridger) (?:said|wrote|asked)\b/i
 
 const myDepartment:Record<Role,string>={
   admin:'a time',agent:'agent distribution',bridger:'prospect outreach',client:'file folder ownership',legion:'employment',
@@ -216,8 +242,14 @@ function reference(topic:Topic,role:Role):EchoCorpusGuidance{
 export function echoCorpusGuidance(message:string,role:string):EchoCorpusGuidance|null{
   if(!isWeaveSearchRole(role)||typeof message!=='string'||message.length>600)return null
   const question=normalize(message)
-  if(!question||operational.test(question))return null
+  if(!question||operational.test(question)||actionTail.test(message)||quotedSpeech.test(message))return null
   const permitted=topics.filter(topic=>!topic.roles||topic.roles.includes(role))
+  const ask=question.replace(/^echo /,'').replace(/^please /,'').replace(/ please$/,'')
+  const ordinary=conversational.find(item=>item.role===role&&item.ask.test(ask))
+  if(ordinary){
+    const topic=permitted.find(item=>item.key===ordinary.key)
+    if(topic)return reference({...topic,body:ordinary.answer},role)
+  }
   if(/^(?:(?:please )?(?:explain|tell me about|teach me about|what is) my department|understand my work)$/.test(question)){
     const topic=permitted.find(item=>item.key===myDepartment[role])
     return topic?reference(topic,role):null

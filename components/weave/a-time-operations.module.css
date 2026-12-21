@@ -1,0 +1,43 @@
+/* Brushed titanium edges around opaque porcelain; only the emblem chamber is translucent. */
+.frame,.publisher{
+ --ink:#14283d;
+ --seam:#aa956b;
+ min-width:0;color:var(--ink);background:#fbfcfb;
+ border:1px solid #b4bfc3;border-radius:.85rem;
+ box-shadow:inset 0 1px 0 #fff,0 8px 18px -13px #223d4a99;
+}
+.frame{
+ padding:clamp(.35rem,1.1vw,.75rem);
+ background:repeating-linear-gradient(0deg,#1a3b4b0a 0 1px,transparent 1px 4px),
+ linear-gradient(158deg,#fbfcfd,#d5dde0 52%,#eef1f1 74%,#c6d1d5);
+}
+.desk{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:clamp(.65rem,3vw,2rem);padding:clamp(.8rem,3vw,1.8rem);
+ background:linear-gradient(155deg,#fff,#f7f8f5);border:1px solid #c4ba9e;
+ border-radius:.6rem;box-shadow:inset 0 1px #fff,inset 0 -2px #ac976b40;
+}
+.chamber{
+ display:grid;place-items:center;flex:none;margin:0;
+ inline-size:clamp(3.35rem,14vw,7rem);aspect-ratio:1;border:1px solid #a18e67;border-radius:.7rem;
+ background:radial-gradient(ellipse at 23% 6%,#fff 0%,#eff5f6 32%,#d9e4e7 82%,#eef2f2);
+ box-shadow:inset 0 0 0 3px #ffffff85,inset 0 -7px 12px #36556826,0 4px 7px #2a415125;
+}
+.chamber img{display:block;inline-size:66%;block-size:auto;filter:drop-shadow(0 3px 4px #29465c38)}
+.lane{
+ min-width:0;color:#14283d;background:#fbfcfb;border:1px solid #b8c3c6;
+ border-block-start:2px solid #aa956b;border-radius:.7rem;
+ box-shadow:inset 0 1px 0 #fff,0 7px 20px -15px #263f51b0;
+}
+.publisher{border-block-start:2px solid var(--seam)}
+.publisher .chamber{inline-size:3.25rem;border-radius:.5rem}
+.progress{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;padding:.55rem .7rem;border:1px solid #cbd2d3;border-radius:.35rem;background:#f1f4f3;font-size:.8rem;list-style:none}
+.progress [aria-current="step"]{color:#14283d;font-weight:750;text-decoration:underline;text-decoration-color:#987d4e;text-underline-offset:.2em}
+.detail{border:1px solid #b9c5c7;background:#f0f4f3}
+.frame :focus-visible,.lane :focus-visible,.publisher :focus-visible{outline:2px solid #195a87;outline-offset:2px}
+@media(forced-colors:active){
+ .frame,.desk,.lane,.publisher,.progress,.detail,.chamber{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ .chamber img{filter:none}
+ .progress [aria-current="step"]{color:CanvasText;text-decoration-color:CanvasText}
+ .frame :focus-visible,.lane :focus-visible,.publisher :focus-visible{outline-color:Highlight}
+}

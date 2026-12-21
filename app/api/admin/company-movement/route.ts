@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
+import {readStabilityWorkYield,validYieldOperation} from '@/lib/stability-work-yield'
 import {getPool} from '@/lib/db'
 import {BURNING_RIVER_MANIFESTO,companyTimeNextMovements,manifestoEvidenceState} from '@/lib/burning-river-company-time'
 
@@ -19,7 +20,19 @@ type Sources = Record<string,boolean>
 export async function GET(request:NextRequest) {
   const user=await getAuthUser(request)
   if (!user || user.role!=='admin') return NextResponse.json({error:'Administrations access required'},{status:403,headers})
-  const value=Number(new URL(request.url).searchParams.get('days')||7)
+  const params=new URL(request.url).searchParams
+  if(params.get('view')==='stability-work-yield'){
+    const operation=params.get('operation')
+    if(operation!==null&&!validYieldOperation(operation))return NextResponse.json({error:'Select one regional operation.'},{status:400,headers})
+    try{
+      const data=await readStabilityWorkYield(getPool(),operation)
+      return data?NextResponse.json(data,{headers}):NextResponse.json({error:'Regional operation not found.'},{status:404,headers})
+    }catch(error){
+      console.error('[Stability Work Yield]',error)
+      return NextResponse.json({error:'Work Yield records are unavailable.'},{status:503,headers})
+    }
+  }
+  const value=Number(params.get('days')||7)
   const days=[1,7,30,90].includes(value)?value:7
   try {
     const pool=getPool()

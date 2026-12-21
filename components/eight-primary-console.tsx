@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {EightJobPublisher} from '@/components/eight-job-publisher'
 import {EightOperationsSignal} from '@/components/eight-operations-signal'
 import {ArrowUpRight} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
@@ -27,6 +28,7 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
  const [assisted,setAssisted]=useState(false)
  const [approval,setApproval]=useState<string|null>(null)
  const [tools,setTools]=useState(false)
+ const [publishing,setPublishing]=useState<'bridger'|'agent'|null>(null)
  const [turns,setTurns]=useState<Turn[]>([])
  const [operator,setOperator]=useState<boolean|null>(null)
  const refreshOperator=useCallback((data:{operator?:boolean}|null)=>setOperator(data?.operator===true),[])
@@ -65,6 +67,7 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
    if(!response.ok||typeof result.message!=='string')throw Error(result.error||'Eight did not confirm a result.')
    if(controller.signal.aborted)return
    setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message,codeBlocks:Array.isArray(result.codeBlocks)?result.codeBlocks:undefined}])
+   if(result.jobPublishing==='bridger'||result.jobPublishing==='agent')setPublishing(result.jobPublishing)
    setInput('');setAssisted(false)
    const destination=EIGHT_WORKSHOPS.find(w=>w.href===result.navigate)
    if(activeRef.current&&destination)router.push(destination.href)
@@ -89,6 +92,7 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
      </div>}
      <p className={chat.startHint}>Type below, or use the plus button to find a workshop.</p>
     </div>}
+    {publishing&&operator===true&&<EightJobPublisher key={publishing} initialKind={publishing} onClose={()=>setPublishing(null)}/>}
     <p role="status" className={styles.secondary}>{busy?'Eight is working…':status}</p>
     <div ref={end}/>
    </div>
@@ -110,6 +114,7 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
    toolsOpen={tools} onToggleTools={()=>setTools(open=>!open)} tools={<>
     <p className={chat.toolHeading}>Tools &amp; workshops</p>
     <p className={styles.secondary}>{operator===true?'Appointed operator · native inspection available':operator===false?'Workshop guidance · development tools require appointment':'Checking workshop access…'}</p>
+    {operator===true&&<button type="button" className={chat.chip+' my-2'} onClick={()=>{setPublishing('bridger');setTools(false)}}>Post jobs with Eight</button>}
     <Link href={liveConversationHref} className={chat.chip+' my-2'}>Start or join a live conversation</Link>
     <nav aria-label="A Time workshops" className={styles.stations}>
      {EIGHT_WORKSHOPS.map(workshop=><Link key={workshop.id} href={workshop.href}><span><strong>{workshop.label}</strong><small>{workshop.detail}</small></span><ArrowUpRight aria-hidden="true" size={16}/></Link>)}

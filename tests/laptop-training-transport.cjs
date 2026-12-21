@@ -12,6 +12,12 @@ assert.throws(()=>lib.trainingAction({action:'train',sha:'a'.repeat(64),steps:20
 assert.throws(()=>lib.trainingAction({action:'activate',id:'../escape',sha:'a'.repeat(64),confirmation:'DEPLOY PILOT'},actor))
 assert.deepEqual(lib.trainingAction({action:'deactivate',confirmation:'DEACTIVATE PILOT',url:'https://evil',actor:'spoof'},actor),{action:'deactivate',actor,confirmation:'DEACTIVATE PILOT'})
 assert.throws(()=>lib.trainingAction({action:'appoint_node',deviceId:randomUUID()},actor),'Node appointment is a separate authorized action, never a native job')
+const snapshots={Eight:'a'.repeat(64),Echo:'b'.repeat(64),River:'c'.repeat(64)}
+const cycle={action:'train_cycle',snapshots,steps:240,confirmation:'APPROVE PRIVATE FLAME CANDIDATES'}
+assert.deepEqual(lib.trainingAction({...cycle,actor:'spoof',activate:true},actor),{...cycle,actor})
+assert.throws(()=>lib.trainingAction({...cycle,steps:241},actor))
+assert.throws(()=>lib.trainingAction({...cycle,snapshots:{...snapshots,Echo:snapshots.Eight}},actor))
+assert.throws(()=>lib.trainingAction({...cycle,confirmation:'START TRAINING'},actor))
 console.log('Training action allowlist, bounds, artifact references and server actor passed')
 ;(async()=>{
  const source=stripTypeScriptTypes(fs.readFileSync('app/api/admin/flame-training/route.ts','utf8').replace(/\r\n/g,'\n').replace(/^import .*\n/gm,'').replace(/^export /gm,''),{mode:'transform'})
@@ -20,6 +26,12 @@ console.log('Training action allowlist, bounds, artifact references and server a
  const malicious={get body(){throw Error('Unauthorized bodies must not be read')}}
  assert.equal(await route.GET(malicious),denied)
  assert.equal(await route.POST(malicious),denied)
+ const approved=new Function('requireWorkshopAuthorization','NextResponse','ensureLaptopSchema','selectedTrainingDevice','requestLaptopTraining',source+'\nreturn {POST}')(
+  async()=>({authorized:true,session:{user:{id:actor}}}),{json:(body,options)=>({body,...options})},async()=>{},async()=>actor,
+  async (verified,payload)=>({checked:lib.trainingAction(payload,verified),queued:true}))
+ const answer=await approved.POST(new Request('http://localhost/api/admin/flame-training',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...cycle,actor:'spoof'})}))
+ assert.equal(answer.status,200)
+ assert.deepEqual(answer.body.result.checked,{...cycle,actor})
  console.log('Training workshop authorization precedes node selection, schema access and body consumption')
 })().catch(e=>{console.error(e);process.exitCode=1})
 if(process.env.WEAVE_LAPTOP_TEST_DATABASE_URL)(async()=>{

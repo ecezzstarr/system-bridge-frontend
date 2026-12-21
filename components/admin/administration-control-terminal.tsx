@@ -1,4 +1,5 @@
 'use client'
+import { FLAME_PREPAID_DISCLOSURE } from '@/lib/flame-usage-policy'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 
 import { useAuth } from '@/lib/auth-provider'
@@ -268,7 +269,7 @@ function BridgerManagementSection() {
   return <div className="p-4 text-white" data-admin-agentic-brider-ledger="permanent">
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div><h3 className="text-lg font-bold uppercase">Bridger Operations</h3>
-      <p className="mt-2 text-xs text-slate-400">No Bridger membership subscription. Agentic-Bridger opens Lifestyle and employment once for <UsdValue trx={WORLD_RULES.AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN} />. Echo is free; each new Bridge AI template path costs <UsdValue trx={8} />.</p></div>
+      <p className="mt-2 text-xs text-slate-400">No Bridger membership subscription. Agentic-Bridger opens Lifestyle and employment once for <UsdValue trx={WORLD_RULES.AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN} />. {FLAME_PREPAID_DISCLOSURE} Each new Bridge AI template path costs <UsdValue trx={8} />.</p></div>
       <button type="button" onClick={()=>void load()} className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-white">Refresh</button>
     </div>
     <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">

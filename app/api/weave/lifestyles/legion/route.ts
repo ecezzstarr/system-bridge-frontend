@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
+import { recordLegionRecruitment } from '@/lib/legion-recruitment-notices'
 import { getLifestyleAccess } from '@/lib/weave-lifestyle'
 import { activateLegionEmployment, ensureLegionEmploymentSchema, getActiveLegionEmployment, releaseLegionEmployment } from '@/lib/legion-employment'
 import { getInstalledCapabilityTotals } from '@/lib/client-growth-world'
@@ -132,18 +133,14 @@ export async function POST(request:NextRequest){
     if(!clientStanding.active)return NextResponse.json({success:false,error:'This Client enterprise must renew its monthly subscription before accepting new Legions.'},{status:409})
     const capacity=await enterpriseCapacity(String(enterprise.client_id))
     if(capacity.count>=capacity.capacity)return NextResponse.json({success:false,error:'This Client Legion Quarter is currently full.'},{status:409})
-    const [existing]=await sql`
-      SELECT id FROM legion_lifestyle_applications
-      WHERE applicant_user_id=${user.id}::uuid AND enterprise_application_id=${enterprise.id}::uuid AND status='pending'
-      LIMIT 1
-    `
-    if(existing)return NextResponse.json({success:true,applicationId:existing.id,alreadyPending:true})
-    const [application]=await sql`
-      INSERT INTO legion_lifestyle_applications(applicant_user_id,applicant_role,client_id,enterprise_application_id,file_number,direction,status,note)
-      VALUES(${user.id}::uuid,${baseRole},${enterprise.client_id}::uuid,${enterprise.id}::uuid,${enterprise.file_number},'candidate_application','pending',${note})
-      RETURNING *
-    `
+    const result=await recordLegionRecruitment({direction:'candidate_application',applicantId:user.id,
+      applicantRole:baseRole,clientId:String(enterprise.client_id),enterpriseId:String(enterprise.id),note})
+    if(result.kind==='pending')return NextResponse.json({success:true,applicationId:result.applicationId,alreadyPending:true})
+    if(result.kind==='unavailable')return NextResponse.json({success:false,error:'This Client enterprise is not open for Legions.'},{status:404})
+    if(result.kind==='failed')return NextResponse.json({success:false,error:'The Legion application could not be safely recorded.'},{status:503})
+    const {application}=result
     await recordSystemEvent({eventType:'legion_application_submitted',actorId:user.id,actorRole:baseRole,subjectType:'enterprise_application',subjectId:String(enterprise.id),source:'lifestyle-legion',payload:{enterpriseName:enterprise.enterprise_name}})
+      .catch(error=>console.error('[Legion application activity]',error))
     return NextResponse.json({success:true,application},{status:201})
   }
 

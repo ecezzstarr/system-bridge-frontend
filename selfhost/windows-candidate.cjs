@@ -25,6 +25,11 @@ function configuration(input, revision, root) {
   assert.ok(fs.statSync(media).isDirectory())
   assert.ok(input.windowsReleaseLedger === undefined || typeof input.windowsReleaseLedger === 'boolean',
     'Invalid Windows release ledger selection')
+  assert.ok(input.windowsPhonePush === undefined || typeof input.windowsPhonePush === 'boolean',
+    'Invalid Windows phone push selection')
+  const phonePush = input.windowsPhonePush === true
+  assert.ok(!phonePush || (input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online'),
+    'Phone push requires the canonical Windows release ledger and an explicit production opt-in')
   function optionalGitHubToken(value) {
     if (value === undefined) return undefined
     assert.ok(typeof value === 'string' && /^[A-Za-z0-9_-]{20,300}$/.test(value), 'Invalid scoped GitHub credential')
@@ -47,7 +52,7 @@ function configuration(input, revision, root) {
     NEXTAUTH_URL: origin, NEXTAUTH_URL_INTERNAL: loopback, WEAVE_PUBLIC_ORIGIN: origin,
     NEXTAUTH_SECRET: input.authSecret,
     DATABASE_URL: input.databaseUrl, WEAVE_MEDIA_ROOT: media, WEAVE_RELEASE_SHA: revision,
-    NEXT_TELEMETRY_DISABLED: '1', WEAVE_DISABLE_PUSH_WORKER: '1' }
+    NEXT_TELEMETRY_DISABLED: '1', WEAVE_PUSH_OWNER_SCHEMA: '1', WEAVE_DISABLE_PUSH_WORKER: phonePush ? '0' : '1' }
 }
 
 async function main() {

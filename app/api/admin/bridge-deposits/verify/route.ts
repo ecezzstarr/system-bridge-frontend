@@ -166,13 +166,32 @@ async function verifyBridgeRadiancePurchase({
     return NextResponse.json({ error: 'Bridge of Radiance File Folder purchase is no longer pending' }, { status: 409 })
   }
 
+  // Only the authenticated purchase route issues a pending purchase receipt.
+  // Activation can backfill client_id from contact matching, so the stored
+  // Client binding alone is not sufficient to direct a private notice.
+  const submittedClientId = purchase.client_id ? String(purchase.client_id) : null
+
   if (status === 'rejected') {
-    await sql`
-      UPDATE file_folder_purchases
-      SET status='rejected', confirmed_by=${admin.id}::uuid, confirmed_at=NOW()
-      WHERE id=${purchaseId}::uuid
-        AND status='pending_admin_confirmation'
+    const [rejected] = await sql`
+      WITH decision AS (
+        UPDATE file_folder_purchases
+        SET status='rejected', confirmed_by=${admin.id}::uuid, confirmed_at=NOW()
+        WHERE id=${purchaseId}::uuid AND status='pending_admin_confirmation'
+        RETURNING id,client_id
+      ), client_notice AS (
+        INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
+        SELECT u.id,'file_folder_purchase_decision','File Folder payment not verified',
+          'Administrations did not verify your File Folder purchase. No File Number was issued. Review the original submission before trying again.',
+          'WEAVE Administrations','/file-folder'
+        FROM decision d JOIN users u ON u.id=d.client_id
+        WHERE u.id=${submittedClientId}::uuid AND u.role='client' AND u.is_active=true
+          AND EXISTS (SELECT 1 FROM weave_receipts w WHERE w.user_id=u.id
+            AND w.kind='purchase' AND w.source='file_folder' AND w.source_id=d.id::text AND w.status='pending')
+      )
+      SELECT id FROM decision
     `
+
+    if (!rejected) return NextResponse.json({ error: 'File Folder purchase changed before verification completed' }, { status: 409 })
 
     if (purchase.bridger_id) {
       await notifyUser(String(purchase.bridger_id), {
@@ -227,16 +246,27 @@ async function verifyBridgeRadiancePurchase({
   }
 
   const [confirmed] = await sql`
-    UPDATE file_folder_purchases
-    SET
-      file_number=${fileNumber},
-      client_id=COALESCE(client_id, ${existingClientId}::uuid),
-      status='confirmed',
-      confirmed_at=NOW(),
-      confirmed_by=${admin.id}::uuid
-    WHERE id=${purchaseId}::uuid
-      AND status='pending_admin_confirmation'
-    RETURNING *
+    WITH decision AS (
+      UPDATE file_folder_purchases
+      SET
+        file_number=${fileNumber},
+        client_id=COALESCE(client_id, ${existingClientId}::uuid),
+        status='confirmed',
+        confirmed_at=NOW(),
+        confirmed_by=${admin.id}::uuid
+      WHERE id=${purchaseId}::uuid AND status='pending_admin_confirmation'
+      RETURNING *
+    ), client_notice AS (
+      INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
+      SELECT u.id,'file_folder_purchase_decision','File Folder payment verified',
+        'Administrations verified your File Folder purchase. Open System Switch to view your File Folder.',
+        'WEAVE Administrations','/client/system-switch'
+      FROM decision d JOIN users u ON u.id=d.client_id
+      WHERE u.id=${submittedClientId}::uuid AND u.role='client' AND u.is_active=true
+        AND EXISTS (SELECT 1 FROM weave_receipts w WHERE w.user_id=u.id
+          AND w.kind='purchase' AND w.source='file_folder' AND w.source_id=d.id::text AND w.status='pending')
+    )
+    SELECT * FROM decision
   `
 
   if (!confirmed) {
@@ -391,7 +421,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (source === 'file_folder_purchase') {
-      return verifyBridgeRadiancePurchase({ admin, purchaseId: depositId, status })
+      return await verifyBridgeRadiancePurchase({ admin, purchaseId: depositId, status })
     }
 
     const deposits = await sql`

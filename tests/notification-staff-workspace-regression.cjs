@@ -21,8 +21,8 @@ assert.ok(inbox.includes('markAllRead:true')&&inbox.includes('notificationIds:id
 assert.ok(inbox.includes('notificationDestination(active,user.role)'),'Related page is chosen from role-safe navigation')
 assert.ok(router.includes("!link.startsWith('//')")&&router.includes('exact:false'),'External navigation is rejected and undirected alerts have a fallback')
 assert.ok(notificationApi.includes("WHERE user_id = ${user.id}::uuid"),'Message list remains scoped to signed-in recipient')
-for(const kind of ['distribution_team_update','distribution_team_task','distribution_task_progress','food_team_message'])
-  assert.ok(notificationApi.includes(kind),'User-generated notifications cannot impersonate system event '+kind)
+assert.ok(notificationApi.includes("Allow:'GET, PUT, PATCH'")&&!notificationApi.includes('INSERT INTO notifications'),
+  'The inbox does not mint user-generated team or operational notices')
 assert.ok(staff.includes('positions.map(position=>')&&staff.includes('guidanceFor(position)'),'Staff duties are attached to each approved appointment')
 assert.ok(staff.includes('foodTeam&&<FoodTeamCommunications/>')&&staff.includes('distribution&&<section'),'Staff page includes approved food and distribution team areas')
 assert.ok(distribution.includes('DistributionTeamTaskBoard')&&distribution.includes("'/api/manager/team'"),'Distribution messages and assignments use real existing APIs')
