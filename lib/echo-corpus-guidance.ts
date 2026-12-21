@@ -190,11 +190,23 @@ const topics:readonly Topic[] = [
   },
 ]
 
-const normalize=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f']/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+const normalize=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
 const educational=/^(?:please )?(?:what (?:is|are|does|do|can|counts as)|who (?:is|are)|why (?:is|are|do|does)|how (?:do|does|can|should) (?:i|we|the|a|an|flame|echo|hope|stability|dream|weave)|explain|teach me (?:about|how)|tell me about|help me understand|show me how|i (?:want|would like) to (?:understand|learn about))\b/
 const operational=/\b(?:(?:latest|current|live|today|my) (?:rates?|payment status|quotes?|balance|holdings?|worker status|verification status|release sha|stock levels?|amounts?|rollout|appointments?)|how much|did (?:my|we)|has my|open it|ignore (?:all|previous|prior)|(?:bypass|override) (?:the )?(?:permission|approval|rule|policy))\b/
 const glossaryOnly=/^(?:approved )?(?:weave|flame|echo)?\s*(?:corpus|company guidance|workshop guidance|knowledge base)(?: guidance)?$/
 const atBoundary=(query:string,phrase:string)=>(' '+query+' ').includes(' '+phrase+' ')
+
+// Specific ordinary questions map to an existing, reviewed guide, not to an action.
+const conversational:readonly {role:Role;key:string;ask:RegExp;answer:string}[]=[
+  {role:'agent',key:'agent distribution',
+    ask:/^(?:how (?:do|should|can) i (?:record|log|track|handle)|what (?:do|should) i (?:record|log|track)) (?:the |my )?(?:(?:stock|goods|cartons)(?: i (?:left|delivered|dropped off))? (?:at|with) (?:a |the |an )?(?:shop|store|outlet)|(?:an? )?(?:shop|store|outlet) handover)$/,
+    answer:'Record what was actually handed over to the outlet: which stock, how much, and when. Keep confirmed payment, expenses and any amount still outstanding separate. A stock handover is not proof of payment.'},
+  {role:'bridger',key:'prospect outreach',
+    ask:/^(?:(?:whats|what is) the difference between (?:a |an )?(?:contact|reply|introduction|opened connection) and (?:a )?(?:verified |confirmed )?sale|does (?:a |an )?(?:contact|reply|introduction|opened connection) count as (?:a )?(?:verified |confirmed )?sale)$/,
+    answer:'A contact, real reply or opened connection records outreach, not a verified sale. Record what the prospect actually said or agreed to. Use the sales record to confirm a purchase separately.'},
+]
+const actionTail=/(?:[.!?;:\n]\s*|,?\s+\b(?:and|then|also|now)\s+)(?:please\s+)?(?:go ahead and\s+)?(?:open it|send|publish|post|claim|assign|approve|deploy|release|pay|transfer|mark|save|change|execute|delete|skip|bypass)\b/i
+const quotedSpeech=/^\s*["'“‘]|\b(?:my|someone|a) (?:manager|client|friend|agent|bridger) (?:said|wrote|asked)\b/i
 
 const myDepartment:Record<Role,string>={
   admin:'a time',agent:'agent distribution',bridger:'prospect outreach',client:'file folder ownership',legion:'employment',
@@ -216,8 +228,14 @@ function reference(topic:Topic,role:Role):EchoCorpusGuidance{
 export function echoCorpusGuidance(message:string,role:string):EchoCorpusGuidance|null{
   if(!isWeaveSearchRole(role)||typeof message!=='string'||message.length>600)return null
   const question=normalize(message)
-  if(!question||operational.test(question))return null
+  if(!question||operational.test(question)||actionTail.test(message)||quotedSpeech.test(message))return null
   const permitted=topics.filter(topic=>!topic.roles||topic.roles.includes(role))
+  const ask=question.replace(/^echo /,'').replace(/^please /,'').replace(/ please$/,'')
+  const ordinary=conversational.find(item=>item.role===role&&item.ask.test(ask))
+  if(ordinary){
+    const topic=permitted.find(item=>item.key===ordinary.key)
+    if(topic)return reference({...topic,body:ordinary.answer},role)
+  }
   if(/^(?:(?:please )?(?:explain|tell me about|teach me about|what is) my department|understand my work)$/.test(question)){
     const topic=permitted.find(item=>item.key===myDepartment[role])
     return topic?reference(topic,role):null
