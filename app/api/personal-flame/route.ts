@@ -1,3 +1,5 @@
+import {echoRegionalNextWorkIntent,regionalNextWorkMovement} from '@/lib/echo-regional-next-work'
+import {GET as readRegionalWorkspace} from '@/app/api/regional-manager/workspace/route'
 import {ECHO_REGIONAL_TEAM_GUIDE,ECHO_REGIONAL_TEAM_PATH,echoRegionalTeamIntent} from '@/lib/echo-regional-team'
 import {FLAME_LAUNCH_PATH,launchRoles,launchIntent} from '@/lib/flame-launch'
 import { SUNSHINE_PRESENCE_PATH, presenceRoles, sunshinePresenceIntent } from '@/lib/sunshine-presence'
@@ -183,6 +185,33 @@ export async function POST(request:NextRequest){
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if(echoRegionalNextWorkIntent(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      let movement:FlameMovement
+      if(user.role!=='bridger'&&user.role!=='agent'){
+        movement=regionalNextWorkMovement(403,null)
+      }else{
+        try{
+          // The original workspace authenticates the same user and enforces regional membership.
+          const view=new NextRequest(new URL('/api/regional-manager/workspace?view=echo_next_work',request.url),{headers:request.headers})
+          const result=await readRegionalWorkspace(view)
+          movement=regionalNextWorkMovement(result.status,await result.json())
+        }catch{
+          movement=regionalNextWorkMovement(503,null)
+        }
+      }
+      await ensureSchema()
+      const role=await departmentHistoryRole(request,user.id,user.role)
+      const previous=await history(user.id,role)
+      // Show the current read in this response only. Do not retain assignment IDs,
+      // status, or human notes in chat history or model inputs.
+      const messages:PersonalFlameMessage[]=[
+        ...previous.slice(-58),{role:'user',content:message,mode:'native'},
+        {role:'assistant',content:movement.summary,mode:'native',movement},
+      ]
+      return reply({messages,mode:'native',movement,liveRead:true})
+    }
 
     if(user.role==='admin'&&echoRegionalTeamIntent(message)){
       if(body?.previewOnly===true)return reply({movement:null})

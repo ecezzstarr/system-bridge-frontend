@@ -97,6 +97,22 @@ export async function GET(request:NextRequest){
       }})
     }
     const pool=getPool()
+    if(request.nextUrl.searchParams.get('view')==='echo_next_work'){
+      // Use the same assignment window and requester scope as the workspace.
+      // Echo receives only the destination and status, never the note or title.
+      const next=await pool.query(`WITH recent AS (
+        SELECT id,status,updated_at FROM weave_regional_daily_tasks
+        WHERE regional_manager_user_id=$1::uuid
+          AND ($2::uuid IS NULL OR assigned_user_id=$2::uuid)
+          AND work_date>=`+today+`-INTERVAL '14 days'
+        ORDER BY work_date DESC,updated_at DESC,id LIMIT 120
+      )
+      SELECT id,status FROM recent WHERE status=ANY($3::text[])
+      ORDER BY array_position($3::text[],status),updated_at DESC,id LIMIT 1`,
+      [ctx.managerId,ctx.kind==='member'?user.id:null,
+        ctx.kind==='manager'?['submitted']:['returned','in_progress','assigned']])
+      return NextResponse.json({mode:ctx.kind,next:next.rows[0]??null},{headers})
+    }
     const [taskResult,checkinResult]=await Promise.all([
       pool.query(`SELECT t.id,t.regional_manager_user_id,t.assigned_user_id,
         u.name AS assigned_name,t.title,t.instructions,t.work_date,
@@ -105,7 +121,7 @@ export async function GET(request:NextRequest){
         WHERE t.regional_manager_user_id=$1::uuid
           AND ($2::uuid IS NULL OR t.assigned_user_id=$2::uuid)
           AND t.work_date>=`+today+`-INTERVAL '14 days'
-        ORDER BY t.work_date DESC,t.updated_at DESC LIMIT 120`,
+        ORDER BY t.work_date DESC,t.updated_at DESC,t.id LIMIT 120`,
         [ctx.managerId,ctx.kind==='member'?user.id:null]),
       pool.query(`SELECT c.regional_manager_user_id,c.member_user_id,u.name AS member_name,
         c.work_date,c.work_status,c.summary,c.support_status,c.manager_response,

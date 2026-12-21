@@ -219,7 +219,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       }
       if(Object.hasOwn(b,'hope'))setHope(b.hope||null)
       setUsageRequired(false);setConnected(true);if(b.capabilities)setCapabilities(b.capabilities);setMessages(b.messages||[]);updateInput('');setMovement(b.movement||null)
-      if(b.movement?.state==='verified')window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
+      if(b.movement?.state==='verified'&&b.liveRead!==true)window.dispatchEvent(new Event('weave:flame-workshop-confirmed'))
       if(b.movement?.kind==='navigation'&&b.movement.navigate)navigate(b.movement.navigate)
     }catch(e){setError(e instanceof Error?e.message:'Interaction unavailable.')}
     finally{setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;notifyFlameUsage()}

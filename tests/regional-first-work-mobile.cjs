@@ -6,7 +6,8 @@ module.exports=async function regionalFirstWorkMobile(browser,origin){
  const manager='11111111-1111-4111-8111-111111111111',lead='22222222-2222-4222-8222-222222222222'
  const id='33333333-3333-4333-8333-333333333333',other='44444444-4444-4444-8444-444444444444'
  const member={user_id:lead,name:'Lead Fixture',role:'agent',position:'Distribution Manager',level:'direct',lead_user_id:null}
- let assignment,posts=0
+ const {regionalNextWorkMovement}=load('lib/echo-regional-next-work.ts')
+ let assignment,posts=0,lookups=0
  const contexts=[]
  async function open(user){
   const ctx=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
@@ -17,6 +18,18 @@ module.exports=async function regionalFirstWorkMobile(browser,origin){
   },{id:user,role:'agent',name:user===manager?'Regional Fixture':'Lead Fixture',email:'fixture@example.invalid'})
   await ctx.route('**/api/**',async r=>{
    const req=r.request()
+   if(new URL(req.url()).pathname==='/api/personal-flame'){
+    if(req.method()==='GET')return r.fulfill({json:{messages:[]}})
+    assert.equal(user,lead)
+    const body=req.postDataJSON()
+    assert.equal(body.message,'What is my next regional assignment?')
+    if(body.previewOnly)return r.fulfill({json:{movement:null}})
+    lookups++
+    const movement=regionalNextWorkMovement(200,{mode:'member',next:assignment?{id:assignment.id,status:assignment.status}:null})
+    return r.fulfill({json:{movement,liveRead:true,messages:[
+      {role:'user',content:body.message,mode:'native'},{role:'assistant',content:movement.summary,mode:'native',movement},
+    ]}})
+   }
    if(new URL(req.url()).pathname==='/api/regional-manager/entry-bonuses')return r.fulfill({json:{months:[],members:[]}})
    if(new URL(req.url()).pathname!==('/api/regional-manager/workspace'))return r.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
    if(req.method()==='GET'){
@@ -39,12 +52,27 @@ module.exports=async function regionalFirstWorkMobile(browser,origin){
   })
   return ctx.newPage()
  }
- const go=(page,url)=>page.goto(origin+url,{waitUntil:'domcontentloaded',timeout:90000})
+ const go=async(page,url)=>{
+  await page.bringToFront()
+  return page.goto(origin+url,{waitUntil:'domcontentloaded',timeout:90000})
+ }
  const notOverflow=async page=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
  const focus=async page=>page.waitForFunction(id=>document.activeElement?.id==='regional-assignment-'+id,id)
  const assignmentNote=page=>page.getByRole('textbox',{name:'Task progress or review note'})
  try{
   const rm=await open(manager)
+  const worker=await open(lead)
+  const askEcho=async()=>{
+   await go(worker,'/flame')
+   const echo=worker.getByRole('region',{name:'Echo workspace conversation',exact:true})
+   await echo.getByRole('textbox',{name:'Message Echo',exact:true}).fill('What is my next regional assignment?')
+   await echo.getByRole('button',{name:'Send message',exact:true}).click()
+   return echo
+  }
+  const empty=await askEcho()
+  await empty.getByText('There’s no recent regional assignment for you to start or continue.',{exact:true}).waitFor()
+  assert.equal(await empty.getByRole('button',{name:'Open my assignment',exact:true}).count(),0)
+  assert.equal(posts,0)
   await go(rm,REGIONAL_WORKSPACE_PATH)
   await rm.getByRole('button',{name:'Draft the first assignment'}).click({timeout:40000})
   const title=rm.getByRole('textbox',{name:'Assignment title'})
@@ -56,8 +84,10 @@ module.exports=async function regionalFirstWorkMobile(browser,origin){
   await rm.getByRole('button',{name:'Assign work',exact:true}).click()
   await rm.getByText('Assignment saved.',{exact:false}).waitFor()
   assert.equal(posts,1)
-  const worker=await open(lead)
-  await go(worker,regionalAssignmentUrl(id))
+  const active=await askEcho()
+  await active.getByRole('button',{name:'Open my assignment',exact:true}).click()
+  await worker.waitForURL(url=>url.pathname===REGIONAL_WORKSPACE_PATH&&url.searchParams.get('assignment')===id)
+  assert.equal(lookups,2)
   await focus(worker)
   await assignmentNote(worker).fill('Reviewing which outlet can take the first order.')
   await worker.getByRole('button',{name:'Begin work',exact:true}).click()
@@ -76,6 +106,6 @@ module.exports=async function regionalFirstWorkMobile(browser,origin){
   await go(worker,regionalAssignmentUrl(other))
   await worker.getByText('This assignment is not available in your current work records.',{exact:true}).waitFor()
   assert.notEqual(await worker.evaluate(()=>document.activeElement.id),'regional-assignment-'+other)
-  console.log('PASS: regional pair drafts, assigns, submits and verifies work at 360px without an assistant')
+  console.log('PASS: Echo finds no work until assigned, then opens the Lead’s exact task; manager accepts evidence at 360px')
  }finally{await Promise.all(contexts.map(ctx=>ctx.close()))}
 }
