@@ -22,7 +22,8 @@ import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-pr
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
-import { sql } from '@/lib/db'
+import { getPool, sql } from '@/lib/db'
+import {echoPhysicalJobsIntent,readEchoPhysicalJobs} from '@/lib/echo-physical-jobs'
 import { chatWithRiver } from '@/lib/river-assistant'
 import { withFlameUsage } from '@/lib/flame-usage'
 import { flameDirections, flameOperationIntent, flameFollowupDirection } from '@/lib/flame-environment'
@@ -183,6 +184,23 @@ export async function POST(request:NextRequest){
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if(echoPhysicalJobsIntent(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      if(user.role!=='agent')return reply({error:'An active Agent position is required to check physical jobs.'},403)
+      const counts=await readEchoPhysicalJobs(getPool(),user.id).catch(()=>undefined)
+      if(counts===undefined)return reply({error:'I couldn’t check physical jobs right now. Try again in Agent Work.'},503)
+      if(counts===null)return reply({error:'An active Agent position is required to check physical jobs.'},403)
+      const response=counts.assigned||counts.moving||counts.claimable
+        ? `At this check: ${counts.assigned} assigned to start, ${counts.moving} in movement, and ${counts.claimable} available to claim in your regional operation(s). Nothing was claimed or assigned.`
+        : 'At this check you have no assigned or in-movement jobs, and no regional jobs available to claim. Nothing was claimed or assigned.'
+      await ensureSchema()
+      const movement:FlameMovement={kind:'inspection',state:'verified',summary:response,
+        directions:[{href:'/agent/work',title:'Open Agent Work',detail:'Review your own work and regional opportunities.',requirements:'Active Agent access required.'}]}
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement,private_work,department_work_role)
+        VALUES(${user.id}::uuid,${message},${response},'native',${JSON.stringify(movement)}::jsonb,true,'agent')`
+      return reply({messages:await history(user.id,'agent'),mode:'native',movement})
+    }
 
     if(user.role==='admin'&&echoRegionalTeamIntent(message)){
       if(body?.previewOnly===true)return reply({movement:null})

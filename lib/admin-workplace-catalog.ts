@@ -5,6 +5,11 @@ export type AdminSpace={id:AdminSpaceId;title:string;purpose:string;stations:rea
 export const ADMIN_SPACES:readonly AdminSpace[]=[
   {id:"desk",title:"Command Desk",purpose:"See the company clearly: its people, outstanding decisions, work and confirmed activity.",stations:[
   {
+    "title": "Job Publishing",
+    "href": "/admin/job-publishing",
+    "description": "Post online Hope jobs for Bridgers and released physical Stability jobs for eligible regional Agents."
+  },
+  {
     "title": "Bridging · Carrier initiation",
     "href": "/admin/bridging",
     "description": "Publish public social and web profiles to Prospect Market. Oversee screenshots, Mandate confirmation, Forensics wallet credits and Carrier handoffs."
@@ -375,6 +380,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "title": "Company Policies & Governance",
     "href": "/policies",
     "description": "Read the company rules covering roles, verified money, customer service, code review, information and operating responsibility."
+  },
+  {
+    "title": "Flame Provider",
+    "href": "/admin/flame-provider",
+    "description": "Review recorded Flame usage, prepaid allowance purchases and your Administrations inbox."
   },
   {
     "title": "Weave One Training Workshop",

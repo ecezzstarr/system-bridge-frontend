@@ -55,51 +55,16 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Authenticated users may create recipient notifications for direct/private
-// interaction surfaces. The sender identity is always derived server-side.
+// The inbox is a read/acknowledge surface. Only registered server workflows
+// may create notices; team and Client chat use their own authorized routes.
 export async function POST(request: NextRequest) {
   try {
     const user = await getAuthUser(request)
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const { userId, type = 'message', title, content, link } = await request.json()
-    const notificationType=String(type||'message').trim().slice(0,90)
-    // Only the trusted server order/deposit workflows may mint operational alerts.
-    // An ordinary authenticated user must not forge a paid/order-verification notice.
-    if(notificationType.startsWith('company_announcement')||notificationType.startsWith('order_')||notificationType.startsWith('deposit_')||notificationType.startsWith('employment_')||notificationType.startsWith('company_staff_')||notificationType.startsWith('file_folder_')||['cake_paid','carrier_cake_payment','carrier_customer_payment','distribution_team_update','distribution_team_task','distribution_task_progress','food_team_message'].includes(notificationType)){
-      return NextResponse.json({success:false,error:'System notification types are server-controlled'},{status:403})
-    }
-    if (!userId || !title) {
-      return NextResponse.json({ success: false, error: 'userId and title required' }, { status: 400 })
-    }
-
-    const isValidUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
-    if (!isValidUUID) {
-      return NextResponse.json({ success: false, error: 'Invalid userId' }, { status: 400 })
-    }
-
-    const result = await sql`
-      INSERT INTO notifications (
-        user_id, type, title, content, from_user_id, from_user_name, link
-      )
-      VALUES (
-        ${userId}::uuid,
-        ${notificationType},
-        ${title},
-        ${content || ''},
-        ${user.id}::uuid,
-        ${user.name || user.username || 'WEAVE User'},
-        ${link || ''}
-      )
-      RETURNING id, type, title, content, from_user_id, from_user_name, link, is_read, created_at
-    `
-
-    return NextResponse.json({ success: true, notification: result[0] })
-  } catch (error) {
-    console.error('Notification create error:', error)
-    return NextResponse.json({ success: false, error: 'Failed to create notification' }, { status: 500 })
+    if (!user) return NextResponse.json({success:false,error:'Unauthorized'},{status:401})
+    return NextResponse.json({success:false,error:'Notifications are created by Weave workflows. Use the appropriate Weave conversation or work form.'},
+      {status:405,headers:{Allow:'GET, PUT, PATCH','Cache-Control':'private, no-store'}})
+  } catch {
+    return NextResponse.json({success:false,error:'Unable to check notification access'},{status:500})
   }
 }
 

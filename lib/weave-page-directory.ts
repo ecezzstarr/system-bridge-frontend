@@ -32,6 +32,7 @@ const entrances:readonly (readonly [string,string,string])[]=[
   ['/authority','Weave Authority','Review the company structures, responsibilities and decisions available to your position.'],
   ['/bridger/bridging','Hope · Bridging','This former Bridging entrance opens the unified Prospect Market.'],
   ['/weave/carrier/bridging','Carrier · Bridged Prospects','Continue authorized work on confirmed connections without changing the original Bridging reward.'],
+  ['/admin/job-publishing','A Time · Job Publishing','Post Hope jobs for Bridgers and released Stability jobs for eligible regional Agents.'],
   ['/admin/bridging','A Time · Bridging Review','Publish approved prospect jobs and review the independent evidence, confirmations and recorded credits.'],
   ['/bridger/bridge-radiance','Bridge of Radiance · Hope','Help an interested person understand Weave and choose their next step.'],
   ['/bridger/clients','Client Relationships','Return to the people you have introduced and the Client relationships you support.'],

@@ -46,6 +46,9 @@ const modelInputs=[]
 const paid=[]
 const env={}
 let role='bridger'
+let physicalResult={assigned:2,moving:1,claimable:3}
+const physicalReads=[]
+const physical={}
 async function sql(strings,...args){
  const statement=strings.join('?')
  calls.push(statement)
@@ -65,11 +68,18 @@ vm.runInNewContext(compile('lib/flame-presence.ts'),{exports:presence})
 vm.runInNewContext(compile('lib/personal-flame.ts'),{exports:personal,require:name=>name==='./flame-teaching'?teach:presence})
 const regionalTeam={}
 vm.runInNewContext(compile('lib/echo-regional-team.ts'),{exports:regionalTeam})
+vm.runInNewContext(compile('lib/echo-physical-jobs.ts'),{exports:physical})
+const physicalDb={query:async (statement,args)=>{
+ physicalReads.push({statement,args})
+ if(physicalResult instanceof Error)throw physicalResult
+ return {rows:physicalResult?[physicalResult]:[]}
+}}
 const bindings={
+ '@/lib/echo-physical-jobs':physical,
  '@/lib/echo-regional-team':regionalTeam,
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options.status})}},
- '@/lib/auth-api':{getAuthUser:async()=>({id:'fixture-'+role,role})},
- '@/lib/db':{sql},
+ '@/lib/auth-api':{getAuthUser:async()=>role?{id:'fixture-'+role,role}:null},
+ '@/lib/db':{sql,getPool:()=>physicalDb},
  '@/lib/echo-operation-adapters':{echoOperationAdapter:()=>null},
  '@/lib/echo-wallet-intent':{echoWalletSecretMention:()=>false,echoWalletTool:()=>null},
  '@/lib/echo-department-work':{echoDepartmentRole:r=>r},
@@ -115,6 +125,36 @@ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
  assert(main.indexOf('if(isFlameHelpQuestion(message))')<main.indexOf('const requestedOperation'))
  assert.equal(paid.length,0)
  assert.equal(modelInputs.length,0)
+ const check={message:'Show my physical jobs',userId:'other-account',allowExternal:true}
+ role=null
+ assert.equal((await post(check)).status,401)
+ for(const position of ['client','bridger','legion','admin']){
+  role=position
+  assert.equal((await post(check)).status,403)
+ }
+ role='agent'
+ assert.equal((await post({...check,previewOnly:true})).body.movement,null)
+ assert.equal(physicalReads.length,0)
+ for(const m of ['Show their physical jobs','Explain “Show my physical jobs”','Show my physical jobs and claim one'])
+  assert.equal(physical.echoPhysicalJobsIntent(m),false,m)
+ const available=await post(check)
+ assert.equal(available.body.mode,'native')
+ assert.equal(available.body.movement.kind,'inspection')
+ assert.match(available.body.movement.summary,/2 assigned.*1 in movement.*3 available/)
+ assert.equal(available.body.movement.directions[0].href,'/agent/work')
+ assert.equal(physicalReads[0].args.join(','),'fixture-agent')
+ assert.match(physicalReads[0].statement,/assigned_agent_id=u.id/)
+ assert.match(physicalReads[0].statement,/a.agent_user_id=u.id/)
+ assert.match(physicalReads[0].statement,/employment_status='active'/)
+ assert.doesNotMatch(physicalReads[0].statement,/address|contact|receipt|reference|limit/i)
+ physicalResult={assigned:0,moving:0,claimable:0}
+ assert.match((await post(check)).body.movement.summary,/no regional jobs available/)
+ physicalResult=null
+ assert.equal((await post(check)).status,403)
+ physicalResult=new Error('hidden failure')
+ assert.equal((await post(check)).status,503)
+ assert.equal(modelInputs.length,0)
+ assert.equal(paid.length,0)
  role='member' // An authenticated account with no departmental position.
  const personalPost=(message,options={})=>post({message,conversationOnly:true,...options})
  const personalGet=()=>routes.GET({nextUrl:new URL('https://example.test/api/personal-flame?view=conversation')})

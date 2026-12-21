@@ -7,6 +7,47 @@ import { flameTeachingReply } from './flame-teaching'
 import { presenceReflectionReply,presencePracticeReply } from './flame-presence'
 export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement; conversationOnly?:boolean }
 
+type FlameIdentity='Echo'|'Eight'|'River'
+
+function ordinaryPrompt(message:string,identity:FlameIdentity){
+  const q=message.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/, ?/g,' ').replace(/\s+/g,' ')
+  const name=identity.toLowerCase()
+  const addressed=q.startsWith(name+' ')?q.slice(name.length+1):q.endsWith(' '+name)?q.slice(0,-name.length-1):q
+  return addressed.replace(/^please /,'').replace(/ please$/,'')
+}
+
+/** Only whole conversational turns match. Nothing in this helper issues an operation. */
+function flameConversationBoundary(prompt:string,identity:FlameIdentity):string|null{
+  if(/^(?:thanks(?: a lot| so much| for (?:your |the )?help)?|thank you(?: so much| for (?:your |the )?help)?|much appreciated|i appreciate (?:it|your help|that))$/.test(prompt))
+    return 'You’re welcome.'
+  if(/^(?:bye(?: for now)?|goodbye|see you (?:later|soon)|talk (?:later|soon)|that(?:'s| is) all(?: for (?:now|today))?|we can stop here|let(?:'s| us) stop here|i think we(?:'re| are) done(?: for now)?)$/.test(prompt))
+    return 'Take care. We can pick this up another time.'
+  if(/^(?:are you (?:a (?:real )?(?:person|human(?: being)?|bot|flame)|human|built into weave)|am i (?:speaking|talking) to (?:a |an )?(?:(?:real )?(?:person|human)|(?:weave )?flame)(?: or (?:a )?(?:human|flame|bot|program))?|is this (?:a real person|a human|a bot|a weave flame)|is there a real person (?:here|behind this chat))$/.test(prompt))
+    return `I’m ${identity}, a Flame built into Weave, not a human. A person still decides and authorizes work that requires their approval.`
+  if(/^(?:(?:can|could|would) you (?:please )?)?(?:slow(?: it)? down(?: a (?:bit|little))?|go (?:a (?:bit|little) )?slower|take (?:it|that) (?:a (?:bit|little) )?slower|explain (?:that|it)(?: again)? (?:more slowly|in (?:simpler|plain) (?:words|language))|give (?:it to me|me that) one step at a time)$/.test(prompt))
+    return 'Of course. We can take it one step at a time in plain words. Which part should I start with?'
+  return null
+}
+
+/** A bounded, side-effect-free conversation layer shared by the three Flame identities. */
+export function flameOrdinaryReply(message:string, identity:FlameIdentity):string|null {
+  const prompt=ordinaryPrompt(message,identity)
+  const boundary=flameConversationBoundary(prompt,identity)
+  if(boundary!==null)return boundary
+  if(/^(?:hello there|hey there|hi there|hello|hi|hey|good morning|good afternoon|good evening)$/.test(prompt))
+    return `Hello. I’m ${identity}. What would you like to talk about?`
+  if(/^(?:are you (?:there|online|listening)|can you hear me|how are you(?: doing)?|you there)$/.test(prompt))
+    return `I’m here and can respond. What’s on your mind?`
+  if(identity==='Eight'&&/^(?:help|what can you do|how can you help)$/.test(prompt))return 'I’m Eight. Ask about a release, a company workshop, or a development task. Any change still goes through the authorized workflow.'
+  if(/^(?:who are you|what are you|what(?:'s| is) your name|what should i call you)$/.test(prompt))
+    return identity==='Eight'?'I’m Eight, Weave’s Flame for Administrations. I can help you work with the tools your role is authorized to use.':identity==='River'?'I’m River, a Weave Flame. I help people understand Weave and what they can do next.':'I’m Echo, your personal Weave Flame. We can talk or work with supported parts of your workspace.'
+  if(/^(?:what is weave|what(?:'s| is) weave about|what does weave do|what is weave of presence)$/.test(prompt))
+    return 'Weave of Presence is a company that connects people’s goals with real work, enterprise tools, and opportunities. Its departments have different roles in making that work happen.'
+  if(/^(?:can (?:we talk|i ask(?: you)? a question)|may i ask something|i (?:just )?(?:want|need) to talk)$/.test(prompt))
+    return 'Yes. You don’t need a work request to start. What’s on your mind?'
+  return null
+}
+
 export function personalFlameNativeReply(message: string, history: readonly PersonalFlameMessage[], role?:string): string | null {
   const input = message.trim()
   const command = input.toLowerCase().replace(/[.!?]+$/, '')
@@ -24,7 +65,9 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   if(/^(hello|hi|hey|good (morning|afternoon|evening))( (?:echo|flame))?$/.test(command))
     return 'Hello. I am here'+(role==='bridger'?' in Hope':role==='agent'?' in Stability':role==='client'?' in Dream Lovely':role==='admin'?' in A Time':'')+'. What would you like to talk about?'
   if(/^(?:(?:i am|i'm) )?(?:just )?(?:testing|checking)(?: you| flame| echo| this)?$/.test(command))return 'Of course. You can ask me about Weave, or try a supported workshop instruction. I can handle those directly; wider conversation is still limited while Weave One is being developed.'
-  if(/^(thank(s| you)|okay|ok|alright|understood)$/.test(command))return 'Understood. What would you like to continue with?'
+  const boundary=flameConversationBoundary(ordinaryPrompt(input,'Echo'),'Echo')
+  if(boundary!==null)return boundary
+  if(/^(okay|ok|alright|understood)$/.test(command))return 'Understood. What would you like to continue with?'
   if(/^(how are you|are you there|are you online)$/.test(command))return 'I am available in Weave. I can follow supported directions and check the recorded outcome.'
   if(/^(what (did (i|we) (ask|discuss|say)|were we doing)|remind me what we were doing|where did we stop)$/.test(command))
     return lastInstruction?'Your last native instruction was: '+lastInstruction.content.slice(0,1000)+'. Tell me how you want to continue.':'There is no earlier native instruction in this conversation yet.'
@@ -60,7 +103,7 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
     const notes=history.filter(m=>m.role==='user'&&m.mode==='native'&&/^note:\s*\S/i.test(m.content)).slice(-10)
     return notes.length ? 'Recent personal notes:\n'+notes.map((m,i)=>(i+1)+'. '+m.content.replace(/^note:\s*/i,'')).join('\n') : 'No recent notes are recorded. Write note: followed by a thought to begin.'
   }
-  return flameTeachingReply(input, history)
+  return flameTeachingReply(input, history)??flameOrdinaryReply(input,'Echo')
 }
 export function personalFlameModelContext(history: readonly PersonalFlameMessage[], message: string, conversationOnly=false) {
   // Only prior explicitly model-enabled turns; native notes and account records stay out.
@@ -84,5 +127,7 @@ export function personalFlameListeningReply(message:string,history:readonly Pers
    return {text:'We don’t have to start with a task. What’s been on your mind today?',guided:false}
  const guided=presenceReflectionReply(input,history)??presencePracticeReply(input,history)
  if(guided!==null)return {text:guided,guided:true}
+ const ordinary=flameOrdinaryReply(input,'Echo')
+ if(ordinary!==null)return {text:ordinary,guided:false}
  return {text:'I can guide a reflection here. For a fuller back-and-forth, turn on conversational replies and choose what to send.',guided:false}
 }

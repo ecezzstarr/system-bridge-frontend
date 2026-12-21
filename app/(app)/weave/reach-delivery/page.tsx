@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, LoaderCircle, RefreshCw } from 'lucide-react'
-import { REACH_JOB_LABELS, REACH_JOB_VIEWS } from '@/lib/reach-physical-jobs'
+import { REACH_JOB_LABELS, REACH_JOB_VIEWS, reachMandatePostedHandoff } from '@/lib/reach-physical-jobs'
 import { useAuth } from '@/lib/auth-provider'
 import { PublicReachRequestForm } from '@/components/reach-delivery/public-request-form'
 import { ReachRequestTracker } from '@/components/reach-delivery/request-tracker'
@@ -104,6 +104,7 @@ export default function ReachDeliveryWorkspace() {
     <div className="mt-5 grid gap-4">
       {rows.map(row=>{
         const entry=costs[row.id]||{}
+        const handoff=reachMandatePostedHandoff(view,row)
         const update=(key:string,value:string)=>setCosts(old=>({...old,[row.id]:{...old[row.id],[key]:value}}))
         const field=(key:string,placeholder='')=><input className={inputClass} value={entry[key]||''} placeholder={placeholder} onChange={e=>update(key,e.target.value)}/>
         return <article key={row.id} className="border border-white/10 bg-white/[.025] p-4 sm:p-5">
@@ -149,7 +150,11 @@ export default function ReachDeliveryWorkspace() {
             <label className={fieldClass}>Town or area only (no Client details){field('serviceArea','e.g. Warri')}</label>
             <button disabled={Boolean(busy)} onClick={()=>void act(row,'publish_job',{managerId:entry.managerId,jobLabel:entry.jobLabel,serviceArea:entry.serviceArea})} className={secondary}>Publish to regional Agents</button>
           </div>}
-          {row.posted_at&&<p className="text-sm text-emerald-100">Available in the regional Agent jobs queue until an Agent is assigned.</p>}
+          {handoff&&<aside aria-label="Regional job handoff" className="rounded-lg border border-emerald-300/20 bg-emerald-950/30 p-3 text-sm text-emerald-50">
+              <p className="font-semibold">{handoff.status}</p>
+              <p className="mt-1">{handoff.next}</p>
+              <p className="mt-1 text-emerald-100/80">{handoff.note}</p>
+          </aside>}
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
             <label className={fieldClass}>Assign directly · active Agent account ID<input value={agentIds[row.id]||''} onChange={e=>setAgentIds(old=>({...old,[row.id]:e.target.value}))} className={inputClass} placeholder="Agent UUID"/></label>
             <button disabled={Boolean(busy)} onClick={()=>void act(row,'assign_agent',{agentId:agentIds[row.id]||''})} className={secondary}>Assign Agent</button>

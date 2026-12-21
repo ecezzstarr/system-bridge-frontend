@@ -10,7 +10,7 @@ import { VertexAI } from '@google-cloud/vertexai'
 import { recordToScroll } from '@/lib/eight'
 import { EIGHT_SYSTEM_PROMPT } from '@/lib/eight-constants'
 import { safePublicWebRead } from '@/lib/eight-web'
-import {personalFlameNativeReply,nativeFlameClarification,type PersonalFlameMessage} from '@/lib/personal-flame'
+import {flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification,type PersonalFlameMessage} from '@/lib/personal-flame'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
 import { readContinuityEvidence, readContinuitySource, publicResearchTopic, discoverResearch } from '@/lib/flame-institutional-intelligence'
 
@@ -276,7 +276,7 @@ async function nativeEight(command:string,actorId:string,history:PersonalFlameMe
   }
   if(/^(?:help|what can you do|who are you)[.!?]*$/i.test(q))
    return 'I am Eight, the Administrations expression of Weave Flame. Without a model I can inspect release evidence, read permitted canonical source, list directories and discover public research. Try check production status, read source lib/company-flame.ts, list directory lib, web search: a public topic, or research: a public topic. Source edits and deployment retain independent workshop authorization. Prefix a request with advanced: only if you intentionally want external model assistance for broader analysis or code synthesis.'
-  return windowsReleaseGuidance(q)??personalFlameNativeReply(q,history,'admin')??nativeFlameClarification(q,'admin')
+  return windowsReleaseGuidance(q)??flameOrdinaryReply(q,'Eight')??personalFlameNativeReply(q,history,'admin')??nativeFlameClarification(q,'admin')
  }catch{return 'The native operation could not verify the requested evidence. Inspect the original workshop before acting; no change was confirmed.'}
 }
 
@@ -303,6 +303,10 @@ export async function POST(request: NextRequest) {
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)
     if (!workshop.authorized || String(workshop.session.user.id) !== String(userId)) return NextResponse.json({error:'Appointed Code Workshop operator required'},{status:403})
+    if(!assisted&&/^(?:please\s+)?(?:(?:post|publish|prepare)(?:\s+(?:a|an|the))?(?:\s+(?:physical|online|agent|bridger|hope|stability))?\s+jobs?|jobs? publishing)(?:\s+for\s+(?:agents?|bridgers?)(?:\s+and\s+(?:agents?|bridgers?))?)?[.!?]*$/i.test(command.trim())){
+      const kind=/\b(agents?|physical|stability)\b/i.test(command)?'agent':'bridger'
+      return NextResponse.json({mode:'native',message:'Choose the work lane and enter the job details. I will show the exact terms before you confirm posting.',jobPublishing:kind},{headers:privateResponse})
+    }
     await ensureEightHistory()
     const institutional = {actorId:String(userId),topic:publicResearchTopic(command)}
 

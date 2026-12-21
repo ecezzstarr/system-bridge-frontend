@@ -1,6 +1,14 @@
 import webpush from 'web-push'
 import { getPool } from '@/lib/db'
 
+const ownerManagedPushSchema = () => typeof process !== 'undefined' && process.env.WEAVE_PUSH_OWNER_SCHEMA === '1'
+export function phonePushWorkerConfigured() {
+  return typeof process === 'undefined' || process.env.WEAVE_DISABLE_PUSH_WORKER !== '1'
+}
+export function phonePushEnabled() {
+  return !ownerManagedPushSchema() || phonePushWorkerConfigured()
+}
+
 let initialization: Promise<{ publicKey: string; privateKey: string }> | undefined
 export function ensurePush() {
   if (!initialization) initialization = initialize().catch(error => { initialization = undefined; throw error })
@@ -11,7 +19,7 @@ async function initialize() {
   try {
     await client.query('BEGIN')
     await client.query("SELECT pg_advisory_xact_lock(hashtext('weave-web-push-schema'))")
-    await client.query(`
+    if (!ownerManagedPushSchema()) await client.query(`
       CREATE TABLE IF NOT EXISTS weave_push_keys (
         id integer PRIMARY KEY CHECK (id = 1), public_key text NOT NULL, private_key text NOT NULL
       );
@@ -64,17 +72,19 @@ export async function deliverPushBatch() {
     await client.query('BEGIN')
     const { rows } = await client.query(`SELECT q.notification_id, q.endpoint, q.attempts,
       s.p256dh, s.auth, n.title, n.content, n.is_read,
+      (n.created_at < now() - interval '15 minutes') AS stale,
       (s.user_id = n.user_id) AS owner_matches
       FROM weave_push_queue q JOIN weave_push_subscriptions s USING(endpoint)
       JOIN notifications n ON n.id=q.notification_id
       WHERE q.available_at <= now() ORDER BY q.available_at LIMIT 10 FOR UPDATE OF q SKIP LOCKED`)
     for (const row of rows) {
-      let discard = row.is_read || !row.owner_matches || !validPushEndpoint(row.endpoint)
+      let discard = (ownerManagedPushSchema() && row.stale) || row.is_read || !row.owner_matches || !validPushEndpoint(row.endpoint)
       if (!discard) {
         try {
           await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-            JSON.stringify({ id: row.notification_id, title: String(row.title || 'WEAVE').slice(0,120),
-              body: String(row.content || '').slice(0,800) }), {
+            JSON.stringify(ownerManagedPushSchema() ? { title: 'WEAVE', body: 'You have a new notification. Open your Weave inbox to read it.' } :
+              { id: row.notification_id, title: String(row.title || 'WEAVE').slice(0,120),
+                body: String(row.content || '').slice(0,800) }), {
               vapidDetails: { subject: 'https://weavingsystem.online', ...keys }, TTL: 86400, timeout: 5000,
             })
           discard = true

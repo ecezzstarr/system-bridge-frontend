@@ -10,6 +10,15 @@ let ready:Promise<void>|null=null
 export function ensureFlameUsage(){
  if(ready)return ready
  ready=(async()=>{
+  // An installed schema is usually owned by the deployment role. Runtime reads
+  // and settlement must not require ALTER permission on already-ready tables.
+  const [installed]=await sql`SELECT
+    to_regclass('weave_flame_usage_accounts') IS NOT NULL AND
+    to_regclass('weave_flame_usage_movements') IS NOT NULL AND
+    EXISTS(SELECT 1 FROM pg_attribute
+      WHERE attrelid=to_regclass('weave_flame_usage_purchases') AND attname='plan_id'
+        AND attnum>0 AND NOT attisdropped) AS ready`
+  if(installed?.ready===true)return
   await sql`CREATE TABLE IF NOT EXISTS weave_flame_usage_accounts(user_id uuid PRIMARY KEY REFERENCES users(id), units bigint NOT NULL DEFAULT 0 CHECK(units>=0), updated_at timestamptz NOT NULL DEFAULT now())`
   await sql`CREATE TABLE IF NOT EXISTS weave_flame_usage_movements(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES users(id),kind text NOT NULL,units integer NOT NULL,status text NOT NULL CHECK(status IN ('reserved','used','released')),created_at timestamptz NOT NULL DEFAULT now(),completed_at timestamptz)`
   await sql`CREATE TABLE IF NOT EXISTS weave_flame_usage_purchases(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES users(id),request_id uuid NOT NULL,units integer NOT NULL,usd_cents integer NOT NULL,usd_per_trx numeric NOT NULL,amount_trx numeric NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_id,request_id))`
@@ -19,9 +28,14 @@ export function ensureFlameUsage(){
 }
 export async function flameUsageStatus(userId:string,role:string){
  await ensureFlameUsage()
- const [row]=await sql`SELECT units FROM weave_flame_usage_accounts WHERE user_id=${userId}::uuid`
- const [totals]=await sql`SELECT COALESCE(SUM(units) FILTER(WHERE status='used'),0) AS used,COALESCE(SUM(units) FILTER(WHERE status='reserved'),0) AS reserved FROM weave_flame_usage_movements WHERE user_id=${userId}::uuid`
- return {exempt:role==='admin',units:Number(row?.units||0),used:Number(totals?.used||0),reserved:Number(totals?.reserved||0),costs:FLAME_USAGE_COST,plans:FLAME_PLANS}
+ // The available balance and holds must describe the same instant. A
+ // reservation or settlement can commit between two independent statements.
+ const [row]=await sql`SELECT
+     COALESCE((SELECT units FROM weave_flame_usage_accounts WHERE user_id=${userId}::uuid),0) AS units,
+     COALESCE(SUM(units) FILTER(WHERE status='used'),0) AS used,
+     COALESCE(SUM(units) FILTER(WHERE status='reserved'),0) AS reserved
+   FROM weave_flame_usage_movements WHERE user_id=${userId}::uuid`
+ return {exempt:role==='admin',units:Number(row?.units||0),used:Number(row?.used||0),reserved:Number(row?.reserved||0),costs:FLAME_USAGE_COST,plans:FLAME_PLANS}
 }
 export async function reserveFlameUsage(userId:string,role:string,kind:FlameUsageKind){
  const cost=flameUsageCost(role,kind)
@@ -95,6 +109,11 @@ export async function buyFlamePack(userId:string,role:string,requestId:string,pl
   if(previous.rows[0]){if(previous.rows[0].plan_id!==plan.id)throw Error('Purchase reference belongs to a different plan');await conn.query('COMMIT');return {purchase:previous.rows[0],replayed:true}}
   const quote=quotePlan(plan,await flameLiveRate())
   if(!quote||quote.usdCents!==expectedUsdCents||!Number.isFinite(maxAmountTrx)||maxAmountTrx<=0||quote.amountTrx>maxAmountTrx)throw Error('Price or exchange quote changed; refresh and authorize again')
+  // A session can outlive an appointment or activation change. Recheck and
+  // hold the current account role before any debit; replays above do not debit.
+  const current=await conn.query('SELECT role FROM users WHERE id=$1::uuid AND is_active=true FOR SHARE',[userId])
+  if(current.rows.length!==1||current.rows[0].role!==role||current.rows[0].role==='admin')
+   throw Error('Subscription settlement requires a current eligible account; sign in again')
   const amount=quote.amountTrx
   const wallets=await conn.query('SELECT id,user_id,balance_trx FROM wallets WHERE user_id IN ($1::uuid,$2::uuid) AND is_primary=true ORDER BY id FOR UPDATE',[userId,treasury])
   const buyer=wallets.rows.filter(r=>String(r.user_id)===userId),company=wallets.rows.filter(r=>String(r.user_id)===treasury)

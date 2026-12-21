@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {getPool} from '@/lib/db'
+import {phonePushWorkerConfigured} from '@/lib/web-push'
 export const dynamic='force-dynamic'
 const headers={'Cache-Control':'private, no-store'}
 async function authorize(request:NextRequest){
@@ -46,7 +47,7 @@ export async function GET(request:NextRequest){
     last24h:Number(notifications.rows[0]?.last_24h||0),
     latestAt:notifications.rows[0]?.latest_at||null},
    events:types.rows,
-   push:{initialized:Boolean(found?.subscriptions&&found?.queue),
+   push:{workerConfigured:phonePushWorkerConfigured(),initialized:Boolean(found?.subscriptions&&found?.queue),
     subscribedAdministrationsDevices:Number(pushSubscribers?.rows[0]?.count||0),
     myDevices:Number(pushSubscribers?.rows[0]?.mine||0),
     queued:Number(pushQueue?.rows[0]?.pending||0),

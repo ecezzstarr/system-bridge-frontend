@@ -21,7 +21,7 @@ async function run() {
   await root.query('CREATE SCHEMA ' + schema)
   await pool.query(`CREATE TABLE users(id uuid PRIMARY KEY);
     CREATE TABLE notifications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id),
-      title text, content text, is_read boolean DEFAULT false)`)
+      title text, content text, is_read boolean DEFAULT false, created_at timestamptz NOT NULL DEFAULT now())`)
   const push = loadPush()
   const keys = await push.ensurePush()
   const otherProcess = loadPush()

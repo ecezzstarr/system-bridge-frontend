@@ -210,7 +210,7 @@ export function BridgingWorkspace({scope,embedded=false}:{scope:Scope;embedded?:
       {scope==='carrier'&&role==='bridger'&&<p className="text-sm">Active positions: {positions.length?positions.map(p=>BRIDGING_STAGE_LABELS[p]).join(', '):'None. Approved Lifestyle positions are required to take Carrier cases.'}</p>}
     </header>
     {scope==='hope'&&<form className="flex gap-2" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search)}}><input className={input} aria-label="Search Bridging jobs" placeholder="Search platform, occupation or identifier" value={search} onChange={e=>setSearch(e.target.value)} maxLength={160}/><button className={button}>Search</button></form>}
-    {scope==='admin'&&<form className="space-y-3 rounded-xl border border-current/15 p-4" onSubmit={publish}>
+    {scope==='admin'&&<form id="publish-bridger-job" className="scroll-mt-20 space-y-3 rounded-xl border border-current/15 p-4" onSubmit={publish}>
       <h2 className="text-lg font-semibold">Publish a bridging job</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm">Platform<input className={input} value={platform} maxLength={60} onChange={e=>setPlatform(e.target.value)} required/></label>

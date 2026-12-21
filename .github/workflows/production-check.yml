@@ -43,6 +43,11 @@ jobs:
       - name: A Time Hosting Continuity and public fallback boundaries
         run: node --test tests/hosting-continuity.mjs
 
+      - name: Administration Flame Provider read-only overview
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/admin-flame-provider-postgres.cjs
+
       - name: Native Company Grounds directory and launch boundaries
         run: npx --no-install tsx tests/native-company-grounds.ts
 
@@ -74,15 +79,23 @@ jobs:
         run: |
           node tests/company-flame-regression.cjs
           node tests/personal-flame-regression.cjs
+          node --import tsx --test tests/flame-ordinary-replies.test.ts
           node tests/eight-code-workshop-regression.cjs
+          node tests/eight-job-publishing.cjs
           node tests/flame-environment-regression.cjs
           node tests/weave-phone-setup-regression.cjs
           node tests/presence-workshop-regression.cjs
           node tests/flame-usage-regression.cjs
+          node --import tsx --test tests/flame-usage-refresh.test.ts
           node tests/flame-web-search-regression.cjs
           node tests/flame-creative-production-regression.cjs
           node tests/flame-capabilities-regression.cjs
           node tests/flame-enterprise-plan-regression.cjs
+
+      - name: Echo Stability physical jobs role and region PostgreSQL check
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node --import tsx --test tests/echo-physical-jobs-postgres.test.ts
 
       - name: Eight background study and scoped evidence
         env:
@@ -104,6 +117,9 @@ jobs:
           node tests/file-folder-world-runtime-regression.cjs
           node tests/file-folder-environment-fidelity.cjs
           node tests/file-folder-presence-continuity-regression.cjs
+
+      - name: Country Formation collaboration continuity
+        run: node tests/country-formation-world-continuity.cjs
 
       - name: Shared System Switch protocol and PostgreSQL multiplayer
         env:
@@ -190,6 +206,11 @@ jobs:
       - name: Offline branding business · real templates, adverts and role workflows
         run: node tests/branding-business-regression.cjs
 
+      - name: File Folder authenticated decision notifications PostgreSQL regression
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/file-folder-decision-notifications.cjs
+
       - name: Company branding launch PostgreSQL accounting and deduplication
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
@@ -257,6 +278,7 @@ jobs:
         run: |
           node tests/admin-order-notification-coverage.cjs
           node tests/administrations-activity-notification-regression.cjs
+          node tests/flame-provider-purchase-notifications.cjs
           node tests/phone-push-regression.cjs
           node tests/carrier-food-payment-regression.cjs
           node tests/electrolyte-independent-home-regression.cjs
@@ -290,6 +312,7 @@ jobs:
           bash -n selfhost/deploy-production.sh
           bash -n selfhost/docker-storage-guard.sh
           node tests/notification-staff-workspace-regression.cjs
+          node tests/notification-inbox-server-owned.cjs
           node tests/company-client-staff-ticket-regression.cjs
           node tests/file-folder-plus-contract-regression.cjs
           node tests/file-folder-global-upgrade-release-regression.cjs
@@ -402,10 +425,17 @@ jobs:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
         run: node tests/file-folder-customer-door-maturity-postgres.cjs
 
+      - name: Customer Door order notifications and settlement PostgreSQL regression
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/customer-door-notification-handoffs.cjs
+
       - name: Legion positions PostgreSQL release regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/legion-position-release-postgres.cjs
+        run: |
+          node tests/legion-position-release-postgres.cjs
+          node tests/regional-work-legion-notices-postgres.cjs
 
       - name: Burning River two-Client world and business formation PostgreSQL regression
         env:
@@ -415,7 +445,15 @@ jobs:
       - name: Stability physical jobs PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/stability-physical-jobs-postgres.cjs
+        run: |
+          node tests/stability-physical-jobs-postgres.cjs
+          node tests/stability-work-yield.cjs
+          node tests/hope-stability-job-alerts-postgres.cjs
+
+      - name: Flame subscription accounting PostgreSQL regression
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/flame-usage-accounting.cjs
 
       - name: Paystack integration foundation regression
         run: node tests/paystack-integration-regression.cjs
@@ -424,6 +462,11 @@ jobs:
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
         run: npx tsx tests/paystack-manual-postgres.test.ts
+
+      - name: Wallet withdrawal decision notifications
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/wallet-withdrawal-notices.cjs
 
       - name: Financial balances and persistent Record PostgreSQL regression
         env:

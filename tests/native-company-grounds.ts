@@ -39,3 +39,17 @@ assert.ok(scene.includes('identifyPlace(e.object.name)')&&scene.includes('router
 assert.ok(scene.includes("frameloop={homepage?'demand':'always'}")&&scene.includes('!homepage&&<img'))
 assert.ok(scene.includes('/system-switch/world/company-domain'))
 console.log('PASS: role-aware directory, search, lightweight entry and protected launch switch')
+
+import { flameEventBanner } from '../lib/flame-event-banner'
+import { FLAME_EVENT } from '../lib/weave-event'
+const legacy={...FLAME_EVENT,effectiveStatus:'active' as const}
+assert.equal(flameEventBanner(legacy,new Date('2026-11-30T23:59:59.999+01:00')).number,1)
+assert.deepEqual(flameEventBanner(legacy,new Date('2026-12-01T00:00:00+01:00')),{number:2,title:'Country Formation',status:'active'})
+assert.equal(flameEventBanner({...legacy,effectiveStatus:'closed'},new Date('2027-02-28T23:59:59.999+01:00')).number,2)
+assert.deepEqual(flameEventBanner(legacy,new Date('2027-03-01T00:00:00+01:00')),{number:3,title:'Self Upliftment',status:'active'})
+const bannerSource=readFileSync('components/events/flame-event-ad.tsx','utf8')
+assert.match(bannerSource,/flameEventBanner\(event,now\)/)
+assert.match(bannerSource,/Open Loop \{banner.number\}/)
+assert.match(bannerSource,/!event.adEnabled/)
+assert.match(bannerSource,/destination: '\/client\/event'/)
+assert.doesNotMatch(bannerSource,/LOOP 1 LIVE|Open Loop 1/)

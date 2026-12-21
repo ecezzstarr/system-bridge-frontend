@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
-import { sql, getPool } from '@/lib/db'
+import { getPool } from '@/lib/db'
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,8 +39,31 @@ export async function POST(request: NextRequest) {
         'UPDATE withdrawal_requests SET status = $1, admin_note = COALESCE($2, admin_note), updated_at = NOW() WHERE id = $3 RETURNING *',
         [status, rejectionNote || null, withdrawalId]
       )
+      // The locked pending -> decision transition serializes retries. Keep the bell
+      // event in the same transaction, but never let a notification failure reverse
+      // or obstruct the existing financial decision path.
+      await client.query('SAVEPOINT withdrawal_notice')
+      try {
+        const approved = status === 'approved'
+        await client.query(`INSERT INTO notifications (user_id,type,title,content,from_user_name,link)
+          SELECT u.id,$2,
+            CASE WHEN u.id=$1::uuid THEN $3 ELSE $4 END,
+            CASE WHEN u.id=$1::uuid THEN $5 ELSE $6 END,
+            'WEAVE Administrations',
+            CASE WHEN u.id=$1::uuid THEN '/wallet/deposit-withdraw' ELSE '/admin/control-center' END
+          FROM users u WHERE COALESCE(u.is_active,true)=true
+            AND (u.id=$1::uuid OR u.role='admin')`,
+          [withdrawal.user_id, approved ? 'withdrawal_approved' : 'withdrawal_rejected',
+            approved ? 'Withdrawal approved' : 'Withdrawal not approved',
+            approved ? 'Withdrawal approval recorded' : 'Withdrawal declined',
+            approved ? 'Administrations approved your request. This does not confirm an external payout.' : 'Administrations declined your request. Review your wallet or contact Weave support.',
+            approved ? 'A withdrawal approval was recorded. Follow the authorized payout procedure; this approval does not confirm an external transfer.' : 'A withdrawal request was declined. No external payout is indicated.'])
+      } catch {
+        await client.query('ROLLBACK TO SAVEPOINT withdrawal_notice')
+        console.error('[withdrawal notice] Could not persist decision alert')
+      }
       await client.query('COMMIT')
-      return NextResponse.json({ success: true, withdrawal: updated.rows[0], message: 'Withdrawal ' + status + ' successfully.' })
+      return NextResponse.json({ success: true, withdrawal: updated.rows[0], message: status === 'approved' ? 'Withdrawal approved. External payout has not been verified.' : 'Withdrawal declined.' })
     } catch (error) {
       await client.query('ROLLBACK')
       throw error

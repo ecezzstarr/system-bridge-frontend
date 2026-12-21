@@ -31,9 +31,11 @@ const sql=async(parts,...values)=>{
   const text=parts.reduce((out,part,i)=>out+(i?'$'+i:'')+part,'')
   return (await pool.query(text,values)).rows
 }
+const periods=load('lib/weave-world-collaboration-period.ts',{'./company-loop-two':load('lib/company-loop-two.ts')})
 const store=load('lib/weave-open-world-store.ts',{
   '@/lib/client-business-store':{getBusinessDb:()=>sql},
   '@/lib/weave-open-world-domains':domainModel,
+  './weave-world-collaboration-period':periods,
 })
 async function run(){
   try{await admin.query('CREATE DATABASE weave_open_world_test')}

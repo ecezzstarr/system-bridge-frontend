@@ -1,4 +1,5 @@
 'use client'
+import { FLAME_PREPAID_DISCLOSURE } from '@/lib/flame-usage-policy'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 import { workshopArt } from '@/lib/workshop-art'
 
@@ -166,7 +167,7 @@ export default function WeaveLifestylesPage() {
                   <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">Attain Agentic-Bridger · Enable Lifestyle</p>
                   <h2 className="mt-2 text-2xl font-black text-white"><UsdValue trx={WORLD_RULES.AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN} /> <span className="text-sm text-slate-300">· one time</span></h2>
                   <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-300">Pay <UsdValue trx={11} /> once to attain Agentic-Bridger. Agentic-Bridger then enables Lifestyle access, including applications for eligible Distribution Manager and Legion positions. Appointment and employment are separate approval processes. Your department stays the same.</p>
-                  <p className="mt-2 text-xs text-slate-400">Bridge AI costs <UsdValue trx={8} /> per new template. Echo is free. Agentic-Bridger is attained once for <UsdValue trx={11} />; there is no recurring Bridger or Agentic-Bridger subscription.</p>
+                  <p className="mt-2 text-xs text-slate-400">Bridge AI costs <UsdValue trx={8} /> per new template. {FLAME_PREPAID_DISCLOSURE} Agentic-Bridger is attained once for <UsdValue trx={11} />; there is no recurring Bridger or Agentic-Bridger subscription.</p>
 
                 </div>
                 <span className={`rounded-full border px-3 py-1.5 text-[10px] font-black uppercase ${access.active ? 'border-emerald-300/25 text-emerald-200' : 'border-amber-300/25 text-amber-200'}`}>{access.active ? 'Attained permanently' : 'Not attained'}</span>

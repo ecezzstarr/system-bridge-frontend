@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
+import { recordLegionRecruitment } from '@/lib/legion-recruitment-notices'
 import { resolveClientToken } from '@/lib/client-vault'
 import { ensureEnterpriseDreamSchema } from '@/lib/enterprise-dream'
 import { ensureLegionEmploymentSchema } from '@/lib/legion-employment'
@@ -120,18 +121,14 @@ export async function POST(request:NextRequest){
       LIMIT 1
     `
     if(!candidate)return NextResponse.json({success:false,error:'This Agent or Bridger is not currently available for Legion recruitment.'},{status:404})
-    const [existing]=await sql`
-      SELECT id FROM legion_lifestyle_applications
-      WHERE applicant_user_id=${candidate.id}::uuid AND client_id=${clientId}::uuid AND status='pending'
-      LIMIT 1
-    `
-    if(existing)return NextResponse.json({success:true,applicationId:existing.id,alreadyPending:true})
-    const [application]=await sql`
-      INSERT INTO legion_lifestyle_applications(applicant_user_id,applicant_role,client_id,enterprise_application_id,file_number,direction,status,note,function_title,profit_participation)
-      VALUES(${candidate.id}::uuid,${candidate.role},${clientId}::uuid,${enterprise.id}::uuid,${enterprise.file_number},'client_invite','pending',${note},${functionTitle},${profitParticipation})
-      RETURNING *
-    `
+    const result=await recordLegionRecruitment({direction:'client_invite',applicantId:String(candidate.id),
+      applicantRole:String(candidate.role),clientId,enterpriseId:String(enterprise.id),note,functionTitle,profitParticipation})
+    if(result.kind==='pending')return NextResponse.json({success:true,applicationId:result.applicationId,alreadyPending:true})
+    if(result.kind==='unavailable')return NextResponse.json({success:false,error:'This Agent or Bridger is not currently available for Legion recruitment.'},{status:404})
+    if(result.kind==='failed')return NextResponse.json({success:false,error:'The Legion invitation could not be safely recorded.'},{status:503})
+    const {application}=result
     await recordSystemEvent({eventType:'legion_invitation_created',actorId:clientId,actorRole:'client',subjectType:'user',subjectId:String(candidate.id),source:'enterprise-dream',payload:{enterpriseName:enterprise.enterprise_name,functionTitle}})
+      .catch(error=>console.error('[Legion invitation activity]',error))
     return NextResponse.json({success:true,application},{status:201})
   }
 

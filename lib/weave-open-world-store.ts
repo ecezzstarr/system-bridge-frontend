@@ -1,7 +1,8 @@
 import {getBusinessDb} from '@/lib/client-business-store'
 import {projectPublicWorldDomain,type WorldDomainRow} from '@/lib/weave-open-world-domains'
 
-export const BURNING_RIVER_LOOP='flame-event-01' as const
+import {WORLD_COLLABORATION_LOOPS} from './weave-world-collaboration-period'
+export {BURNING_RIVER_LOOP} from './weave-world-collaboration-period'
 
 /** Idempotent schema install for older databases; migration is also checked in. */
 // WEAVE operates one primary company database per application process.
@@ -201,11 +202,11 @@ export async function getPublicBurningRiverWorld(sql:any,page=0){
       (SELECT count(*)::int FROM client_store_items i
         WHERE i.store_id=s.id AND i.enabled=true) AS published_offers,
       (SELECT count(*)::int FROM weave_open_world_connections c
-        WHERE c.loop_key=${BURNING_RIVER_LOOP}
+        WHERE c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
           AND c.status='accepted' AND (c.domain_a=d.id OR c.domain_b=d.id)) AS accepted_connections,
       (SELECT count(*)::int FROM weave_open_world_projects p
         JOIN weave_open_world_connections c ON c.id=p.connection_id
-        WHERE c.loop_key=${BURNING_RIVER_LOOP}
+        WHERE c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[])
           AND c.status='accepted' AND p.status='active'
           AND (c.domain_a=d.id OR c.domain_b=d.id)
           AND (SELECT count(DISTINCT pc.domain_id) FROM weave_open_world_project_contributions pc
@@ -241,7 +242,7 @@ export async function getPublicBurningRiverWorld(sql:any,page=0){
     JOIN client_file_folders fb ON fb.client_id=b.client_id AND fb.file_number=b.file_number
     JOIN users ua ON ua.id=a.client_id AND ua.role='client' AND COALESCE(ua.is_active,true)=true
     JOIN users ub ON ub.id=b.client_id AND ub.role='client' AND COALESCE(ub.is_active,true)=true
-    WHERE c.loop_key=${BURNING_RIVER_LOOP} AND c.status='accepted'
+    WHERE c.loop_key=ANY(${[...WORLD_COLLABORATION_LOOPS]}::text[]) AND c.status='accepted'
       AND fa.status='active' AND fb.status='active'
     ORDER BY c.responded_at DESC
     LIMIT 120

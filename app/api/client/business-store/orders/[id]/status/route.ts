@@ -62,11 +62,33 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({error:'Customer Door payment must be independently settled before the order can be marked fulfilled.'},{status:409})
   }
   const [order]=await sql`
-    UPDATE client_store_orders SET status=${action},updated_at=NOW()
-    WHERE id=${id}::uuid AND store_id=${store.id}::uuid
-    RETURNING id,status,payment_status
+    WITH changed AS (
+      UPDATE client_store_orders SET status=${action},updated_at=NOW()
+      WHERE id=${id}::uuid AND store_id=${store.id}::uuid AND status NOT IN ('fulfilled','cancelled','refunded')
+        AND ((${action}='fulfilled' AND EXISTS (
+          SELECT 1 FROM client_customer_door_settlements WHERE order_id=client_store_orders.id
+        )) OR (${action}='cancelled' AND status<>'payment_received' AND NOT EXISTS (
+          SELECT 1 FROM client_customer_door_settlements WHERE order_id=client_store_orders.id
+        )))
+      RETURNING id,status,payment_status
+    ), buyer_notice AS (
+      INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
+      SELECT s.funding_user_id,'customer_door_fulfilled','Customer Door order fulfilled',
+        'The store recorded your paid order as fulfilled. Your payment receipt remains in your Main Wallet history.',
+        'WEAVE Customer Door','/ledger'
+      FROM changed c JOIN client_customer_door_settlements s ON s.order_id=c.id
+      WHERE c.status='fulfilled' AND s.payment_source='weave_wallet'
+    )
+    SELECT * FROM changed
   `
-  if(!order)return NextResponse.json({error:'Order not found'},{status:404})
+  if(!order){
+    const [latest]=await sql`
+      SELECT id,status,payment_status FROM client_store_orders
+      WHERE id=${id}::uuid AND store_id=${store.id}::uuid
+    `
+    if(latest?.status===action)return NextResponse.json({success:true,order:latest,alreadyRecorded:true})
+    return NextResponse.json({error:'Order state changed. Refresh before retrying.'},{status:409})
+  }
   await notifyAdminOrder({orderId:id,event:action==='fulfilled'?'fulfilled':'cancelled',department:'client',
     subject:'Client Customer Door order status',detail:`Client changed Customer Door order ${id} to ${action}`,
     adminPath:'/admin/orders',actorId:clientId,actorName:'Client'})

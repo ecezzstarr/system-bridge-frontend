@@ -44,7 +44,7 @@ export async function appointTrainingNode(actor:string,deviceId:unknown,confirma
    await db.query('SELECT id FROM weave_laptop_devices WHERE id=$1 FOR UPDATE',[current])
    const jobs=await db.query("SELECT id FROM weave_laptop_training_jobs WHERE device_id=$1 AND status IN ('queued','running')",[current])
    const snapshot=(await db.query('SELECT snapshot FROM weave_laptop_training_status WHERE device_id=$1',[current])).rows[0]?.snapshot
-   if(jobs.rowCount||snapshot?.runs?.some((r:{state?:string})=>['queued','training','evaluating'].includes(r.state||'')))throw Error('Finish or inspect the current node operation before changing nodes')
+   if(jobs.rowCount||snapshot?.candidateCycle?.state==='running'||snapshot?.runs?.some((r:{state?:string})=>['queued','training','evaluating'].includes(r.state||'')))throw Error('Finish or inspect the current node operation before changing nodes')
   }
   if(deviceId!==null){
    const device=await db.query(`SELECT d.id FROM weave_laptop_devices d JOIN users u ON u.id=d.created_by
@@ -72,8 +72,8 @@ export async function trainingSchema(db:PoolClient){
 }
 export function trainingAction(body:Record<string,unknown>,actor:string){
  const action=body.action
- const confirmations:Record<string,string>={import:'IMPORT REVIEWED CORPUS',train:'START TRAINING',activate:'DEPLOY PILOT',deactivate:'DEACTIVATE PILOT'}
- if(typeof action!=='string'||!['import','train','report','activate','deactivate','test'].includes(action))throw Error('Unsupported training action')
+ const confirmations:Record<string,string>={import:'IMPORT REVIEWED CORPUS',train:'START TRAINING',train_cycle:'APPROVE PRIVATE FLAME CANDIDATES',activate:'DEPLOY PILOT',deactivate:'DEACTIVATE PILOT'}
+ if(typeof action!=='string'||!['import','train','report','activate','deactivate','test','train_cycle'].includes(action))throw Error('Unsupported training action')
  if(confirmations[action]&&body.confirmation!==confirmations[action])throw Error('Confirmation required')
  const out:Record<string,unknown>={action,actor,...(confirmations[action]?{confirmation:confirmations[action]}:{})}
  if(action==='import'){
@@ -84,6 +84,18 @@ export function trainingAction(body:Record<string,unknown>,actor:string){
   if(typeof body.sha!=='string'||!hex.test(body.sha)||!Number.isInteger(body.steps)||Number(body.steps)<1||Number(body.steps)>2000)throw Error('Invalid bounded training request')
   if(body.parent!=null&&(typeof body.parent!=='string'||!run.test(body.parent)))throw Error('Invalid parent')
   Object.assign(out,{sha:body.sha,steps:body.steps,parent:body.parent??null})
+ }
+ if(action==='train_cycle'){
+  const inputs=body.snapshots as Record<string,unknown>|null|undefined
+  if(!inputs||typeof inputs!=='object'||Array.isArray(inputs)||Object.keys(inputs).length!==3||!Number.isInteger(body.steps)||Number(body.steps)<1||Number(body.steps)>240)throw Error('Choose three reviewed snapshots and bounded candidate steps')
+  const snapshots:Record<string,string>={}
+  for(const flame of ['Eight','Echo','River']){
+   const value=inputs[flame]
+   if(typeof value!=='string'||!hex.test(value))throw Error('Invalid reviewed snapshot')
+   snapshots[flame]=value
+  }
+  if(new Set(Object.values(snapshots)).size!==3)throw Error('Use distinct snapshots per Flame')
+  Object.assign(out,{snapshots,steps:body.steps})
  }
  if(action==='activate'||action==='report'){
   if(typeof body.id!=='string'||!run.test(body.id))throw Error('Invalid run')

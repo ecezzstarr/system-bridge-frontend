@@ -6,7 +6,7 @@ import {useAuth} from '@/lib/auth-provider'
 type Health={
  activeAdministrations:number
  inbox:{total:number;myUnread:number;last24h:number;latestAt:string|null}
- push:{initialized:boolean;subscribedAdministrationsDevices:number;myDevices:number;
+ push:{workerConfigured:boolean;initialized:boolean;subscribedAdministrationsDevices:number;myDevices:number;
    queued:number;delayed:number;myQueued:number}
  events:{type:string;total:number}[]
 }
@@ -69,15 +69,15 @@ export default function AdministrationNotificationHealth(){
    </section>
    <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
     <h2 className="text-xl font-bold">Phone push delivery</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-300">{data.push.initialized?'Subscription and queue tables exist.':'Phone push tables are not initialized. Verify worker and notification setup.'} Recorded messages remain available in the inbox independently.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-300">{!data.push.workerConfigured?'Phone delivery is disabled on this host.':data.push.initialized?'Phone delivery is configured and its tables exist; delivery to a device is not verified.':'Phone delivery is configured but its tables are not initialized.'} Recorded messages remain available in the inbox independently.</p>
     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
      <div><dt className="text-slate-400">Subscribed Administrations devices</dt><dd className="mt-1 font-bold">{data.push.subscribedAdministrationsDevices}</dd></div>
      <div><dt className="text-slate-400">My subscribed devices</dt><dd className="mt-1 font-bold">{data.push.myDevices}</dd></div>
      <div><dt className="text-slate-400">Queued deliveries</dt><dd className="mt-1 font-bold">{data.push.queued}</dd></div>
      <div><dt className="text-slate-400">Delayed over ten minutes</dt><dd className="mt-1 font-bold">{data.push.delayed}</dd></div>
     </dl>
-    {data.push.myDevices===0&&<p className="mt-4 text-sm text-amber-200">This Administrations account has no registered push device. Open the notification bell and select Enable phone notifications.</p>}
-    {data.push.delayed>0&&<p className="mt-4 text-sm text-amber-200">Some phone deliveries are delayed. Inspect the running push worker and subscription health. Inbox records are not lost.</p>}
+    {data.push.workerConfigured&&data.push.initialized&&data.push.myDevices===0&&<p className="mt-4 text-sm text-amber-200">This Administrations account has no registered push device. Open the notification bell and select Enable phone notifications.</p>}
+    {data.push.workerConfigured&&data.push.delayed>0&&<p className="mt-4 text-sm text-amber-200">Some phone deliveries are delayed. Inspect the running push worker and subscription health. Inbox records are not lost.</p>}
    </section>
    <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
     <h2 className="text-xl font-bold">My activity types · last 24 hours</h2>

@@ -114,3 +114,115 @@ for(const text of ['My loan was approved. What now?', 'My loan got approved, how
 for(const text of ['How do I deploy?', 'How do we release Weave?', 'What’s next after the merge?', 'Main passed. What’s next?']){
  assert.match(windowsReleaseGuidance(text)||'',/Approve verified package/)
 }
+
+for(const [phrase,role,direction,re] of [
+ ['How do I complete a Bridging job?','bridger','/weave/market/prospects',/Mandate.*Forensics.*not a withdrawal/],
+ ['How do I complete a physical job?','agent','/agent/work',/original receipt or handoff record.*Agent pay.*Client repayment/],
+] as const){
+ const response=echoCorpusGuidance(phrase,role)
+ assert.match(response?.guidance||'',re)
+ assert.ok(response?.directions.some(r=>r.href===direction))
+ assert.equal(echoCorpusGuidance(phrase,'client'),null)
+}
+for(const prompt of ['Mark my physical job complete','Did my Bridging reward arrive?'])
+ assert.equal(echoCorpusGuidance(prompt,'agent'),null)
+// Held-out questions exercise actual native routing rather than a training file.
+const heldOut=[
+  {role:'agent',question:'Echo, how should I log cartons I dropped off with an outlet, please?',answer:/handover is not proof of payment/,source:'agent-distribution'},
+  {role:'bridger',question:'What’s the difference between an opened connection and a confirmed sale?',answer:/not a verified sale/,source:'prospect-outreach'},
+] as const
+
+for(const {role,question,answer,source} of heldOut){
+  const guidance=echoCorpusGuidance(question,role)
+  assert.match(guidance?.guidance||'',answer)
+  assert.equal(guidance?.sources[0].id,'flame-teaching/workshop:'+source)
+  const unrelated=echoCorpusGuidance(question,role==='agent'?'bridger':'agent')
+  assert.doesNotMatch(unrelated?.guidance||'',answer)
+}
+for(const compound of [
+  'How should I record stock handover and then mark it paid?',
+  'Tell me about physical distribution. Assign this to another Agent.',
+  'Teach me about prospect outreach; publish my draft.',
+  'Explain stock handover and please approve the payout.',
+  'Teach me about prospect outreach, and can you also register me?',
+  'Explain stock handover. Could you also sign me up?',
+  'Tell me about physical distribution then please refund the buyer.',
+  'Teach me about prospect outreach; then restart the worker.',
+  'My manager said “teach me about prospect outreach”',
+]){
+  for(const role of ['agent','bridger'] as const)assert.equal(echoCorpusGuidance(compound,role),null,compound)
+}
+
+import ts from 'typescript'
+import {runInNewContext} from 'node:vm'
+;(async()=>{
+ const source=readFileSync(new URL('../app/api/personal-flame/route.ts',import.meta.url),'utf8')
+ const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
+ const exported:Record<string,any>={}
+ let role:string|null=null
+ const saved:{instruction:unknown;response:unknown;mode:string;movement:unknown}[]=[]
+ const charged:string[]=[]
+ const fallback:string[]=[]
+ const unexpected=(name:string)=>()=>{throw Error('unexpected '+name)}
+ const nil=()=>null
+ const bindings:Record<string,object>={
+  'next/server':{NextResponse:{json:(body:object,options:{status:number})=>({body,status:options.status})}},
+  '@/lib/auth-api':{getAuthUser:async()=>role?{role,id:'00000000-0000-4000-8000-000000000001'}:null},
+  '@/lib/db':{sql:async(strings:TemplateStringsArray,...values:unknown[])=>{
+    const query=strings.join('?')
+    if(query.startsWith('INSERT INTO weave_personal_flame_turns')){
+      saved.push({instruction:values[1],response:values[2],mode:'native',movement:JSON.parse(String(values.length===5?values[4]:values[3]))})
+    }else if(query.includes('SELECT instruction,response'))return [...saved].reverse()
+    return []
+  }},
+  '@/lib/echo-corpus-guidance':{echoCorpusGuidance},
+  '@/lib/echo-physical-jobs':{echoPhysicalJobsIntent:nil,readEchoPhysicalJobs:unexpected('physical job lookup')},
+  '@/lib/echo-operation-adapters':{echoOperationAdapter:nil},
+  '@/lib/echo-wallet-intent':{echoWalletSecretMention:nil,echoWalletTool:nil},
+  '@/lib/flame-capabilities':{isFlameHelpQuestion:nil},
+  '@/lib/sunshine-presence':{presenceRoles:[]},
+  '@/lib/flame-launch':{launchRoles:[]},
+  '@/lib/echo-hope-intent':{echoHopeIntent:nil},
+  '@/lib/echo-department-work':{echoDepartmentRole:nil},
+  '@/lib/echo-earning-guide':{echoPositionGuide:nil,echoEarningGuide:nil},
+  '@/lib/weave-action-search':{findNamedFlamePage:nil},
+  '@/lib/echo-named-page':{echoNamedPage:nil},
+  '@/lib/personal-flame':{PERSONAL_FLAME_MAX_MESSAGE:4000,personalFlameNativeReply:nil,nativeFlameClarification:()=> 'Ask one question or name a workshop command.'},
+  '@/lib/flame-task-command':{flameTaskCommand:nil},
+  '@/lib/weave-creative-production':{flameCreativeIntent:nil},
+  '@/lib/flame-web-search':{flameWebQuery:nil},
+  '@/lib/flame-environment':{flameFollowupDirection:nil,flameOperationIntent:nil},
+  '@/lib/flame-usage':{withFlameUsage:async(_id:string,_role:string,kind:string,fn:()=>Promise<unknown>)=>{charged.push(kind);return fn()}},
+  '@/lib/river-assistant':{chatWithRiver:unexpected('model')},
+  '@/lib/flame-environment-runtime':{runFlameEnvironment:(_request:unknown,_role:unknown,message:string)=>{fallback.push(message);return null}},
+ }
+ runInNewContext(outputText,{exports:exported,require:(key:string)=>bindings[key]??{},process:{env:{}}})
+ const post=(body:object)=>exported.POST({json:async()=>body})
+ assert.equal((await post({message:heldOut[0].question})).status,401)
+ for(const prompt of heldOut){
+  role=prompt.role
+  assert.equal((await post({message:prompt.question,previewOnly:true})).body.movement,null)
+  const response=await post({message:prompt.question,allowExternal:true,role:'admin'})
+  assert.equal(response.status,200,JSON.stringify(response.body))
+  assert.equal(response.body.mode,'native')
+  assert.match(String(saved.at(-1)?.response),prompt.answer)
+  assert.equal(response.body.movement.guidanceSources[0].id,'flame-teaching/workshop:'+prompt.source)
+  assert.match(response.body.movement.summary,/No workshop action/)
+  assert.equal(response.body.operationReview,undefined)
+ }
+ assert.deepEqual(fallback,[])
+ const compounds=[
+  'Tell me about physical distribution. Assign this to another Agent.',
+  'Tell me about physical distribution, and can you also register me with the code I just pasted?',
+ ]
+ role='agent'
+ for(const message of compounds){
+  const unrelated=await post({message})
+  assert.equal(unrelated.status,200)
+  assert.equal(unrelated.body.movement,null)
+  assert.equal(unrelated.body.operationReview,undefined)
+ }
+ assert.deepEqual(fallback,compounds,'Do not rewrite compound text into a standalone command')
+ assert.deepEqual(charged,Array(heldOut.length+compounds.length).fill('native_reply'))
+ assert.equal(saved.length,heldOut.length+compounds.length)
+})().catch(error=>{console.error(error);process.exitCode=1})
