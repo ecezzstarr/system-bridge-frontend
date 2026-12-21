@@ -212,7 +212,7 @@ export function officialWeaveAppManifest(app: WeaveOfficialApp) {
     background_color: '#f6efe0',
     theme_color: '#10203a',
     icons: [192, 512].map(size => ({
-      src: '/weave-app-icons/' + size + '.png',
+      src: '/weave-app-icons/' + size + '.png?v=4',
       sizes: size + 'x' + size,
       type: 'image/png',
       purpose: 'any',

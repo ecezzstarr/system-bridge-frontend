@@ -5,7 +5,7 @@ export const WEAVE_OFFICIAL_APPS = [
 
 export type WeaveOfficialApp = (typeof WEAVE_OFFICIAL_APPS)[number]
 export const WEAVE_OFFICIAL_APP_PUBLISHER = 'WEAVE Administrations'
-export const WEAVE_OFFICIAL_APP_ICON = '/icon.svg?v=3'
+export const WEAVE_OFFICIAL_APP_ICON = '/icon.svg?v=4'
 
 export function getWeaveOfficialApp(slug: string) {
   return WEAVE_OFFICIAL_APPS.find(app => app.slug === slug)

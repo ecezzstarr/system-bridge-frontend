@@ -195,7 +195,7 @@ export function AppHeader({ user }: AppHeaderProps) {
       data-weave-world-header="top"
     >
       <Link href="/" className="weave-company-home" aria-label="Weave of Presence Ltd · Company Grounds">
-        <img src="/icon.svg" alt="" width={32} height={32} />
+        <img src="/icon.svg?v=4" alt="" width={32} height={32} />
         <span>Weave of Presence Ltd</span>
       </Link>
       <div

@@ -306,7 +306,7 @@ export default function CompanyGrounds(){
       </span>
     </div>
     {(!ready||artworkFailed) && <div className={styles.launch}>
-      <img src="/icon.svg?v=3" width={64} height={64} alt="" />
+      <img src="/icon.svg?v=4" width={64} height={64} alt="" />
       <p role="status">{artworkFailed?'Artwork unavailable. You can still enter Weave.':'Opening Company Grounds…'}</p>
       <button type="button" onClick={()=>entrances.current?.showModal()}>Open company directory</button>
       <a href="/login">Sign in</a>

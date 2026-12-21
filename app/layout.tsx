@@ -41,9 +41,9 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   alternates: { canonical: '/' },
   icons: {
-    icon: [{ url: '/icon.svg?v=3', type: 'image/svg+xml' }],
-    shortcut: '/icon.svg?v=3',
-    apple: '/icon.svg?v=3',
+    icon: [{ url: '/icon.svg?v=4', type: 'image/svg+xml' }],
+    shortcut: '/icon.svg?v=4',
+    apple: '/apple-icon.png?v=4',
   },
 }
 
