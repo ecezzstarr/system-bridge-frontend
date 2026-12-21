@@ -32,7 +32,10 @@ export default function RecoveryCockpitPage(){
     return ()=>controller.abort()
   },[token,allowed,revision])
   if(!isInitialized)return <main className="p-5">Opening Recovery Cockpit…</main>
-  if(!allowed)return <main className="p-5">Administrations access required.</main>
+  if(!allowed)return <main className="space-y-2 p-5">
+    <p>Administrations access required.</p>
+    <p className="text-sm">If your account cannot be verified during an outage, ask the authorized Windows host operator to follow the offline recovery runbook. No private checks are shown without verification.</p>
+  </main>
 
   const failed=snapshot?.checks.some(check=>check.status==='failed')
   const unverified=snapshot?.checks.some(check=>check.status==='unknown'||check.status==='unavailable')
