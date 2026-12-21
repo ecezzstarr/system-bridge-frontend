@@ -117,7 +117,8 @@
  }
  .workspace .frontage{padding:.25rem .35rem;gap:.38rem;min-width:0;border:0;background:transparent}
  .frontage h1{font-size:.88rem;line-height:1.2;letter-spacing:0}
- .frontageHint,.kicker,.signalBar{display:none}
+ .frontageHint,.signalBar{display:none}
+ .kicker{font-size:.75rem;line-height:1.25;letter-spacing:0;overflow-wrap:anywhere}
  .workspace .modelBar{padding:.25rem .3rem;border:0;background:transparent;gap:0}
  .modelBar p,.modelBar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .modelBar select{min-width:5.4rem;font-size:1rem}
