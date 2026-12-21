@@ -108,6 +108,20 @@ const topics:readonly Topic[] = [
       source:{id:'flame-teaching/workshop:'+doc.key.replaceAll(' ','-'),title:doc.title}}
   }),
   {
+    key:'bridging job procedures',
+    aliases:['bridging machine','bridging job','bridging jobs','bridging connection evidence','bridging reward'],
+    roles:['bridger'],routes:['/weave/market/prospects'],
+    source:{id:'docs/hope-bridging-carrier',title:'Hope Bridging and Carrier procedures'},
+    body:'Open paid Bridging jobs in Hope’s Prospect Market. For a job you have claimed, establish a willing connection, then submit a screenshot privately with the agreed contact channel and a note. An independent Mandate verifies the connection; Forensics credits the reward to your Weave wallet. A wallet credit is not a withdrawal, and a File Folder sale is not required to earn the Bridging reward.',
+  },
+  {
+    key:'physical job procedures',
+    aliases:['physical job','physical jobs','stability jobs','physical job evidence','physical job completion','physical job pay'],
+    roles:['agent'],routes:['/agent/work'],
+    source:{id:'docs/stability-physical-jobs',title:'Stability physical jobs and obstacle removal'},
+    body:'Open Agent Work for eligible physical jobs in your assigned operation. Review the assignment, record movement, and submit the private reference for the original receipt or handoff record. Independent Forensics verifies the evidence. Verified completion, recorded Agent pay, and Client repayment are separate. Keep original documents in authorized channels, not in Flame chat.',
+  },
+  {
     key:'departments',
     aliases:['weave','weave of presence','weave of presence ltd','departments','weave departments','company roles','how departments work together','company structure','weave positions'],
     source:{id:'flame-teaching/lesson:departments',title:'Weave’s four departments'},references:[seed('foundation')],

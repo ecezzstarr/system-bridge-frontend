@@ -114,3 +114,15 @@ for(const text of ['My loan was approved. What now?', 'My loan got approved, how
 for(const text of ['How do I deploy?', 'How do we release Weave?', 'What’s next after the merge?', 'Main passed. What’s next?']){
  assert.match(windowsReleaseGuidance(text)||'',/Approve verified package/)
 }
+
+for(const [phrase,role,direction,re] of [
+ ['How do I complete a Bridging job?','bridger','/weave/market/prospects',/Mandate.*Forensics.*not a withdrawal/],
+ ['How do I complete a physical job?','agent','/agent/work',/original receipt or handoff record.*Agent pay.*Client repayment/],
+] as const){
+ const response=echoCorpusGuidance(phrase,role)
+ assert.match(response?.guidance||'',re)
+ assert.ok(response?.directions.some(r=>r.href===direction))
+ assert.equal(echoCorpusGuidance(phrase,'client'),null)
+}
+for(const prompt of ['Mark my physical job complete','Did my Bridging reward arrive?'])
+ assert.equal(echoCorpusGuidance(prompt,'agent'),null)
