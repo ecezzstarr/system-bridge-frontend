@@ -153,6 +153,17 @@ async function verifiedPurchase(client:PoolClient, job:Job, reference:string, so
   return purchase
 }
 
+
+export function normalizeBridgingPublication(body:Record<string,unknown>){
+  const platform = field(body.platform,60,'Platform').toLowerCase()
+  const username = field(body.username,160,'Username').replace(/^@/,'').trim().toLowerCase()
+  requireThat(username && !/\s/.test(username),'Enter a public account handle or website identifier.',400)
+  const url = publicProfile(body.profileUrl)
+  requireThat(url,'Enter a public HTTPS profile link.',400)
+  const occupation = field(body.occupation,180,'Occupation')
+  requireThat(validBridgingPrice(body.priceNgn),'Enter a whole-naira reward between ₦300 and ₦10,000.',400)
+  return {platform,username,profileUrl:url,occupation,priceNgn:body.priceNgn as number}
+}
 export async function mutateBridging(actor:Actor, body:Record<string,unknown>, screenshot?:Uint8Array) {
   await ensureHopeBridgingSchema()
   const admin = actor.role === 'admin'
@@ -170,17 +181,11 @@ export async function mutateBridging(actor:Actor, body:Record<string,unknown>, s
     requireThat(active.rows.length,'Your current position is not active.',403)
     if (action === 'publish') {
       requireThat(admin,'Administrations publishes bridging jobs.',403)
-      const platform = field(body.platform,60,'Platform').toLowerCase()
-      const username = field(body.username,160,'Username').replace(/^@/,'').trim().toLowerCase()
-      requireThat(username && !/\s/.test(username),'Enter a public account handle or website identifier.',400)
-      const url = publicProfile(body.profileUrl)
-      requireThat(url,'Enter a public HTTPS profile link.',400)
-      const occupation = field(body.occupation,180,'Occupation')
-      requireThat(validBridgingPrice(body.priceNgn),'Enter a whole-naira reward between ₦300 and ₦10,000.',400)
+      const {platform,username,profileUrl,occupation,priceNgn}=normalizeBridgingPublication(body)
       const {rows} = await client.query(`INSERT INTO hope_bridging_jobs
         (platform,username,profile_url,occupation,price_ngn,published_by)
         VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-        [platform,username,url,occupation,body.priceNgn,actor.id])
+        [platform,username,profileUrl,occupation,priceNgn,actor.id])
       await client.query(`INSERT INTO hope_bridging_events(job_id,actor_id,action,to_stage)
         VALUES ($1,$2,'publish','available')`,[rows[0].id,actor.id])
       await client.query('COMMIT')

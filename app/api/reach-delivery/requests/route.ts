@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { getPool } from '@/lib/db'
 import { getGuidanceStaffDepartments } from '@/lib/weave-guidance-departments'
-import { REACH_UUID, REACH_JOB_LABELS, REACH_JOB_VIEWS, reachKobo, reachFunding, reachText, reachDueDate } from '@/lib/reach-physical-jobs'
+import { REACH_UUID, reachJobPublication, REACH_JOB_VIEWS, reachKobo, reachFunding, reachText, reachDueDate } from '@/lib/reach-physical-jobs'
 
 export const dynamic = 'force-dynamic'
 
@@ -307,10 +307,9 @@ export async function POST(request: NextRequest) {
 
     if(action==='publish_job'){
       if(row.status!=='funding_confirmed'||row.request_kind!=='lawful_task')return fail('Only released physical errands can be published.',409)
-      const label=String(body.jobLabel||'')
-      const area=reachText(body.serviceArea,2,80)
-      if(!REACH_JOB_LABELS.includes(label as typeof REACH_JOB_LABELS[number])||!area||!/^[\p{L} .'-]+$/u.test(area))
-        return fail('Choose a job type and enter the town or area only.',400)
+      const publication=reachJobPublication(body.jobLabel,body.serviceArea)
+      if(!publication)return fail('Choose a job type and enter the town or area only.',400)
+      const {jobLabel:label,serviceArea:area}=publication
       const manager=row.regional_manager_id||body.managerId
       if(!REACH_UUID.test(String(manager||'')))return fail('Choose an active Regional Manager for this job.',400)
       const result=await getPool().query(`UPDATE weave_reach_physical_job_records j SET posted_at=NOW(),regional_manager_id=$2::uuid,job_label=$3,service_area=$4
