@@ -107,7 +107,7 @@ async function run(){
     await db.query("INSERT INTO weave_distribution_assistants VALUES($1,$2,'approved')",[users.assistant.id,users.lead.id])
     const taskService=load('lib/distribution-team-tasks.ts',{
       ...shared,
-      '@/lib/db':{...shared['@/lib/db'],getPool:()=>({...db,query:(q,args)=>args?db.query(q,args):db.ddl(q)})},
+      '@/lib/db':{...shared['@/lib/db'],getPool:()=>({connect:()=>db.connect(),query:(q,args)=>args?db.query(q,args):db.ddl(q)})},
       '@/lib/weave-lifestyle':{getLifestyleAccess:async()=>({active:true})},
       '@/lib/distribution-team-updates':{ensureDistributionTeamUpdateSchema:async()=>{},resolveDistributionTeamMember:async person=>
         person===users.lead.id?{manager_id:users.lead.id,member_position:'manager'}:
