@@ -47,3 +47,14 @@ test('scoped release settings come only from protected native launcher input', (
   assert.throws(()=>configuration({...input,githubReadToken:'bad value'},sha,root))
   assert.throws(()=>configuration({...input,windowsReleaseLedger:'true'},sha,root))
 })
+
+test('phone push defaults off and requires explicit canonical ledger opt-in', () => {
+  const canonical = { ...input, canonicalOrigin: 'https://weavingsystem.online' }
+  assert.equal(configuration({ ...canonical, windowsReleaseLedger: true }, sha, root).WEAVE_DISABLE_PUSH_WORKER, '1')
+  assert.throws(() => configuration({ ...canonical, windowsPhonePush: true }, sha, root))
+  assert.throws(() => configuration({ ...input, windowsReleaseLedger: true, windowsPhonePush: true }, sha, root))
+  assert.throws(() => configuration({ ...canonical, windowsReleaseLedger: true, windowsPhonePush: 'true' }, sha, root))
+  const enabled = configuration({ ...canonical, windowsReleaseLedger: true, windowsPhonePush: true }, sha, root)
+  assert.equal(enabled.WEAVE_DISABLE_PUSH_WORKER, '0')
+  assert.equal(enabled.WEAVE_PUSH_OWNER_SCHEMA, '1')
+})

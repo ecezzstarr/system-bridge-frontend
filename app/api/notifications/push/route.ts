@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { getPool } from '@/lib/db'
-import { ensurePush, validPushEndpoint } from '@/lib/web-push'
+import { ensurePush, phonePushEnabled, validPushEndpoint } from '@/lib/web-push'
 
 export const runtime = 'nodejs'
 export async function GET(request: NextRequest) {
   if (!await getAuthUser(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!phonePushEnabled()) return NextResponse.json({ error: 'Phone notifications are not enabled on this host' }, { status: 503 })
   try {
     const { publicKey } = await ensurePush()
     return NextResponse.json({ publicKey }, { headers: { 'Cache-Control': 'private, no-store' } })
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await getAuthUser(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!phonePushEnabled()) return NextResponse.json({ error: 'Phone notifications are not enabled on this host' }, { status: 503 })
   try {
     const { endpoint, keys } = await request.json()
     if (typeof endpoint !== 'string' || endpoint.length > 2048 || !validPushEndpoint(endpoint) ||

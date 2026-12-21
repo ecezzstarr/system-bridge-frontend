@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const ts = require('typescript')
 
-async function test() {
+async function test(ownerManaged = false) {
   const listeners = {}, shown = [], navigated = [], opened = []
   const self = {
     addEventListener: (name, fn) => { listeners[name] = fn },
@@ -48,13 +48,13 @@ async function test() {
   const js = ts.transpileModule(fs.readFileSync('lib/web-push.ts','utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2020 },
   }).outputText
-  vm.runInNewContext(js, { module, exports: module.exports, URL, console, setInterval,
+  vm.runInNewContext(js, { module, exports: module.exports, URL, console, setInterval, process: { env: ownerManaged ? { WEAVE_PUSH_OWNER_SCHEMA: "1", WEAVE_DISABLE_PUSH_WORKER: "0" } : {} },
     require: name => name === 'web-push' ? push : { getPool: () => ({ connect: async () => client }) } })
   const { validPushEndpoint, ensurePush, deliverPushBatch } = module.exports
   for (const endpoint of ['http://fcm.googleapis.com/push','https://127.0.0.1/x', 'https://fcm.googleapis.com.evil.test/x', 'https://user:pass@fcm.googleapis.com/x']) assert.equal(validPushEndpoint(endpoint), false)
   assert.equal(validPushEndpoint('https://fcm.googleapis.com/fcm/send/test'), true)
   await ensurePush()
-  assert(queries.some(q => q.query.includes('AFTER INSERT ON notifications')))
+  assert.equal(queries.some(q => q.query.includes('AFTER INSERT ON notifications')), !ownerManaged)
   const row = { notification_id: 'id', endpoint: 'https://fcm.googleapis.com/fcm/send/test', title: 'Hello', content: 'World', owner_matches: true, attempts: 0 }
   batch = [row]
   await deliverPushBatch()
@@ -71,6 +71,10 @@ async function test() {
   const count = sent.length
   await deliverPushBatch()
   assert.equal(sent.length, count, 'Read messages and previous account messages must not be delivered')
+  failure = undefined
+  batch = [{ ...row, stale: true }]
+  await deliverPushBatch()
+  assert.equal(sent.length, count + (ownerManaged ? 0 : 1), 'Windows queue drops old device work, not inbox records')
   console.log('Phone push worker, retries, stale subscriptions, ownership and service worker tests passed')
 }
-test().catch(error => { console.error(error); process.exitCode = 1 })
+test().then(() => test(true)).catch(error => { console.error(error); process.exitCode = 1 })
