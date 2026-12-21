@@ -48,6 +48,11 @@ jobs:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
         run: node tests/admin-flame-provider-postgres.cjs
 
+      - name: A Time recovery catalog under restricted PostgreSQL role
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/recovery-cockpit-postgres.cjs
+
       - name: Native Company Grounds directory and launch boundaries
         run: npx --no-install tsx tests/native-company-grounds.ts
 
