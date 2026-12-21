@@ -7,6 +7,22 @@ export const FOOD_PREPARATION_MANAGER_LIFESTYLE = 'food_preparation_manager' as 
 export const FOOD_DISTRIBUTION_MANAGER_LIFESTYLE = 'food_distribution_manager' as const
 export const FARM_TO_FAMILY_LIFESTYLE = 'farm_to_family' as const
 
+// Program ownership is distinct from regional assignments and employment permissions.
+export const WEAVE_LIFESTYLE_PROGRAMS = {
+  foundations_upbringing: {
+    label: 'Foundations Upbringing',
+    purpose: 'Verified acquisition and formation of new Weave Agents and Bridgers.',
+    positions: ['Distribution Manager', 'Lead Distribution Manager', 'Assistant Distribution Manager'],
+  },
+  sunshine: {
+    label: 'Sunshine · Mechanized Wealth',
+    positions: ['Regional Manager'],
+  },
+  reach_delivery: {
+    label: 'Reach and Delivery',
+  },
+} as const
+
 export type WeaveLifestyleKey =
   | typeof ACE_LIFESTYLE
   | typeof AGENTIC_BRIDGER_LIFESTYLE
@@ -94,11 +110,12 @@ export const WEAVE_LIFESTYLE_CATALOG = {
   [DISTRIBUTION_ASSISTANT_LIFESTYLE]: {
     key: DISTRIBUTION_ASSISTANT_LIFESTYLE,
     label: 'Assistant Distribution Manager',
+    program: 'foundations_upbringing',
     route: '/weave/lifestyles/distribution-assistant',
     roles: ['agent','bridger'],
     summary: 'Up to twenty Assistant Distribution Manager appointments, two under each of up to ten verified Distribution Managers. Teams carry distribution campaigns and verified Agent/Bridger acquisition. The salary and performance conditions appear in the employment terms supplied to each applicant before submission, not in the general Lifestyle listing. Apply through your existing Agent or Bridger Lifestyle.',
     environments: [
-      { label: 'Employment Application', href: '/weave/lifestyles/distribution-assistant', purpose: 'Apply for one of six assistant appointments.' },
+      { label: 'Employment Application', href: '/weave/lifestyles/distribution-assistant', purpose: 'Apply for an available assistant appointment.' },
       { label: 'Distribution Studio', href: '/distribution-studio', purpose: 'Carry actual WEAVE distribution work after appointment.' },
       { label: 'Referral Movement', href: '/referrals', purpose: 'Measure verified monthly Agent and Bridger acquisition.' },
     ],
@@ -106,9 +123,10 @@ export const WEAVE_LIFESTYLE_CATALOG = {
   [DISTRIBUTION_MANAGER_LIFESTYLE]: {
     key: DISTRIBUTION_MANAGER_LIFESTYLE,
     label: 'Distribution Manager',
+    program: 'foundations_upbringing',
     route: '/manager/dashboard',
     roles: ['agent', 'bridger'],
-    summary: 'A WEAVE employment Lifestyle carried by an existing Agent or Bridger. Signing submits an application for Administrations verification; only approval starts the one-month probation and unlocks appointment of up to two assistants. Verified teams use existing Distribution Studio, Video Ad Studio, Carrier and Referral Movement tools, communicate through their own team workspace and file reports visible read-only to Administrations.',
+    summary: 'Foundations Upbringing employment carried by an existing Agent or Bridger. Signing submits an application for Administrations verification; only approval starts the one-month probation and unlocks appointment of up to two assistants. Verified teams use existing Distribution Studio, Video Ad Studio, Carrier and Referral Movement tools, communicate through their own team workspace and file reports visible read-only to Administrations.',
     environments: [
       { label: 'Distribution Studio', href: '/distribution-studio', purpose: 'Plan and operate public social distribution.' },
       { label: 'Video Ad Studio', href: '/video-ad-studio', purpose: 'Form video campaigns for WEAVE distribution.' },
