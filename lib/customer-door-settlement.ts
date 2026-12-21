@@ -88,10 +88,14 @@ export async function settleCustomerDoorPayment(input:{
       return {success:false,error:'Customer Door order not found',status:404}
     }
     const past=await conn.query(
-      'SELECT id,credited_flame_coin,client_balance_after,receipt_number FROM client_customer_door_settlements WHERE order_id=$1::uuid',
+      'SELECT id,funding_user_id,payment_source,credited_flame_coin,client_balance_after,receipt_number FROM client_customer_door_settlements WHERE order_id=$1::uuid',
       [order.id]
     )
     if(past.rows[0]){
+      if(past.rows[0].funding_user_id!==input.fundingUserId || past.rows[0].payment_source!==input.source){
+        await conn.query('ROLLBACK')
+        return {success:false,error:'This Customer Door order already has a recorded payment',status:409}
+      }
       await conn.query('COMMIT');committed=true
       return {success:true,alreadyPaid:true,orderId:order.id,clientId:order.client_id,
         settlementId:past.rows[0].id,amountFlameCoin:Number(past.rows[0].credited_flame_coin),

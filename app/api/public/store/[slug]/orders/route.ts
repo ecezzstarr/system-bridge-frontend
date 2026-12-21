@@ -73,6 +73,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     : [null]
 
   const [order] = await sql`
+    WITH placed AS (
     INSERT INTO client_store_orders (
       store_id,item_id,customer_name,customer_contact,customer_wallet,
       payment_reference,customer_note,amount,currency,status,payment_status,
@@ -95,9 +96,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ${legion ? new Date().toISOString() : null}::timestamptz
     )
     RETURNING id,status,payment_status,legion_id,legion_sales_code
+    ), owner_notice AS (
+      INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
+      SELECT ${store.client_id}::uuid,'customer_door_order','New Customer Door order',
+        'A customer placed an order. Review it in your Business Store; payment has not been verified.',
+        'WEAVE Customer Door','/client/system-switch#business'
+      FROM placed
+    )
+    SELECT * FROM placed
   `
 
-  await notifyAdminOrder({orderId:String(order.id),event:'placed',department:'client',subject:'Client Customer Door order',detail:`${customerName} requested a Client store item (${item.currency} ${Number(item.price||0).toLocaleString()})${legion?.sales_code?' via Legion '+legion.sales_code:''}. Awaiting payment; Client retains ownership.`,adminPath:'/admin/orders',actorName:'Customer Door'})
+  await notifyAdminOrder({orderId:String(order.id),event:'placed',department:'client',subject:'Client Customer Door order',detail:'A customer placed a Client store order. Awaiting payment; Client retains ownership.',adminPath:'/admin/orders',actorName:'Customer Door'})
   try {
     await dispatchFileFolderOrderEvent(sql as any, {
       orderId:String(order.id),
