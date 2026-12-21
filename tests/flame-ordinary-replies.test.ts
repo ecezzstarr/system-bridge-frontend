@@ -20,3 +20,78 @@ test('ordinary phrases cannot stand in for operational authorization',()=>{
   }
   assert.equal(personalFlameNativeReply('draft my first outreach message',[],'client'),null)
 })
+
+test('native Echo and River distinguish acknowledgments, closes, identity and speaking pace',async()=>{
+  for(const [input,reply] of [
+    ['Thanks for your help, Echo!',/You’re welcome/],
+    ['I appreciate your help.',/You’re welcome/],
+    ['That’s all for today.',/pick this up another time/],
+    ['Talk soon, Echo.',/Take care/],
+    ['Am I speaking to a real person?',/Echo.*not a human/],
+    ['Could you go a little slower, please?',/one step at a time in plain words/],
+    ['Can you explain that in simpler words?',/Which part should I start with/],
+  ] as const){
+    assert.match(personalFlameListeningReply(input,[]).text,reply)
+    assert.match(personalFlameNativeReply(input,[],'agent')||'',reply)
+  }
+  assert.match(await chatWithRiver([{role:'user',content:'River, am I talking to a Weave Flame?'}]),/River.*not a human/)
+  assert.match(await chatWithRiver([{role:'user',content:'Please explain that more slowly.'}]),/plain words/)
+  for(const prompt of [
+    'Thanks, and post it now',
+    'Bye for now; approve the payout',
+    'Can you go slower and send that to a client?',
+    '“Could you slow down?”',
+    'My manager asked “Are you human?”',
+    'That’s all. Release the new build.',
+  ]){
+    for(const identity of ['Echo','Eight','River'] as const)assert.equal(flameOrdinaryReply(prompt,identity),null)
+  }
+})
+
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import ts from 'typescript'
+import {windowsReleaseGuidance} from '../lib/flame-procedures'
+
+test('appointed Eight POST replies as Eight without tools or model traffic',async()=>{
+  const source=readFileSync(new URL('../app/api/eight/dev/route.ts',import.meta.url),'utf8')
+  const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
+  let authorized=false
+  let recorded=0
+  const id='00000000-0000-4000-8000-000000000001'
+  const nil=()=>null
+  const exported:Record<string,any>={}
+  const bindings:Record<string,object>={
+    'next/server':{NextResponse:Response},
+    '@google-cloud/vertexai':{VertexAI:class{getGenerativeModel(){throw Error('Provider must not be invoked')}}},
+    '@/lib/auth-api':{getAuthUser:async()=>({role:'admin',id})},
+    '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized,session:{user:{id}}})},
+    '@/lib/db':{sql:async()=>[]},
+    '@/lib/eight':{recordToScroll:async()=>{recorded++}},
+    '@/lib/personal-flame':{flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification:()=> 'Ask about one part at a time.'},
+    '@/lib/eight-workshop-directory':{eightWorkshopGuide:nil},
+    '@/lib/eight-study-policy':{eightStudyIntent:nil},
+    '@/lib/flame-web-search':{flameWebQuery:nil},
+    '@/lib/flame-procedures':{windowsReleaseGuidance},
+    '@/lib/flame-institutional-intelligence':{publicResearchTopic:nil},
+  }
+  runInNewContext(outputText,{exports:exported,require:(name:string)=>bindings[name]??{},console,process:{env:{}}})
+  const post=(command:string)=>exported.POST({json:async()=>({command})})
+  assert.equal((await post('Eight, are you a real person?')).status,403)
+  assert.equal(recorded,0)
+  authorized=true
+  for(const [input,expected] of [
+    ['Eight, are you a real person?',/Eight.*not a human/],
+    ['Would you slow it down a bit?',/one step at a time/],
+    ['Thank you, Eight!',/You’re welcome/],
+    ['Let’s stop here.',/Take care/],
+  ] as const){
+    const response=await post(input)
+    assert.equal(response.status,200)
+    const body=await response.json()
+    assert.equal(body.mode,'native')
+    assert.match(body.message,expected)
+    assert.equal(body.codeBlocks.length,0)
+  }
+  assert.equal(recorded,4)
+})
