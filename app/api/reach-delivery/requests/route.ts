@@ -197,6 +197,7 @@ export async function POST(request: NextRequest) {
     const departments=staffAction?await getGuidanceStaffDepartments(user):[]
     const isForensic = departments.includes('forensic')
     const isMandate = departments.includes('mandate')
+    if(action==='publish_job'&&user.role!=='admin'&&!isMandate)return fail('Administrations or Mandate access required.',403)
     const requestId = typeof body.requestId === 'string' ? body.requestId : ''
     if (!REACH_UUID.test(requestId)) return fail('A valid request ID is required.',400)
     const found = await getPool().query(`SELECT r.*, j.*, j.pay_later_due::text AS pay_later_due FROM weave_reach_delivery_requests r LEFT JOIN weave_reach_physical_job_records j ON j.request_id=r.id WHERE r.id=$1::uuid`, [requestId])
@@ -305,7 +306,6 @@ export async function POST(request: NextRequest) {
     }
 
     if(action==='publish_job'){
-      if(!isMandate)return fail('Mandate access required.',403)
       if(row.status!=='funding_confirmed'||row.request_kind!=='lawful_task')return fail('Only released physical errands can be published.',409)
       const label=String(body.jobLabel||'')
       const area=reachText(body.serviceArea,2,80)
@@ -317,7 +317,7 @@ export async function POST(request: NextRequest) {
         FROM weave_reach_delivery_requests r, weave_regional_manager_appointments a, users u
         WHERE j.request_id=r.id AND r.id=$1::uuid AND r.request_kind='lawful_task' AND r.status='funding_confirmed'
         AND a.user_id=$2::uuid AND a.status='active' AND u.id=a.user_id AND u.is_active
-        AND j.received_at_release IS NOT NULL AND j.posted_at IS NULL AND (j.regional_manager_id IS NULL OR j.regional_manager_id=$2::uuid)`,[requestId,manager,label,area])
+        AND r.assigned_agent_id IS NULL AND j.received_at_release IS NOT NULL AND j.posted_at IS NULL AND (j.regional_manager_id IS NULL OR j.regional_manager_id=$2::uuid)`,[requestId,manager,label,area])
       return changed(result.rowCount,{message:'Physical job published to the eligible regional Agents.'})
     }
 
@@ -424,6 +424,27 @@ export async function GET(request:NextRequest){
   const user=await getAuthUser(request)
   if(!user)return fail('Sign in required.',401)
   const view=request.nextUrl.searchParams.get('view')||'forensic'
+  if(view==='admin_jobs'){
+    if(user.role!=='admin')return fail('Administrations access required.',403)
+    try{
+      await ensureSchema()
+      // Publishing uses only the job reference and worker terms, never client or payment records.
+      const [jobs,managers]=await Promise.all([
+        getPool().query(`SELECT r.id,r.public_reference,r.travel_cost_ngn,r.agent_compensation_ngn,j.regional_manager_id
+          FROM weave_reach_delivery_requests r JOIN weave_reach_physical_job_records j ON j.request_id=r.id
+          WHERE r.request_kind='lawful_task' AND r.status='funding_confirmed' AND r.assigned_agent_id IS NULL
+            AND j.received_at_release IS NOT NULL AND j.posted_at IS NULL
+          ORDER BY r.updated_at DESC LIMIT 100`),
+        getPool().query(`SELECT DISTINCT u.id,COALESCE(NULLIF(u.name,''),u.username) AS name
+          FROM weave_regional_manager_appointments a JOIN users u ON u.id=a.user_id AND u.is_active
+          WHERE a.status='active' ORDER BY name,u.id`),
+      ])
+      return NextResponse.json({success:true,jobs:jobs.rows,managers:managers.rows},{headers:{'Cache-Control':'private, no-store'}})
+    }catch(error){
+      console.error('[Weave Reach and Delivery] publishing queue',error)
+      return fail('Unable to load the Agent publishing queue.',503)
+    }
+  }
   if(!(REACH_JOB_VIEWS as readonly string[]).includes(view))return fail('Unknown Reach and Delivery view.',400)
   if(view==='agent'&&user.role!=='agent')return fail('Active Agent access required.',403)
   try{

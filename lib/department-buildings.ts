@@ -33,7 +33,7 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
     { href: '/market', name: 'Open Market', action: 'See the published Customer Doors as customers see them.' },
   ],
   administrations: [
-    { href: '/admin/bridging', name: 'Bridging', action: 'Publish public profiles and oversee Mandate confirmation and Forensics credit.' },
+    { href: '/admin/job-publishing', name: 'Job Publishing', action: 'Post online jobs for Bridgers and released physical jobs for regional Agents.' },
     { href: '/admin/control-center', name: 'Control Center', action: 'Review the work that needs an administrator.' },
     { href: '/admin/orders', name: 'Orders and Payments', action: 'Inspect order alerts and payment exceptions.' },
     { href: '/admin/loop-workshop', name: 'Loop Workshop', action: 'Manage the company’s events and department responsibilities.' },
