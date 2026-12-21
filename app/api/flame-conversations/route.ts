@@ -22,10 +22,31 @@ async function people(ids:string[]){
    AND is_active=true AND role IN ('admin','agent','bridger','client')`,[ids])
  return r.rows
 }
+// Food Preparation is one Stability team. Reuse the workshop's approved,
+// active Agent appointments without granting separate Company Support rights.
+async function foodPreparationContacts(id:string,otherId:string|null=null):Promise<string[]>{
+ const pool=getPool()
+ const table=await pool.query("SELECT to_regclass('weave_food_preparation_managers') AS preparation")
+ if(!table.rows[0]?.preparation)return []
+ const result=await pool.query<{id:string}>(`
+   SELECT peer.agent_id AS id
+   FROM weave_food_preparation_managers own
+   JOIN users own_user ON own_user.id=own.agent_id AND own_user.is_active=true AND own_user.role='agent'
+   JOIN weave_food_preparation_managers peer ON
+     ((own.position='manager' AND peer.position='assistant') OR
+      (own.position='assistant' AND peer.position='manager'))
+     AND peer.status='approved'
+   JOIN users peer_user ON peer_user.id=peer.agent_id AND peer_user.is_active=true AND peer_user.role='agent'
+   WHERE own.agent_id=$1::uuid AND own.status='approved'
+     AND ($2::uuid IS NULL OR peer.agent_id=$2::uuid)
+   ORDER BY peer.reviewed_at,peer.agent_id LIMIT 3`,[id,otherId])
+ return result.rows.map(row=>row.id)
+}
 async function channelFor(a:LivePerson,b:LivePerson){
  if(a.id===b.id)return null
  const direct=directLiveChannel(a,b)
  if(direct)return direct
+ if(a.role==='agent'&&b.role==='agent'&&(await foodPreparationContacts(a.id,b.id)).length)return 'Food Preparation Management · Assigned team'
  const manager=await managerAssignedTo(a.id,b.id)?b.id:await managerAssignedTo(b.id,a.id)?a.id:null
  if(!manager)return null
  const kinds=await managerKinds(manager)
@@ -57,7 +78,8 @@ async function directory(user:LivePerson,search:string){
  }
  if(user.role!=='client'){
   const managers=await eligibleManagers(user.id)
-  const ids=new Set<string>(managers.map(m=>String(m.id)))
+  const preparationTeam=user.role==='agent'?await foodPreparationContacts(user.id):[]
+  const ids=new Set<string>([...preparationTeam,...managers.map(m=>String(m.id))])
   const kinds=await managerKinds(user.id)
   if(kinds.length){
    await ensureCompanySupportSchema()

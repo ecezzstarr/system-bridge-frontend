@@ -35,6 +35,11 @@ assert(!logic.liveConversationIntent('Start a live conversation with Administrat
    [manager,'Manager fixture','agent',null,null],[stranger,'Unassigned fixture','agent',null,null],
   ])await db.query('INSERT INTO users(id,name,role,assigned_agent_id,referred_by) VALUES($1,$2,$3,$4,$5)',[id,name,role,assigned,ref])
   const roles=new Map([[admin,'admin'],[agent,'agent'],[bridger,'bridger'],[client,'client'],[manager,'agent'],[stranger,'agent']])
+  const [prepLead,prepAssistant,otherAssistant]=Array.from({length:3},randomUUID)
+  for(const id of [prepLead,prepAssistant,otherAssistant]){
+   await db.query("INSERT INTO users(id,name,role) VALUES($1::uuid,$2,'agent')",[id,id])
+   roles.set(id,'agent')
+  }
   let assignment=true
   const state={}
   const modules={
@@ -90,6 +95,33 @@ assert(!logic.liveConversationIntent('Start a live conversation with Administrat
   assignment=false
   assert.equal((await post(bridger,{action:'accept',conversationId:leadership.body.id})).status,403)
   assert.equal((await get(manager,'?conversation='+leadership.body.id)).status,403)
+  // An installation without the Preparation schema still denies unrelated Agents.
+  assert.equal((await invite(prepLead,prepAssistant)).status,403)
+  await db.query('CREATE TABLE weave_food_preparation_managers(agent_id uuid PRIMARY KEY,position text,status text,reviewed_at timestamptz DEFAULT now())')
+  for(const [id,position] of [[prepLead,'manager'],[prepAssistant,'assistant'],[otherAssistant,'assistant']]){
+   await db.query("INSERT INTO weave_food_preparation_managers(agent_id,position,status) VALUES($1,$2,'approved')",[id,position])
+  }
+  const label='Food Preparation Management · Assigned team'
+  for(const [from,to] of [[prepLead,prepAssistant],[prepAssistant,prepLead]]){
+   const roomList=await get(from,'?people=1')
+   assert.equal(roomList.body.contacts.find(contact=>contact.id===to)?.channel,label)
+   const open=await invite(from,to)
+   assert.equal(open.status,201)
+   assert.equal((await post(to,{action:'accept',conversationId:open.body.id})).body.state,'accepted')
+   assert((await notifications(to)).some(item=>item.link==='/flame-conversations?conversation='+open.body.id))
+   if(from===prepLead)assert.equal((await post(from,{action:'end',conversationId:open.body.id})).body.state,'ended')
+   else {
+    await db.query("UPDATE weave_food_preparation_managers SET status='revoked' WHERE agent_id=$1",[prepAssistant])
+    assert.equal((await get(to,'?conversation='+open.body.id)).status,403)
+    assert.equal((await post(from,{action:'message',conversationId:open.body.id,content:'No longer authorized.',requestId:randomUUID()})).status,403)
+   }
+  }
+  assert.equal((await get(prepLead,'?people=1')).body.contacts.some(contact=>contact.id===prepAssistant),false)
+  assert.equal((await invite(prepAssistant,otherAssistant)).status,403)
+  await db.query("UPDATE weave_food_preparation_managers SET status='approved' WHERE agent_id=$1",[prepAssistant])
+  assert.equal((await invite(prepAssistant,otherAssistant)).status,403)
+  await db.query('UPDATE users SET is_active=false WHERE id=$1',[prepAssistant])
+  assert.equal((await invite(prepLead,prepAssistant)).status,403)
   for(const notice of await notifications(bridger))assert(!notice.content.includes(note.content))
   console.log('Live conversations: private and bidirectional invitations, accept/decline, scoped management, replay and notification privacy passed')
  }finally{
