@@ -77,13 +77,11 @@ if (!ownerRecovery.includes('getAuthUser(request)') || !ownerRecovery.includes("
     !ownerRecovery.includes('settlePaystackDeposit(String(row.reference))')) {
   throw new Error('Authenticated recovery must verify only the current user\'s unfinished Paystack payments')
 }
-if (!globalHeader.includes('visiblePoll(refreshWallet, 20000)') ||
-    !globalHeader.includes('/api/deposit/paystack/reconcile') ||
-    !globalHeader.includes('/api/wallet/balance')) {
-  throw new Error('Global Flame Coin balance must reconcile and refresh every 20 seconds')
-}
-if (!walletUi.includes('visiblePoll(signal => fetchBalance(signal), 20000, false)')) {
-  throw new Error('Wallet transaction list and displayed balance must refresh every 20 seconds')
+const balanceFeed=read('lib/wallet-balance-client.ts')
+if (!globalHeader.includes('watchBalance(') || !walletUi.includes('watchBalance(') ||
+    !balanceFeed.includes('visiblePoll(refreshWallet, 20000)') ||
+    !balanceFeed.includes('/api/wallet/balance') || !globalHeader.includes('/api/deposit/paystack/reconcile')) {
+  throw new Error('Header and wallet must share the 20-second balance feed and preserve payment recovery')
 }
 if (!settlement.includes("status IN ('pending','rejected')") ||
     !settlement.includes("'refund.processed'") ||

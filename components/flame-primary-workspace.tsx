@@ -63,7 +63,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
   window.addEventListener(FLAME_BOARD_OPEN,focus)
   return()=>window.removeEventListener(FLAME_BOARD_OPEN,focus)
  },[activeFlame])
- return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-6 pt-3 sm:px-5">
+ return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-3 pt-1 sm:px-5 sm:pt-3">
   <div ref={root} data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
    <header className={styles.frontage}>
     <span className={styles.signalBar} aria-hidden="true"/>

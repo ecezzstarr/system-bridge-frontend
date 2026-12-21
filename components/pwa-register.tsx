@@ -53,8 +53,10 @@ export function PWARegister() {
       if (!('serviceWorker' in navigator) || window.location.hostname === 'localhost') return
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(
         (registration) => {
-          console.log('Service Worker registered with scope:', registration.scope)
-          void registration.update()
+          if (!registration) return
+          void registration.update().catch(() => {
+            // A failed update leaves the installed worker in place.
+          })
         },
         (err) => {
           console.log('Service Worker registration failed:', err)

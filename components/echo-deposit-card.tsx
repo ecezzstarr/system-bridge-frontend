@@ -4,7 +4,8 @@ import Link from 'next/link'
 import {useRef,useState,type FormEvent} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 
-const roles=new Set(['admin','agent','bridger','client'])
+import {isStaffCurrencyRole} from '@/lib/flame-coin'
+import {checkoutResult,checkoutUnconfirmed} from '@/lib/wallet-checkout'
 const naira=new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',minimumFractionDigits:2})
 
 function toKobo(amount:string):number|null{
@@ -14,21 +15,14 @@ function toKobo(amount:string):number|null{
   return value>=100&&value<=10_000_000_000?value:null
 }
 
-function checkoutUrl(value:unknown):string|null{
-  if(typeof value!=='string')return null
-  try{
-    const url=new URL(value)
-    return url.protocol==='https:'&&url.hostname==='checkout.paystack.com'&&!url.port&&!url.username&&!url.password&&url.pathname!=='/'?url.href:null
-  }catch{return null}
-}
-
-export function EchoDepositCard({onRecorded}:{onRecorded?:()=>void}){
+export function EchoDepositCard({onRecorded}:{onRecorded?:(reference:string)=>void}){
   const {user,token}=useAuth()
-  if(!user?.id||!token||!roles.has(user.role||''))return <p role="status">Deposit setup is unavailable for this position.</p>
+  if(user?.role==='client')return <Link href="/wallet/deposit-withdraw" className="inline-flex min-h-11 items-center underline">Open TRX deposit</Link>
+  if(!user?.id||!token||!isStaffCurrencyRole(user.role))return <p role="status">Deposit setup is unavailable for this position.</p>
   return <PaystackDeposit key={user.id} token={token} onRecorded={onRecorded}/>
 }
 
-function PaystackDeposit({token,onRecorded}:{token:string;onRecorded?:()=>void}){
+function PaystackDeposit({token,onRecorded}:{token:string;onRecorded?:(reference:string)=>void}){
   const [amount,setAmount]=useState('')
   const [review,setReview]=useState<number|null>(null)
   const [checkout,setCheckout]=useState<{url:string;reference:string;kobo:number}|null>(null)
@@ -45,47 +39,43 @@ function PaystackDeposit({token,onRecorded}:{token:string;onRecorded?:()=>void})
   async function initialize(){
     if(review===null||checkout||uncertain||lock.current)return
     lock.current=true;setBusy(true);setError('')
-    let checkHistory=false
+    let checkHistory=false,reference=''
     try{
       const response=await fetch('/api/deposit/paystack',{
         method:'POST',cache:'no-store',signal:AbortSignal.timeout(15000),
         headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
         body:JSON.stringify({amount:review/100}),
       })
-      if([400,401,403,423].includes(response.status)){
-        setError('Checkout was not opened. Check the amount and current wallet access.');return
-      }
-      if(!response.ok)throw Error('Checkout not confirmed')
-      const data=await response.json()
-      const url=checkoutUrl(data.paymentLink)
-      if(!url||data.success!==true||typeof data.reference!=='string'||!/^[a-zA-Z0-9.=-]{1,100}$/.test(data.reference)||
-        !Number.isFinite(data.amountNgn)||Math.round(data.amountNgn*100)!==review)throw Error('Checkout not confirmed')
-      setCheckout({url,reference:data.reference,kobo:review});checkHistory=true
+      const result=checkoutResult(response.status,await response.json().catch(()=>null),review)
+      if(result.state==='blocked'){setError(result.message);return}
+      if(result.state==='unknown'){setUncertain(true);checkHistory=true;return}
+      reference=result.reference
+      setCheckout({url:result.url,reference:result.reference,kobo:review});checkHistory=true
     }catch{
       setUncertain(true);checkHistory=true
     }finally{
       lock.current=false;setBusy(false)
-      if(checkHistory)onRecorded?.()
+      if(checkHistory)onRecorded?.(reference)
     }
   }
   return <div className="space-y-3">
     {checkout?<>
-      <p role="status" className="text-sm">Checkout created for {naira.format(checkout.kobo/100)}. Your Main Wallet is not credited until payment is verified.</p>
+      <p role="status" className="text-sm">Checkout ready · {naira.format(checkout.kobo/100)}</p>
       <p className="break-all text-xs">Reference: {checkout.reference}</p>
       <a href={checkout.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold">Open secure Paystack checkout</a>
-      <p className="text-sm">Come back to Echo to check this deposit. Do not pay again while it is pending.</p>
+      <p className="text-sm">If you paid, wait for verification. Do not pay twice.</p>
     </>:uncertain?<>
-      <p role="alert" className="text-sm">Echo couldn't confirm whether checkout was created. Check wallet history before trying again. If you already paid, do not pay again.</p>
+      <p role="alert" className="text-sm">{checkoutUnconfirmed}</p>
       <Link href="/wallet/deposit-withdraw" prefetch={false} className="text-sm underline">Open official wallet</Link>
     </>:review!==null?<>
       <p className="text-sm">Amount: <strong>{naira.format(review/100)}</strong>. Destination: <strong>Your Weave Main Wallet</strong>.</p>
-      <p className="text-sm">Paystack opens separately for authorization. Review any provider details there before paying. Echo does not collect payment credentials.</p>
+      <p className="text-sm">You’ll authorize payment on Paystack.</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={()=>void initialize()} disabled={busy} className="min-h-11 rounded-lg border px-3 font-semibold">{busy?'Creating checkout…':'Create Paystack checkout'}</button>
+        <button type="button" onClick={()=>void initialize()} disabled={busy} className="min-h-11 rounded-xl bg-primary px-4 font-semibold text-primary-foreground">{busy?'Creating checkout…':'Create Paystack checkout'}</button>
         <button type="button" disabled={busy} onClick={()=>{setReview(null);setError('')}} className="min-h-11 rounded-lg border px-3">Change amount</button>
       </div>
     </>:<form onSubmit={reviewAmount} className="flex flex-wrap items-end gap-2">
-      <label className="grid gap-1 text-sm">Amount (NGN)<input type="text" inputMode="decimal" maxLength={12} autoComplete="off" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border bg-transparent px-3"/></label>
+      <label className="grid w-full min-w-0 gap-1 text-sm">Amount (NGN)<input type="text" inputMode="decimal" maxLength={12} autoComplete="off" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 min-w-0 rounded-lg border bg-transparent px-3 text-base"/></label>
       <button type="submit" className="min-h-11 rounded-lg border px-3 font-semibold">Review deposit</button>
     </form>}
     {error&&<p role="alert" className="text-sm">{error}</p>}

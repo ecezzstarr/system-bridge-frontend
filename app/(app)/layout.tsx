@@ -183,8 +183,8 @@ export default function AppLayout({
     <div className="weave-app-shell relative min-h-dvh overflow-x-clip bg-transparent" data-weave-world-runtime="persistent" data-legion-exclusive={legionEmployment?.active ? 'true' : 'false'}>
       <div className="relative z-10 flex min-h-dvh min-w-0 flex-col">
         <AppHeader user={user as any} />
-        {pathname!=='/flame'&&<FlameEventAd /> }
-        {pathname!=='/flame'&&<LiveAdSurface /> }
+        {pathname!=='/flame'&&pathname!=='/wallet/deposit-withdraw'&&<FlameEventAd /> }
+        {pathname!=='/flame'&&pathname!=='/wallet/deposit-withdraw'&&<LiveAdSurface /> }
         <main className="relative min-w-0 flex-1 overflow-x-clip" data-weave-world-interior="route">
           <PresenceCameraViewport>
             <WeaveEnvironmentSurface role={user?.role} userName={user?.name}>

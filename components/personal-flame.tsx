@@ -110,7 +110,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
   function openWalletTool(tool:EchoWalletTool){
     setError('')
     if(tool==='usage'){setWalletTool(null);setSection('usage');return}
-    setSection('conversation');setWalletTool(tool)
+    setComposerTools(false);setSection('conversation');setWalletTool(tool)
   }
   const [learningTopic,setLearningTopic]=useState('')
   useEffect(()=>{
@@ -253,6 +253,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       updateInput('');return
     }
     if(busy||executionRef.current)return
+    setWalletTool(null)
     executionRef.current=true;setBusy(true);setError('');setMovement(null);setTaskNotice(null);updateInput(value);setPendingMessage(value.trim())
     setPreview(null);setOperationReview(null);setOperationNotice('');setStage('Checking instruction and authorized workshop')
     try{
@@ -375,16 +376,16 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
   return <section className={chat.chat+' mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border '+(compact?'min-h-[23rem] max-h-[80dvh]':chat.primary)} aria-label="Echo workspace conversation">
     <FlameChatIdentity name="Echo" detail={talk?'Personal conversation':department} state={busy?'processing':error||movement?.state==='blocked'?'blocked':connected?'ready':'unverified'}/>
     {!busy&&!connected&&<button type="button" className="mx-3 mt-1 min-h-11 rounded-lg border border-border px-3 text-sm font-medium" onClick={()=>setConnectionAttempt(n=>n+1)}>Retry Echo connection</button>}
-    <nav data-weave-flame-tabs className={'grid shrink-0 gap-1 border-b border-border px-2 py-1 sm:px-6 '+(primary?'grid-cols-3':user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Echo workspace sections">
+    <nav hidden={!!walletTool&&section==='conversation'} data-weave-flame-tabs className={'grid shrink-0 gap-1 border-b border-border px-2 py-1 sm:px-6 '+(primary?'grid-cols-3':user?.role==='admin'?'grid-cols-5':'grid-cols-4')} aria-label="Echo workspace sections">
       {visibleTabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={section===id} onClick={()=>setSection(id)} className={'flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1 text-xs font-medium sm:gap-2 sm:text-sm '+(section===id?'bg-muted text-foreground':'text-muted-foreground hover:bg-muted/50')}><Icon className="h-4 w-4 shrink-0"/><span>{label}</span></button>)}
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<div className={chat.conversationPane}>
-      {owner&&connected&&<div className="flex shrink-0 gap-2 border-b border-border px-3 py-1" role="group" aria-label="Conversation type">
+      {owner&&connected&&!walletTool&&<div className="flex shrink-0 gap-2 border-b border-border px-3 py-1" role="group" aria-label="Conversation type">
         <button type="button" aria-pressed={!talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(false)}>Weave tools</button>
         <button type="button" aria-pressed={talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(true)}>Just talk</button>
       </div>}
-      <div ref={conversationScroll} className={chat.scroll}
+      <div ref={conversationScroll} hidden={!!walletTool} className={chat.scroll}
         onScroll={e=>{const el=e.currentTarget;followChat.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;if(followChat.current)setShowLatest(false)}}>
       {!talk&&!compact&&!primary&&<details className="mx-4 mt-3 rounded-xl border border-border px-3 py-2">
         <summary className="cursor-pointer text-sm font-medium">How to use Echo</summary>
@@ -432,8 +433,8 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
         <div ref={end}/>
       </div>
       </div>
-      {showLatest&&<button type="button" className={chat.chip+' mx-auto mt-1'} onClick={jumpToLatest}>Jump to latest</button>}
-      {walletTool&&<div className="max-h-[48dvh] shrink-0 overflow-y-auto"><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>setWalletTool(null)}/></div>}
+      {showLatest&&!walletTool&&<button type="button" className={chat.chip+' mx-auto mt-1'} onClick={jumpToLatest}>Jump to latest</button>}
+      {walletTool&&<div className={chat.walletPane} key={walletTool}><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>{setWalletTool(null);requestAnimationFrame(()=>field.current?.focus({preventScroll:true}))}}/></div>}
       {talk&&personal&&<div className="shrink-0 border-t border-border px-4 py-2 text-xs">
         {personal.modelReady?<><label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={talkAdvanced} disabled={busy} onChange={e=>setTalkConsent(e.target.checked?owner:null)}/>Conversational replies</label>
           <p className="text-muted-foreground">If on, an external AI provider receives this message and recent assisted turns. Prepaid usage applies. Guided reflection stays in Weave.</p></>:

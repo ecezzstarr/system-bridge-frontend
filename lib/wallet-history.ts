@@ -4,7 +4,7 @@ import { displayCurrencyName } from './flame-coin'
 export const walletHistoryKinds=['deposit','withdrawal','activity'] as const
 export type WalletHistoryKind=typeof walletHistoryKinds[number]
 export type WalletHistoryEntry={
-  id:string; created_at:string; updated_at?:string|null; verified_at?:string|null;
+  checkout_unknown?:boolean; limited?:boolean; id:string; created_at:string; updated_at?:string|null; verified_at?:string|null;
   status?:string|null; method?:string|null; currency?:string|null; amount_trx?:string|null;
   original_amount?:string|null; reference?:string|null; credit_count?:number|string|null;
   credited_amount?:number|string|null; last_credit_at?:string|null; manual_credit?:boolean;
@@ -26,6 +26,7 @@ export function walletHistoryStatus(kind:WalletHistoryKind,row:WalletHistoryEntr
     if(status==='sent'||status==='completed'||status==='paid')return 'Recorded as '+status
     return status?'Recorded as '+status:'Status unavailable'
   }
+  if(row.limited)return 'Request '+(status||'recorded')+' · credit unverified'
   if(row.refund_event)return 'Refund event · review required'
   if(Number(row.credit_count)>0){
     if(status!=='approved'||Number(row.credit_count)>1)return 'Credit recorded · review required'
@@ -36,6 +37,7 @@ export function walletHistoryStatus(kind:WalletHistoryKind,row:WalletHistoryEntr
   }
   if(status==='approved')return 'Approved · linked credit not found'
   if(status==='rejected')return row.failure_event?'Payment failure recorded':'Rejected · no linked credit'
+  if(status==='pending'&&row.checkout_unknown)return 'Checkout unconfirmed · check payment before retrying'
   if(status==='pending')return row.method==='paystack'?'Awaiting Paystack verification':'Awaiting verification'
   return status?'Recorded as '+status:'Status unavailable'
 }

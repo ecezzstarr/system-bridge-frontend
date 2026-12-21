@@ -7,6 +7,8 @@ export const RECOVERY_EXPECTED_CHECKS=[
   ['eight-history','Eight conversation storage'],
   ['river-history','River conversation storage'],
   ['work-alerts','Hope and Stability alerts'],
+  ['wallet-history','Wallet balance and financial history'],
+  ['wallet-checkout','Paystack checkout records'],
   ['withdrawals','Withdrawal request records'],
   ['receipts','Weave receipts'],
   ['customer-door','Customer Door orders and settlements'],
