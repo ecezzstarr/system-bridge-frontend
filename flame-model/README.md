@@ -85,3 +85,13 @@ The worker listens only on 127.0.0.1:8766, with no public ports. For Docker, use
 ### Application release continuity
 
 The standard self-host release script restores the optional worker after verified application health when explicitly enabled, including supported historical rollbacks. Application releases recreate the loopback namespace and can interrupt in-flight research runs; finish training before authorizing a company release. Interrupted runs remain recorded, and completed weights, corpus and evaluation records persist in the named private volume. The worker health check verifies service availability, not model quality. If the worker cannot be restored, normal application health and rollback authority remain unchanged; the operator must inspect the worker separately. Rolling back to a release without the workshop retains its data volume but does not activate an unsupported worker.
+
+### Review-only split audit
+
+For a proposed role pack and a separately held evaluation file, run:
+
+```sh
+python flame-model/audit_corpus_splits.py --echo echo.jsonl --eight eight.jsonl --river river.jsonl --evaluation reserved-evaluation.json
+```
+
+Candidate JSONL dialogue records identify their role and preserve explicit approval flags. The evaluation JSON is a list of records with separate `id`, `flame` and `prompt` fields. The audit counts collisions across training, validation and evaluation, including shared first prompts whose follow-ups differ. The heuristic flags close first-turn wording for review; it cannot establish semantic independence, policy quality or authorization. It prints only counts, never prompt text or source identifiers, and never imports or approves rows. Leave a genuinely blind set outside shared review packs before any promotion decision.
