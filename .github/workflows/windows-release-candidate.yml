@@ -10,6 +10,8 @@ on:
       - '.github/workflows/windows-release-candidate.yml'
       - 'selfhost/windows-candidate*.cjs'
       - 'tests/windows-candidate.cjs'
+      - 'selfhost/weave-recovery-status.cjs'
+      - 'tests/weave-recovery-status.cjs'
       - 'instrumentation.ts'
   workflow_dispatch:
     inputs:
@@ -83,7 +85,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node --test tests/windows-candidate.cjs
+      - run: node --test tests/windows-candidate.cjs tests/weave-recovery-status.cjs
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: node selfhost/windows-candidate-package.cjs
