@@ -41,6 +41,7 @@ function packageWindows() {
   copyPortableTree('public',join(out,'public'),scopes)
   cpSync(process.execPath,join(out,'node.exe'))
   cpSync('selfhost/windows-candidate.cjs',join(out,'launch-candidate.cjs'))
+  cpSync('selfhost/weave-recovery-status.cjs',join(out,'recovery-status.cjs'))
   const nodeLicense=join(dirname(process.execPath),'LICENSE')
   assert.ok(existsSync(nodeLicense),'Portable Node license file is required.')
   cpSync(nodeLicense,join(out,'NODE-LICENSE.txt'))

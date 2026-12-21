@@ -1,0 +1,38 @@
+# A Time database and server recovery
+
+## Start with the failure you can verify
+
+If A Time opens, use **Recovery Cockpit** for database compatibility and the **Release Workshop** for the approved package, active release and verified rollback. A ready application or a successful sign-in does not prove a new module's tables, columns or app-role permissions are installed.
+
+If the app cannot open, sign in to the company-owned Windows laptop, open a terminal in a retained verified release folder, and run the included read-only probe:
+
+```powershell
+.\node.exe .\recovery-status.cjs
+```
+
+A verified package containing this tool is required the first time. Keep it alongside the existing rollback package so it remains available when the web app is down. It contacts only the local Weave readiness endpoint and the canonical company HTTPS readiness endpoint. It does not follow redirects, read settings, restart services, touch data, or switch releases. It prints a JSON report with the time, release identifiers, and only the published database/account/media flags.
+
+| Probe result | Action |
+| --- | --- |
+| Laptop app unverified | Use the established Windows recovery procedure to check the current launcher. Do not start a second writer. |
+| Laptop dependency blocked | Keep the current package pinned. Diagnose the indicated database, account, or media dependency; use the database-origin recovery procedure rather than repeatedly restarting the app. |
+| Public route unverified | If local is ready, check canonical HTTPS/tunnel routing. A public brochure or maintenance redirect is not a healthy application. |
+| Release mismatch | Verify the source of the public response and the laptop's pinned package before touching either. |
+| Public dependency blocked | Compare both results again and inspect public routing. Do not record a verified release on conflicting evidence. |
+| Paths ready | Local and public matched at the time of the check. Still verify compatibility and the operation being repaired. |
+
+## Rehearse the exact change
+
+1. Record the approved source SHA and old healthy package. Verify fresh database and media backups and retain the previous package.
+2. Restore or initialize a **disposable, isolated** PostgreSQL rehearsal using reviewed owner inputs. A schema-only snapshot is appropriate for reproducing missing relations and permissions without copying customer data. Do not run a helper that requires the live PostgreSQL port to be idle on the production host.
+3. Apply only reviewed additive migrations, as the database owner in the rehearsal database. Keep the application's privileges narrow; never give it schema-creation rights or expose database credentials in the Workshop.
+4. Exercise the affected routes as the restricted app role with synthetic users. For example: one prepaid purchase and replay, one provider inbox notice, a job handoff from the correct role, or the exact native Flame flow. Check unrelated flows stayed functional. A successful SQL import or catalogue check is not a functional rehearsal.
+5. Document evidence with the exact source and migration set. Reject unknown results, unexpected row changes, or permission errors. Do not run every historical migration indiscriminately.
+
+## Verify through the existing Release Workshop
+
+Pin the exact canonical-main Windows artifact only after required checks pass. Verify the artifact's digest and inventory. If owner work is needed, use the planned maintenance window so newly installed triggers do not silently change the old app. A Windows package rollback does not reverse a database migration. Keep one live writer and follow the established cutover procedure; the Workshop does not execute host commands.
+
+Verify both endpoints report the approved exact SHA, all readiness checks pass, and affected authenticated entry points work. Record the result in the Workshop. If checks fail, leave the release unverified and restore the recorded previously healthy app via the existing process. Do not automatically undo a database change.
+
+See [Windows Release Workshop](./sovereign-release-workshop.md) for package approval and rollback, and [hosting continuity](./work-github-oracle-release-pipeline.md) for existing operational controls. Phone push rollout and activating a private Flame candidate require separate approval and are not part of database recovery.
