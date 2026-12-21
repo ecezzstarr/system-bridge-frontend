@@ -96,7 +96,7 @@ export const RECOVERY_CATALOG=[
 ] as const
 
 const requirements=RECOVERY_CATALOG.flatMap(group=>group.requires.map(row=>({...row,group_id:group.id})))
-type CatalogRow={group_id:string;missing:boolean;denied:boolean;row_security:boolean}
+type CatalogRow={group_id:string;missing:boolean;denied:boolean;row_security:boolean;missing_examples:unknown;denied_examples:unknown}
 type Query=(text:string,values?:unknown[])=>Promise<{rows:unknown[]}>
 
 /** Only reads pg_catalog; does not query application records or use operator input. */
@@ -118,9 +118,21 @@ const PROBE_SQL=`
       WHEN NOT pg_catalog.has_schema_privilege(namespace_oid,'USAGE') THEN true
       WHEN "column" IS NULL THEN NOT pg_catalog.has_table_privilege(oid,privilege)
       ELSE NOT pg_catalog.has_column_privilege(oid,attnum,privilege) END) AS denied,
-   bool_or(CASE WHEN oid IS NOT NULL THEN pg_catalog.row_security_active(oid) ELSE false END) AS row_security
+   bool_or(CASE WHEN oid IS NOT NULL THEN pg_catalog.row_security_active(oid) ELSE false END) AS row_security,
+   array_agg(DISTINCT CASE WHEN oid IS NULL THEN relation ELSE relation||'.'||"column" END)
+     FILTER (WHERE oid IS NULL OR ("column" IS NOT NULL AND attnum IS NULL)) AS missing_examples,
+   array_agg(DISTINCT privilege||' '||relation||COALESCE('.'||"column",''))
+     FILTER (WHERE CASE WHEN oid IS NULL OR ("column" IS NOT NULL AND attnum IS NULL) THEN false
+       WHEN NOT pg_catalog.has_schema_privilege(namespace_oid,'USAGE') THEN true
+       WHEN "column" IS NULL THEN NOT pg_catalog.has_table_privilege(oid,privilege)
+       ELSE NOT pg_catalog.has_column_privilege(oid,attnum,privilege) END) AS denied_examples
  FROM inspected GROUP BY group_id`
 
+function examples(value:unknown){
+ if(!Array.isArray(value))return ''
+ const fixed=[...new Set(value.filter((v):v is string=>typeof v==='string'&&/^(?:(?:SELECT|INSERT|UPDATE|DELETE) )?[a-z_][a-z_0-9]{1,79}(?:\.[a-z_][a-z_0-9]{1,63})?$/.test(v)))].sort()
+ return fixed.length?(` Checked examples: ${fixed.slice(0,2).join(', ')}${fixed.length>2?` and ${fixed.length-2} more`:''}.`):''
+}
 function unresolved(status:RecoveryState,detail:string):RecoveryCheck[]{
  return RECOVERY_CATALOG.map(({id,label})=>({id,label,status,detail}))
 }
@@ -142,8 +154,8 @@ export async function inspectRecoveryDatabase(query:Query):Promise<RecoveryCheck
     const row=groups.get(id)
     if(!row||typeof row.missing!=='boolean'||typeof row.denied!=='boolean'||typeof row.row_security!=='boolean')
       return {id,label,status:'unknown',detail:'No verifiable catalog result for this group.'}
-    if(row.missing)return {id,label,status:'failed',detail:'At least one required table or column is not visible to the application. Review approved owner migrations and schema access.'}
-    if(row.denied)return {id,label,status:'failed',detail:'The application is missing at least one required effective privilege. Review the approved scoped grants; do not grant owner access.'}
+    if(row.missing)return {id,label,status:'failed',detail:'A required table or column is missing or not visible.'+examples(row.missing_examples)+' Review owner migrations in rehearsal.'}
+    if(row.denied)return {id,label,status:'failed',detail:'The application lacks a required effective privilege.'+examples(row.denied_examples)+' Review scoped grants in rehearsal.'}
     if(row.row_security)return {id,label,status:'unknown',detail:'Row security applies. Catalog grants are present, but this check cannot prove access to operational rows.'}
     return {id,label,status:'passed',detail:'The listed tables, columns and effective privileges were verified. No business data or write was tested.'}
   })]

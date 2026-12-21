@@ -12,6 +12,7 @@ const checkedAt='2026-12-21T05:00:00.000Z'
 const partial=recoverySnapshot({observedAt:checkedAt,activeRelease:'<not a commit>',checks:[
   {id:'app',status:'passed',detail:'Authenticated application responded.'},
   {id:'database',status:'failed',detail:'Database check failed.'},
+  {id:'work-alerts',status:'failed',detail:'Required regional relation missing.'},
   {id:'eight-history',status:'good',detail:'Unrecognized state.'},
   {id:'river-history',status:'passed',detail:'One result.'},
   {id:'river-history',status:'failed',detail:'Conflicting result.'},
@@ -22,9 +23,15 @@ assert.equal(partial.checks.length,RECOVERY_EXPECTED_CHECKS.length)
 const check=id=>partial.checks.find(row=>row.id===id)
 assert.equal(check('app').status,'passed')
 assert.equal(check('database').status,'failed')
+assert.equal(check('work-alerts').status,'failed')
+assert.equal(check('customer-door').status,'unknown')
 for(const id of ['echo-history','echo-operations','flame-usage','eight-history','river-history','training'])assert.equal(check(id).status,'unknown')
 assert(!JSON.stringify(partial).includes('private-worker-key'))
-assert.equal(recoverySnapshot({observedAt:checkedAt,activeRelease:'339b0336',checks:[]}).activeRelease,'339b0336')
+assert.equal(recoverySnapshot({observedAt:checkedAt,activeRelease:'339b0336',checks:[]}).activeRelease,null)
+assert.equal(recoverySnapshot({observedAt:checkedAt,activeRelease:'a'.repeat(40),checks:[]}).activeRelease,'a'.repeat(40))
+const catalogSource=fs.readFileSync('lib/recovery-cockpit.ts','utf8')
+const catalogIds=[...catalogSource.matchAll(/\{id:'([a-z-]+)',label:'[^']+',requires:/g)].map(m=>m[1]).sort()
+assert.deepEqual(RECOVERY_EXPECTED_CHECKS.slice(2).map(row=>row[0]).sort(),catalogIds,'Render every backend service check; none may silently disappear.')
 const ui=fs.readFileSync('app/(app)/admin/recovery-cockpit/page.tsx','utf8')
 for(const route of ['/admin/hosting-continuity','/admin/infrastructure','/admin/release-workshop','/api/admin/recovery-cockpit'])assert(ui.includes(route))
 for(const label of ['Approve verified package','Confirm laptop is ready','Verify the live release'])assert(ui.includes(label))

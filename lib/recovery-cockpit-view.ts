@@ -6,7 +6,12 @@ export const RECOVERY_EXPECTED_CHECKS=[
   ['flame-usage','Flame usage records'],
   ['eight-history','Eight conversation storage'],
   ['river-history','River conversation storage'],
-  ['training','Private training worker'],
+  ['work-alerts','Hope and Stability alerts'],
+  ['withdrawals','Withdrawal request records'],
+  ['receipts','Weave receipts'],
+  ['customer-door','Customer Door orders and settlements'],
+  ['legion-lifecycle','Legion applications and employment'],
+  ['training','Private training worker (optional)'],
 ] as const
 
 const statuses=['passed','failed','unavailable','unknown'] as const
@@ -26,5 +31,5 @@ export function recoverySnapshot(payload:unknown):RecoverySnapshot|null{
       return {id,label,status:'unknown',detail:'This check did not return an unambiguous result.'}
     return {id,label,status:record.status,detail:record.detail.slice(0,300)}
   })
-  return {observedAt:input.observedAt,checks,activeRelease:typeof input.activeRelease==='string'&&/^[a-f0-9]{7,64}$/i.test(input.activeRelease)?input.activeRelease:null}
+  return {observedAt:input.observedAt,checks,activeRelease:typeof input.activeRelease==='string'&&/^[a-f0-9]{40}$/i.test(input.activeRelease)?input.activeRelease:null}
 }
