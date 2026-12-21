@@ -4,11 +4,12 @@ import {useUsdValue} from '@/components/usd-value'
 import {getClientToken} from '@/lib/client-auth'
 import {useAuth} from '@/lib/auth-provider'
 import Link from 'next/link'
+import {flameStatusReadFence,listenForFlameUsage,signalFlameUsage} from '@/lib/flame-usage-refresh'
 type Subscription={exempt:boolean;units:number;used:number;reserved:number;costs:{native_reply:number;model_reply:number;workshop_operation:number;creative_image:number;creative_text:number};plans:readonly {id:string;name:string;usdCents:number;units:number;description:string}[]}
 type Purchase={id:string;plan_id:string;units:number;usd_cents:number;amount_trx:number|string;created_at?:string;balance_before?:number|string|null;balance_after?:number|string|null}
 type Quote={planId:string;name:string;units:number;usdCents:number;usdPerTrx:number;amountTrx:number}
 function headers(){const token=getClientToken();return {'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}}
-export function notifyFlameUsage(){window.dispatchEvent(new Event('weave:flame-usage'))}
+export function notifyFlameUsage(){signalFlameUsage(window,`${Date.now()}:${Math.random()}`)}
 export function FlameSubscriptionPanel({onPurchased,onFund}:{onPurchased?:()=>void;onFund?:()=>void}={}){
  const {user}=useAuth()
  return user?.id?<FlameSubscriptionAccount key={user.id} accountId={user.id} onPurchased={onPurchased} onFund={onFund}/>:<p>Sign in to manage Flame usage.</p>
@@ -20,6 +21,7 @@ function FlameSubscriptionAccount({accountId,onPurchased,onFund}:{accountId:stri
  const [selected,setSelected]=useState<Quote|null>(null)
  const [error,setError]=useState('')
  const [quoteError,setQuoteError]=useState('')
+ const [refreshError,setRefreshError]=useState('')
  const [receipt,setReceipt]=useState<Purchase|null>(null)
  const [walletBalance,setWalletBalance]=useState<number|null>(null)
  const [checking,setChecking]=useState(false)
@@ -32,24 +34,39 @@ function FlameSubscriptionAccount({accountId,onPurchased,onFund}:{accountId:stri
  const [pendingPlan,setPendingPlan]=useState<string|null>(null)
  const [loading,setLoading]=useState(true)
  const lock=useRef(false)
+ const reads=useRef(flameStatusReadFence())
  const storageKey='weave:flame-purchase:'+accountId
  const pending=useRef<{id:string;planId:string}|null>(null)
  async function refresh(){
-  setLoading(true);setError('')
+  if(lock.current)return
+  const ticket=reads.current.begin()
+  setLoading(true)
   try{
    const r=await fetch('/api/flame-subscription',{headers:headers(),cache:'no-store',signal:AbortSignal.timeout(15000)})
-   const b=await r.json();if(!r.ok)throw Error(b.error)
-   setSubscription(b.subscription);setWalletBalance(b.walletBalance==null?null:Number(b.walletBalance));setQuotes(Array.isArray(b.quotes)?b.quotes:[]);setQuoteError(b.quoteError||'')
-  }catch(e){setError(e instanceof Error?e.message:'Flame subscription unavailable')}
-  finally{setLoading(false)}
+   const b=await r.json();if(!r.ok||!b.subscription)throw Error(b.error||'Flame usage could not be refreshed.')
+   if(!reads.current.isCurrent(ticket))return
+   setSubscription(b.subscription);setWalletBalance(b.walletBalance==null?null:Number(b.walletBalance));setQuotes(Array.isArray(b.quotes)?b.quotes:[]);setQuoteError(b.quoteError||'');setRefreshError('')
+  }catch(e){
+   if(reads.current.isCurrent(ticket)){
+    setRefreshError(e instanceof Error?e.message:'Flame subscription unavailable');setQuotes([]);setSelected(null)
+   }
+  }
+  finally{if(reads.current.isCurrent(ticket))setLoading(false)}
  }
  useEffect(()=>{
   pending.current=null;setPendingPlan(null);setReceipt(null);setSubscription(null);setQuotes([])
   try{const raw=storageKey?localStorage.getItem(storageKey):null;if(raw){const value=JSON.parse(raw);if(typeof value.id==='string'&&typeof value.planId==='string'){pending.current=value;setPendingPlan(value.planId)}}}catch{}
-  void refresh();const listener=()=>void refresh();window.addEventListener('weave:flame-usage',listener);return()=>window.removeEventListener('weave:flame-usage',listener)},[storageKey])
+  void refresh()
+  let queued:ReturnType<typeof setTimeout>|undefined
+  const unsubscribe=listenForFlameUsage(window,()=>{
+   if(queued!==undefined)clearTimeout(queued)
+   queued=setTimeout(()=>{queued=undefined;void refresh()},120)
+  })
+  return ()=>{unsubscribe();if(queued!==undefined)clearTimeout(queued);reads.current.invalidate()}
+ },[storageKey])
  async function recover(){
   if(!pending.current||lock.current)return
-  lock.current=true;setChecking(true);setError('');setPurchaseNote('')
+  lock.current=true;reads.current.invalidate();setLoading(false);setChecking(true);setError('');setPurchaseNote('')
   const id=pending.current.id
   try{
    const r=await fetch('/api/flame-subscription?requestId='+encodeURIComponent(id),{headers:headers(),cache:'no-store',signal:AbortSignal.timeout(15000)})
@@ -61,11 +78,11 @@ function FlameSubscriptionAccount({accountId,onPurchased,onFund}:{accountId:stri
   finally{setChecking(false);lock.current=false}
  }
  async function refill(quote:Quote){
-  if(busy||lock.current||subscription?.exempt||!storageKey)return
+  if(busy||loading||refreshError||lock.current||subscription?.exempt||!storageKey)return
   if(pending.current&&pending.current.planId!==quote.planId){setError('A previous purchase is unconfirmed. Retry that same plan before selecting another.');return}
   setSelected(null)
   pending.current ||= {id:crypto.randomUUID(),planId:quote.planId}
-  lock.current=true;setPendingPlan(quote.planId)
+  lock.current=true;reads.current.invalidate();setLoading(false);setPendingPlan(quote.planId)
   try{localStorage.setItem(storageKey,JSON.stringify(pending.current))}catch{setError('Purchase reference could not be saved on this device. Enable browser storage and retry.');lock.current=false;return}
   setBusy(true);setError('');setPurchaseNote('');setReceipt(null)
   try{
@@ -80,9 +97,10 @@ function FlameSubscriptionAccount({accountId,onPurchased,onFund}:{accountId:stri
   finally{setBusy(false);lock.current=false}
  }
  return <section className="my-2 rounded-xl border border-border p-3 text-sm text-foreground" aria-label="Flame usage subscription">
-  <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-foreground">Flame · usage</strong><button type="button" disabled={busy||loading} onClick={()=>{void refresh()}} className="underline">Refresh</button></div>
-  {!subscription?.exempt&&walletBalance!==null&&<div className="mt-3 rounded-xl border border-amber-500/25 bg-muted/20 p-4"><p className="text-xs text-muted-foreground">Available wallet value · current rate</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(walletBalance)}</p><p className="text-xs text-muted-foreground">{walletBalance.toLocaleString(undefined,{maximumFractionDigits:6})} TRX equivalent</p></div>}
-  {selected&&<div ref={reviewRef} className="mt-4 rounded-xl border border-amber-500/50 bg-background p-4" aria-label="Review Flame purchase"><p className="text-xs text-muted-foreground">Purchase review</p><div className="mt-2 flex flex-wrap justify-between gap-2"><strong>{selected.name}</strong><strong>${(selected.usdCents/100).toFixed(2)} USD</strong></div><p className="mt-2 text-sm">{selected.units.toLocaleString()} usage units</p><p className="mt-2 text-xs text-muted-foreground">Maximum wallet debit: {selected.amountTrx} TRX. No automatic renewal.</p>{walletBalance!==null&&walletBalance<selected.amountTrx&&<p className="mt-2 text-sm text-destructive">Wallet balance is below this quote. {onFund?<button type="button" className="underline" onClick={onFund}>Fund wallet</button>:<Link href="/wallet/deposit-withdraw" className="underline">Fund wallet</Link>} or refresh your balance.</p>}<div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy||loading||checking} onClick={()=>void refill(selected)} className="rounded-lg bg-amber-300 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">Confirm purchase</button><button type="button" onClick={()=>setSelected(null)} className="rounded-lg border border-border px-4 py-3">Cancel</button></div></div>}
+  <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-foreground">Flame · usage</strong><button type="button" disabled={busy||checking||loading} onClick={()=>{void refresh()}} className="underline">Refresh</button></div>
+  {refreshError&&<p role="status" className="mt-2 text-sm text-muted-foreground">{subscription?'Showing last confirmed usage. Purchase quotes require a successful refresh.':'Usage could not be loaded.'} {refreshError}</p>}
+  {!subscription?.exempt&&walletBalance!==null&&<div className="mt-3 rounded-xl border border-amber-500/25 bg-muted/20 p-4"><p className="text-xs text-muted-foreground">Available wallet value · {refreshError?'last confirmed':'current rate'}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(walletBalance)}</p><p className="text-xs text-muted-foreground">{walletBalance.toLocaleString(undefined,{maximumFractionDigits:6})} TRX equivalent</p></div>}
+  {selected&&<div ref={reviewRef} className="mt-4 rounded-xl border border-amber-500/50 bg-background p-4" aria-label="Review Flame purchase"><p className="text-xs text-muted-foreground">Purchase review</p><div className="mt-2 flex flex-wrap justify-between gap-2"><strong>{selected.name}</strong><strong>${(selected.usdCents/100).toFixed(2)} USD</strong></div><p className="mt-2 text-sm">{selected.units.toLocaleString()} usage units</p><p className="mt-2 text-xs text-muted-foreground">Maximum wallet debit: {selected.amountTrx} TRX. No automatic renewal.</p>{walletBalance!==null&&walletBalance<selected.amountTrx&&<p className="mt-2 text-sm text-destructive">Wallet balance is below this quote. {onFund?<button type="button" className="underline" onClick={onFund}>Fund wallet</button>:<Link href="/wallet/deposit-withdraw" className="underline">Fund wallet</Link>} or refresh your balance.</p>}<div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy||loading||checking||Boolean(refreshError)} onClick={()=>void refill(selected)} className="rounded-lg bg-amber-300 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">Confirm purchase</button><button type="button" onClick={()=>setSelected(null)} className="rounded-lg border border-border px-4 py-3">Cancel</button></div></div>}
   <div ref={outcomeRef} aria-live="polite">
     {busy&&<div role="status" className="mt-3 rounded-xl border border-border p-4"><p className="font-medium">Settling your purchase…</p><p className="mt-1 text-xs text-muted-foreground">Waiting for the company to confirm wallet debit and usage credit. Do not submit again.</p><div className="mt-3 h-1 overflow-hidden rounded bg-muted"><div className="h-full w-1/3 animate-pulse rounded bg-amber-500 motion-reduce:animate-none"/></div></div>}
     {pendingPlan&&!busy&&<div className="mt-3 rounded-xl border border-border p-3"><p className="text-sm">Purchase reference retained. Check its recorded status before trying again.</p><button type="button" disabled={checking} onClick={()=>void recover()} className="mt-2 rounded-lg border border-border px-3 py-2 text-sm">{checking?'Checking…':'Check purchase status'}</button>{purchaseNote&&<p className="mt-2 text-xs text-muted-foreground">{purchaseNote}</p>}</div>}
