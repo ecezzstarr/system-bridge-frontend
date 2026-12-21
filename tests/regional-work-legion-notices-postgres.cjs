@@ -14,7 +14,7 @@ function load(path,mocks={}){
   return m.exports
 }
 const id=n=>'aa18a100-0010-4000-8000-'+String(n).padStart(12,'0')
-const roles={regional:'agent',lead:'bridger',assistant:'agent',outsider:'agent',owner:'client',otherClient:'client',applicant:'bridger',invitee:'agent',locked:'agent',failedApplication:'agent',blockedOwner:'client'}
+const roles={regional:'agent',lead:'bridger',assistant:'agent',outsider:'agent',owner:'client',otherClient:'client',applicant:'bridger',invitee:'agent',locked:'agent',failedApplication:'agent',raceWorker:'bridger',blockedOwner:'client'}
 const users=Object.fromEntries(Object.entries(roles).map(([name,role],i)=>[name,{id:id(i+1),role}]))
 const enterprise=id(99),blockedEnterprise=id(98)
 async function run(){
@@ -132,7 +132,7 @@ async function run(){
     await db.query("INSERT INTO enterprise_applications VALUES($1,$2,'approved','PRIVATE FOLDER','PRIVATE Enterprise'),($3,$4,'approved','PRIVATE CLOSED','PRIVATE Closed')",
       [enterprise,users.owner.id,blockedEnterprise,users.blockedOwner.id])
     await db.query("INSERT INTO client_built_systems VALUES($1,'PRIVATE FOLDER','legion_quarters','active'),($2,'PRIVATE CLOSED','legion_quarters','active')",[users.owner.id,users.blockedOwner.id])
-    await db.query("INSERT INTO bridger_agentic_purchases VALUES($1),($2),($3)",[users.applicant.id,users.invitee.id,users.failedApplication.id])
+    await db.query("INSERT INTO bridger_agentic_purchases VALUES($1),($2),($3),($4)",[users.applicant.id,users.invitee.id,users.failedApplication.id,users.raceWorker.id])
     const activity=[]
     const declared={
       ...shared,
@@ -164,6 +164,9 @@ async function run(){
     assert.equal((await post(client,'owner',invite)).status,201)
     assert.equal((await post(client,'owner',invite)).data.alreadyPending,true)
     assert.equal((await post(worker,'invitee',apply)).data.alreadyPending,true)
+    await db.query("UPDATE legion_lifestyle_applications SET status='offered' WHERE applicant_user_id=$1",[users.applicant.id])
+    assert.equal((await post(worker,'applicant',apply)).data.alreadyPending,true)
+    assert.equal((await post(client,'owner',{...invite,userId:users.applicant.id})).data.alreadyPending,true)
     const notices=(await db.query("SELECT user_id,link,title,content FROM notifications WHERE type LIKE 'legion_%' ORDER BY title")).rows
     assert.equal(notices.length,2)
     assert.equal(notices[0].user_id,users.owner.id)
@@ -173,7 +176,14 @@ async function run(){
     assert(!JSON.stringify(notices).match(/PRIVATE|example.test|earnings agreement|SYNTHETIC/))
     assert.deepEqual(activity,['legion_application_submitted','legion_invitation_created'])
     assert.equal((await db.query('SELECT * FROM enterprise_legions')).rows.length,0)
-    assert((await db.query('SELECT status FROM legion_lifestyle_applications')).rows.every(row=>row.status==='pending'))
+    assert((await db.query('SELECT status FROM legion_lifestyle_applications')).rows.every(row=>['pending','offered'].includes(row.status)))
+    if(!embedded){
+      // Multiple backend connections exercise the same-pair lock on PostgreSQL.
+      const statuses=await Promise.all([post(worker,'raceWorker',apply),post(client,'owner',{...invite,userId:users.raceWorker.id})])
+      assert.deepEqual(statuses.map(result=>result.status).sort(),[200,201])
+      assert.equal((await db.query('SELECT * FROM legion_lifestyle_applications WHERE applicant_user_id=$1',[users.raceWorker.id])).rows.length,1)
+      assert.equal((await db.query("SELECT * FROM notifications WHERE type IN ('legion_application_submitted','legion_invitation_created')")).rows.length,3)
+    }
     await db.ddl("ALTER TABLE notifications ADD CONSTRAINT synthetic_failure CHECK(type<>'legion_application_submitted') NOT VALID")
     assert.equal((await post(worker,'failedApplication',apply)).status,503)
     assert.equal((await db.query('SELECT * FROM legion_lifestyle_applications WHERE applicant_user_id=$1',[users.failedApplication.id])).rows.length,0)

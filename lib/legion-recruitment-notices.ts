@@ -14,12 +14,13 @@ type Recruitment={
 // Call only after the owning route has authenticated and checked Lifestyle,
 // Client standing, capacity, and any required written employment terms.
 export async function recordLegionRecruitment(input:Recruitment){
-  const db=await getPool().connect()
+  const db=await getPool().connect().catch(()=>null)
+  if(!db)return {kind:'failed' as const}
   const invite=input.direction==='client_invite'
   try{
     await db.query('BEGIN')
     // Share the lock across the two authenticated directions. A pending
-    // relationship stays pending and retries cannot generate another notice.
+    // or offered relationship stays open and retries cannot create another notice.
     await db.query('SELECT pg_advisory_xact_lock(hashtext($1))',['legion-recruitment:'+input.applicantId+':'+input.clientId])
     const enterprise=await db.query(`SELECT a.file_number FROM enterprise_applications a JOIN users u ON u.id=a.client_id
       WHERE a.id=$1::uuid AND a.client_id=$2::uuid AND a.status='approved' AND u.role='client' AND u.is_active
@@ -35,7 +36,7 @@ export async function recordLegionRecruitment(input:Recruitment){
     }
     const found=await db.query(`SELECT id FROM legion_lifestyle_applications
       WHERE applicant_user_id=$1::uuid AND client_id=$2::uuid AND
-        ($4::boolean OR enterprise_application_id=$3::uuid) AND status='pending' LIMIT 1`,
+        ($4::boolean OR enterprise_application_id=$3::uuid) AND status IN ('pending','offered') LIMIT 1`,
       [input.applicantId,input.clientId,input.enterpriseId,invite])
     if(found.rows[0]){
       await db.query('COMMIT')
