@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#06152e',
     theme_color: '#06152e',
     icons: [
-      { src: '/weave-app-icons/192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/weave-app-icons/512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/weave-app-icons/192.png?v=4', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/weave-app-icons/512.png?v=4', sizes: '512x512', type: 'image/png', purpose: 'any' },
     ],
   }
 }

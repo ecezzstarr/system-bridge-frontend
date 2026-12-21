@@ -7,7 +7,7 @@ export const WEAVE_FIRST_PARTY_SYSTEM = {
   category: 'WEAVE',
   packageType: 'pwa',
   publisherName: 'WEAVE Administrations',
-  iconUrl: '/icon.svg?v=3',
+  iconUrl: '/icon.svg?v=4',
   price: 0,
   currency: 'NGN',
   manifestUrl: '/manifest.webmanifest',

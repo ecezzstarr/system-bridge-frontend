@@ -148,7 +148,7 @@ export default function FileFolderPreviewPage() {
       <nav className="border-b border-stone-300 bg-[#fbfaf6]" aria-label="File Folder navigation">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold">
-            <img src="/weave-app-icons/192.png" width={25} height={25} alt="" className="rounded-md" /> Return to Weave
+            <img src="/weave-app-icons/192.png?v=4" width={25} height={25} alt="" className="rounded-md" /> Return to Weave
           </Link>
           <Link href="/client/login" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">Client sign in</Link>
         </div>
@@ -158,7 +158,7 @@ export default function FileFolderPreviewPage() {
         <header className="pb-5 pt-7 sm:pb-7 sm:pt-9">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="inline-flex rounded-lg bg-[#081426] px-2.5 py-1">
-              <img src="/weave-logo.svg" width={152} height={41}
+              <img src="/weave-logo.svg?v=4" width={152} height={41}
                 alt="WEAVE of Presence, System Switch, Bridge of Radiance" className="block h-[41px] w-[152px] object-contain" />
             </span>
             <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>

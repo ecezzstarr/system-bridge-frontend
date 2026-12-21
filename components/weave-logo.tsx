@@ -30,7 +30,7 @@ export function WeaveLogo({ className, size = "md", showText = true }: WeaveLogo
       aria-label="WEAVE of Presence — System Switch — Bridge of Radiance"
     >
       <img
-        src={showText ? "/weave-logo.svg" : "/icon.svg"}
+        src={showText ? "/weave-logo.svg?v=4" : "/icon.svg?v=4"}
         alt="WEAVE of Presence — System Switch — Bridge of Radiance"
         className={cn(
           "block object-contain",

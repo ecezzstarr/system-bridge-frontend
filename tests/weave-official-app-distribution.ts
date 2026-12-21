@@ -44,7 +44,7 @@ for (const app of WEAVE_OFFICIAL_APPS) {
   assert.equal(manifest.display, 'standalone')
   manifest.icons.forEach((icon,index)=>{
     const expected=index===0?192:512
-    const bytes=readFileSync('public'+icon.src)
+    const bytes=readFileSync('public'+icon.src.split('?')[0])
     assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
     assert.equal(bytes.readUInt32BE(16),expected)
     assert.equal(bytes.readUInt32BE(20),expected)

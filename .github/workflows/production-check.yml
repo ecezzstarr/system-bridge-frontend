@@ -52,6 +52,7 @@ jobs:
       - name: Official independent Web app distribution
         run: |
           npx --no-install tsx tests/weave-official-app-distribution.ts
+          node tests/weave-icon-brand-regression.cjs
           node tests/pwa-freshness.cjs
 
       - name: Echo departmental workflow verification
