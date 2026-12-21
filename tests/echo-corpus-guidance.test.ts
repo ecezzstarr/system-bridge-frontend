@@ -106,11 +106,11 @@ for(const q of ['How do workshops fit together?','Check my payment status','Retr
  assert.equal(riverProcedure(q),null,q)
 console.log('PASS: all approved institutional seed rows and workshop topics, four role scopes, no candidate data or live/execute authority')
 
-for(const text of ['My loan was approved. What now?', 'My loan got approved, how do I sign up?']){
+for(const text of ['My loan was approved. What now?', 'My loan got approved, how do I sign up?', 'My loan was approved. How do I finish joining?']){
  const answer=echoCorpusGuidance(text,'agent')?.guidance||''
  assert.match(answer,/Use Code & Continue Registration/)
  assert.match(answer,/Do not pay again/)
 }
-for(const text of ['How do I deploy?', 'How do we release Weave?', 'What’s next after the merge?']){
+for(const text of ['How do I deploy?', 'How do we release Weave?', 'What’s next after the merge?', 'Main passed. What’s next?']){
  assert.match(windowsReleaseGuidance(text)||'',/Approve verified package/)
 }
