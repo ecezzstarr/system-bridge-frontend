@@ -24,3 +24,9 @@ The File Folder is not an automatically profitable virtual property. A person di
 
 ## Validation
 Production Check runs the File Folder presence-continuity regression, plus the repository's existing TypeScript, application build, and integration checks. Staging should additionally test one active Client, a legitimate Legion, a released Legion, an unowned File Number, duplicate submission, a real order with no settlement, and a confirmed receipt.
+
+## Continuing with the referring Bridger
+
+In **Enterprise Dream → Legion Recruitment**, the Client can invite the eligible Agentic-Bridger credited on the confirmed purchase for this enterprise's exact File Number. The referral card exposes a display name, not payment or contact details. The Client writes the job function and earnings terms, then explicitly sends a pending invitation. The worker still reviews and accepts it in **Lifestyle → Legion**. A sale or invitation does not appoint anyone, close their original work access, or pay them.
+
+The shortcut remains subject to the same Client standing, open Legion Quarters and available capacity as ordinary recruitment. The server rechecks the referral before recording an invitation; a stale nomination cannot silently switch recipients. This does not add a Legion payroll ledger or treat Client receipts as worker payments.
