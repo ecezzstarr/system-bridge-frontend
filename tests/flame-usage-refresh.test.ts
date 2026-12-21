@@ -43,3 +43,19 @@ test('out-of-order reads or reads predating a settlement cannot replace the conf
  assert.equal(gate.isCurrent(latest),false)
  assert.equal(gate.isCurrent(gate.begin()),true)
 })
+
+import {readFileSync} from 'node:fs'
+import {FLAME_PREPAID_DISCLOSURE} from '../lib/flame-usage-policy'
+test('membership screens distinguish free identity from prepaid usage',()=>{
+ assert.match(FLAME_PREPAID_DISCLOSURE,/no fee to activate Echo/)
+ assert.match(FLAME_PREPAID_DISCLOSURE,/Metered Flame replies and operations use prepaid units/)
+ for(const path of [
+  'app/(app)/admin/subscriptions/page.tsx','app/(app)/bridger/subscription/page.tsx',
+  'app/(app)/weave/lifestyles/page.tsx','app/(auth)/register/page.tsx',
+  'app/api/bridger/subscription/all/route.ts','components/admin/administration-control-terminal.tsx','lib/weave-terms.ts'
+ ]){
+  const text=readFileSync(new URL('../'+path,import.meta.url),'utf8')
+  assert.match(text,/\{FLAME_PREPAID_DISCLOSURE\}/,path)
+  assert.doesNotMatch(text,/Echo is free/,path)
+ }
+})

@@ -1,5 +1,6 @@
 'use client'
 
+import { FLAME_PREPAID_DISCLOSURE } from '@/lib/flame-usage-policy'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -361,7 +362,7 @@ function RegisterContent() {
             className="h-64 overflow-y-auto bg-slate-900/60 border border-slate-700 rounded-lg p-4 text-xs text-slate-400 space-y-3"
           >
             <p><strong className="text-slate-300">1. Platform Nature.</strong> WEAVE is a paid operational platform. Access to Arena, Casino, the Enterprise Systems Exchange, and related paid functions may require an active balance, subscription, contract, or company approval.</p>
-            <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents sell and distribute food produced by Stability in person. An Agent may work for a Client only through Legion employment in Lifestyle. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : 'Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. File Folder sales commissions depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening; Echo is free; Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.'}</p>
+            <p><strong className="text-slate-300">2. Role Responsibilities.</strong> {formData.role === 'agent' ? 'Agents sell and distribute food produced by Stability in person. An Agent may work for a Client only through Legion employment in Lifestyle. Qualifying commission earnings and any separately approved salaried appointments are recorded under their own terms.' : `Bridgers work in Hope through digital Prospect outreach and introduce File Folders to interested people worldwide. File Folder sales commissions depend on verified Client crossings, and Bridge AI templates cost 8 System Switch per opening. ${FLAME_PREPAID_DISCLOSURE} Agentic-Bridger is a one-time 11 System Switch Lifestyle purchase.`}</p>
             <p><strong className="text-slate-300">3. Financial Conduct.</strong> All deposits, withdrawals, and client fund handling must go through WEAVE's official channels. Off-platform arrangements with clients are not covered or protected by WEAVE.</p>
             <p><strong className="text-slate-300">4. Continuance & Access.</strong> Bridger positions do not expire due to monthly fees. Lifestyle job access for Agents and Bridgers follows permanent Agentic-Bridger ownership.</p>
             <p><strong className="text-slate-300">5. Conduct.</strong> Misrepresentation of WEAVE, fraudulent client dealings, or circumventing platform fees may result in immediate suspension.</p>

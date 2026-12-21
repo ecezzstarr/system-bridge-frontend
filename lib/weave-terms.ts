@@ -1,3 +1,4 @@
+import { FLAME_PREPAID_DISCLOSURE } from './flame-usage-policy'
 import { WORLD_RULES } from './world/constants'
 import { FILE_FOLDER_PRICING } from './file-folder-pricing'
 import { WEAVE_ARCHITECTURE } from './weave-architecture'
@@ -46,7 +47,7 @@ export const BRIDGER_CONTENT = {
     `Premium File Folder: ${FILE_FOLDER_FLAME_COIN.toLocaleString()} System Switch = ₦${FILE_FOLDER_NGN}`,
     `Pro File Folder normally starts at ${PRO_FILE_FOLDER_START.toLocaleString()} System Switch and may be negotiated by Administrations down to ${PRO_FILE_FOLDER_NEGOTIATED_MIN.toLocaleString()} System Switch.`,
     `Ordinary Bridger earning is ${(WORLD_RULES.BRIDGER_YIELD_RATE * 100).toFixed(0)}% of the actual verified File Folder price: ${BRIDGER_30_FLAME_COIN} System Switch = ₦${BRIDGER_30_NGN} at the Premium example.`,
-    'Agentic-Bridger is the Bridger-only lifestyle inside Ace. Bridgers have no recurring subscription. A one-time 11 System Switch Agentic-Bridger purchase permanently opens eligible Lifestyle and employment positions, including Ace, Distribution Manager and Legion; eligible File Folder and Arena earnings use the existing Agentic-Bridger 45% rule. Bridge AI costs 8 System Switch per opened template; Echo is free.',
+    `Agentic-Bridger is the Bridger-only lifestyle inside Ace. Bridgers have no recurring subscription. A one-time 11 System Switch Agentic-Bridger purchase permanently opens eligible Lifestyle and employment positions, including Ace, Distribution Manager and Legion; eligible File Folder and Arena earnings use the existing Agentic-Bridger 45% rule. Bridge AI costs 8 System Switch per opened template. ${FLAME_PREPAID_DISCLOSURE}`,
   ],
   movement: `Acquire Prospect candidate → attempt contact → recognize a real response → bridge the responding prospect → prospect participates → negotiated Pro or Premium File Folder sale → prospect becomes Client → included Customer Door construction begins → earn the applicable verified Bridger share. This closes Loop 1 for the Bridger.`,
   relationship: 'The Bridger accompanies the Client beyond the first introduction through direct communication and authorized continuity. The Client\'s System Switch remains private. After the included Customer Door finishes construction, the Bridger can encounter that public enterprise through the Customer Market or when Flame Event carries the Door into the shared event current.',
