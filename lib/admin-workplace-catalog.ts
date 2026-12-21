@@ -392,6 +392,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Import reviewed institutional dialogue, train native weights, evaluate and deploy private pilot checkpoints."
   },
   {
+    "title": "Server & Database Recovery",
+    "href": "/admin/recovery-cockpit",
+    "description": "Read separate application, database and Flame compatibility checks and follow the verified recovery path."
+  },
+  {
     "title": "Release Workshop",
     "href": "/admin/release-workshop",
     "description": "Review release candidates, deployments, rollback and records."
