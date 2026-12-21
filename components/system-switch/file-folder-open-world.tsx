@@ -6,6 +6,7 @@ import { deriveProductiveInfrastructure } from '@/lib/file-folder-productive-inf
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 import { isBuildPartCompatible } from '@/lib/file-folder-build-compatibility'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
+import GenerativeFormationWorkshop from './generative-formation-workshop'
 import FileFolderPlatformProjectStudio from './file-folder-platform-project-studio'
 import FileFolderProOperatingWorld from './file-folder-pro-operating-world'
 import FileFolderPlusRadiantWorld from './file-folder-plus-radiant-world'
@@ -50,6 +51,7 @@ type Props = {
   onOpenCustomerDoor?: () => void
   initialDistrict?: string
   initialBuildId?: string
+  formationTools?: {active:boolean;openBuild:(id:string)=>void;openSystem:(id:string)=>void}
   initialAiFileFolders?: AiFileFolderIdentity[]
   pollWorld?: boolean
   pollAi?: boolean
@@ -137,6 +139,7 @@ export default function FileFolderOpenWorld({
   onOpenCustomerDoor,
   initialDistrict = 'workshop_core',
   initialBuildId = '',
+  formationTools,
   initialAiFileFolders,
   pollWorld = true,
   pollAi = true,
@@ -264,11 +267,12 @@ export default function FileFolderOpenWorld({
     return map
   },[world?.blueprints])
 
-  const act = async (payload: any, key: string) => {
+  const act = async (payload: any, key: string, reportError?:(message:string)=>void) => {
     setBusy(key)
     setMessage('')
     try {
       const token = getClientToken()
+      if(!token)throw new Error('Client login required.')
       const response = await fetch(worldApiPath, {
         method: 'POST',
         headers: {
@@ -279,6 +283,7 @@ export default function FileFolderOpenWorld({
       })
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || 'Movement failed')
+      if(!body.world)throw new Error('No updated records returned. Check the File Folder before trying again.')
       setWorld(body.world)
       onWorldChange?.(body.world)
       emitWeaveMotion(body.motion||fileFolderMotion(String(payload?.action||'')))
@@ -288,6 +293,7 @@ export default function FileFolderOpenWorld({
       const label=error?.message||'Movement failed'
       emitWeaveMotion({kind:'interruption',label,intensity:.65,confirmed:true,source:'file-folder'})
       setMessage(label)
+      reportError?.(label)
       return false
     } finally {
       setBusy('');notifyFlameUsage()
@@ -301,9 +307,14 @@ export default function FileFolderOpenWorld({
     if(b.key==='workshop_core')return 1
     return orderFor(`/client/system-switch#studio:${a.key}`)-orderFor(`/client/system-switch#studio:${b.key}`)
   })
-  const enterDistrict=(key:string)=>{
+  const enterDistrict=(key:string,target?:string)=>{
     setDistrict(key)
-    window.requestAnimationFrame(()=>document.getElementById('file-folder-workspace')?.scrollIntoView({behavior:'smooth',block:'start'}))
+    window.requestAnimationFrame(()=>{
+      const workspace=document.getElementById('file-folder-workspace')
+      const element=(target&&document.getElementById(target))||workspace
+      element?.focus({preventScroll:true})
+      element?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})
+    })
   }
   useEffect(()=>{
     if(!districts.some(item=>item.key===district))setDistrict('workshop_core')
@@ -362,6 +373,20 @@ export default function FileFolderOpenWorld({
 
   return (
     <section className="overflow-clip rounded-[1.35rem] border border-amber-200/10 bg-[#02080d] shadow-[0_30px_100px_rgba(0,0,0,.42)] md:rounded-[2rem]" data-construction-workspace="progressive-site">
+      {formationTools&&<GenerativeFormationWorkshop
+        key={fileNumber} active={formationTools.active} world={world} now={now} busy={Boolean(busy)}
+        theme={(worldAppearance||resolveFileFolderAppearance('standard')).theme}
+        onStart={act} onOpenSystem={formationTools.openSystem}
+        onOpenBuild={id=>{formationTools.openBuild(id);enterDistrict('formation_yard','ff-build-'+id)}}
+        onMaterial={(blueprint,key)=>{
+          if(fileFolderTier==='premium'){
+            setPremiumFocusBlueprint(blueprint)
+            setPremiumFocusMaterial(key)
+            setPremiumShowAllMaterials(false)
+          }
+          enterDistrict('build_market','ff-material-'+key)
+        }}
+      />}
       <div className="space-y-2 px-4 pt-3">
         <div data-file-folder-flame-access="owner-workspace">
           <FlameInfrastructureCore compact state="linked" detail="Your private File Folder · Owner-authorized systems and workshop operations"/>
@@ -555,7 +580,7 @@ export default function FileFolderOpenWorld({
           </div>
         </nav>
 
-        <div id="file-folder-workspace" className="scroll-mt-28 p-3 sm:p-4 md:p-6">
+        <div id="file-folder-workspace" tabIndex={-1} className="scroll-mt-28 p-3 sm:p-4 md:p-6">
           {fileFolderTier==='premium'&&<div className="mb-5 rounded-xl border border-[#d6ab67]/35 bg-[#b58a4f]/[.085] p-4 text-sm leading-6 text-[#eddbbf]" data-premium-workshop-guidance="active-step">
             <p className="font-bold text-[#f5d6a0]">Premium · {visibleDistricts.find(item=>item.key===district)?.label||'Your Workshop'}</p>
             <p className="mt-1">{district==='blueprint_foundry'?'Choose a blueprint and inspect its full Acquire & Build Price. Purchase kits only if your inventory lacks them.'
@@ -642,7 +667,7 @@ export default function FileFolderOpenWorld({
                   const compatibleBuildItems=availableBuildItems.filter((item:any)=>isBuildPartCompatible(String(item.build_effect||'component'),String(build.system_type||'')))
                   const remaining = Math.max(0, Math.floor((new Date(build.completes_at).getTime() - now) / 1000))
                   const progress = buildProgress(build,now)
-                  return <div key={build.id} data-file-folder-active-build={build.id} className={`rounded-2xl border p-5 ${initialBuildId===build.id?'border-amber-200/60 bg-amber-400/[0.09]':'border-amber-300/15 bg-amber-400/[0.04]'}`}>
+                  return <div key={build.id} id={'ff-build-'+build.id} tabIndex={-1} data-file-folder-active-build={build.id} className={`rounded-2xl border p-5 ${initialBuildId===build.id?'border-amber-200/60 bg-amber-400/[0.09]':'border-amber-300/15 bg-amber-400/[0.04]'}`}>
                     <div className="flex items-start justify-between gap-4"><div>{initialBuildId===build.id&&<p className="mb-2 text-[9px] font-black uppercase tracking-wide text-amber-200">Structure selected from your world</p>}<p className="text-xs font-bold text-white">{build.title}</p><p className="mt-1 text-[10px] text-slate-500">{build.system_type.replaceAll('_',' ')}</p></div><div className="flex items-center gap-1 text-[10px] text-amber-300"><Clock3 className="h-3.5 w-3.5"/>{duration(remaining)}</div></div>
                     <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-amber-300/80" style={{width:`${progress}%`}} /></div>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[9px]">
@@ -747,7 +772,7 @@ export default function FileFolderOpenWorld({
                 <button type="button" onClick={()=>setPremiumShowAllMaterials(value=>!value)} className="ml-2 mt-3 rounded-lg border border-[#e6bd79]/40 px-4 py-2.5 text-xs font-bold">{premiumShowAllMaterials?'Show required kit only':'Browse other material kits'}</button>
               </div>}
               <div className="mt-5 grid gap-3 md:grid-cols-2">
-                {buildMarketItems.filter((item:any)=>fileFolderTier!=='premium'||!premiumFocusMaterial||premiumShowAllMaterials||item.item_key===premiumFocusMaterial).map((item:any) => <div key={item.item_key} className="rounded-2xl border border-emerald-300/10 bg-emerald-400/[0.035] p-5">
+                {buildMarketItems.filter((item:any)=>fileFolderTier!=='premium'||!premiumFocusMaterial||premiumShowAllMaterials||item.item_key===premiumFocusMaterial).map((item:any) => <div key={item.item_key} id={'ff-material-'+item.item_key} tabIndex={-1} className="rounded-2xl border border-emerald-300/10 bg-emerald-400/[0.035] p-5">
                   <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-emerald-300">{item.category}</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[8px] text-slate-500">USD</p></div></div>
                   <p className="mt-3 text-xs leading-5 text-slate-400">{item.description}</p>
                   <div className="mt-3 rounded-xl border border-emerald-300/10 bg-black/20 px-3 py-2 text-[9px] leading-4 text-slate-400">
