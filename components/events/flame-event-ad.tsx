@@ -6,13 +6,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowRight, CalendarDays, Flame, Radio } from 'lucide-react'
 import { useAuth } from '@/lib/auth-provider'
-import { FLAME_EVENT, type WeaveEvent, resolveEventStatus } from '@/lib/weave-event'
+import { FLAME_EVENT, type WeaveEvent } from '@/lib/weave-event'
+import { flameEventBanner } from '@/lib/flame-event-banner'
 
 const ROLE_COPY = {
-  client: { label: 'CLIENT PLAYER', destination: '/client/event', action: 'Open Loop 1' },
-  bridger: { label: 'BRIDGER SUPPORT', destination: '/event', action: 'Open Loop 1' },
-  agent: { label: 'AGENT SUPPORT', destination: '/event', action: 'Open Loop 1' },
-  admin: { label: 'ADMINISTRATIONS', destination: '/event', action: 'Open Loop 1' },
+  client: { label: 'CLIENT PLAYER', destination: '/client/event' },
+  bridger: { label: 'BRIDGER SUPPORT', destination: '/event' },
+  agent: { label: 'AGENT SUPPORT', destination: '/event' },
+  admin: { label: 'ADMINISTRATIONS', destination: '/event' },
 } as const
 
 const HIDDEN_PATHS = ['/login', '/register', '/client/login', '/client/register', '/event', '/client/event', '/admin/flame-event']
@@ -50,10 +51,8 @@ export function FlameEventAd() {
     }
   }, [eligible, hiddenPath, isInitialized])
 
-  const effectiveStatus = useMemo(
-    () => event.effectiveStatus || resolveEventStatus(event, now),
-    [event, now]
-  )
+  const banner = useMemo(() => flameEventBanner(event,now),[event,now])
+  const effectiveStatus = banner.status
 
   if (
     !isInitialized ||
@@ -66,7 +65,7 @@ export function FlameEventAd() {
   ) return null
 
   const copy = ROLE_COPY[role as keyof typeof ROLE_COPY]
-  const statusText = effectiveStatus === 'active' ? 'LOOP 1 LIVE' : 'LOOP 1 SCHEDULED'
+  const statusText = `LOOP ${banner.number} ${effectiveStatus === 'active' ? 'LIVE' : 'SCHEDULED'}`
   const startLabel = new Date(event.startsAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
   return (
@@ -86,7 +85,7 @@ export function FlameEventAd() {
               <span className="text-white/20">•</span>
               <span className="text-slate-500">WEAVE SYSTEM STATE</span>
             </div>
-            <p className="mt-0.5 truncate text-xs font-bold text-slate-200">Company Loop {event.loopNumber} · {event.title}</p>
+            <p className="mt-0.5 truncate text-xs font-bold text-slate-200">Company Loop {banner.number} · {banner.title}</p>
           </div>
         </div>
 
@@ -96,7 +95,7 @@ export function FlameEventAd() {
             {effectiveStatus === 'active' ? 'Operating now' : `Starts ${startLabel}`}
           </div>
           <Link href={copy.destination} className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/20 bg-sky-400/[0.07] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-sky-200 transition hover:bg-sky-400/15">
-            {copy.action}<ArrowRight className="h-3 w-3" />
+            Open Loop {banner.number}<ArrowRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
