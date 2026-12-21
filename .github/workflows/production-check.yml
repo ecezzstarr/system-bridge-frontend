@@ -52,6 +52,7 @@ jobs:
       - name: Official independent Web app distribution
         run: |
           npx --no-install tsx tests/weave-official-app-distribution.ts
+          node tests/weave-icon-brand-regression.cjs
           node tests/pwa-freshness.cjs
 
       - name: Echo departmental workflow verification
@@ -200,6 +201,9 @@ jobs:
           node tests/file-folder-career-and-boost-bay-regression.cjs
           node tests/pro-file-folder-textured-world-regression.cjs
           node tests/pro-file-folder-building-plan-parts-speed-bay-regression.cjs
+
+      - name: Hope Bridging restricted runtime regression
+        run: node tests/hope-bridging-restricted-runtime.cjs
 
       - name: Bridger outreach and Agent daily work integrity
         run: |

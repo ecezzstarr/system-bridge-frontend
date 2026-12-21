@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { ATimeEmblemChamber } from '@/components/weave/a-time-emblem-chamber'
+import styles from '@/components/weave/a-time-operations.module.css'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '@/lib/auth-provider'
 import { REACH_JOB_LABELS } from '@/lib/reach-physical-jobs'
@@ -85,21 +87,25 @@ export default function JobPublishing(){
 
   return <main className="mx-auto max-w-5xl space-y-5 px-3 py-5 sm:px-5" data-job-publishing>
     <Link href="/admin/dashboard" className="inline-flex min-h-11 items-center rounded-md bg-[#fffdf6] px-3 text-sm font-semibold text-[#19344e] underline">A Time</Link>
-    <header className="rounded-xl border border-[#b69a65] bg-[#ede4d1] bg-[repeating-linear-gradient(135deg,transparent,transparent_5px,#b69a6533_5px,#b69a6533_6px)] p-2 sm:p-3">
-      <div className="rounded-lg bg-[#fffdf6] p-4 text-[#142439] sm:p-6">
-        <p className="text-sm font-semibold tracking-wide text-[#76531d]">A TIME · ADMINISTRATIONS</p>
-        <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Job Publishing</h1>
-        <p className="mt-2 text-sm">Post online work for Bridgers or released physical work for regional Agents.</p>
+    <header className={styles.frame}>
+      <div className={styles.desk}>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold tracking-wide text-[#705221]">A TIME · ADMINISTRATIONS</p>
+          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Job Publishing</h1>
+          <p className="mt-2 text-sm">Post online work for Bridgers or released physical work for regional Agents.</p>
+          <Link href="/flame" className="mt-2 inline-flex min-h-11 items-center font-semibold text-[#19344e] underline">Open the Flame workspace</Link>
+        </div>
+        <ATimeEmblemChamber />
       </div>
     </header>
     <div className="grid items-start gap-4 md:grid-cols-[2fr_3fr]">
-      <section className="min-w-0 rounded-xl border border-[#b69a65] bg-[#fffdf6] p-4 text-[#142439] sm:p-5">
+      <section className={styles.lane+" p-4 sm:p-5"}>
         <p className="text-sm font-semibold text-[#76531d]">HOPE · ONLINE WORK</p>
         <h2 className="mt-1 text-lg font-bold">Post a Bridger job</h2>
         <p className="mb-4 mt-2 text-sm">Publish a public prospect profile to Prospect Market. Mandate confirms the connection; Forensics credits the reward.</p>
         <Link className={button} href="/admin/bridging#publish-bridger-job">Open Bridging publisher</Link>
       </section>
-      <section className="min-w-0 rounded-xl border border-[#b69a65] bg-[#fffdf6] p-4 text-[#142439] sm:p-5">
+      <section className={styles.lane+" p-4 sm:p-5"}>
         <p className="text-sm font-semibold text-[#76531d]">STABILITY · PHYSICAL WORK</p>
         <h2 className="mt-1 text-lg font-bold">Post an Agent job</h2>
         <p className="mb-4 mt-2 text-sm">Only already-released errands appear here. Posting does not confirm funding or pay anyone. Enter a town or area, not an address or client details.</p>

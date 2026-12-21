@@ -30,7 +30,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   return <main className={styles.shell} data-weave-company-home="company-grounds" data-weave-native-grounds>
     <aside className={styles.rail}>
       <Link href="/" prefetch={false} className={styles.brand} aria-label="Weave of Presence Ltd home">
-        <img src="/icon.svg?v=3" width={40} height={40} alt=""/>
+        <img src="/icon.svg?v=4" width={40} height={40} alt=""/>
         <span><strong>Weave of Presence</strong><small>Company Grounds</small></span>
       </Link>
       <nav className={styles.desktopNav} aria-label="Company navigation">{rail.map(item=><DirectoryLink key={item.id} item={item} simple/>)}</nav>

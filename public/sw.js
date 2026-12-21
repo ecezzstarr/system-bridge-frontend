@@ -1,8 +1,11 @@
-const CACHE_NAME = 'weave-v7';
+const CACHE_NAME = 'weave-v8';
 const URLS_TO_CACHE = [
-  '/icon.svg?v=3',
-  '/weave-logo.svg',
-  '/manifest.webmanifest'
+  '/icon.svg?v=4',
+  '/weave-logo.svg?v=4',
+  '/manifest.webmanifest',
+  '/apple-icon.png?v=4',
+  '/weave-app-icons/192.png?v=4',
+  '/weave-app-icons/512.png?v=4'
 ];
 
 self.addEventListener('install', (event) => {
@@ -108,7 +111,7 @@ self.addEventListener('push', (event) => {
     const id = typeof payload.id === 'string' ? payload.id : ''
     await self.registration.showNotification(payload.title || 'WEAVE', {
       body: payload.body || 'You have a new WEAVE notification.',
-      icon: '/icon.svg?v=3',
+      icon: '/weave-app-icons/192.png?v=4',
       tag: id || 'weave-notification',
       data: { url: '/notifications' + (id ? '?open=' + encodeURIComponent(id) : '') },
     })

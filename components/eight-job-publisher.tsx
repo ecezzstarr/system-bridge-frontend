@@ -1,5 +1,7 @@
 'use client'
 
+import { ATimeEmblemChamber } from '@/components/weave/a-time-emblem-chamber'
+import styles from '@/components/weave/a-time-operations.module.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import { getClientToken } from '@/lib/client-auth'
 import { BRIDGING_MAX_NGN, BRIDGING_MIN_NGN } from '@/lib/hope-bridging-policy'
@@ -77,18 +79,26 @@ export function EightJobPublisher({initialKind,onClose}:{initialKind:Kind;onClos
     }
   }
 
-  return <section aria-label="Post jobs with Eight" className="mx-2 my-3 min-w-0 space-y-3 rounded-lg border border-[#b69a65] bg-[#fffdf6] p-3 text-[#142439]">
+  return <section aria-label="Post jobs with Eight" className={styles.publisher+" mx-2 my-3 space-y-3 p-3 sm:p-4"}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-bold">Post jobs with Eight</h3>
+      <div className="flex min-w-0 items-center gap-3">
+        <ATimeEmblemChamber />
+        <div className="min-w-0"><p className="text-xs font-semibold text-[#705221]">A TIME · FLAME</p><h3 className="font-bold">Post jobs with Eight</h3></div>
+      </div>
       <button type="button" className="min-h-11 px-2 text-sm underline" onClick={onClose} disabled={busy}>Close</button>
     </div>
+    <ol aria-label="Publishing progress" className={styles.progress}>
+      <li aria-current={!review&&!success?'step':undefined}>1. Prepare</li>
+      <li aria-current={review?'step':undefined}>2. Review and confirm</li>
+      <li aria-current={success?'step':undefined}>3. Posted</li>
+    </ol>
     {error&&<p role="alert" className="rounded-md bg-[#faebe6] p-2 text-sm text-[#842d1c]">{error}</p>}
     {success?<div>
       <p role="status" className="mb-2 text-sm font-semibold">{success}</p>
       <button type="button" className={action} onClick={()=>{setSuccess('');setRevision(value=>value+1)}}>Prepare another job</button>
     </div>:review?<div className="space-y-3">
       <strong>Review the exact {kind==='bridger'?'Hope · Bridger':'Stability · Agent'} job</strong>
-      <dl className="space-y-1 rounded-md bg-[#ede4d1] p-3 text-sm">
+      <dl className={styles.detail+" space-y-1 rounded-md p-3 text-sm"}>
         {Object.entries(review.details).map(([key,value])=><div key={key}><dt className="inline font-semibold">{names[key]||key}: </dt><dd className="inline break-all">{value}</dd></div>)}
       </dl>
       <p className="text-sm">Confirm to post this job. Posting does not approve funding, contact anyone or pay a worker.</p>
