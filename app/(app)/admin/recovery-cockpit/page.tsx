@@ -59,6 +59,13 @@ export default function RecoveryCockpitPage(){
         <p className="mt-2 break-words text-sm">{check.detail}</p>
       </article>)}</div>
     </section>}
+    <section className={panel} aria-labelledby="offline-diagnostic">
+      <h2 id="offline-diagnostic" className="text-lg font-bold">When the cockpit won’t open</h2>
+      <p className="text-sm">Keep the operator runbook available on the Windows laptop. The authorized host operator can run the packaged read-only diagnostic from a retained, verified Windows release:</p>
+      <p><code className="break-all rounded bg-[#ede4d1] px-2 py-1 text-sm">{'.\\node.exe .\\recovery-status.cjs'}</code></p>
+      <p className="text-sm">It compares local and public release identifiers and reports database, account and media check flags. Missing results stay unverified. It does not restart services, run a migration or promote a package. A Time does not run this command.</p>
+      <a href="https://github.com/ecezzstarr/system-bridge-frontend/blob/main/docs/a-time-database-server-recovery.md" className={link}>Operator recovery runbook</a>
+    </section>
     <section className={panel} aria-labelledby="recovery-next">
       <h2 id="recovery-next" className="text-lg font-bold">Safe next steps</h2>
       <ol className="list-decimal space-y-3 pl-5 text-sm">

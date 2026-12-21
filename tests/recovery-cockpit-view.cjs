@@ -30,5 +30,7 @@ for(const route of ['/admin/hosting-continuity','/admin/infrastructure','/admin/
 for(const label of ['Approve verified package','Confirm laptop is ready','Verify the live release'])assert(ui.includes(label))
 assert(!/method:\s*['"]POST/.test(ui))
 assert(ui.includes("user?.role==='admin'"))
+assert(ui.includes('recovery-status.cjs')&&ui.includes('docs/a-time-database-server-recovery.md'))
+assert(ui.includes('A Time does not run this command.'))
 assert(fs.readFileSync('lib/admin-workplace-catalog.ts','utf8').includes('/admin/recovery-cockpit'))
 console.log('PASS: recovery cockpit leaves missing, duplicate and invalid observations unverified; authentic workshop paths and read-only UI')
