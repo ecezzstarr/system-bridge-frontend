@@ -91,7 +91,7 @@ assert(directPurchase.indexOf('await notifyAdminOrder({')>directPurchase.indexOf
 const clientStatus=read('app/api/client/business-store/orders/[id]/status/route.ts')
 assert(clientStatus.indexOf("event:action==='fulfilled'")>clientStatus.indexOf("if(action==='payment_received')"),'Fulfillment alert follows the order status update')
 const notificationsApi=read('app/api/notifications/route.ts')
-assert(notificationsApi.includes("notificationType.startsWith('order_')"),'Users cannot forge official order/payment notifications')
+assert(notificationsApi.includes("Allow:'GET, PUT, PATCH'")&&!notificationsApi.includes('INSERT INTO notifications'),'Users cannot forge official order/payment notifications')
 const publicFileFolder=read('app/api/public/file-folder/purchase/route.ts')
 assert(publicFileFolder.includes('submitFileFolderPurchase(request)'),'One sale must not emit duplicate notifications through the public wrapper')
 const entry=read('lib/department-entry-tickets.ts')
