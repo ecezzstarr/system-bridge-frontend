@@ -15,6 +15,10 @@ const load = (file,dependencies,consoleOverride=console) => {
 }
 const id=n=>'01234567-0000-4000-8000-'+String(n).padStart(12,'0')
 async function run(){
+ const helper=fs.readFileSync(path.join(root,'lib/flame-provider-notifications.ts'),'utf8')
+ assert(helper.includes("'Weave Flame Provider','/admin/flame-provider'"))
+ assert(!helper.includes('/admin/company-active-wallet')&&!helper.includes('?activity='),
+  'Provider inbox links must not carry private IDs or route to the Pro external wallet')
  // Use a fixture connection if supplied in the environment; default CI uses a strict request-boundary double.
  let helperCalls=[]
  let signedIn={id:id(3),role:'client'}
@@ -89,7 +93,7 @@ async function run(){
   await notifyAsApp(id(10),id(3)); await notifyAsApp(id(10),id(3))
   const rows=await notices()
   assert.deepEqual(rows.map(x=>x.user_id),[id(1),id(4)])
-  assert(rows.every(x=>x.type==='company_activity_flame_usage_purchased'&&x.content.includes('60 usage units')&&x.link.startsWith('/admin/')))
+  assert(rows.every(x=>x.type==='company_activity_flame_usage_purchased'&&x.content.includes('60 usage units')&&x.link==='/admin/flame-provider'))
   await db.exec('DELETE FROM notifications')
   await notifyAsApp(id(10),id(3))
   assert.equal((await notices()).length,0,'Deleting inbox history cannot rearm a settled event')

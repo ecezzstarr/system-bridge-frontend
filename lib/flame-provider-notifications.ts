@@ -22,7 +22,7 @@ export async function notifyFlameProviderPurchase(purchaseId:unknown,ownerId:str
    INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
    SELECT a.id,'company_activity_flame_usage_purchased','Flame usage purchase settled',
      'A prepaid Flame purchase added ' || p.units::text || ' usage units. No action is required.',
-     'Weave Flame Provider','/admin/company-active-wallet?activity=' || p.id::text
+     'Weave Flame Provider','/admin/flame-provider'
    FROM claim c JOIN purchase p ON p.id=c.purchase_id CROSS JOIN recipients a
   `,[purchaseId,ownerId])
  }catch(error){

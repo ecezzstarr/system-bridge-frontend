@@ -257,6 +257,7 @@ jobs:
         run: |
           node tests/admin-order-notification-coverage.cjs
           node tests/administrations-activity-notification-regression.cjs
+          node tests/flame-provider-purchase-notifications.cjs
           node tests/phone-push-regression.cjs
           node tests/carrier-food-payment-regression.cjs
           node tests/electrolyte-independent-home-regression.cjs
