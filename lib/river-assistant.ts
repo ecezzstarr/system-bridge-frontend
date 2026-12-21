@@ -2,6 +2,7 @@
 
 // River - voice to a system-making platform
 // Regression marker from the retired wording: Agility Agent Store facts
+import { flameOrdinaryReply } from '@/lib/personal-flame'
 import OpenAI from 'openai'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { WEAVE_ARCHITECTURE_PROMPT } from '@/lib/weave-architecture'
@@ -130,6 +131,10 @@ async function chatWithGemini(messages: RiverMessage[], userContext?: RiverConte
 }
 
 export async function chatWithRiver(messages: RiverMessage[], userContext?: RiverContext): Promise<string> {
+  const latest=messages[messages.length-1]
+  const identity=userContext?.personalFlame?'Echo':'River'
+  const ordinary=latest?.role==='user'?flameOrdinaryReply(latest.content,identity):null
+  if(ordinary!==null)return ordinary
   try {
     const openaiResponse = await chatWithOpenAI(messages, userContext)
     if (openaiResponse) return openaiResponse
@@ -137,7 +142,7 @@ export async function chatWithRiver(messages: RiverMessage[], userContext?: Rive
     const geminiResponse = await chatWithGemini(messages, userContext)
     if (geminiResponse) return geminiResponse
 
-    return 'I am River. The AI connection is not configured on this server yet.'
+    return `I’m ${identity}. I can answer basic questions about Weave, but broader conversation isn’t available here right now. What part of Weave would you like to understand?`
   } catch (error) {
     console.error('River assistant error:', error)
     return 'I am having trouble connecting. Please try again.'

@@ -10,7 +10,7 @@ import { VertexAI } from '@google-cloud/vertexai'
 import { recordToScroll } from '@/lib/eight'
 import { EIGHT_SYSTEM_PROMPT } from '@/lib/eight-constants'
 import { safePublicWebRead } from '@/lib/eight-web'
-import {personalFlameNativeReply,nativeFlameClarification,type PersonalFlameMessage} from '@/lib/personal-flame'
+import {flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification,type PersonalFlameMessage} from '@/lib/personal-flame'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
 import { readContinuityEvidence, readContinuitySource, publicResearchTopic, discoverResearch } from '@/lib/flame-institutional-intelligence'
 
@@ -276,7 +276,7 @@ async function nativeEight(command:string,actorId:string,history:PersonalFlameMe
   }
   if(/^(?:help|what can you do|who are you)[.!?]*$/i.test(q))
    return 'I am Eight, the Administrations expression of Weave Flame. Without a model I can inspect release evidence, read permitted canonical source, list directories and discover public research. Try check production status, read source lib/company-flame.ts, list directory lib, web search: a public topic, or research: a public topic. Source edits and deployment retain independent workshop authorization. Prefix a request with advanced: only if you intentionally want external model assistance for broader analysis or code synthesis.'
-  return windowsReleaseGuidance(q)??personalFlameNativeReply(q,history,'admin')??nativeFlameClarification(q,'admin')
+  return windowsReleaseGuidance(q)??flameOrdinaryReply(q,'Eight')??personalFlameNativeReply(q,history,'admin')??nativeFlameClarification(q,'admin')
  }catch{return 'The native operation could not verify the requested evidence. Inspect the original workshop before acting; no change was confirmed.'}
 }
 
