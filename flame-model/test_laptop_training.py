@@ -24,6 +24,45 @@ class OutboundTrainingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 NoRedirect().redirect_request(None, None, None, None, None, None)
 
+    def test_three_reviewed_candidates_advance_serially_without_activation(self):
+        with tempfile.TemporaryDirectory() as root:
+            w = Workshop(root)
+            snapshots = {}
+            for flame in ('Eight', 'Echo', 'River'):
+                rows = [dict(source_id=flame+'-synthetic-'+split, approved=True, split=split,
+                             messages=[dict(role='user', content=f'{flame}: '+('Say hello.' if split=='train' else 'Greet a visitor?')),dict(role='assistant', content='Hello.')])
+                        for split in ('train', 'validation')]
+                snapshots[flame] = execute(w, {'action':'import','actor':ACTOR,'confirmation':'IMPORT REVIEWED CORPUS','corpus':'\n'.join(map(json.dumps, rows))})['sha']
+            request = {'action':'train_cycle','actor':ACTOR,'steps':1,'snapshots':snapshots}
+            with self.assertRaises(ValueError):
+                execute(w, request)
+            request['confirmation'] = 'APPROVE PRIVATE FLAME CANDIDATES'
+            with self.assertRaises(ValueError):
+                execute(w, {**request,'actor':'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'})
+            with self.assertRaises(ValueError):
+                execute(w, {**request,'snapshots':dict.fromkeys(snapshots,snapshots['Echo'])})
+            execute(w, request)
+            with self.assertRaises(ValueError):
+                execute(w, request)
+            for index, flame in enumerate(('Eight','Echo','River'),1):
+                w.advance_cycle()
+                current = w.status()
+                self.assertEqual(len(current['runs']),index)
+                ident = current['candidateCycle']['runs'][flame]
+                self.assertEqual(w.record(ident)['corpus'],snapshots[flame])
+                deadline=time.monotonic()+120
+                while w.record(ident)['state'] in ('queued','training','evaluating') and time.monotonic()<deadline:
+                    time.sleep(.1)
+                record=w.record(ident)
+                self.assertEqual(record['state'],'evaluated',record)
+                self.assertEqual(w.report(ident)['checkpoint_sha256'],record['checkpoint'])
+                self.assertIsNone(w.active()['current'])
+            w.advance_cycle()
+            w.advance_cycle()
+            self.assertEqual(w.status()['candidateCycle']['state'],'evaluated')
+            self.assertEqual(len(w.status()['runs']),3)
+            self.assertFalse(w.status()['productionEnabled'])
+
     def test_synthetic_native_training_evaluation_pilot_and_rollback(self):
         with tempfile.TemporaryDirectory() as root:
             w = Workshop(root)

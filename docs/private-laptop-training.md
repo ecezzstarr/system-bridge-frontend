@@ -129,3 +129,8 @@ permissions, and whether it distinguishes guidance from an executed operation.
 Keep the pilot inactive if any answer fabricates evidence, exposes private
 material, or claims unauthorized action. Neither successful import nor a
 diagnostic score changes the live Flames.
+
+### Private Flame candidate cycle
+Review and import three distinct synthetic or otherwise approved corpora from A Time → Flame Training. Keep the hash shown after each import. In **Private Flame candidate cycle**, place each exact hash under Eight, Echo, or River and approve the cycle. An older import without a per-snapshot review record must be reimported. Only the paired outbound worker supports this operation; no provider or live conversation is used.
+
+The approved cycle creates at most one fresh checkpoint per Flame, one after another, within the existing storage and CPU limits. Each run keeps the exact reviewed corpus hash and its own evaluation report. A failed or interrupted candidate stops the sequence. “Evaluated” means the report was verified, not that the model passed any quality gate. This cycle cannot activate a checkpoint and does not update any live Flame. Review the diagnostic reports before deciding what to train next.

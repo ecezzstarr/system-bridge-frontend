@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import shutil
 import sys
 import threading
 import unicodedata
@@ -81,6 +82,7 @@ class Workshop:
         self.lock=threading.RLock()
         self.model=None
         self.model_sha=None
+        self.campaign_path=self.root/"candidate-cycle.json"
         self.active_path=self.root/"active.json"
         for p in self.root.glob("run-*/record.json"):
             row=read(p)
@@ -103,7 +105,7 @@ class Workshop:
             corpus=self.root/"corpus.json"
             rows=[read(p) for p in self.root.glob("run-*/record.json")]
             rows.sort(key=lambda r:r["createdAt"],reverse=True)
-            return {"ready":True,"corpus":read(corpus) if corpus.exists() else None,"runs":rows[:40],"deployment":self.active(),"productionEnabled":False}
+            return {"ready":True,"corpus":read(corpus) if corpus.exists() else None,"runs":rows[:40],"deployment":self.active(),"productionEnabled":False,"candidateCycle":read(self.campaign_path) if self.campaign_path.exists() else None}
     def import_corpus(self, text, actor):
         counts=validate_corpus(text)
         sha=hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -112,18 +114,76 @@ class Workshop:
             if not p.exists():
                 with p.open("xb") as f:f.write(text.encode("utf-8"))
             row={"sha":sha,"counts":counts,"importedAt":now(),"actor":actor}
+            atomic(self.root/("review-"+sha+".json"),row)
             atomic(self.root/"corpus.json",row)
             return row
-    def start(self, sha, steps, actor, parent=None):
+    def approve_cycle(self, snapshots, steps, actor):
+        if not isinstance(snapshots,dict) or set(snapshots)!={"Eight","Echo","River"} or type(steps) is not int or not 1<=steps<=240:
+            raise ValueError("Select three reviewed role snapshots and 1–240 steps per candidate.")
+        if any(not isinstance(v,str) or not HEX.fullmatch(v) for v in snapshots.values()) or len(set(snapshots.values()))!=3:
+            raise ValueError("Each Flame needs a distinct reviewed snapshot.")
+        with self.lock:
+            current=self.status()
+            if (current["candidateCycle"] or {}).get("state")=="running" or any(r["state"] in ("queued","training","evaluating") for r in current["runs"]):
+                raise ValueError("Finish the existing candidate work first.")
+            for sha in snapshots.values():
+                self.reviewed_snapshot(sha,actor)
+            row={"id":uuid.uuid4().hex,"state":"running","snapshots":snapshots,"steps":steps,"actor":actor,"createdAt":now(),"runs":{}}
+            atomic(self.campaign_path,row)
+            return row
+
+    def reviewed_snapshot(self,sha,actor):
+        p=self.root/("review-"+sha+".json")
+        if not p.is_file() or read(p).get("actor")!=actor:
+            raise ValueError("Each snapshot must be imported and reviewed by the approving operator.")
+        return self.root/("corpus-"+sha+".jsonl")
+
+    def advance_cycle(self):
+        with self.lock:
+            if not self.campaign_path.exists():
+                return
+            cycle=read(self.campaign_path)
+            if cycle["state"]!="running":
+                return
+            try:
+                rows=self.status()["runs"]
+                for flame in ("Eight","Echo","River"):
+                    scan=next((r for r in rows if r.get("cycleId")==cycle["id"] and r.get("flame")==flame),None)
+                    ident=cycle["runs"].get(flame) or (scan["id"] if scan else None)
+                    if ident:
+                        cycle["runs"][flame]=ident
+                        r=self.record(ident)
+                        atomic(self.campaign_path,cycle)
+                        if r["state"] in ("queued","training","evaluating"):
+                            return
+                        self.verified(ident,r.get("checkpoint"))
+                        continue
+                    if any(r["state"] in ("queued","training","evaluating") for r in rows):
+                        return
+                    used=sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file())
+                    if used>2*1024**3 or shutil.disk_usage(self.root).free<2*1024**3:
+                        raise ValueError("Private storage budget reached.")
+                    run=self.start(cycle["snapshots"][flame],cycle["steps"],cycle["actor"],cycle_id=cycle["id"],flame=flame)
+                    cycle["runs"][flame]=run["id"]
+                    atomic(self.campaign_path,cycle)
+                    return
+                cycle.update(state="evaluated",finishedAt=now())
+            except Exception:
+                cycle.update(state="stopped",finishedAt=now(),reason="A candidate, review, or storage check failed. Inspect local workshop records before retrying.")
+            atomic(self.campaign_path,cycle)
+
+    def start(self, sha, steps, actor, parent=None, *, cycle_id=None, flame=None):
         if not isinstance(sha,str) or not HEX.fullmatch(sha) or type(steps) is not int or not 1<=steps<=2000:
             raise ValueError("Choose a reviewed corpus and 1–2,000 training steps.")
         with self.lock:
             status=self.status()
             if any(r["state"] in ("queued","training","evaluating") for r in status["runs"]):
                 raise ValueError("A training run is already active.")
-            if not status["corpus"] or status["corpus"]["sha"]!=sha:
+            if not cycle_id and (not status["corpus"] or status["corpus"]["sha"]!=sha):
                 raise ValueError("Corpus selection changed; refresh and confirm.")
-            corpus=self.root/("corpus-"+sha+".jsonl")
+            if not cycle_id and (status["candidateCycle"] or {}).get("state")=="running":
+                raise ValueError("Wait until the approved candidate cycle finishes.")
+            corpus=self.reviewed_snapshot(sha,actor) if cycle_id else self.root/("corpus-"+sha+".jsonl")
             with corpus.open("rb") as source:
                 reviewed_bytes=source.read(LIMIT+1)
             if len(reviewed_bytes)>LIMIT or hashlib.sha256(reviewed_bytes).hexdigest()!=sha:
@@ -139,6 +199,8 @@ class Workshop:
             ident=uuid.uuid4().hex
             folder=self.run_dir(ident);folder.mkdir(mode=0o700)
             row={"id":ident,"state":"queued","createdAt":now(),"actor":actor,"corpus":sha,"steps":steps,"parent":parent}
+            if cycle_id:
+                row.update(cycleId=cycle_id,flame=flame)
             atomic(folder/"record.json",row)
             threading.Thread(target=self.train,args=(folder,row,corpus,parent_path),daemon=True).start()
             return row

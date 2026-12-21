@@ -39,7 +39,7 @@ export async function POST(request:NextRequest){
  try{
   while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>2162688){await reader.cancel();return reply({error:'Request too large.'},413)}chunks.push(value)}
   const b=JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  if(!b||typeof b!=='object'||Array.isArray(b)||!['import','train','report','activate','deactivate','test','appoint_node'].includes(b.action))return reply({error:'Unknown workshop action.'},400)
+  if(!b||typeof b!=='object'||Array.isArray(b)||!['import','train','report','activate','deactivate','test','appoint_node','train_cycle'].includes(b.action))return reply({error:'Unknown workshop action.'},400)
   // The server, not the browser, supplies the authenticated operator identity.
   await ensureLaptopSchema()
   if(b.action==='appoint_node'){
@@ -50,6 +50,7 @@ export async function POST(request:NextRequest){
    try{return reply({success:true,result:await requestLaptopTraining(auth.session.user.id,b)})}
    catch{return reply({error:'Training request refused. Check node freshness, bounded inputs and pending jobs.'},409)}
   }
+  if(b.action==='train_cycle')return reply({error:'Select the paired private training laptop first.'},409)
   return worker('/action',{...b,actor:auth.session.user.id})
  }catch{return reply({error:'Invalid request.'},400)}
 }
