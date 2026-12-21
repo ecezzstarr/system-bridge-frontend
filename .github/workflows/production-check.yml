@@ -83,6 +83,11 @@ jobs:
           node tests/flame-capabilities-regression.cjs
           node tests/flame-enterprise-plan-regression.cjs
 
+      - name: Echo Stability physical jobs role and region PostgreSQL check
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node --import tsx --test tests/echo-physical-jobs-postgres.test.ts
+
       - name: Eight background study and scoped evidence
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
