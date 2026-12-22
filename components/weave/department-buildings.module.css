@@ -77,12 +77,12 @@
    housings with actual metal rails. The existing building art stays separate. */
 .campus {
  background-color:#f8f5eb;
- background-image:linear-gradient(155deg,#fdfbf2c2,#f4f0e2a3),url('/weave/materials/limestone.webp');
+ background-image:linear-gradient(155deg,#fdfbf2cc,#f0f0e8b8),var(--weave-industry-limestone,url('/weave/materials/limestone.webp'));
  background-size:auto,512px 512px;
  border-block:1px solid #acaaa0;
 }
 .header {
- background:linear-gradient(180deg,#ffffffe5,#e6e9e888),url('/weave/materials/machined-aluminum.webp') center / 384px 384px repeat #e8eceb;
+ background:var(--weave-industry-chassis,#e8eceb);
  border-block-end:1px solid #aab2b4;
  box-shadow:inset 0 1px #fff,inset 0 -2px #9a805643,0 3px 5px #263a4714;
 }
@@ -90,7 +90,7 @@
 .building {
  border:1px solid #aeb7ba;
  border-radius:.625rem;
- background:linear-gradient(150deg,#fffdf7b8,#f2ece1aa),url('/weave/materials/porcelain.webp') center / 384px 384px repeat #fdfbf5;
+ background:var(--weave-industry-panel,linear-gradient(150deg,#fffdf7b8,#f2ece1aa),url('/weave/materials/porcelain.webp') center / 384px 384px repeat #fdfbf5);
  box-shadow:inset 0 1px #fff,0 2px 0 #8a969b80,0 6px 10px #263a4720;
 }
 .caption {border-block-start:1px solid #aeb7ba;color:#263a47}

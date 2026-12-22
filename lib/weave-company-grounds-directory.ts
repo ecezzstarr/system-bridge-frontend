@@ -6,11 +6,19 @@ export type GroundsLink = {
   keywords?: string
 }
 
+/** Public orientation: real entry routes, not offers or access grants. */
+export const WEAVE_PARTICIPATION_ROLES = [
+  {role:'bridger',name:'Hope',people:'Bridgers',purpose:'Work online: find jobs, open connections with prospects and introduce people to Weave services.',step:'For a paid Bridging assignment, Mandate checks the connection and Forensics reviews the reward. A File Folder sale is separate.',href:'/register?role=bridger',action:'Join as a Bridger'},
+  {role:'agent',name:'Stability',people:'Agents',purpose:'Work in person: sell and distribute company products, provide services and complete approved lawful physical jobs.',step:'Review a released job’s fee and transport before accepting it. Return the required evidence for Forensics to review. Product sales have their own terms.',href:'/register?role=agent',action:'Join as an Agent'},
+  {role:'client',name:'Dream Lovely',people:'Clients',purpose:'Build your own business in a File Folder, open a Customer Door and manage your orders and systems.',step:'Inspect the tiers before choosing. A Customer Door opens only when commissioned.',href:'/file-folder-preview',action:'Explore File Folders'},
+  {role:'admin',name:'A Time',people:'Administrations',purpose:'Coordinate company work, review assignments and evidence, manage verified operations and maintain systems through authorized positions.',step:'Administrations access is for authorized members, not a self-appointment.',href:'/login?portal=admin',action:'Administrations sign in'},
+] as const
+
 const roles: Readonly<Record<string, GroundsLink>> = {
-  agent: { id:'department', title:'Stability', description:'Sell or distribute food made by Stability in person.', href:'/agent/dashboard', keywords:'my department agents work' },
+  agent: { id:'department', title:'Stability', description:'Sell and distribute company products, provide services and complete approved physical jobs in person.', href:'/agent/dashboard', keywords:'my department agents work' },
   bridger: { id:'department', title:'Hope', description:'Find online jobs, open connections and explore opportunities online.', href:'/bridger/dashboard', keywords:'my department bridgers work outreach' },
   client: { id:'department', title:'Dream Lovely', description:'Your Client workspace and File Folder.', href:'/client/dashboard', keywords:'my department client work file folder' },
-  admin: { id:'department', title:'A Time', description:'Your Administrations workspace.', href:'/admin/dashboard', keywords:'my department Administrations work' },
+  admin: { id:'department', title:'A Time', description:'Coordinate authorized work, evidence and company systems.', href:'/admin/dashboard', keywords:'my department Administrations work' },
 }
 
 export function companyGroundsDirectory(role?: string | null) {
@@ -31,7 +39,7 @@ export function companyGroundsDirectory(role?: string | null) {
     { id:'help', title:'Support', description:'Find help for the work you’re doing.', href:'/support', keywords:'help contact' },
     { id:'install', title:'Install Weave', description:'Add Weave to your device from its own store.', href:'/download', keywords:'install download company app android iphone pwa' },
     { id:'world', title:'3D Company Grounds', description:'Explore the company environment.', href:'/company-grounds/3d', keywords:'company open world walk 3d' },
-    { id:'company', title:'About Weave', description:'Explore online jobs, food distribution and Legion employment.', href:'/company-overview', keywords:'company information a time stability hope dream lovely departments lifestyle legion employment food sunshine mechanized wealth flame how weave works' },
+    { id:'company', title:'About Weave', description:'Explore departments, online work, company products, physical jobs and Client businesses.', href:'/company-overview', keywords:'company information a time stability hope dream lovely departments lifestyle legion employment products physical jobs services food sunshine mechanized wealth flame how weave works' },
   ]
   return { department, links }
 }

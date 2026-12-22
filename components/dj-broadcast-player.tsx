@@ -510,7 +510,7 @@ export function DJBroadcastPlayer() {
         <div
           ref={floatingPanel.panelRef}
           style={floatingPanel.style}
-          className="pointer-events-auto fixed right-3 top-[calc(env(safe-area-inset-top)+4.5rem)] z-[85] w-[min(15rem,calc(100vw-1.5rem))] rounded-2xl border border-white/10 bg-white/[0.045] shadow-[0_16px_52px_rgba(0,0,0,.24),inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-[22px] backdrop-saturate-150 sm:right-5 sm:top-20"
+          className="pointer-events-auto fixed right-3 top-[calc(env(safe-area-inset-top)+4.5rem)] z-[85] w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-white/10 bg-white/[0.045] shadow-[0_16px_52px_rgba(0,0,0,.24),inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-[22px] backdrop-saturate-150 sm:right-5 sm:top-20"
           data-weave-dj-mirror="true"
           data-flame-event-live={flameEventLive ? 'true' : 'false'}
         >
@@ -527,13 +527,13 @@ export function DJBroadcastPlayer() {
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-[8px] font-black uppercase tracking-[0.14em] text-white/55">
+              <p data-weave-dj-label className="text-[11px] font-bold text-white">
                 {flameEventLive ? 'Flame Event · Live DJ' : 'WEAVE · Live DJ'}
               </p>
-              <p className="truncate text-[10px] font-medium text-white/90" data-allow-truncate="true">
+              <p className="truncate text-xs font-medium text-white/90" data-allow-truncate="true">
                 {userPaused ? 'Paused by you' : announcement || trackTitle || 'Broadcasting'}
               </p>
-              {!userPaused && !announcement && trackArtist && <p className="truncate text-[8px] text-white/35" data-allow-truncate="true">{trackArtist}</p>}
+              {!userPaused && !announcement && trackArtist && <p className="truncate text-[11px] text-white/80" data-allow-truncate="true">{trackArtist}</p>}
             </div>
 
             {!joined ? (

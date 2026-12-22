@@ -424,8 +424,9 @@ async function checkEchoWorkspaces(browser) {
         radius:parseFloat(getComputedStyle(element).borderRadius),
         rem:parseFloat(getComputedStyle(document.documentElement).fontSize),
         accent:getComputedStyle(element).getPropertyValue('--weave-work-brass').trim(),
+        materialRadius:parseFloat(getComputedStyle(element).getPropertyValue('--weave-industry-radius')),
       }))
-      assert.ok(Math.abs(frame.radius-frame.rem*(role==='admin'?.8:.875))<.01,department+' uses the shared .875rem corporate frame at its current text scale')
+      assert.ok(Math.abs(frame.radius-frame.rem*frame.materialRadius)<.01,department+' uses the shared material frame at its current text scale')
       assert.equal(frame.accent,'#e4c18a',department+' inherits the company material palette')
       assert.equal(await surface.evaluate(element=>getComputedStyle(element).colorScheme),'light',department+' restores the white Plus theme')
       assert.equal(await surface.locator('[data-flame-manual-tools]').isVisible(),false,department+' shows Flame before loading its manual tools')
@@ -849,6 +850,7 @@ async function main() {
   try {
     await checkLoaders(browser)
     await checkHomepageEntrances(browser)
+    await require('./weave-material-continuity-browser.cjs')(browser,origin)
     await checkLoopTwoWorkspaceDoors(browser)
     await checkWorkspaceRecovery(browser)
     await checkInsideEachDepartment(browser)
@@ -884,6 +886,7 @@ async function main() {
         const state = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth > innerWidth,
           font: getComputedStyle(document.body).fontFamily,
+          titleFont: document.querySelector('h1') ? getComputedStyle(document.querySelector('h1')).fontFamily : '',
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
           panels: [...document.querySelectorAll('[data-file-folder-inspection-copy]')].map(panel => {
             const article = panel.closest('article')
@@ -911,7 +914,8 @@ async function main() {
         assert.equal(state.overflow, false, `${route} overflows at ${width}px`)
         assert.match(state.font, /Weave Manrope/, `${route} uses the bundled body font`)
         assert.ok(state.loaded.some(font => font.includes('Weave Manrope')), 'Body font actually loaded')
-        assert.ok(state.loaded.some(font => font.includes('Weave Cormorant')), 'Display font actually loaded')
+        if (route==='/' || route==='/file-folder-preview') assert.match(state.titleFont,/Weave Manrope/,'Operating title uses the shared reading family')
+        else assert.ok(state.loaded.some(font => font.includes('Weave Cormorant')), 'Display font actually loaded where used')
         assert.deepEqual(errors, [], `${route} runtime errors`)
         if (route === '/') {
           const entrance=page.locator('[data-weave-native-grounds]')

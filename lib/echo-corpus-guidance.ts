@@ -80,7 +80,7 @@ const workshop:Record<Doc['key'],{aliases:readonly string[];body:string;roles?:r
   },
   'agent distribution':{
     aliases:['stability','agent','agents','agent distribution','physical distribution','stock','stock handover','outlet','outlet distribution','physical delivery','food distribution','fulfilment','fulfillment','sell to stores'],
-    body:'Stability is the Agent department. Check actual available stock, current price and agreed delivery terms. Record the order and physical handover separately from verified payment, expenses and outstanding amounts. The record must show what actually happened, not an assumed delivery or income.',
+    body:'Stability is the Agent department: Agents sell and distribute available company products, deliver approved services and undertake released physical jobs or other authorized company work. Client employment requires a separate accepted Legion position. For product distribution, check actual available stock, current price and agreed delivery terms. Record the order and physical handover separately from verified payment, expenses and outstanding amounts. The record must show what actually happened, not an assumed delivery or income.',
   },
   'sunshine mechanism':{
     aliases:['sunshine','sunshine mechanism','mechanized wealth','sunshine mechanized wealth','savings support','savings plan','save from earnings','protect capital'],
@@ -125,7 +125,7 @@ const topics:readonly Topic[] = [
     key:'departments',
     aliases:['weave','weave of presence','weave of presence ltd','departments','weave departments','company roles','how departments work together','company structure','weave positions'],
     source:{id:'flame-teaching/lesson:departments',title:'Weave’s four departments'},references:[seed('foundation')],
-    body:'Hope is the Bridger department for introductions and outreach; Stability is the Agent department for physical commerce and delivery; Dream Lovely is the Client department for enterprises; A Time is Administrations. They cooperate but do not share unrestricted permissions. A Client may direct a business, a Bridger explain the opportunity, and an Agent fulfil eligible physical work.',
+    body:'Hope is the Bridger department for introductions and outreach; Stability is the Agent department for available company products, approved services and released physical jobs; Dream Lovely is the Client department for enterprises; A Time is Administrations. They cooperate but do not share unrestricted permissions. A Client may direct a business, a Bridger explain the opportunity, and an Agent fulfil eligible company work. Employment for a Client requires a separate accepted Legion position.',
   },
   {
     key:'a time',

@@ -80,10 +80,8 @@ export function PWARegister() {
         const registration = await navigator.serviceWorker.getRegistration()
         await registration?.update()
       }
-      if ('caches' in window) {
-        const keys = await caches.keys()
-        await Promise.all(keys.filter(key => key.startsWith('weave-') && key !== 'weave-resources-v1').map(key => caches.delete(key)))
-      }
+      // Worker activation owns version-cache rotation. Do not delete the
+      // new launcher assets or offline data from independently installed apps.
     } catch { /* The network-first reload can still recover the current app. */ }
     window.location.reload()
   }

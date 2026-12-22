@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth-provider"
 import {watchBalance,refreshBalance} from '@/lib/wallet-balance-client'
 import { visiblePoll } from "@/lib/visible-poll"
 import { AmbiencePreferenceControl } from '@/components/world/ambience-preference'
+import { InlineLiveSound } from '@/components/personal-flame'
 
 interface AppHeaderProps {
   user?: {
@@ -250,7 +251,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <Wallet className="h-4 w-4 text-cyan-300" />
         </Button>
 
-        {authUser?.id&&<button type="button" onClick={openFlame} aria-label={`Open ${flameName} workspace`} className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
+        {authUser?.id&&<button type="button" onClick={openFlame} data-weave-flame-entry aria-label={`Open ${flameName} workspace`} className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
         <div className="shrink-0" data-phone-chrome="signal">
           <NotificationBell position="phone" />
         </div>
@@ -309,11 +310,12 @@ export function AppHeader({ user }: AppHeaderProps) {
             {accountOpen && renderAccountMenu('right')}
           </div>
 
-          {authUser?.id&&<button type="button" onClick={openFlame} aria-label={`Open ${flameName} workspace`} className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>{flameName}</button>}
+          {authUser?.id&&<button type="button" onClick={openFlame} data-weave-flame-entry aria-label={`Open ${flameName} workspace`} className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>{flameName}</button>}
           <NotificationBell position="desktop" />
         </div>
       </div>
 
+      {authUser?.id&&<InlineLiveSound/>}
     </header>
   )
 }

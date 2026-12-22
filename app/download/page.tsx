@@ -1,6 +1,6 @@
 import { EnvironmentDownloads } from '@/components/system-store/environment-downloads'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Download, ExternalLink, ShieldCheck, Smartphone } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ExternalLink, ShieldCheck, Smartphone } from 'lucide-react'
 import { WeaveInstallButton } from '@/components/system-store/weave-install-button'
 import { WeaveLogo } from '@/components/weave-logo'
 
@@ -33,9 +33,7 @@ export default function DownloadWeavePage() {
         <section className="relative mt-5 overflow-hidden rounded-[2rem] border border-cyan-200/15 bg-[#04111f]/90 p-5 shadow-[0_30px_100px_rgba(0,0,0,.45)] sm:p-8">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(34,211,238,.12),transparent_35%),radial-gradient(circle_at_90%_30%,rgba(59,130,246,.08),transparent_30%)]" />
           <div className="relative">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-200/20 bg-cyan-300 text-slate-950">
-              <Download className="h-6 w-6" />
-            </div>
+            <img src="/weave-app-icons/presence-20261222-192.png" alt="Official WEAVE icon" width={56} height={56} className="h-14 w-14 rounded-2xl" />
             <p className="mt-5 text-[9px] font-black uppercase tracking-[.2em] text-cyan-200">WEAVE System Store · Official Company App</p>
             <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight sm:text-5xl">Your company workplace, close at hand.</h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
@@ -47,6 +45,11 @@ export default function DownloadWeavePage() {
               <p className="mt-3 max-w-2xl text-xs leading-5 text-slate-400">
                 If your browser does not show an install prompt, open the browser menu and choose <strong className="text-slate-200">Install app</strong> or <strong className="text-slate-200">Add to Home screen</strong>.
               </p>
+              <details className="mt-4 border-t border-white/10 pt-3 text-xs leading-5 text-slate-400">
+                <summary className="cursor-pointer font-bold text-slate-200">Still seeing the old installed icon?</summary>
+                <p className="mt-2">Open the installed WEAVE while connected. If your browser offers a review of the app or logo update, review it and accept the official blue-and-red mark shown above, then close and reopen WEAVE. On Android the launcher may update later through your browser.</p>
+                <p className="mt-2">Some home-screen shortcuts and iPhone installations keep their original artwork. Only if your browser cannot update it, save any local work and confirm you can sign in before removing that installation and adding WEAVE again from this page. Do not clear site data or create a second account.</p>
+              </details>
             </div>
           </div>
         </section>

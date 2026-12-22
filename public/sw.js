@@ -1,11 +1,12 @@
-const CACHE_NAME = 'weave-v8';
+const CACHE_NAME = 'weave-v9';
 const URLS_TO_CACHE = [
   '/icon.svg?v=4',
   '/weave-logo.svg?v=4',
-  '/manifest.webmanifest',
-  '/apple-icon.png?v=4',
-  '/weave-app-icons/192.png?v=4',
-  '/weave-app-icons/512.png?v=4'
+  '/weave-app-icons/presence-20261222-180.png',
+  '/weave-app-icons/presence-20261222-192.png',
+  '/weave-app-icons/presence-20261222-512.png',
+  '/weave-app-icons/presence-20261222-maskable-192.png',
+  '/weave-app-icons/presence-20261222-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -80,6 +81,15 @@ self.addEventListener('fetch', (event) => {
   // Each official app owns its specific offline scope.
   if (url.pathname.startsWith('/weave-apps/')) return;
 
+  // Installed launcher metadata is mutable: never return an old manifest
+  // from a previous worker or the HTTP cache. Use the stable manifest URL
+  // so browsers can detect identity updates without creating a second app.
+  if (event.request.method === 'GET' && url.origin === self.location.origin &&
+      (url.pathname === '/manifest.webmanifest' || url.pathname === '/manifest.json')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
+
   if (canShowMaintenance(event.request, url)) {
     event.respondWith(refreshWeaveDocument(event.request));
     return;
@@ -111,7 +121,7 @@ self.addEventListener('push', (event) => {
     const id = typeof payload.id === 'string' ? payload.id : ''
     await self.registration.showNotification(payload.title || 'WEAVE', {
       body: payload.body || 'You have a new WEAVE notification.',
-      icon: '/weave-app-icons/192.png?v=4',
+      icon: '/weave-app-icons/presence-20261222-192.png',
       tag: id || 'weave-notification',
       data: { url: '/notifications' + (id ? '?open=' + encodeURIComponent(id) : '') },
     })

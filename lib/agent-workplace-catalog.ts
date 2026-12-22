@@ -21,10 +21,10 @@ export const AGENT_SPACES: readonly AgentSpace[] = [
   {
     id: 'desk',
     title: 'My Work Desk',
-    purpose: 'Start with your position, complete real work, and understand what needs attention next.',
+    purpose: 'Start with your position: company products, approved services, released physical jobs and other authorized work.',
     stations: [
       {title:'Agent Presence',href:'/agent/presence',description:'Understand your Stability position and the company activities attached to it.'},
-      {title:'Agent Work',href:'/agent/work',description:'Pick up physical jobs, order Weave products and follow your commissions.'},
+      {title:'Agent Work',href:'/agent/work',description:'Sell and distribute available company products, deliver approved services, pick up released physical jobs and follow authorized company work.'},
       {title:'Physical Jobs',href:'/weave/reach-delivery',description:'Pick up a released physical errand in your region, see its fee and return original evidence.'},
       {title:'Daily Carton Training',href:'/agent/outlet-training',description:'Learn how to approach stores, supply cartons, use WEAVE prices and record settlements.'},
       {title:'My Notifications',href:'/notifications',description:'Read actual company notices, decisions and task updates.'},
@@ -34,8 +34,8 @@ export const AGENT_SPACES: readonly AgentSpace[] = [
   },
   {
     id: 'products',
-    title: 'Products & Distribution',
-    purpose: 'Order stock, verify the payment and receipt, supply outlets or customers, and record real sales.',
+    title: 'Products, Services & Distribution',
+    purpose: 'Work with company products and approved services available to your operation. Verify stock, payment, receipt and delivery through the relevant workshop.',
     stations: [
       {title:'Agility',href:'/agent/food-order',description:'Order real Agility morning-food cartons and follow verified payment and preparation.',officialImage:'/weave-food/agility.jpeg'},
       {title:'Electrolyte',href:'/electrolyte',description:'Order Small or Medium bowls, receive cartons and restock independently.',officialImage:'/weave-food/electrolyte.jpeg'},
@@ -70,7 +70,7 @@ export const AGENT_SPACES: readonly AgentSpace[] = [
   {
     id: 'employment',
     title: 'Employment & Lifestyle',
-    purpose: 'Understand available company appointments. Applications, accepted work and salaries have different verification states.',
+    purpose: 'Understand authorized company appointments and separate Client Legion employment. Applications, accepted work and salaries have different verification states.',
     stations: [
       {title:'Lifestyle',href:'/weave/lifestyles',description:'Active Agents can access eligible Lifestyle systems through their position.',access:'lifestyle'},
       {title:'My Staff Workspace',href:'/weave/lifestyles/work',description:'See verified appointments, assigned duties and team communication.',access:'approval'},
