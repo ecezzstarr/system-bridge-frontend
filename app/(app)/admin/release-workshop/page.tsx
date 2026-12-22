@@ -33,6 +33,7 @@ export default function SovereignReleaseWorkshop(){
   const [error,setError]=useState('')
   const [windowsPackage,setWindowsPackage]=useState<WindowsPackage|null>(null)
   const [packageError,setPackageError]=useState('')
+  const [windowsActionError,setWindowsActionError]=useState('')
   const [checkingPackage,setCheckingPackage]=useState(false)
   const [checkingAutomaticPackage,setCheckingAutomaticPackage]=useState(false)
   const headers=()=>({'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})})
@@ -63,6 +64,10 @@ export default function SovereignReleaseWorkshop(){
   }
   const windows=state?.executionMode==='windows_manual'
   const inProgress=state?.jobs.find(job=>job.status==='queued'||job.status==='running')
+  const activeSha=state?.activeRelease?.toLowerCase()
+  const queuedExactLive=Boolean(inProgress?.status==='queued'&&activeSha&&inProgress.target_sha===activeSha&&inProgress.previous_sha!==activeSha)
+  const queuedPreviousLive=Boolean(inProgress?.status==='queued'&&activeSha&&inProgress.previous_sha===activeSha&&inProgress.target_sha!==activeSha)
+  const queuedMismatch=Boolean(inProgress?.status==='queued'&&!queuedExactLive&&!queuedPreviousLive)
   const checksPassed=githubMain?.check.state==='passed'&&githubMain?.securityCheck?.state==='passed'
   const alreadyLive=Boolean(githubMain?.sha&&state?.activeRelease?.toLowerCase()===githubMain.sha)
   const eligibleSha=windows&&checksPassed&&!alreadyLive&&!inProgress?githubMain?.sha:null
@@ -133,34 +138,39 @@ export default function SovereignReleaseWorkshop(){
     }catch(err:any){toast.error(err.message||'Unable to submit release request')}
     finally{setBusy(false)}
   }
-  async function windowsOperation(action:'approve_windows_release'|'begin_windows_cutover'|'verify_windows_cutover'|'cancel_windows_approval'|'record_windows_restore'){
+  async function windowsOperation(action:'approve_windows_release'|'begin_windows_cutover'|'verify_windows_cutover'|'reconcile_windows_live'|'cancel_windows_approval'|'record_windows_restore'){
     if(!state?.windowsLedger||busy||loading||error)return
     const phrases={approve_windows_release:'RELEASE',begin_windows_cutover:'BEGIN CUTOVER',
-      verify_windows_cutover:'VERIFY',cancel_windows_approval:'CANCEL',record_windows_restore:'RESTORED'} as const
-    const targetSha=currentWindowsPackage?.sha
+      verify_windows_cutover:'VERIFY',reconcile_windows_live:'RECONCILE LIVE',cancel_windows_approval:'CANCEL',record_windows_restore:'RESTORED'} as const
+    const targetSha=action==='reconcile_windows_live'?inProgress?.target_sha:currentWindowsPackage?.sha
     if(action==='approve_windows_release'&&(currentWindowsPackage?.status!=='ready'||!targetSha||targetSha!==eligibleSha||busyInspect))return
     if(action!=='approve_windows_release'&&!inProgress)return
+    if(action==='reconcile_windows_live'&&!queuedExactLive)return
+    if((action==='begin_windows_cutover'||action==='cancel_windows_approval')&&!queuedPreviousLive)return
     const recordedSha=inProgress?.target_sha||targetSha
     const prompts={
       approve_windows_release:`Approve Windows package ${recordedSha}? This records your approval only; nothing is installed.`,
       begin_windows_cutover:`Start the handoff for ${recordedSha} only after the laptop operator confirms backups, migration review and private staging. Confirm those checks are complete?`,
       verify_windows_cutover:'Check that the approved release is healthy on the public site?',
+      reconcile_windows_live:`Record the exact previously approved release ${recordedSha} only if it is already publicly healthy? This does not install software, confirm backup/staging, or invent a handoff time.`,
       cancel_windows_approval:'Cancel this approval before the laptop operator starts?',
       record_windows_restore:'Check that the previous release is healthy again?',
     }
     if(!window.confirm(prompts[action]))return
     setBusy(true)
+    setWindowsActionError('')
     try{
       const response=await fetch('/api/admin/release-workshop',{method:'POST',headers:headers(),
         body:JSON.stringify({action,confirmation:phrases[action],targetSha,jobId:inProgress?.id})})
       const result=await response.json()
       if(!response.ok||!result?.job)throw Error(result?.error||'Windows release request not accepted')
       toast.success(action==='verify_windows_cutover'?'Exact Windows release verified healthy.':
+        action==='reconcile_windows_live'?'Exact live release reconciled. No host changes made.':
         action==='record_windows_restore'?'Previous application release verified back online.':
         action==='begin_windows_cutover'?'Cutover recorded. Apply the approved package on the laptop.':
         action==='cancel_windows_approval'?'Unused approval cancelled.':'Exact package authorized. No production changes made.')
       refreshRelease()
-    }catch(err:unknown){toast.error(err instanceof Error?err.message:'Windows release request not accepted')}
+    }catch(err:unknown){const message=err instanceof Error?err.message:'Windows release request not accepted';setWindowsActionError(message);toast.error(message)}
     finally{setBusy(false)}
   }
   const cancel=async(id:string)=>{
@@ -184,10 +194,12 @@ export default function SovereignReleaseWorkshop(){
   const busyInspect=checkingPackage||checkingAutomaticPackage
   const windowsOperationChoice = !inProgress
     ? {action:'approve_windows_release',button:'Approve verified package'} as const
+    : queuedExactLive
+      ? {action:'reconcile_windows_live',button:'Record verified live release'} as const
     : inProgress.status==='queued'
       ? {action:'begin_windows_cutover',button:'Confirm laptop is ready'} as const
       : {action:'verify_windows_cutover',button:'Verify the live release'} as const
-  const windowsCanContinue=state?.windowsLedger&&!busy&&!loading&&!error
+  const windowsCanContinue=state?.windowsLedger&&!busy&&!loading&&!error&&!queuedMismatch
     &&(inProgress||(!busyInspect&&currentWindowsPackage?.status==='ready'))
   const rollbackReleases=state?.healthyReleases.filter(sha=>sha!==state.activeRelease?.toLowerCase())||[]
   return <main className="mx-auto max-w-6xl px-4 py-8 text-white" data-sovereign-release-workshop="protected">
@@ -222,12 +234,16 @@ export default function SovereignReleaseWorkshop(){
         <p className="mt-2 text-sm leading-6 text-slate-300">Approve the package, hand it to the laptop operator, then verify the live site.</p>
         <div role="status" className="mt-4 rounded-xl border border-orange-300/25 p-4 text-sm text-slate-200">
           <p className="font-black">
-            {inProgress?.status==='queued'?'2. Hand off to the laptop operator':
+            {queuedExactLive?'Approved release already running — record verification':
+              queuedMismatch?'Release mismatch — operator review required':
+              inProgress?.status==='queued'?'2. Hand off to the laptop operator':
               inProgress?.status==='running'?'3. Verify the live release':
               alreadyLive?'Main is already live':'1. Approve the verified package'}
           </p>
           <p className="mt-2">
-            {inProgress?.status==='queued'?'The approved package is ready for staging. Before confirming readiness, back up PostgreSQL and media, review any migration and rehearse on the laptop. Keep the previous package for rollback.':
+            {queuedExactLive?'The laptop reports the exact approved version, but the handoff was not recorded. Verify its public health to reconcile the ledger without reinstalling or claiming that backups or staging occurred. Review those separately.':
+              queuedMismatch?'The reported laptop version matches neither the previous nor the approved release. Do not start or cancel this approval; request operator review.':
+              inProgress?.status==='queued'?'The approved package is ready for staging. Before confirming readiness, back up PostgreSQL and media, review any migration and rehearse on the laptop. Keep the previous package for rollback.':
               inProgress?.status==='running'?'The operator installs the pinned package on the laptop. After installation, verify that this exact version is healthy on the public site.':
               alreadyLive?'The reported live version matches GitHub main. No update to approve.':
               !checksPassed?'Waiting for Production and Security checks on GitHub main.':
@@ -240,9 +256,10 @@ export default function SovereignReleaseWorkshop(){
           </p>
           {(inProgress?.target_sha||githubMain?.sha)&&<p className="mt-2 break-all font-mono text-xs">Version: {inProgress?.target_sha||githubMain?.sha}</p>}
           {packageError&&eligibleSha&&<p role="alert" className="mt-2 text-rose-200">{packageError}</p>}
+          {windowsActionError&&<p role="alert" className="mt-2 text-rose-200">{windowsActionError}</p>}
           {!state.windowsLedger&&<p className="mt-2 text-amber-200">Release approvals are disabled. Ask the laptop operator to enable the release ledger.</p>}
         </div>
-        {state.windowsLedger&&(inProgress||currentWindowsPackage?.status==='ready')&&<button type="button" disabled={!windowsCanContinue}
+        {state.windowsLedger&&!queuedMismatch&&(inProgress||currentWindowsPackage?.status==='ready')&&<button type="button" disabled={!windowsCanContinue}
           onClick={()=>void windowsOperation(windowsOperationChoice.action)}
           className="mt-4 min-h-11 rounded-xl bg-orange-200 px-4 text-sm font-black text-[#09131e] disabled:opacity-35">{busy?'Working…':windowsOperationChoice.button}</button>}
         {eligibleSha&&currentWindowsPackage?.status!=='ready'&&<button type="button" disabled={busyInspect||loading||Boolean(error)}
@@ -259,7 +276,7 @@ export default function SovereignReleaseWorkshop(){
             ? <button type="button" disabled={busyInspect||loading||Boolean(error)} onClick={()=>void checkWindowsPackage(true)}
                 className="mt-3 block min-h-11 rounded-xl border border-orange-200/50 px-4 text-sm font-bold disabled:opacity-35">Build this exact Windows package</button>
             : <p className="mt-2 text-xs">If the package did not build automatically, open the linked GitHub workflow and use the version above as Expected SHA.</p>)}
-          {state.windowsLedger&&inProgress?.status==='queued'&&<button type="button" disabled={!windowsCanContinue}
+          {state.windowsLedger&&queuedPreviousLive&&<button type="button" disabled={!windowsCanContinue}
             onClick={()=>void windowsOperation('cancel_windows_approval')} className="mt-3 min-h-11 rounded-xl border border-orange-200/40 px-4 text-sm disabled:opacity-35">Cancel approval</button>}
           {state.windowsLedger&&inProgress?.status==='running'&&<button type="button" disabled={!windowsCanContinue}
             onClick={()=>void windowsOperation('record_windows_restore')} className="mt-3 min-h-11 rounded-xl border border-orange-200/40 px-4 text-sm disabled:opacity-35">Check previous release after restore</button>}
@@ -267,7 +284,7 @@ export default function SovereignReleaseWorkshop(){
             <details className="pt-2 text-sm text-slate-300">
               <summary className="font-bold">Windows release history</summary>
               {state.jobs.length===0?<p className="mt-2">No Windows release approvals yet.</p>:state.jobs.map(job=><div key={job.id} className="mt-2 rounded-xl border border-white/15 p-3">
-                <p className="font-bold">{job.status==='queued'?'Authorized, not deployed':job.status==='healthy'?'Verified healthy':job.status==='running'?'Cutover pending health':job.status}</p>
+                <p className="font-bold">{job.status==='queued'?(job.target_sha===activeSha?'Authorized, live verification pending':'Authorized, handoff unrecorded'):job.status==='healthy'?'Verified healthy':job.status==='running'?'Cutover pending health':job.status}</p>
                 <p className="break-all font-mono text-xs">{job.target_sha}</p>
                 <p className="mt-1 text-xs">{job.verification}</p>
               </div>)}

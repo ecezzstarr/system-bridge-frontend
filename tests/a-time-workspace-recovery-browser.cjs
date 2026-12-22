@@ -70,6 +70,47 @@ async function main(){
       await page.getByText(/GitHub returned an incomplete release report/).waitFor()
       assert.equal(await page.getByRole('button',{name:'Request verified deployment'}).isEnabled(),false)
     })}finally{finishWorkshop()}
+    // The observed live SHA can be verified without claiming a missing handoff.
+    const target='a'.repeat(40),previous='b'.repeat(40),jobId='22222222-2222-4222-8222-222222222222'
+    let ledgerStatus='queued',reconcileCalls=0
+    await withAdmin(browser,(route,url)=>{
+      if(url.pathname!=='/api/admin/release-workshop')return
+      if(route.request().method()==='POST'){
+        const body=route.request().postDataJSON();reconcileCalls++
+        assert.deepEqual(body,{action:'reconcile_windows_live',confirmation:'RECONCILE LIVE',targetSha:target,jobId})
+        if(reconcileCalls===1)return route.fulfill({status:400,json:{error:'Exact public readiness not verified'}})
+        ledgerStatus='healthy';return route.fulfill({json:{success:true,job:{id:jobId,status:ledgerStatus,resolved_sha:target}}})
+      }
+      return route.fulfill({json:{success:true,executionMode:'windows_manual',windowsLedger:true,activeRelease:target,
+        healthyReleases:[],healthyReleaseCount:0,hostProvider:'Weave-owned Windows laptop',jobs:[{id:jobId,status:ledgerStatus,target_sha:target,previous_sha:previous,details:{artifactName:'weave-windows-candidate-'+target}}]}})
+    },async page=>{
+      await page.goto(origin+'/admin/release-workshop',{waitUntil:'domcontentloaded'})
+      const record=page.getByRole('button',{name:'Record verified live release'})
+      await record.waitFor()
+      assert.equal(await page.getByRole('button',{name:'Confirm laptop is ready'}).count(),0)
+      await page.getByText('Technical details and recovery').click()
+      assert.equal(await page.getByRole('button',{name:'Cancel approval'}).count(),0)
+      page.once('dialog',dialog=>dialog.dismiss())
+      await record.tap();assert.equal(reconcileCalls,0)
+      page.once('dialog',dialog=>dialog.accept())
+      await record.tap();await page.getByText('Exact public readiness not verified',{exact:true}).first().waitFor()
+      page.once('dialog',dialog=>dialog.accept())
+      await record.tap();await record.waitFor({state:'detached'})
+      await page.getByText('Windows release history',{exact:true}).click()
+      await page.getByText('Verified healthy',{exact:true}).waitFor()
+      assert.equal(reconcileCalls,2)
+    })
+    await withAdmin(browser,(route,url)=>{
+      if(url.pathname!=='/api/admin/release-workshop')return
+      assert.equal(route.request().method(),'GET')
+      return route.fulfill({json:{success:true,executionMode:'windows_manual',windowsLedger:true,activeRelease:'c'.repeat(40),
+        healthyReleases:[],healthyReleaseCount:0,hostProvider:'Weave-owned Windows laptop',jobs:[{id:jobId,status:'queued',target_sha:target,previous_sha:previous}]}})
+    },async page=>{
+      await page.goto(origin+'/admin/release-workshop',{waitUntil:'domcontentloaded'})
+      await page.getByText('Release mismatch — operator review required',{exact:true}).waitFor()
+      assert.equal(await page.getByRole('button',{name:'Record verified live release'}).count(),0)
+      assert.equal(await page.getByRole('button',{name:'Confirm laptop is ready'}).count(),0)
+    })
     let regionalReady=false
     await withAdmin(browser,(route,url)=>{
       if(url.pathname!=='/api/admin/regional-operations')return
