@@ -2,6 +2,7 @@
 
 import {useEffect,useMemo,useState} from 'react'
 import {useFrame} from '@react-three/fiber'
+import {useTexture} from '@react-three/drei'
 import * as THREE from 'three'
 import {CityMaterial} from './file-folder-city-material'
 import {FileFolderLuxuryMaterial} from './file-folder-luxury-material'
@@ -15,9 +16,33 @@ const FINISH:Record<EnterpriseTier,{structure:string;metal:string;glass:string;w
  plus:{structure:'#f5f2e9',metal:'#c8a56a',glass:'#e7f9ff',water:'#a8e4f0'},
 }
 
+/** Close-range architectural finishes. Shared decoded textures; no per-mesh
+ * canvas or map allocation. These generated color maps are not measured scans.
+ * Finish lighting remains physical and tier tint stays authoritative. */
+const preparedWorkshopMaps=new WeakSet<THREE.Texture>()
+function WorkshopDetailMaterial({tier,surface,color}:{
+ tier:EnterpriseTier;surface:Exclude<Surface,'glass'>;color:string
+}){
+ const metal=surface==='metal'
+ const finish=metal?(tier==='plus'||tier==='premium'?'champagne-brass':'machined-aluminum'):
+  tier==='plus'?'porcelain':'limestone'
+ const map=useTexture('/weave/materials/'+finish+'.webp')
+ useMemo(()=>{
+  if(preparedWorkshopMaps.has(map))return
+  map.colorSpace=THREE.SRGBColorSpace
+  map.wrapS=map.wrapT=THREE.RepeatWrapping
+  map.repeat.set(metal?1:3,metal?1:3)
+  map.anisotropy=2
+  map.needsUpdate=true
+  preparedWorkshopMaps.add(map)
+ },[map,metal])
+ return <meshPhysicalMaterial color={color} map={map} metalness={metal?.68:.025}
+  roughness={metal?.39:.72} clearcoat={metal?.18:.09} clearcoatRoughness={.38}/>
+}
+
 /** Shared material contract. Existing tier colors and verified access remain authoritative. */
-export function EnterpriseMaterial({tier,surface='stone',color,tile=1}:{
- tier:EnterpriseTier;surface?:Surface;color?:string;tile?:number
+export function EnterpriseMaterial({tier,surface='stone',color,tile=1,detailed=false}:{
+ tier:EnterpriseTier;surface?:Surface;color?:string;tile?:number;detailed?:boolean
 }){
  const finish=FINISH[tier]
  const tint=color||(surface==='metal'?finish.metal:surface==='glass'?finish.glass:finish.structure)
@@ -25,6 +50,7 @@ export function EnterpriseMaterial({tier,surface='stone',color,tile=1}:{
    roughness={.12} clearcoat={1} clearcoatRoughness={.09} ior={1.45} thickness={.18}
    transmission={0} transparent opacity={.54} depthWrite={false}
    side={THREE.DoubleSide}/>
+ if(detailed)return <WorkshopDetailMaterial tier={tier} surface={surface} color={tint}/>
  if(tier==='plus')return <FileFolderLuxuryMaterial color={tint} gold={surface==='metal'}/>
  return <CityMaterial kind={surface==='metal'?'metal':surface==='floor'?'paving':'warm'}
    tileX={tile} tileY={tile} tint={tint}/>

@@ -55,4 +55,32 @@ assert(purchase.includes("params.get('tier')")&&
  '3D previews must not disturb the public TRX-only purchase workflow')
 assert(plus.includes('<PlusMechanizedDistrict')&&plus.includes('FileFolderLuxuryMaterial'),
  'Live Plus world must remain physically mechanized beyond its public concept preview')
-console.log('Four-tier public mechanized File Folder preview and purchase safeguards: OK')
+// The fallback is truthful art, not an empty model with inert controls.
+assert(model.includes('data-file-folder-preview-fallback')&&model.includes("'/weave/file-folder-preview/'+tier+'.webp'")&&
+ model.includes('onWorldReady={()=>setReadyView(view)}')&&model.includes('readyView===view&&'),
+ 'Only display orbit/workshop controls once a real frame rendered; preserve tier artwork on unavailable devices')
+const material=read('app/weave-industrial-materials.css')
+const campus=read('components/weave/department-buildings.module.css')
+const workshop=read('components/weave/department-building-interior.module.css')
+const room=read('components/system-switch/file-folder-workshop-room.tsx')
+const surfaces=read('components/system-switch/file-folder-enterprise-surfaces.tsx')
+let textureBytes=0
+for(const finish of ['porcelain','machined-aluminum','limestone','champagne-brass']){
+ const asset='public/weave/materials/'+finish+'.webp'
+ const bytes=fs.readFileSync(asset)
+ assert.equal(bytes.subarray(0,4).toString(),'RIFF')
+ assert.equal(bytes.subarray(8,12).toString(),'WEBP')
+ textureBytes+=bytes.length
+ assert(material.includes('/weave/materials/'+finish+'.webp'))
+}
+assert(textureBytes<150000,'Bound combined compressed material maps for phones')
+assert(campus.includes('/weave/materials/limestone.webp')&&campus.includes('/weave/materials/porcelain.webp')&&
+ workshop.includes('/weave/materials/machined-aluminum.webp'),
+ 'The real department entrances and workshop threshold must use the company material library')
+assert(material.includes(':has([data-file-folder-preview-fallback])')&&
+ material.includes('[data-file-folder-model-controls]')&&material.includes('forced-colors:active'))
+assert(room.includes('detailed surface="floor"')&&room.includes('detailed surface="metal"')&&
+ surfaces.includes('preparedWorkshopMaps')&&surfaces.includes('THREE.SRGBColorSpace')&&
+ surfaces.includes('if(detailed)return <WorkshopDetailMaterial'),
+ 'Close-range room materials use bounded shared maps and retain legacy tier material elsewhere')
+console.log('Four-tier public mechanized File Folder preview, material maps and purchase safeguards: OK')
