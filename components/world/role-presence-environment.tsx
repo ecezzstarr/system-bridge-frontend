@@ -21,7 +21,7 @@ const COPY:Record<PresenceRole,{
   agent:{
     eyebrow:'Agent Presence',
     title:'Know the position before movement.',
-    detail:'Stability is WEAVE’s practical work with people and their physical environment. Agents sell and distribute company products available to their operation, deliver approved services, take released physical jobs and participate in other authorized company work. Food products such as Agility, Electrolyte, Ember and Daisy Pastries are examples. Client work belongs to a separate accepted Legion position; attached Bridger commissions are separately verified.',
+    detail:'Stability is WEAVE’s practical work with people and their physical environment. Agents sell and distribute company products available to their operation, deliver approved services, take released physical jobs and participate in other authorized company work. Food products such as Agility, Electrolyte, Ember and Daisy Pastries are examples. Client work belongs to a separate accepted Legion position; qualifying attached Bridger prospect and File Folder commissions are separately verified.',
     loop:'Agent Work → approved product, service or physical job → actual work and verified record; attached Bridger activity → qualifying commission',
     worldHref:'/agent/dashboard',
   },

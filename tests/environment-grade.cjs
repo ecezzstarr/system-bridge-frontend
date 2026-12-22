@@ -647,7 +647,7 @@ assert.match(read('app/page.tsx'), /return <CompanyGrounds\s*\/>/,'Public home i
 const weaveSystemMapSource=read('lib/weave-system-map.ts')
 const dashboardWorldSource=read('components/world/weave-dashboard-world.tsx')
 assert.ok(publicWorldSource.includes('data-weave-public-entry-world="true"'),'WEAVE homepage declares the public entry world')
-assert.ok(publicWorldSource.includes('AI has a place inside participation'),'Public world explains AI as participation rather than a detached chatbot')
+assert.ok(publicWorldSource.includes('Flame has a place inside participation')&&publicWorldSource.includes('Flame is trained and provided by Administrations')&&publicWorldSource.includes('People remain responsible for their decisions'),'Public world explains Weave Flame within participation while preserving human responsibility')
 assert.ok(weaveSystemMapSource.includes("principle: 'AI participates inside human movement; it does not replace the human source.'"),'WEAVE system map protects the AI participation principle')
 assert.ok(weaveSystemMapSource.includes("AI does not own territory"),'AI participation keeps human authority and ownership boundaries')
 assert.ok(!dashboardWorldSource.includes('data-ai-participation'),'Role worlds do not place AI explanation overlays over navigation; AI context remains inside working stations')

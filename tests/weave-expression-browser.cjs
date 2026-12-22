@@ -494,10 +494,16 @@ async function checkEchoWorkspaces(browser) {
       const chatColors=await talk.evaluate(element=>{
         const rgb=value=>value.match(/\d+/g).slice(0,3).map(Number)
         const tab=element.querySelector('[data-weave-flame-tabs] button[aria-pressed=true]')
-        return {chat:rgb(getComputedStyle(element).backgroundColor),tab:rgb(getComputedStyle(tab).backgroundColor),text:rgb(getComputedStyle(tab).color),scheme:getComputedStyle(element).colorScheme}
+        const channel=element.querySelector('[data-flame-reading-channel]')
+        const channelStyle=getComputedStyle(channel)
+        const frameStyle=getComputedStyle(element)
+        return {reading:rgb(channelStyle.backgroundColor),readingText:rgb(channelStyle.color),channelMaterial:channelStyle.backgroundImage,frameMaterial:frameStyle.backgroundImage,tab:rgb(getComputedStyle(tab).backgroundColor),text:rgb(getComputedStyle(tab).color),scheme:frameStyle.colorScheme}
       })
       assert.equal(chatColors.scheme,'light')
-      assert.ok(chatColors.chat.every(value=>value>240),'Echo has a warm-white conversation surface')
+      assert.ok(chatColors.reading.every(value=>value>=205),'Echo preserves a light mineral reading channel')
+      assert.match(chatColors.channelMaterial,/limestone\.webp/,'Echo reading channel uses the real mineral finish')
+      assert.match(chatColors.frameMaterial,/machined-aluminum\.webp/,'Echo enclosure uses the machined metal finish')
+      assert.ok(contrast(chatColors.readingText,chatColors.reading)>=4.5,'Echo reading channel remains legible')
       assert.ok(contrast(chatColors.text,chatColors.tab)>=4.5,'The selected chat tab remains readable on Plus gold')
       const intro=talk.getByRole('heading',{name:'What would you like to do?'})
       await intro.waitFor({state:'visible'})

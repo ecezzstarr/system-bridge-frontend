@@ -39,7 +39,9 @@ const required=[
   "registration: '/register?role=bridger'",
   "enter: '/login?portal=admin'",
   'data-home-farm-to-family',
-  'AI has a place inside participation',
+  'Flame has a place inside participation',
+  'Flame is Weave’s trained operational intelligence, provided by Administrations.',
+  'data-weave-participation-guide',
   'data-weave-public-entry-world="true"',
 ]
 for(const phrase of required)assert.ok(source.includes(phrase),'Homepage missing: '+phrase)
