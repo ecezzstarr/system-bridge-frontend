@@ -58,11 +58,11 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
    if(!controller.signal.aborted){setBusy(false);onBusyChange(false);notifyFlameUsage()}
   }
  }
- return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} aria-label="River workspace conversation">
+ return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} data-flame-chat-surface="river" aria-label="River workspace conversation">
   <FlameChatIdentity name="River" detail="Flame · Company guidance"/>
-  <div className={chat.scroll} aria-label="River conversation" aria-live="polite">
+  <div className={chat.scroll} data-flame-reading-channel aria-label="River conversation" aria-live="polite">
    <div className={chat.log}>
-    {turns.length?turns.map((turn,i)=><article key={i} className={turn.role==='user'?chat.bubble:chat.reply}>
+    {turns.length?turns.map((turn,i)=><article key={i} className={turn.role==='user'?chat.bubble:chat.reply} data-flame-record={turn.role}>
      <p className={chat.speaker}>{turn.role==='user'?'You':'River'}</p>
      <p className="whitespace-pre-wrap break-words">{turn.content}</p>
     </article>):<div className={chat.empty}><h3>What would you like to understand?</h3>

@@ -10,7 +10,7 @@ assert.ok(grounds.includes('href="/file-folder-preview"'), 'New Company Grounds 
 const purchase = read('app/file-folder/page.tsx')
 const preview = read('app/file-folder-preview/page.tsx')
 const manifest = read('app/manifest.ts')
-const icon = '/weave-app-icons/192.png?v=4'
+const icon = '/weave-app-icons/presence-20261222-192.png'
 assert.ok(manifest.includes(icon) && preview.includes('src="' + icon + '"') && preview.includes('src="/weave-logo.svg?v=4"'),
   'The preview uses the official wordmark and the same icon as the installable app')
 const bridgePurchase = read('components/bridge/file-folder-purchase.tsx')

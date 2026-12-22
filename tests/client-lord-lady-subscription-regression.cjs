@@ -33,5 +33,6 @@ assert.ok(panel.includes('Subscribe · <UsdValue trx={600} /> / month'),'UI open
 assert.ok(!panel.includes('Requested position<select'),'Lord/Lady is not manually selected')
 assert.ok(lifestyle.includes("if (role === 'client')")&&lifestyle.includes('getClientMonthlyStanding(userId)'),'Client Lifestyle requires verified subscription')
 assert.ok(notebook.includes('Real Client product sales fund expenses'),'Enterprise economics focus on Client-owned products')
-assert.ok(header.includes('Client · File Folder'),'Unsubscribed Clients are not called Lord/Lady in header')
+const departmentLabels=read('lib/weave-company-grounds-directory.ts')
+assert.ok(header.includes('WEAVE_DEPARTMENT_LABELS[authUser.role]')&&departmentLabels.includes("client: 'Dream Lovely · Client Department'")&&!header.includes('Lord/Lady'),'Shared Client header shows the department rather than granting a paid Lord/Lady title')
 console.log('Client gender registration, paid 600 System Switch Lord/Lady elevation and Client product surplus policy checks passed')

@@ -13,7 +13,7 @@ type PlaceId = 'hope'|'stability'|'administrations'|'dream'|'management'|'sunshi
 
 const PLACES: Record<PlaceId,{name:string;department:string;role?:string;description:string}> = {
   hope:{name:'Hope',department:'Bridgers',role:'bridger',description:'Prospect acquisition, outreach, Bridge AI and social production'},
-  stability:{name:'Stability',department:'Agents',role:'agent',description:'Distribution, stores, logistics and practical support'},
+  stability:{name:'Stability',department:'Agents',role:'agent',description:'Company products, distribution, physical jobs and approved services'},
   administrations:{name:'Administrations',department:'A Time',role:'admin',description:'Company systems, oversight, infrastructure and authorized release'},
   dream:{name:'Dream Lovely',department:'Clients',role:'client',description:'File Folders, client enterprises, products and Customer Doors'},
   management:{name:'Company Managements',department:'Staff workspaces',description:'Regional management and company staff coordination'},

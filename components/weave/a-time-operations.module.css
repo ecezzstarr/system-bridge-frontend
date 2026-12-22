@@ -41,3 +41,21 @@
  .progress [aria-current="step"]{color:CanvasText;text-decoration-color:CanvasText}
  .frame :focus-visible,.lane :focus-visible,.publisher :focus-visible{outline-color:Highlight}
 }
+
+/* Same hardware finish, whether the operator enters through the department
+   workshop or opens it with Eight. The action/evidence form remains opaque. */
+.frame {background:var(--weave-industry-chassis,#e8ecec);box-shadow:var(--weave-industry-shadow,0 8px 18px #263a4720)}
+.desk,.lane,.publisher {background:var(--weave-industry-panel,#fdfbf5);border-color:var(--weave-industry-seam,#aeb7ba)}
+.lane,.publisher {border-block-start:2px solid var(--weave-industry-brass,#95713e)}
+.chamber {
+ background:var(--weave-industry-glass,#183042);
+ border:2px solid #aa956b;
+ box-shadow:inset 0 1px 8px #081923bd,inset 0 0 0 3px #ffffff22,0 2px 0 #aeb7ba,0 4px 7px #2a415125;
+}
+.chamber img {filter:drop-shadow(0 2px 5px #a4d9f360)}
+.progress {background:var(--weave-industry-chassis,#e8ecec);box-shadow:inset 0 1px #fff}
+.detail {background:#fffefa}
+@media(forced-colors:active) {
+ .frame,.desk,.lane,.publisher,.progress,.detail,.chamber{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ .chamber img{filter:none}
+}

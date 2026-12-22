@@ -37,9 +37,14 @@ const TASKS:Record<string,{keywords:string;requirements:string;nextStep:string}>
     nextStep:'Ask the native guide to check the phone or show the one-step staging launch.',
   },
   '/agent/work':{
-    keywords:'food sell products get started stock order supply shops customers distributor',
-    requirements:'Active Agent position. Confirm current prices and stock requirements before committing money.',
-    nextStep:'Choose one product; check the actual order, stock and payment status.',
+    keywords:'company products sell distribute food goods services approved physical work jobs errands assignments get started stock order supply shops customers distributor',
+    requirements:'Active Agent position; confirm each available product, service, job release or appointment and its current terms.',
+    nextStep:'Choose an available company product, approved service or released physical job and follow its actual operating record.',
+  },
+  '/weave/reach-delivery':{
+    keywords:'physical jobs job errand errands delivery in person assigned task obstacle removal receipt evidence handoff regional work',
+    requirements:'Use the authorized role view. Agent work must be released and eligible in the assigned operation.',
+    nextStep:'Open the relevant queue. An eligible Agent reviews the fee and transport before pickup and submits original receipt or handoff evidence after the work.',
   },
   '/agent/food-order':{
     keywords:'buy stock agility food carton order prepare supplier pay',
@@ -216,7 +221,7 @@ function queryTokens(value:string){
   return [...new Set(normalize(value).split(' ').filter(w=>w.length>1&&!stopWords.has(w)))]
 }
 const roleStart:Record<WeaveSearchRole,string[]>={
-  agent:['/agent/work','/agent/outlet-training','/agent/distribution','/agent/commissions','/weave/lifestyles','/echo'],
+  agent:['/agent/work','/weave/reach-delivery','/agent/outlet-training','/agent/distribution','/agent/commissions','/weave/lifestyles','/echo'],
   bridger:['/bridger/crossing-notebook','/weave/market/prospects','/bridger/bridge-ai','/bridger/email-outreach','/weave/lifestyles','/echo'],
   client:['/client/system-switch','/client/system-store','/wallet','/ledger','/client/staff-workspace','/echo'],
   admin:['/admin/control-center','/admin/orders','/admin/employment-applications','/admin/customer-door-settlements','/admin/release-workshop','/admin/environment-organizer'],

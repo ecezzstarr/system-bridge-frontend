@@ -17,6 +17,8 @@ import { useAuth } from "@/lib/auth-provider"
 import {watchBalance,refreshBalance} from '@/lib/wallet-balance-client'
 import { visiblePoll } from "@/lib/visible-poll"
 import { AmbiencePreferenceControl } from '@/components/world/ambience-preference'
+import { InlineLiveSound } from '@/components/personal-flame'
+import { WEAVE_DEPARTMENT_LABELS } from '@/lib/weave-company-grounds-directory'
 
 interface AppHeaderProps {
   user?: {
@@ -26,12 +28,17 @@ interface AppHeaderProps {
   }
 }
 
-export function AppHeader({ user }: AppHeaderProps) {
+export function AppHeader(_props: AppHeaderProps) {
   const usd = useUsdValue()
   const router = useRouter()
   const [search, setSearch] = useState("")
-  const { user: authUser, token, logout } = useAuth()
-  const effectiveUser = user || (authUser ? { name: authUser.name || 'WEAVE User', role: authUser.role || 'user', avatar: authUser.avatar || undefined } : undefined)
+  const { user: authUser, token, logout, isAuthenticated } = useAuth()
+  // Account identity belongs to the current authenticated session only; never
+  // use somebody else's passed-in profile or an email address as display name.
+  const accountName = [authUser?.name,authUser?.username].find(value=>typeof value==='string'&&value.trim()&&!/^\S+@\S+\.\S+$/.test(value.trim()))?.trim() || 'My account'
+  const effectiveUser = isAuthenticated && authUser?.id
+    ? {name:accountName,role:authUser.role || 'user',avatar:authUser.avatar}
+    : undefined
   const [accountOpen, setAccountOpen] = useState(false)
   const isAdministrator=authUser?.role==='admin'
   const flameName='Flame'
@@ -88,27 +95,8 @@ export function AppHeader({ user }: AppHeaderProps) {
 
   if (!effectiveUser) return null
 
-  const positionLabel = effectiveUser.role === 'bridger'
-    ? 'Hope · Bridger'
-    : effectiveUser.role === 'agent'
-      ? 'Stability · Agent'
-      : effectiveUser.role === 'client'
-        ? 'Client · File Folder'
-        : effectiveUser.role === 'admin'
-          ? 'A Time · Administrations'
-          : effectiveUser.role
-  const presenceLabel = effectiveUser.role === 'bridger'
-    ? 'Hope'
-    : effectiveUser.role === 'agent'
-      ? 'Stability'
-      : effectiveUser.role === 'client'
-        ? 'Lord/Lady'
-        : effectiveUser.role === 'admin'
-          ? 'A Time'
-          : 'Presence'
-  const roleLabel = effectiveUser.role === 'admin'
-    ? 'Administrations'
-    : effectiveUser.role.charAt(0).toUpperCase() + effectiveUser.role.slice(1)
+  const positionLabel = (authUser?.role && WEAVE_DEPARTMENT_LABELS[authUser.role]) || 'Weave · Account'
+  const accountControlLabel = `Open ${effectiveUser.name} account controls, ${positionLabel}`
   const lifestyleVisible=['agent','bridger','client'].includes(effectiveUser.role)
 
   const renderAvatar = (mobile = false) => (
@@ -137,8 +125,8 @@ export function AppHeader({ user }: AppHeaderProps) {
       className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-12 w-[min(14rem,calc(100vw-1rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#030914]/96 p-2 shadow-2xl backdrop-blur-xl`}
     >
       <div className="border-b border-white/[.07] px-3 py-2">
-        <p className="truncate text-[10px] font-black text-white">{effectiveUser.name}</p>
-        <p className="mt-0.5 text-[8px] font-black uppercase tracking-[.14em] text-slate-500">{positionLabel} position</p>
+        <p className="break-words text-xs font-bold text-white">{effectiveUser.name}</p>
+        <p className="mt-0.5 text-[8px] font-black uppercase tracking-[.14em] text-slate-500">{positionLabel}</p>
       </div>
       {['agent', 'bridger', 'client', 'admin'].includes(effectiveUser.role) && (
         <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department workspace</a>
@@ -192,6 +180,7 @@ export function AppHeader({ user }: AppHeaderProps) {
     <header
       className="weave-header relative z-40 mx-2 mt-2 mb-1 flex min-h-12 shrink-0 min-w-0 items-center rounded-full border border-border bg-background px-2 sm:mx-3 sm:px-3 md:mx-5 md:px-4"
       data-weave-world-header="top"
+      data-weave-account-header="true"
     >
       <Link href="/" className="weave-company-home" aria-label="Weave of Presence Ltd · Company Grounds">
         <img src="/icon.svg?v=4" alt="" width={32} height={32} />
@@ -207,13 +196,13 @@ export function AppHeader({ user }: AppHeaderProps) {
             type="button"
             onClick={() => setAccountOpen(open => !open)}
             className="flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-full px-1 text-left hover:bg-muted/50"
-            aria-label={`Open ${positionLabel} position controls`}
+            aria-label={accountControlLabel}
             aria-expanded={accountOpen}
           >
             {renderAvatar(true)}
-            <span className="min-w-0">
-              <span className="block truncate text-[11px] font-semibold leading-tight text-foreground">{presenceLabel}</span>
-              <span className="mt-0.5 block truncate text-[10px] font-medium leading-tight text-muted-foreground">{isAdministrator?<><span className="min-[430px]:hidden">Admin</span><span className="hidden min-[430px]:inline">Administrations</span></>:roleLabel}</span>
+            <span className="min-w-0 flex-1">
+              <span data-weave-account-owner className="block truncate text-xs font-bold leading-tight text-foreground" title={effectiveUser.name}>{effectiveUser.name}</span>
+              <span data-weave-account-department className="mt-0.5 block text-[10px] font-semibold leading-tight text-muted-foreground">{positionLabel}</span>
             </span>
             <span
               data-weave-live-word="station"
@@ -250,7 +239,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <Wallet className="h-4 w-4 text-cyan-300" />
         </Button>
 
-        {authUser?.id&&<button type="button" onClick={openFlame} aria-label={`Open ${flameName} workspace`} className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
+        {authUser?.id&&<button type="button" onClick={openFlame} data-weave-flame-entry aria-label={`Open ${flameName} workspace`} className="h-11 w-10 shrink-0 rounded-full text-primary hover:bg-muted/50"><Flame className="mx-auto h-5 w-5"/></button>}
         <div className="shrink-0" data-phone-chrome="signal">
           <NotificationBell position="phone" />
         </div>
@@ -300,20 +289,25 @@ export function AppHeader({ user }: AppHeaderProps) {
             <button
               type="button"
               onClick={() => setAccountOpen(open => !open)}
-              className="rounded-full"
-              aria-label="Open position controls"
+              className="flex min-h-11 items-center gap-2 rounded-full px-1 text-left hover:bg-muted/50"
+              aria-label={accountControlLabel}
               aria-expanded={accountOpen}
             >
               {renderAvatar(false)}
+              <span className="min-w-0 max-w-[15rem]">
+                <span data-weave-account-owner className="block truncate text-xs font-bold leading-tight text-foreground" title={effectiveUser.name}>{effectiveUser.name}</span>
+                <span data-weave-account-department className="mt-0.5 block text-[10px] font-semibold leading-tight text-muted-foreground">{positionLabel}</span>
+              </span>
             </button>
             {accountOpen && renderAccountMenu('right')}
           </div>
 
-          {authUser?.id&&<button type="button" onClick={openFlame} aria-label={`Open ${flameName} workspace`} className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>{flameName}</button>}
+          {authUser?.id&&<button type="button" onClick={openFlame} data-weave-flame-entry aria-label={`Open ${flameName} workspace`} className="flex items-center gap-1.5 text-xs font-bold text-amber-300"><Flame className="h-4 w-4"/>{flameName}</button>}
           <NotificationBell position="desktop" />
         </div>
       </div>
 
+      {authUser?.id&&<InlineLiveSound/>}
     </header>
   )
 }

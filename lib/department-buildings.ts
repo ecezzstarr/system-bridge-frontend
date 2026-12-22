@@ -23,7 +23,8 @@ export const firstWorkshops: Record<NativeDepartment, FirstWorkshop[]> = {
   ],
   stability: [
     { href: '/agent/outlet-training', name: 'Outlet Training', action: 'Learn how to approach a shop and explain the products.' },
-    { href: '/agent/work', name: 'Agent Work', action: 'Choose a product and check how to order stock.' },
+    { href: '/agent/work', name: 'Agent Work', action: 'Choose an available company product, approved service or released physical job.' },
+    { href: '/weave/reach-delivery', name: 'Physical Jobs', action: 'Review released regional work, its terms and original completion evidence.' },
     { href: '/agent/distribution', name: 'Distribution', action: 'Supply an outlet and record the sale.' },
     { href: '/agent/commissions', name: 'Commissions', action: 'Check your recorded earnings.' },
     { href: '/referrals', name: 'Referral Movement', action: 'Invite staff through your own referral entrance and track verified ₦500 rewards.' },

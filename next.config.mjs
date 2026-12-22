@@ -18,6 +18,11 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      ...['/manifest.webmanifest', '/manifest.json'].map(source => ({ source, headers: [
+        { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        { key: 'CDN-Cache-Control', value: 'no-store' },
+        { key: 'Cloudflare-CDN-Cache-Control', value: 'no-store' },
+      ] })),
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },
     ]
   },

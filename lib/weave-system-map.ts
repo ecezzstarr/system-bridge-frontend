@@ -48,7 +48,7 @@ export const WEAVE_SYSTEM_MAP = {
     agent: {
       name: 'Agent',
       kind: 'employee',
-      description: 'Stability · Work face to face. Sell food made by Stability in your shop or distribute it to other stores. Working for a Client requires separate Legion employment through Lifestyle.',
+      description: 'Stability · Work face to face. Sell company products and distribute them to customers and stores. Carry out approved lawful physical jobs and services in person. Working for a Client requires separate Legion employment through Lifestyle.',
     },
     admin: {
       name: 'Administrations',

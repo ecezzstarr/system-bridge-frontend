@@ -101,6 +101,7 @@ export const WORKSHOP_DOCUMENTATION = [
     "title": "Stability · Physical distribution",
     "routes": [
       "/agent/distribution",
+      "/agent/work",
       "/agent/store",
       "/agent/functions"
     ],
@@ -208,9 +209,9 @@ const lessons = {
     example: 'A Bridger can research a prospect, prepare an appropriate introduction and follow up if the person is interested. If the prospect wants to learn more, the Bridger explains the next official step. A response or sale is not guaranteed. Would you like to understand earnings?'
   },
   stability: {
-    introduction: 'Stability is the department of Agents. Agents participate in physical sales, product distribution and delivery. Their work connects company products with customers in the physical environment. Would you like to understand the work or earnings?',
-    simple: 'An Agent helps products reach customers. That means understanding stock, orders, delivery and customer needs. Would you like an example?',
-    deeper: 'Stability requires accurate stock and order records, realistic delivery arrangements and compliance with product and settlement rules. Would you like to explore distribution or earning?',
+    introduction: 'Stability is the department of Agents. Agents sell and distribute available company products, deliver approved services, complete released physical jobs and other authorized company work. Client employment requires a separate accepted Legion position. Would you like to understand the work or earnings?',
+    simple: 'An Agent helps company products and services reach people and completes released in-person tasks. Food distribution is one example, not the whole role. Would you like an example?',
+    deeper: 'Stability requires accurate product, service and job records, realistic delivery arrangements and compliance with the applicable terms and verification. Product sales, verified job completion and Client employment are separate movements. Would you like to explore distribution or earning?',
     example: 'An Agent receives an eligible order, checks stock and delivery requirements, and records the completed transaction through the correct workshop. Actual earnings depend on the applicable product and company rules. Would you like to understand distribution?'
   },
   dream: {

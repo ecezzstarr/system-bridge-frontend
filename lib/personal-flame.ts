@@ -57,7 +57,7 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   const lastInstruction=history.filter(m=>m.role==='user'&&m.mode==='native').slice(-1)[0]
   const roles:Record<string,string>={
     bridger:'Hope: find prospects, communicate respectfully and record genuine responses.',
-    agent:'Stability: organize physical orders, stock, delivery and customer records.',
+    agent:'Stability: sell and distribute available company products, deliver approved services, take released physical jobs and carry out other authorized company work. Client employment is separate through an accepted Legion position.',
     client:'Dream Lovely: direct your enterprise, build and connect your File Folder systems.',
     admin:'A Time: maintain continuity, verify records and authorize company development.',
     legion:'Legion: carry out the work assigned within your Client employment.'

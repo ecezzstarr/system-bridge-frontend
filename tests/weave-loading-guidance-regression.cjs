@@ -42,7 +42,7 @@ const loopRegistry=read('app/(app)/company/loops/page.tsx')
 assert.ok(loopRegistry.includes('data-company-loop-one-explanation'),'Loop registry teaches current period without fabricating published agreements')
 const departmentMap=read('lib/weave-system-map.ts')
 const stabilityDescription=departmentMap.split('\n').find(line=>line.includes("description: 'Stability ·"))||''
-assert.ok(stabilityDescription.includes('Work face to face')&&stabilityDescription.includes('Sell food made by Stability')&&stabilityDescription.includes('distribute it to other stores')&&stabilityDescription.includes('separate Legion employment'),'Stability preserves physical sales, distribution and delivery')
+assert.ok(stabilityDescription.includes('Work face to face')&&stabilityDescription.includes('Sell company products')&&stabilityDescription.includes('distribute them to customers and stores')&&stabilityDescription.includes('approved lawful physical jobs and services')&&stabilityDescription.includes('separate Legion employment'),'Stability preserves company-product sales, distribution, lawful physical jobs and services')
 assert.doesNotMatch(stabilityDescription,/\bNigerians\b/,'Stability is not restricted to a nationality')
 assert.ok(departmentMap.includes('All Bridger work happens online')&&departmentMap.includes('introduce interested people to File Folders'),'Hope preserves its genuine digital commercial focus')
 assert.ok(trainingBriefsForRole('bridger')[1].body.includes('unverified'))

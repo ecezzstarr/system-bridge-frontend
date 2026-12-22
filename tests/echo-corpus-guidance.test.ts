@@ -56,6 +56,10 @@ for(const [role,department] of [['agent','Stability'],['bridger','Hope'],['clien
   assert.ok(result?.guidance.includes(department),role)
   assert.ok(result?.sources[0]?.title.includes(department),role)
 }
+const stabilityOrientation=echoCorpusGuidance('Explain my department','agent')
+assert.match(stabilityOrientation?.guidance||'',/available company products.*approved services.*released physical jobs.*separate accepted Legion position/)
+assert.ok(stabilityOrientation?.directions.some(direction=>direction.href==='/agent/work'))
+assert.match(riverProcedure('What is an Agent?')||'',/available company products.*approved services.*released physical jobs.*separate accepted Legion position/)
 assert.equal(echoCorpusGuidance('Explain release verification','client'),null)
 assert.equal(echoCorpusGuidance('Explain model training','agent'),null)
 assert.equal(echoCorpusGuidance('Explain my department','visitor'),null)
