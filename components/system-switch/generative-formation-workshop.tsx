@@ -8,11 +8,13 @@ import { deriveFormationDesign, type FormationDesign } from '@/lib/file-folder-f
 import { SOURCE_SYSTEM_KINDS, createSourceEnginePlan, type SourceEnginePlan } from '@/lib/file-folder-source-engine'
 import { assemblyStations, canStartStation, stationStatus, type AssemblyWorld, type Station } from '@/lib/file-folder-assembly'
 import type { FileFolderThemeId } from '@/lib/file-folder-world-presets'
+import { DEFAULT_LINE, readLineSettings, type LineSettings } from '@/lib/file-folder-line-trial'
+import { LineControls, useLineTrial } from './file-folder-trial-controls'
 import type { AssemblyView } from './file-folder-assembly-scene'
 
 const Scene=lazy(()=>import('./file-folder-assembly-scene'))
 type Specification={
-  name:string; purpose:string; materials:FormationMaterial[]; design?:FormationDesign; sourcePlan?:SourceEnginePlan
+  name:string; purpose:string; materials:FormationMaterial[]; lineTrial?:LineSettings; design?:FormationDesign; sourcePlan?:SourceEnginePlan
 }
 type Formation={id:string;specification:Specification}
 type Props={
@@ -30,16 +32,20 @@ const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl
 const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-slate-100 disabled:opacity-40'
 const field='mt-1 block w-full min-w-0 rounded-xl border border-[#345067] bg-[#0a1825] p-3 text-sm text-white'
 const fallback=<div role="status" className="p-5 text-sm text-slate-200">3D is unavailable. Select a station below to inspect its materials and operate it.</div>
-class SceneBoundary extends Component<{children:ReactNode},{failed:boolean}>{
+class SceneBoundary extends Component<{children:ReactNode;onLost:()=>void},{failed:boolean}>{
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(){this.props.onLost()}
   render(){return this.state.failed?fallback:this.props.children}
 }
 
-function Assembly({spec,stations,theme,active,selection,select}:{
-  spec:Specification;stations:Station[];theme:FileFolderThemeId;active:boolean;selection:string;select:(id:string)=>void
+function Assembly({spec,stations,theme,active,selection,select,children,rates,changeRates,draft}:{
+  spec:Specification;stations:Station[];theme:FileFolderThemeId;active:boolean;selection:string;select:(id:string)=>void;children:ReactNode
+  rates:LineSettings;changeRates:(settings:LineSettings)=>void;draft:boolean
 }){
   const [view,setView]=useState<AssemblyView>('Assembly')
+  const manufacturing=spec.sourcePlan?.systemKind==='manufacturing'
+  const inTrial=view==='Trial'
   const [rotation,turn]=useState(.48)
   const [inspect,setInspect]=useState(false)
   const [lost,setLost]=useState(false)
@@ -47,16 +53,17 @@ function Assembly({spec,stations,theme,active,selection,select}:{
   const [supported,setSupported]=useState(false)
   const [reduce,setReduce]=useState(true)
   const frame=useRef<HTMLDivElement>(null)
-  const onLost=useCallback(()=>setLost(true),[])
+  const trial=useLineTrial(inTrial&&active&&visible,rates,changeRates)
+  const onLost=useCallback(()=>{setLost(true);setView(view=>view==='Trial'?view:'Assembly')},[])
   useEffect(()=>{
     if(!active||!visible||supported||lost)return
     try {
       const gl=document.createElement('canvas').getContext('webgl2')
-      if(!gl){setLost(true);return}
+      if(!gl){onLost();return}
       gl.getExtension('WEBGL_lose_context')?.loseContext()
       setSupported(true)
-    } catch {setLost(true);return}
-  },[active,visible,supported,lost])
+    } catch {onLost();return}
+  },[active,visible,supported,lost,onLost])
   useEffect(()=>{
     const media=window.matchMedia('(prefers-reduced-motion: reduce)')
     const change=()=>setReduce(media.matches)
@@ -74,26 +81,27 @@ function Assembly({spec,stations,theme,active,selection,select}:{
   const nodes=spec.design?.nodes.filter(n=>n.kind!=='foundation')||[]
   const node=nodes.find(n=>n.id===selection)
   return <>
-    {!lost&&<div className="flex items-center gap-1 border-y border-white/10 px-2" aria-label="Model view" role="group">
-      {(['Blueprint','Assembly','Parts'] as const).map(mode=><button key={mode} type="button"
-        aria-pressed={view===mode} onClick={()=>setView(mode)}
+    {(!lost||manufacturing)&&<div className="flex items-center gap-1 border-y border-white/10 px-2" aria-label="Model view" role="group">
+      {(['Blueprint','Assembly','Parts','Trial'] as const).filter(tab=>tab==='Trial'?manufacturing:tab==='Assembly'||!lost).map(mode=><button key={mode} type="button"
+        aria-pressed={view===mode} onClick={()=>{setView(mode);setInspect(false)}}
         className={'min-h-11 flex-1 border-b-2 px-1 text-xs font-semibold '+(view===mode?'border-teal-200 text-teal-200':'border-transparent text-slate-300')}>{mode}</button>)}
     </div>}
     <div ref={frame} className="relative" data-assembly-view={view}>
-      {lost?fallback:<SceneBoundary><div style={{height:'clamp(226px,34dvh,340px)',background:view==='Blueprint'?'#0c304a':'radial-gradient(ellipse at 50% 32%,#ffffff,#c8d8dd)'}}>
+      {lost?(inTrial?<p className="px-4 pt-3 text-xs text-slate-300">3D is unavailable. Run the trial using the counters below.</p>:fallback):<SceneBoundary onLost={onLost}><div style={{height:'clamp(226px,34dvh,340px)',background:view==='Blueprint'?'#0c304a':'radial-gradient(ellipse at 50% 32%,#ffffff,#c8d8dd)'}}>
         {supported&&active&&<Suspense fallback={<div className="p-6 text-sm text-slate-500">Preparing 3D model…</div>}>
           <Scene stations={stations} theme={theme} design={spec.design} selection={selection} onSelect={select}
-            view={view} rotation={rotation} inspect={inspect} reduceMotion={reduce} onLost={onLost}/>
+            view={view} trial={inTrial?trial.frame:undefined} rotation={rotation} inspect={inspect} reduceMotion={reduce} onLost={onLost}/>
         </Suspense>}
       </div></SceneBoundary>}
       {!lost&&<div className="flex items-center justify-between gap-1 border-b border-white/10 p-1">
         <button type="button" aria-label="Rotate left" className="grid size-11 place-items-center" onClick={()=>turn(r=>r-Math.PI/4)}><RotateCcw size={17}/></button>
         <button type="button" aria-pressed={inspect} className="inline-flex min-h-11 items-center gap-2 text-sm text-teal-100" onClick={()=>setInspect(!inspect)}>
-          <Focus size={17}/>{inspect?'Whole model':'Inspect selection'}
+          <Focus size={17}/>{inspect?'Whole model':inTrial?'Inspect press':'Inspect selection'}
         </button>
         <button type="button" aria-label="Rotate right" className="grid size-11 place-items-center" onClick={()=>turn(r=>r+Math.PI/4)}><RotateCw size={17}/></button>
       </div>}
     </div>
+    {inTrial?<LineControls trial={trial} draft={draft}/>:<>
     <div className="px-4 pt-3">
       <label className="block text-xs text-slate-300">{lost?'Choose a station or design part':'Tap a model or choose a station' }
         <select className={field} value={selection} onChange={e=>select(e.target.value)}>
@@ -107,6 +115,8 @@ function Assembly({spec,stations,theme,active,selection,select}:{
         <p className="mt-1">Supported by {node.dependencies.map(id=>spec.design?.nodes.find(n=>n.id===id)?.name||id).join(', ')}. Select a File Folder system to review construction.</p>
       </div>}
     </div>
+    {children}
+    </>}
   </>
 }
 
@@ -165,6 +175,7 @@ export default function GenerativeFormationWorkshop(props:Props){
   const [systemKind,setKind]=useState('auto')
   const [materials,setMaterials]=useState<FormationMaterial[]>([])
   const [selected,select]=useState('')
+  const [changedRates,setRates]=useState<LineSettings|null>(null)
   const [loading,setLoading]=useState(true)
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
@@ -177,6 +188,7 @@ export default function GenerativeFormationWorkshop(props:Props){
   const draft=editing||!current
   const spec=draft?preview:current.specification
   const plan=spec?.sourcePlan
+  const rates=useMemo(()=>changedRates??readLineSettings(spec?.lineTrial)??DEFAULT_LINE,[changedRates,spec?.lineTrial])
 
   useEffect(()=>{
     if(!active||historyLoaded.current)return
@@ -224,10 +236,12 @@ export default function GenerativeFormationWorkshop(props:Props){
       if(!token)throw new Error('Client login required.')
       const response=await fetch('/api/client/generated-formations',{method:'POST',
         headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({action:'propose',name:name.trim(),description,systemKind,materials})})
+        body:JSON.stringify({action:'propose',name:name.trim(),description,systemKind,materials,
+          lineTrial:plan?.systemKind==='manufacturing'?rates:undefined})})
       const result=await response.json()
       if(!response.ok||!result.formation?.id)throw new Error(result.error||'Unable to save plan.')
       setFormations(previous=>[result.formation,...previous].slice(0,100))
+      setRates(null)
       setId(result.formation.id)
       setEditing(false)
       setName('');setDescription('');setMaterials([]);setKind('auto');select('')
@@ -243,6 +257,7 @@ export default function GenerativeFormationWorkshop(props:Props){
   function edit(source?:Specification){
     setPreviewReady(false)
     setPreview(null)
+    setRates(source?.sourcePlan?.systemKind==='manufacturing'?rates:null)
     setDescription(source?.purpose||'')
     setName(source?.name||'')
     setKind(source?.sourcePlan?.systemKind||'auto')
@@ -253,7 +268,7 @@ export default function GenerativeFormationWorkshop(props:Props){
     className="overflow-hidden border-b border-white/15 bg-[#0c1e2d] pb-4 text-white [overflow-wrap:anywhere]">
     <header className="flex items-center justify-between gap-2 px-4 py-3">
       <div className="flex items-center gap-2"><Box size={19} className="text-teal-200"/><h3 className="text-lg font-semibold">Formation workshop</h3></div>
-      {current&&<button type="button" className={secondary} disabled={saving} onClick={()=>{if(draft){setEditing(false);select('');setError('')}else edit()}}>
+      {current&&<button type="button" className={secondary} disabled={saving} onClick={()=>{if(draft){setRates(null);setEditing(false);select('');setError('')}else edit()}}>
         {draft?'Back':<><Plus size={16}/>New</>}
       </button>}
     </header>
@@ -282,17 +297,22 @@ export default function GenerativeFormationWorkshop(props:Props){
           <span className="text-xs text-slate-300">{description.trim().length<15?'Enter at least 15 characters':previewReady?'Preview · '+plan?.systemKind:'Updating preview…'}</span>
         </div>
       </fieldset>:<div className="flex items-center gap-2 px-4 pb-3">
-        <select className={field+' flex-1'} aria-label="Saved formation" value={current.id} onChange={e=>{setId(e.target.value);select('')}}>
-          {formations.map(item=><option key={item.id} value={item.id}>{item.specification.name}</option>)}
+        <select className={field+' flex-1'} aria-label="Saved formation" value={current.id} onChange={e=>{setRates(null);setId(e.target.value);select('')}}>
+          {formations.map(item=>{
+            const line=readLineSettings(item.specification.lineTrial)
+            return <option key={item.id} value={item.id}>{item.specification.name}{line?' · '+line.production+' → '+line.packing+'/min':''}</option>
+          })}
         </select>
         <button className={secondary} type="button" onClick={()=>edit(current.specification)}><Pencil size={15}/>Revise as copy</button>
       </div>}
     {spec&&<>
-      {(stations.length>0||nodes.length>0)&&<Assembly key={draft?'draft':current.id} spec={spec} stations={stations} theme={theme} active={active} selection={selection} select={select}/>}
-      {stage&&<StationControls {...props} key={[current?.id,selection,stage.state,stage.fundingLocked,stage.quote?.materialRequired,stage.quote?.materialMissing].join(':')} stage={stage} spec={spec}/>}
+      {(stations.length>0||nodes.length>0)&&<Assembly key={draft?'draft-'+plan?.systemKind:current.id} spec={spec} stations={stations} theme={theme} active={active} selection={selection} select={select}
+        draft={draft} rates={rates} changeRates={setRates}>
+        {stage&&<StationControls {...props} key={[current?.id,selection,stage.state,stage.fundingLocked,stage.quote?.materialRequired,stage.quote?.materialMissing].join(':')} stage={stage} spec={spec}/>}
+        <p className="mt-3 px-4 text-xs leading-relaxed text-slate-300">Centre · Concept design. Outer stations · {draft?'Proposed systems.':'Shared systems in your File Folder. Assembly outlines show planned or paused systems.'}</p>
+      </Assembly>}
       <div className="mt-3 space-y-2 px-4 text-xs leading-relaxed text-slate-300">
         {!plan&&<p>{spec.purpose}</p>}
-        <p>Centre · Concept design. Outer stations · {draft?'Proposed systems.':'Shared systems in your File Folder. Assembly outlines show planned or paused systems.'}</p>
         {plan&&<details>
           <summary className="cursor-pointer py-3 text-sm font-medium text-teal-100">Plan and checks · {plan.systemKind}</summary>
           <div className="space-y-3">
