@@ -21,13 +21,21 @@ function harness({enabled=true,windows=true,active=prior,publicResponse=()=>live
   const query=strings.join('?')
   calls.push({query,args})
   if(query.includes('INSERT INTO')){row={id:jobId,target_sha:args[1],previous_sha:args[2],status:'queued',details:JSON.parse(args[4])};return [row]}
-  if(query.includes('SELECT target_sha,details'))return row?.status==='queued'?[row]:[]
+  if(query.includes('SELECT target_sha,previous_sha,details'))return row?.status==='queued'&&row.target_sha===args[2]&&row.previous_sha!==args[3]?[row]:[]
+  if(query.includes('SELECT target_sha,details'))return row?.status==='queued'&&row.previous_sha===args[2]?[row]:[]
   if(query.includes('SELECT target_sha,status'))return ['running','healthy'].includes(row?.status)?[row]:[]
   if(query.includes('SELECT previous_sha,status'))return row?.status==='running'?[row]:[]
   if(query.includes("status='running',started_at")){row={...row,status:'running'};return [row]}
-  if(query.includes("status='healthy',resolved_sha")){row={...row,resolved_sha:args[0],status:'healthy'};return [row]}
+  if(query.includes("status='healthy',resolved_sha")){
+   if(query.includes('reconciledLive')){
+    if(row?.status!=='queued'||row.target_sha!==args[4]||row.previous_sha!==args[5]||JSON.stringify(row.details)!==args[6])return []
+    row={...row,resolved_sha:args[0],status:'healthy',details:{...row.details,reconciledLive:true,verifiedBy:args[1]}}
+    return [row]
+   }
+   row={...row,resolved_sha:args[0],status:'healthy'};return [row]
+  }
   if(query.includes("status='rolled_back',resolved_sha")){row={...row,resolved_sha:args[0],status:'rolled_back'};return [row]}
-  if(query.includes("status='cancelled',finished_at")){if(row?.status!=='queued')return [];row={...row,status:'cancelled'};return [row]}
+  if(query.includes("status='cancelled',finished_at")){if(row?.status!=='queued'||row.previous_sha!==args[3]||row.target_sha===args[4])return [];row={...row,status:'cancelled'};return [row]}
   if(query.includes('SELECT id,server_key')) return row?[row]:[]
   throw Error(query)
  }
@@ -50,7 +58,7 @@ function harness({enabled=true,windows=true,active=prior,publicResponse=()=>live
   },
   require:(n)=>imports[n],
  })
- return {api:exports,env,calls,changePackage:p=>{currentPackage=p}}
+ return {api:exports,env,calls,changePackage:p=>{currentPackage=p},getRow:()=>row,setRow:r=>{row=r}}
 }
 
 test('Windows approval requires opt-in, explicit authorization, exact eligible package and an existing previous release',async()=>{
@@ -98,6 +106,44 @@ test('a Pages redirect or incomplete health cannot verify the target',async()=>{
   await assert.rejects(h.api.assertWindowsPublicRelease(target,async()=>response()),/readiness|not ready/)
  }
  await h.api.assertWindowsPublicRelease(target,async()=>liveAt(target))
+})
+
+test('a queued but exactly live approval can be explicitly reconciled, never cancelled or faked as a prior handoff',async()=>{
+ const h=harness()
+ await h.api.approveWindowsRelease({sha:target,operator,confirmation:'RELEASE'})
+ const request={...confirmation,targetSha:target,confirmation:'RECONCILE LIVE'}
+ await assert.rejects(h.api.reconcileWindowsLiveApproval(request),/equal the running laptop release/)
+ h.env.WEAVE_RELEASE_SHA=target
+ await assert.rejects(h.api.beginWindowsCutover({...confirmation,confirmation:'BEGIN CUTOVER'}),/No matching approval/)
+ await assert.rejects(h.api.cancelWindowsApproval({...confirmation,confirmation:'CANCEL'}),/unused/)
+ await assert.rejects(h.api.verifyWindowsCutover({...confirmation,confirmation:'VERIFY'}),/not running the approved/)
+ await assert.rejects(h.api.reconcileWindowsLiveApproval({...request,confirmation:'VERIFY'}),/explicitly/)
+ await assert.rejects(h.api.reconcileWindowsLiveApproval({...request,targetSha:prior}),/equal the running/)
+ const original=h.getRow()
+ h.setRow({...original,details:{...original.details,artifactDigest:undefined}})
+ await assert.rejects(h.api.reconcileWindowsLiveApproval(request),/pinned package digest/)
+ h.setRow(original)
+ // Main/package status may have advanced or the artifact expired; the existing immutable approval is the evidence.
+ h.changePackage({status:'artifact_missing'})
+ const result=await h.api.reconcileWindowsLiveApproval(request)
+ assert.equal(result.status,'healthy');assert.equal(result.resolved_sha,target)
+ assert.equal(result.details.reconciledLive,true);assert.equal(result.details.verifiedBy,operator)
+ const write=h.calls.find(x=>x.query.includes('reconciledLive'))
+ assert.match(write.query,/started_at IS NULL/);assert.doesNotMatch(write.query,/started_at=now/)
+ assert.match(write.query,/backup\/staging were not verified/)
+ assert.match(write.query,/details=\?::jsonb/)
+ await assert.rejects(h.api.reconcileWindowsLiveApproval(request),/No matching unresolved approval/)
+})
+
+test('reconciliation refuses public fallback, unhealthy evidence and a different live version without updating a record',async()=>{
+ for(const publicResponse of [()=>Response.redirect('https://weave-of-presence-public.pages.dev/',307),()=>liveAt(prior),
+    ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:true,media:false}})]){
+  const h=harness({publicResponse})
+  await h.api.approveWindowsRelease({sha:target,operator,confirmation:'RELEASE'})
+  h.env.WEAVE_RELEASE_SHA=target
+  await assert.rejects(h.api.reconcileWindowsLiveApproval({...confirmation,targetSha:target,confirmation:'RECONCILE LIVE'}),/readiness|not ready/)
+  assert.equal(h.getRow().status,'queued');assert.equal(h.calls.filter(x=>x.query.includes('reconciledLive')).length,0)
+ }
 })
 
 test('recording a restore requires the previous package and its public evidence rather than a UI claim',async()=>{

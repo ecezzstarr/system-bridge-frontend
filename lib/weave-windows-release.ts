@@ -20,6 +20,7 @@ function requireId(value: unknown, label: string): asserts value is string {
 }
 type ApprovalInput = { sha: unknown; operator: string; confirmation: unknown }
 type DecisionInput = { jobId: unknown; operator: string; confirmation: unknown }
+type LiveReconciliationInput = DecisionInput & { targetSha: unknown }
 
 export async function readWindowsReleaseApprovals() {
   if (!windowsReleaseLedgerConfigured()) return []
@@ -105,13 +106,58 @@ export async function cancelWindowsApproval(input: DecisionInput) {
   requireId(input.jobId, 'release request')
   requireId(input.operator, 'operator')
   if (input.confirmation !== 'CANCEL') throw new Error('Type CANCEL to abandon this unused approval.')
+  const active = process.env.WEAVE_RELEASE_SHA?.toLowerCase()
+  if (!fullReleaseSha(active)) throw new Error('Cannot establish whether the approval is unused.')
   await ensureReleaseWorkshopSchema()
   const [job] = await sql`UPDATE weave_release_jobs SET
     status='cancelled',finished_at=now(),verification='Administrations cancelled before the operator handoff.',
     details=jsonb_set(details,'{cancelledBy}',to_jsonb(${input.operator}::text),true)
     WHERE id=${input.jobId}::uuid AND server_key=${WINDOWS_SERVER} AND status='queued'
+      AND previous_sha=${active} AND target_sha<>${active}
       AND details->>'kind'=${KIND} RETURNING id,status`
-  if (!job) throw new Error('Only an unused Windows approval can be cancelled.')
+  if (!job) throw new Error('Only an unused Windows approval for the current previous release can be cancelled.')
+  return job
+}
+
+/** Recovery of a missing *record*, never deployment or retrospective staging approval.
+ * An already-active, previously approved exact package must not be restarted merely
+ * because the operator missed the normal pre-cutover ledger transition. */
+export async function reconcileWindowsLiveApproval(input: LiveReconciliationInput) {
+  requireLedger()
+  requireId(input.jobId, 'release request')
+  requireId(input.operator, 'operator')
+  if (input.confirmation !== 'RECONCILE LIVE') throw new Error('Confirm the observed live package explicitly.')
+  const active = process.env.WEAVE_RELEASE_SHA?.toLowerCase()
+  if (!fullReleaseSha(active) || !fullReleaseSha(input.targetSha) || input.targetSha.toLowerCase() !== active)
+    throw new Error('The confirmed target must equal the running laptop release.')
+  await ensureReleaseWorkshopSchema()
+  const [pending] = await sql`SELECT target_sha,previous_sha,details FROM weave_release_jobs
+    WHERE id=${input.jobId}::uuid AND server_key=${WINDOWS_SERVER} AND action='deploy_latest'
+      AND status='queued' AND target_sha=${active} AND previous_sha<>${active}
+      AND started_at IS NULL AND finished_at IS NULL AND resolved_sha IS NULL
+      AND worker_key IS NULL AND lease_token IS NULL AND details->>'kind'=${KIND} LIMIT 1`
+  if (pending?.target_sha !== active || !fullReleaseSha(pending?.previous_sha))
+    throw new Error('No matching unresolved approval for the exact live package. Refresh the workshop.')
+  const details = pending.details
+  if (!Number.isSafeInteger(details?.runId) || details.runId <= 0 ||
+      !Number.isSafeInteger(details?.artifactId) || details.artifactId <= 0 ||
+      details.artifactName !== 'weave-windows-candidate-'+active ||
+      typeof details.artifactDigest !== 'string' || !/^sha256:[a-f0-9]{64}$/i.test(details.artifactDigest))
+    throw new Error('The existing approval lacks a pinned package digest or identity. Review it with the laptop operator.')
+  // Never accept an operator's description, fallback page or different SHA as evidence.
+  // The immutable approval need not still be latest GitHub main or downloadable.
+  await assertWindowsPublicRelease(active)
+  const [job] = await sql`UPDATE weave_release_jobs SET
+    status='healthy',resolved_sha=${active},finished_at=now(),
+    verification='Exact previously approved SHA is running and publicly ready (database, accounts and media). Reconciled after the fact; the pre-cutover handoff and backup/staging were not verified by this record.',
+    details=jsonb_set(jsonb_set(details,'{reconciledLive}', 'true'::jsonb,true),'{verifiedBy}',to_jsonb(${input.operator}::text),true)
+    WHERE id=${input.jobId}::uuid AND server_key=${WINDOWS_SERVER} AND action='deploy_latest'
+      AND status='queued' AND target_sha=${active} AND previous_sha=${pending.previous_sha}
+      AND started_at IS NULL AND finished_at IS NULL AND resolved_sha IS NULL
+      AND worker_key IS NULL AND lease_token IS NULL AND details=${JSON.stringify(details)}::jsonb
+      AND details->>'kind'=${KIND}
+    RETURNING id,status,resolved_sha,finished_at`
+  if (!job) throw new Error('Approval changed before reconciliation. Refresh and inspect the release history.')
   return job
 }
 

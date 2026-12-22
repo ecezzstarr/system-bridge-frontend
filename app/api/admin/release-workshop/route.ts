@@ -3,7 +3,7 @@ import {getAuthUser} from '@/lib/auth-api'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
 import {assertDeployableMain,inspectWindowsReleasePackage,startWindowsReleasePackage,windowsPackageBuildConfigured} from '@/lib/weave-github-release'
 import {getReleaseWorkshopState,requestReleaseJob,cancelQueuedReleaseJob,fullReleaseSha,isWindowsReleaseHost} from '@/lib/weave-release-workshop'
-import {approveWindowsRelease,beginWindowsCutover,cancelWindowsApproval,readWindowsReleaseApprovals,recordWindowsRestore,
+import {approveWindowsRelease,beginWindowsCutover,cancelWindowsApproval,readWindowsReleaseApprovals,recordWindowsRestore,reconcileWindowsLiveApproval,
   verifyWindowsCutover,windowsReleaseLedgerConfigured} from '@/lib/weave-windows-release'
 export const dynamic='force-dynamic'
 
@@ -34,6 +34,8 @@ export async function POST(request:NextRequest){
   // a GitHub-to-host production release, matching the GitHub merge workshop.
   const workshop=await requireWorkshopAuthorization(request)
   if(!workshop.authorized)return workshop.response
+  if(String(workshop.session.user.id)!==String(auth.user!.id))
+    return NextResponse.json({error:'Appointed release operator must match the signed-in account'},{status:403})
   try{
     if(!request.headers.get('content-type')?.includes('application/json'))
       return NextResponse.json({error:'JSON submission required'},{status:415})
@@ -46,6 +48,7 @@ export async function POST(request:NextRequest){
         ?()=>approveWindowsRelease({sha:body?.targetSha,operator,confirmation:body?.confirmation})
         :action==='begin_windows_cutover'?()=>beginWindowsCutover(input)
         :action==='verify_windows_cutover'?()=>verifyWindowsCutover(input)
+        :action==='reconcile_windows_live'?()=>reconcileWindowsLiveApproval({...input,targetSha:body?.targetSha})
         :action==='cancel_windows_approval'?()=>cancelWindowsApproval(input)
         :action==='record_windows_restore'?()=>recordWindowsRestore(input)
         :null

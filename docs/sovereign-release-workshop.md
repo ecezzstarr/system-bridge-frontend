@@ -46,6 +46,26 @@ Linux/Oracle release worker and rollback queue remain disabled on Windows.
 5. Database recovery is separate from restoring an app package. Do not roll
    back schemas automatically.
 
+### Reconcile a missing handoff record, not the host
+
+If the laptop already reports the exact approved target but the approval is
+still queued, do not cancel the supposedly unused approval or restart the
+healthy application simply to advance the Workshop. An appointed operator can
+choose **Record verified live release**. This path requires the existing queued
+approval's full SHA and pinned package identity/digest, the identical active
+SHA, and a fresh exact public HTTPS readiness check. It records verification
+now while leaving the missing handoff timestamp unset. It does not establish
+that a backup, migration review or private rehearsal occurred; retain and
+inspect those operator records separately. It performs no host action.
+
+If the reported release matches neither the approval's previous nor target
+SHA, stop and investigate the host; the Workshop does not allow starting or
+cancelling that disputed approval. The normal pre-cutover handoff and verify
+sequence remains the required procedure. If an older running package lacks the
+reconciliation control, preserve its exact verification and backup evidence;
+use a separately authorized, targeted ledger recovery, not a fabricated
+handoff, blind cancellation or rolling back the healthy app.
+
 ### Windows bootstrap
 
 Perform one normal, separately approved Windows release to install this
