@@ -3,7 +3,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 
 // Isolated presentation fixtures: no production account, provider, payment or job publication.
-const fixtureUser={id:'11111111-1111-4111-8111-111111111111',role:'admin',name:'Presentation fixture',email:'fixture@example.invalid'}
+const fixtureUser={id:'11111111-1111-4111-8111-111111111111',role:'admin',name:'Presentation fixture',username:'admin_fixture',email:'fixture@example.invalid'}
 function silentWav(){
  const pcm=Buffer.alloc(8000*2*8) // 8 seconds, 8 kHz, mono, 16 bit
  const h=Buffer.alloc(44)
@@ -12,12 +12,12 @@ function silentWav(){
  h.writeUInt16LE(2,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(pcm.length,40)
  return Buffer.concat([h,pcm])
 }
-async function fixture(context,admin){
- if(admin)await context.addInitScript(user=>{
+async function fixture(context,account){
+ if(account)await context.addInitScript(user=>{
   localStorage.setItem('ssb_auth_token','material-fixture')
   localStorage.setItem('ssb_auth_user',JSON.stringify(user))
   localStorage.setItem('weave_live_sound_user_paused','1')
- },fixtureUser)
+ },account===true?fixtureUser:account)
  await context.route('**/__weave_material_fixture.wav',r=>r.fulfill({contentType:'audio/wav',body:silentWav()}))
  await context.route('**/api/**',route=>{
   const request=route.request(),url=new URL(request.url()),p=url.pathname
@@ -30,6 +30,29 @@ async function fixture(context,admin){
   if(p==='/api/rate/trx-usd')return route.fulfill({json:{usdPerTrx:.25}})
   return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
  })
+}
+const departmentLabels=['Hope · Bridger Department','Stability · Agentic Department','Dream Lovely · Client Department','A Time · Administrations Department']
+async function assertOwnHeader(page,account,expectedName,department){
+ const header=page.locator('[data-weave-account-header]')
+ const owner=header.locator('[data-weave-account-owner]:visible')
+ const label=header.locator('[data-weave-account-department]:visible')
+ await owner.waitFor({state:'visible',timeout:50000})
+ assert.equal(await owner.innerText(),expectedName)
+ assert.equal(await owner.getAttribute('title'),expectedName)
+ assert.equal(await label.innerText(),department)
+ assert(await label.evaluate(el=>el.scrollWidth<=el.clientWidth),'department title does not clip')
+ const menu=header.getByRole('button',{name:`Open ${expectedName} account controls, ${department}`})
+ await menu.waitFor({state:'visible'})
+ assert((await rect(menu)).height>=40,'account menu target remains comfortably tappable')
+ assert(!(await header.innerText()).includes(account.email),'private email is not a display label')
+ assert(await noPageOverflow(page))
+ await menu.click()
+ const panel=header.locator('[data-weave-account-menu]:visible')
+ await panel.waitFor()
+ assert((await panel.innerText()).includes(expectedName))
+ await panel.getByRole('link',{name:'Department workspace'}).waitFor()
+ assert.equal(await panel.getByRole('link',{name:'Department workspace'}).getAttribute('href'),'/'+account.role+'/dashboard')
+ await menu.click()
 }
 const noPageOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)
 const imageHas=(locator,material)=>locator.evaluate((e,m)=>getComputedStyle(e).backgroundImage.includes(m),material)
@@ -54,6 +77,8 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    const guide=grounds.locator('[data-weave-participation-guide]')
    await guide.waitFor({state:'visible',timeout:50000})
    assert.deepEqual(await guide.getByRole('link').evaluateAll(els=>els.map(e=>e.getAttribute('href')).filter(href=>!href.startsWith('#'))),['/register?role=bridger','/register?role=agent','/file-folder-preview','/login?portal=admin'])
+   for(const label of departmentLabels)assert((await guide.innerText()).includes(label))
+   assert.equal(await page.locator('[data-weave-account-owner]').count(),0,'anonymous grounds does not publish account identity')
    assert.match(await guide.innerText(),/company products, provide services and complete approved lawful physical jobs/)
    assert.match(await guide.innerText(),/Mandate.*Forensics/)
    assert.match(await guide.innerText(),/does not guarantee jobs, salary or earnings/)
@@ -63,6 +88,7 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    await overview.waitFor({state:'visible',timeout:50000})
    assert.deepEqual(await overview.getByRole('link').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),['/register?role=bridger','/register?role=agent','/file-folder-preview','/login?portal=admin'])
    assert.match(await overview.innerText(),/trained operational intelligence/)
+   for(const label of departmentLabels)assert((await overview.innerText()).includes(label))
    const overviewGrid=overview.locator('[data-company-time-departments]')
    assert.equal(await overviewGrid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length),width<640?1:2,'role descriptions use one readable phone column')
    assert.match(await overviewGrid.locator('h3').first().evaluate(el=>getComputedStyle(el).fontFamily),/Weave Manrope/,'role headings match the operating typography')
@@ -99,6 +125,7 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    await page.goto(origin+'/admin/dashboard',{waitUntil:'domcontentloaded',timeout:100000})
    const board=page.locator('[data-flame-primary-workspace="admin"]')
    await board.waitFor({timeout:50000})
+   await assertOwnHeader(page,fixtureUser,fixtureUser.name,departmentLabels[3])
    const model=board.getByRole('combobox',{name:'Flame model'})
    assert(await imageHas(board,'machined-aluminum.webp'))
    for(const name of ['eight','echo','river']){
@@ -179,6 +206,21 @@ module.exports=async function checkMaterialContinuity(browser,origin){
     assert.equal(await fallback.evaluate(el=>getComputedStyle(el).backgroundImage),'none')
    }
   }finally{await context.close()}
+  for(const [role,name,username,department] of [
+   ['bridger','Ada Hope', 'ada_bridger',departmentLabels[0]],
+   ['agent','', 'Tobi_Agentic',departmentLabels[1]],
+   ['client','Client with a deliberately extraordinarily long personal display name for truncation', 'client_fixture',departmentLabels[2]],
+  ]){
+   const account={...fixtureUser,role,name,username,email:role+'-not-for-display@example.invalid'}
+   const ownContext=await browser.newContext({viewport,reducedMotion:'reduce'})
+   try{
+    await fixture(ownContext,account)
+    const page=await ownContext.newPage()
+    await page.goto(origin+'/'+role+'/dashboard',{waitUntil:'domcontentloaded',timeout:100000})
+    await assertOwnHeader(page,account,name||username,department)
+    await page.screenshot({path:path.join(output,`material-account-${role}-${width}.png`)})
+   }finally{await ownContext.close()}
+  }
  }
  console.log('PASS: actual Grounds and Overview role entry guide, four decoded File Folder tiers, three recessed Flame reading boards, A Time job publishing at 360/393/1280; one in-flow DJ and forced-colors surfaces')
 }

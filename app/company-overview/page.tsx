@@ -90,7 +90,7 @@ export default function Home() {
             <div className="weave-home-departments mx-auto mt-4 grid gap-3 sm:grid-cols-2" data-company-time-departments>
               {departments.map(department => (
                 <article key={department.role} className="weave-home-department px-3 py-4">
-                  <h3 className="text-lg font-bold">{department.name} · {department.people}</h3>
+                  <h3 className="text-lg font-bold">{department.departmentLabel}</h3>
                   <p className="weave-home-role-purpose mt-2">{department.purpose}</p>
                   <p className="mt-2 text-sm leading-6">{department.step}</p>
                   <Link href={department.href} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold underline">{department.action}<ArrowRight className="h-4 w-4" aria-hidden="true"/></Link>

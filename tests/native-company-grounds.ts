@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES } from '../lib/weave-company-grounds-directory'
+import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES, WEAVE_DEPARTMENT_LABELS } from '../lib/weave-company-grounds-directory'
 const guest=companyGroundsDirectory()
 assert.deepEqual(WEAVE_PARTICIPATION_ROLES.map(role=>role.href),['/register?role=bridger','/register?role=agent','/file-folder-preview','/login?portal=admin'])
+assert.deepEqual(WEAVE_PARTICIPATION_ROLES.map(role=>role.departmentLabel),['Hope · Bridger Department','Stability · Agentic Department','Dream Lovely · Client Department','A Time · Administrations Department'])
 for(const role of WEAVE_PARTICIPATION_ROLES)assert.ok(role.purpose&&role.action&&role.step)
 assert.match(WEAVE_PARTICIPATION_ROLES.find(role=>role.role==='agent')!.purpose,/company products.*services.*physical jobs/)
 assert.match(WEAVE_PARTICIPATION_ROLES.find(role=>role.role==='agent')!.step,/fee.*evidence.*Forensics/)
@@ -19,6 +20,7 @@ assert.equal(findCompanyGroundsLinks(guest.links,'customer door').some(x=>x.href
 for(const [role,href] of Object.entries({client:'/client/dashboard',admin:'/admin/dashboard',agent:'/agent/dashboard',bridger:'/bridger/dashboard'})){
   const d=companyGroundsDirectory(role)
   assert.equal(d.department?.href,href)
+  assert.equal(d.department?.title,WEAVE_DEPARTMENT_LABELS[role as keyof typeof WEAVE_DEPARTMENT_LABELS])
   assert.equal(d.links.filter(x=>x.href.endsWith('/dashboard')).length,1)
   assert.equal(d.links.find(x=>x.id==='events')?.href,role==='client'?'/client/event':'/event')
 }

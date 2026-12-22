@@ -49,7 +49,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
         {isInitialized&&!user&&<section id="choose-department" className={styles.participation} aria-label="Choose your department" data-weave-participation-guide>
           <header><h2>Where do you want to participate?</h2><p>Choose the kind of work or business that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>
           <ul className={styles.roleChoices}>{WEAVE_PARTICIPATION_ROLES.map(role=><li key={role.role}>
-            <p className={styles.roleName}>{role.name} <span>· {role.people}</span></p>
+            <p className={styles.roleName}>{role.departmentLabel}</p>
             <p className={styles.rolePurpose}>{role.purpose}</p>
             <p className={styles.roleStep}>{role.step}</p>
             <Link href={role.href} prefetch={false} className={styles.roleAction}>{role.action}<ArrowRight aria-hidden size={16}/></Link>

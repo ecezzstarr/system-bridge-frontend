@@ -218,30 +218,34 @@ html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace] :i
 
 /* At narrow widths the extra sound instrument must not erase a department
    name. Keep DOM/keyboard order: brand, position, search, wallet, Flame,
-   notices, sound. Put the five commands on a second short rail only when
-   live sound is actually available; there is still no overlay. */
+   notices, sound. Keep the command rail separate on small phones even when
+   live sound is unavailable. There is still no overlay. */
 @media(max-width:479px) {
-  .weave-header:has(> [data-weave-inline-live-sound]) {
+  .weave-header[data-weave-account-header="true"] {
     display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));
     grid-template-rows:auto auto;gap:0;
   }
-  .weave-header:has(> [data-weave-inline-live-sound]) > .weave-company-home {
+  .weave-header[data-weave-account-header="true"]:not(:has(> [data-weave-inline-live-sound])) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .weave-header[data-weave-account-header="true"] > .weave-company-home {
     grid-column:1;grid-row:1;justify-self:start;
   }
-  .weave-header:has(> [data-weave-inline-live-sound]) > [data-weave-phone-order] {display:contents}
-  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="presence"] {
+  .weave-header[data-weave-account-header="true"] > [data-weave-phone-order] {display:contents}
+  .weave-header[data-weave-account-header="true"] [data-phone-chrome="presence"] {
     grid-column:2/-1;grid-row:1;
   }
-  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="interaction"] {grid-column:1;grid-row:2}
-  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="value"] {grid-column:2;grid-row:2}
-  .weave-header:has(> [data-weave-inline-live-sound]) [data-weave-phone-order] [data-weave-flame-entry] {grid-column:3;grid-row:2}
-  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="signal"] {grid-column:4;grid-row:2}
-  .weave-header:has(> [data-weave-inline-live-sound]) > [data-weave-inline-live-sound] {grid-column:5;grid-row:2}
-  .weave-header:has(> [data-weave-inline-live-sound]) :is([data-phone-chrome="interaction"],[data-phone-chrome="value"],[data-phone-chrome="signal"],[data-weave-inline-live-sound],[data-weave-phone-order] [data-weave-flame-entry]) {
+  .weave-header[data-weave-account-header="true"] [data-phone-chrome="interaction"] {grid-column:1;grid-row:2}
+  .weave-header[data-weave-account-header="true"] [data-phone-chrome="value"] {grid-column:2;grid-row:2}
+  .weave-header[data-weave-account-header="true"] [data-weave-phone-order] [data-weave-flame-entry] {grid-column:3;grid-row:2}
+  .weave-header[data-weave-account-header="true"] [data-phone-chrome="signal"] {grid-column:4;grid-row:2}
+  .weave-header[data-weave-account-header="true"] > [data-weave-inline-live-sound] {grid-column:5;grid-row:2}
+  .weave-header[data-weave-account-header="true"] :is([data-phone-chrome="interaction"],[data-phone-chrome="value"],[data-phone-chrome="signal"],[data-weave-inline-live-sound],[data-weave-phone-order] [data-weave-flame-entry]) {
     justify-self:center;
   }
-  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="presence"] button>span:nth-child(2) {
+  .weave-header[data-weave-account-header="true"] [data-phone-chrome="presence"] button>span:nth-child(2) {
     flex:1;min-width:0;
+  }
+  .weave-header[data-weave-account-header="true"] [data-weave-account-department] {
+    overflow-wrap:normal;word-break:normal;
   }
 }
 

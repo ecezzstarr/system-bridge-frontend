@@ -1758,7 +1758,7 @@ assert.ok(foodDistributionAdminApiSource.includes("user?.role!=='admin'")&&foodD
 assert.ok(foodDistributionAdminPageSource.includes('Approve appointment')&&foodDistributionAdminPageSource.includes('Decline')&&foodDistributionAdminPageSource.includes('Food Distribution Employment'),'Administrations has an actual decision desk for the new appointment path')
 assert.ok(foodDistributionWorkspaceSource.includes('food_distribution_manager')&&foodDistributionWorkspaceSource.includes('food_distribution_assistant_manager'),'Only approved Food Distribution appointments enter the staff workspace')
 assert.ok(foodDistributionLifestyleSource.includes('FOOD DISTRIBUTION MANAGER')&&foodDistributionLifestyleSource.includes('/weave/lifestyles/food-distribution'),'Agent Lifestyle exposes the separate Food Distribution application')
-assert.ok(adminHeaderSource.includes('A Time · Administrations')&&adminHeaderSource.includes("? 'A Time'")&&!adminHeaderSource.includes('A Cat · Administrations'),'The notification-bearing global header labels Administrations as A Time, not A Cat')
+assert.ok(adminHeaderSource.includes('WEAVE_DEPARTMENT_LABELS[authUser.role]')&&fs.readFileSync(path.join(root,'lib/weave-company-grounds-directory.ts'),'utf8').includes('A Time · Administrations Department')&&!adminHeaderSource.includes('A Cat · Administrations'),'The notification-bearing global header labels Administrations as A Time, not A Cat')
 console.log('Food Distribution employment and Administrations identity regression checks passed')
 
 const bridgerWorkingManualSource=fs.readFileSync(path.join(root,'app/(app)/bridger/working-manual/page.tsx'),'utf8')

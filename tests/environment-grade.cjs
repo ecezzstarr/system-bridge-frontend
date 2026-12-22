@@ -568,7 +568,7 @@ assert.ok(roleWorldSource.includes('data-role-world={role}'),'Agent Bridger and 
 assert.ok(roleWorldSource.includes('data-role-world-beacon={district.name}')&&roleWorldSource.includes('data-world-organization="presence-district-place"'),'Role worlds expose organized district beacons instead of scattered place cards')
 
 const departmentWorldSource = read('components/world/weave-dashboard-world.tsx')
-assert.ok(departmentWorldSource.includes('Stability · Agent Department')&&departmentWorldSource.includes('Hope · Bridger Department'),'Agent and Bridger worlds preserve Stability and Hope department identities')
+assert.ok(departmentWorldSource.includes('Stability · Agentic Department')&&departmentWorldSource.includes('Hope · Bridger Department'),'Agent and Bridger worlds preserve Stability and Hope department identities')
 assert.ok(departmentWorldSource.includes('A Time · Administrations Department')&&departmentWorldSource.includes('Dream Lovely · Client Department'),'Administrations and Client worlds preserve A Time and Dream Lovely department identities')
 const agentPresenceEnvironmentSource=read('app/(app)/agent/presence/page.tsx')
 const bridgerPresenceEnvironmentSource=read('app/(app)/bridger/presence/page.tsx')

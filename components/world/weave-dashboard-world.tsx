@@ -40,7 +40,7 @@ const COPY:Record<WorldRole,{
     centerHref:'/bridger/presence',
   },
   agent:{
-    eyebrow:'Stability · Agent Department',
+    eyebrow:'Stability · Agentic Department',
     title:'A small position inside one open world.',
     subtitle:'Presence gives orientation. Agent Work contains Agility, Electrolyte, Commission and Daisy Pastries.',
     centerHref:'/agent/presence',
