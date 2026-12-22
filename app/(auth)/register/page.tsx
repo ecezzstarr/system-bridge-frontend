@@ -395,13 +395,13 @@ function RegisterContent() {
         <CardHeader className="text-center flex flex-col items-center">
           <Target className="h-8 w-8 text-green-400 mb-2" />
           <CardTitle className="text-xl sm:text-2xl uppercase tracking-tighter">{formData.role === 'agent' ? 'Stability · First Agent Activities' : 'Hope · First Bridger Activities'}</CardTitle>
-          <CardDescription>{formData.role === 'agent' ? 'Sell food made by Stability directly to customers or supply local shops. Bridger coordination is a separate commission stream.' : 'Explore online jobs, connect with people online and explain File Folders to interested prospects.'}</CardDescription>
+          <CardDescription>{formData.role === 'agent' ? 'Sell and distribute company products, provide services and complete approved physical jobs in person. Bridger coordination is a separate commission stream.' : 'Explore online jobs, connect with people online and explain File Folders to interested prospects.'}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-3 text-sm text-slate-300" data-role-first-activities={formData.role}>
             {(formData.role === 'agent' ? [
-              'Open Agent Work: choose Agility, Electrolyte, Ember or Daisy Pastries and learn the actual product prices and order rules.',
-              'Sell to customers in Nigeria through the appropriate Agent order page or Carrier Door. Verify the order and payment before promising delivery.',
+              'Open Agent Work: check available company products, prices and order rules. Existing food lines include Agility, Electrolyte, Ember and Daisy Pastries. Physical Jobs lists released errands for eligible regional Agents.',
+              'For products, verify the order and payment before promising delivery. For a released physical job, check its fee, transport and instructions, then return the required evidence for review.',
               'To supply shops, order allowed carton quantities through the Distribution Route. Record your stock, outlet supply and collection.',
               'Work with your attached Bridgers through their authorized programs and review qualifying commissions separately from food sales.',
             ] : [

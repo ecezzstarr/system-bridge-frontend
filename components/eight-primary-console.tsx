@@ -75,12 +75,12 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
   }catch(error){if(!controller.signal.aborted)setStatus(error instanceof Error?error.message:'Eight is unavailable.')}
   finally{if(lock.current===controller){lock.current=null;if(!controller.signal.aborted){setBusy(false);onBusyChange(false)}}}
  }
- return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} aria-label="Eight workspace conversation" data-eight-primary-console>
+ return <section className={styles.console+' '+chat.chat+' '+chat.primary+' flex flex-col'} data-flame-chat-surface="eight" aria-label="Eight workspace conversation" data-eight-primary-console>
   <FlameChatIdentity name="Eight" detail="A Time · Principal Flame"/>
-  <div className={chat.scroll} aria-label="Eight conversation" aria-live="polite">
+  <div className={chat.scroll} data-flame-reading-channel aria-label="Eight conversation" aria-live="polite">
   <EightOperationsSignal active={active} onReview={()=>{if(!busy){setAssisted(false);setApproval(null);setInput('What did you learn?');field.current?.focus()}}}/>
    <div className={chat.log}>
-    {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role} className={turn.role==='user'?chat.bubble:chat.reply}>
+    {turns.length?turns.map((turn,index)=><article key={index} data-eight-role={turn.role} className={turn.role==='user'?chat.bubble:chat.reply} data-flame-record={turn.role}>
      <p className={chat.speaker}>{turn.role==='user'?'You':'Eight'}</p><p className="whitespace-pre-wrap break-words">{turn.content}</p>
      {turn.codeBlocks?.filter(block=>block.code&&!turn.content.includes(block.code)).map(block=><details key={block.id} className="mt-2">
       <summary className="cursor-pointer text-sm font-semibold">{block.filename}</summary>

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowDownToLine, ArrowRight, Boxes, Building2, CircleHelp, Flame, Folder, Search, Sparkles, UserRound } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useAuth } from '@/lib/auth-provider'
-import { companyGroundsDirectory, findCompanyGroundsLinks, type GroundsLink } from '@/lib/weave-company-grounds-directory'
+import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES, type GroundsLink } from '@/lib/weave-company-grounds-directory'
 import styles from './company-grounds-interface.module.css'
 
 const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, events:Sparkles, store:Boxes, market:Boxes, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
@@ -44,8 +44,18 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
       <div className={styles.center}>
         <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Weave of Presence Ltd · Online address'}</p>
         <h1>Company Grounds</h1>
-        <p className={styles.intro}>Clients build businesses in Dream Lovely. Hope’s Bridgers work online. Stability’s Agents carry out physical work, commerce and distribution. A Time coordinates company operations.{' '}
+        <p className={styles.intro}>Weave connects the people who build businesses, establish opportunities online, carry out work in person and coordinate company operations.{' '}
           <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
+        {isInitialized&&!user&&<section id="choose-department" className={styles.participation} aria-label="Choose your department" data-weave-participation-guide>
+          <header><h2>Where do you want to participate?</h2><p>Choose the kind of work or business that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>
+          <ul className={styles.roleChoices}>{WEAVE_PARTICIPATION_ROLES.map(role=><li key={role.role}>
+            <p className={styles.roleName}>{role.name} <span>· {role.people}</span></p>
+            <p className={styles.rolePurpose}>{role.purpose}</p>
+            <p className={styles.roleStep}>{role.step}</p>
+            <Link href={role.href} prefetch={false} className={styles.roleAction}>{role.action}<ArrowRight aria-hidden size={16}/></Link>
+          </li>)}</ul>
+          <p className={styles.participationNote}>Joining as staff does not guarantee jobs, salary or earnings. Client employment through Lifestyle and Legion is a separate agreement.</p>
+        </section>}
         {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>}
         <div className={styles.find}>
           <Search aria-hidden size={21} strokeWidth={1.65}/>

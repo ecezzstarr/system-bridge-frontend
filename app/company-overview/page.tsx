@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { WEAVE_COMPANY } from '@/lib/company-profile'
+import { WEAVE_PARTICIPATION_ROLES } from '@/lib/weave-company-grounds-directory'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -20,18 +21,13 @@ import { WeaveLogo } from '@/components/weave-logo'
 import { PublicReachRequestForm } from '@/components/reach-delivery/public-request-form'
 import { ReachRequestTracker } from '@/components/reach-delivery/request-tracker'
 
-const departments = [
-  { name: 'Stability', people: 'Agents', purpose: 'Sell and distribute food made by Stability, face to face.' },
-  { name: 'Hope', people: 'Bridgers', purpose: 'Work entirely online, finding jobs and opening connections.' },
-  { name: 'A Time', people: 'Administrations', purpose: 'Coordinate, verify and support work.' },
-  { name: 'Dream Lovely', people: 'Clients', purpose: 'Run a business in a private File Folder.' },
-] as const
+const departments = WEAVE_PARTICIPATION_ROLES
 
 const systems = [
   {
     icon: Workflow,
     title: 'Services',
-    copy: 'A shop owner can join as an Agent to sell food produced by Stability or distribute it to nearby stores.',
+    copy: 'Agents sell and distribute company products through shops and outlets, offer authorized services and carry out released physical jobs such as document pickup or local errands.',
   },
   {
     icon: Orbit,
@@ -79,7 +75,7 @@ export default function Home() {
               <h1 className="mx-auto max-w-5xl text-[clamp(2.65rem,7.5vw,6.5rem)] font-black leading-[.99] tracking-tight text-[#17384d]">
                 The Weave of Presence
               </h1>
-              <p className="weave-home-invitation">Weave of Presence Ltd is a company of people. Here, you can turn your skills into a business or help someone else reach customers online and in local shops.</p>
+              <p className="weave-home-invitation">Weave of Presence Ltd is a company of people. Here, you can build your own business, find online work, carry out physical jobs and distribute company products, or participate in authorized company operations.</p>
               <div className="weave-home-hero-actions">
                 <Link href="/company-grounds" className="weave-action-primary">Enter Company Grounds <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
                 <Link href="/file-folder-preview" className="weave-action-primary">Explore File Folders <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
@@ -88,6 +84,21 @@ export default function Home() {
             </div>
           </section>
 
+          <section id="department-guide" aria-labelledby="department-guide-heading" data-weave-participation-guide className="mx-auto my-4 w-full max-w-5xl rounded-lg border border-[#aeb7ba] bg-[#fffefa] p-4 text-[#203542] sm:p-6">
+            <h2 id="department-guide-heading" className="text-2xl font-bold">Find your place in Weave</h2>
+            <p className="mt-2 text-sm leading-6">Start with the kind of work or business you want to develop. Learn the terms of the role before joining.</p>
+            <div className="weave-home-departments mx-auto mt-4 grid gap-3 sm:grid-cols-2" data-company-time-departments>
+              {departments.map(department => (
+                <article key={department.role} className="weave-home-department px-3 py-4">
+                  <h3 className="text-lg font-bold">{department.name} · {department.people}</h3>
+                  <p className="weave-home-role-purpose mt-2">{department.purpose}</p>
+                  <p className="mt-2 text-sm leading-6">{department.step}</p>
+                  <Link href={department.href} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold underline">{department.action}<ArrowRight className="h-4 w-4" aria-hidden="true"/></Link>
+                </article>
+              ))}
+            </div>
+            <p className="mt-3 text-sm leading-6">Flame is Weave’s trained operational intelligence, provided by Administrations. It helps you navigate and use authorized work tools. Appointments, jobs, earnings and Client Legion employment have separate eligibility and terms.</p>
+          </section>
           <details className="mx-auto my-2 w-full max-w-5xl rounded-xl border border-[#a88650]/40 bg-[#fffdf7]/90 text-[#18364a]">
             <summary className="cursor-pointer px-5 py-4 text-base font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75521e]">Company and events</summary>
             <div className="px-4 pb-5 sm:px-6">
@@ -96,24 +107,16 @@ export default function Home() {
               <p className="mx-auto mt-5 max-w-3xl text-base font-medium leading-7 text-[#29465b]" data-home-system-switch-explanation="website-to-3d">
                 What do you already know how to do? What would you like that ability to make possible in your life? At Weave, you can build a business, introduce someone to a service or get a product into a customer’s hands. System Switch connects you to the shared 3D Company Grounds. Your role determines which private workspaces you can enter.
               </p>
-              <div className="weave-home-departments mx-auto mt-9 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4" data-company-time-departments>
-                {departments.map(department => (
-                  <div key={department.name} className="weave-home-department px-3 py-4">
-                    <h3 className="text-lg font-black text-white sm:text-xl">{department.name}</h3>
-                    <p className="mt-1 text-sm font-medium text-slate-300">{department.people}</p>
-                    <p className="weave-home-role-purpose mt-2">{department.purpose}</p>
-                  </div>
-                ))}
-              </div>
+
               <p className="weave-home-department-summary mt-6 text-base font-medium leading-relaxed sm:text-lg">When does a Bridger or an Agent work for a Client?</p>
-              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Imagine a Bridger in Hope meeting a bag maker online and introducing her to Weave. If she chooses to buy a File Folder, she becomes a Client in Dream Lovely. She runs her business privately and opens a Customer Door where buyers can see her bags and order. Her bags are her own products. A shop owner registered as an Agent sells or distributes Weave’s food products, which Stability produces. The introduction is part of the Bridger’s work for Hope. Across borders, Hope can make connections online, while Stability serves people in person where its Agents operate.</p>
+              <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base" data-home-company-worldwide="true">Imagine a Bridger in Hope meeting a bag maker online and introducing her to Weave. If she chooses to buy a File Folder, she becomes a Client in Dream Lovely. She runs her business privately and opens a Customer Door where buyers can see her bags and order. Her bags are her own products. A shop owner registered as an Agent can sell and distribute Weave’s company products, while another eligible Agent can carry out an approved physical job such as document pickup or a local errand. These Stability jobs are separate from work directly for the bag maker. The introduction is part of the Bridger’s work for Hope. Across borders, Hope can make connections online, while Stability serves people in person where its Agents operate.</p>
               <p className="mx-auto mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-200 sm:text-base">Now the maker wants someone to promote her bags online and someone to show samples in shops. She can recruit a Bridger for the online work and an Agent for the visits through Legion Quarters in her approved enterprise. Each person must accept their role and written earnings terms through <Link href="/lifestyle" className="underline">Lifestyle</Link>. Only then do they work for her as Legions. Their usual work in Hope or Stability pauses while they work exclusively for her inside Weave.</p>
               <div className="mx-auto mt-5 max-w-3xl space-y-3 rounded-xl bg-white p-5 text-left text-base leading-7 text-[#29465b]">
                 <h3 className="text-xl font-bold">What does that work make possible for each person?</h3>
                 <p>The maker wants a regular stockist. The Bridger is saving for school fees. The Agent wants to start a distribution business. Each person brings a different purpose to the same work. We call this <strong>Interaction in motion</strong>.</p>
                 <p>On a paid Bridging assignment, the job is to open the agreed connection. A commission for a qualifying File Folder sale is separate. Check the terms of each assignment before you start.</p>
                 <p><strong>Lifestyle</strong> opens to Agents and Bridgers through a one-time Agentic-Bridger purchase of 11 System Switch. In Carrier, Agents share a Door where customers can order their available stock. Bridgers host games in Arena for fun. A company appointment, such as Food Distribution Manager, needs approval from Administrations. Legion employment is an agreement with a Client. <strong>Sunshine Mechanized Wealth</strong> connects those plans to the work you choose. If fees are due in September, the payment date matters as much as the amount.</p>
-                <p><strong>Flame</strong> is Weave’s AI assistant. Try asking, “I have three afternoons a week and school fees due in September. Which jobs fit my time, and what payment terms should I check?”</p>
+                <p><strong>Flame</strong> is Weave’s trained operational intelligence, created and provided by Administrations. It helps you navigate Weave and use authorized work tools. Try asking, “I have three afternoons a week and school fees due in September. Which jobs fit my time, and what payment terms should I check?”</p>
                 <Link href="/file-folder-preview" className="inline-block font-bold underline">See what a Client can build in a File Folder</Link>
               </div>
               <div className="weave-home-loops mx-auto mt-9 grid max-w-4xl gap-3 text-left sm:grid-cols-3" data-company-time-loops>
@@ -264,7 +267,7 @@ export default function Home() {
               <section className="weave-home-staff p-5 sm:p-7" data-home-staff-entry>
                 <p className="text-sm font-bold text-sky-200">The Company of Time · Department Entrances</p>
                 <h2 className="mt-2 text-2xl font-black sm:text-3xl">Find your place in the company.</h2>
-                <p className="mt-3 text-base leading-7 text-slate-200">Agents work in person in Stability. Bridgers work entirely online in Hope. Clients build businesses in Dream Lovely and can hire both Agents and Bridgers through Legion employment in Lifestyle. Administrations coordinates verified company operations. Select your own position to sign in, or follow the appropriate registration path to begin.</p>
+                <p className="mt-3 text-base leading-7 text-slate-200">Agents sell and distribute company products, provide approved services and carry out physical jobs in Stability. Bridgers work entirely online in Hope. Clients build businesses in Dream Lovely and can hire both Agents and Bridgers through Legion employment in Lifestyle. Administrations coordinates verified company operations. Select your own position to sign in, or follow the appropriate registration path to begin.</p>
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {staffEntrances.map(entrance => (
                     <div key={entrance.name} className="weave-home-staff-position flex flex-col p-4">
@@ -307,8 +310,8 @@ export default function Home() {
                 <div className="flex items-start gap-3">
                   <Bot className="mt-1 h-6 w-6 shrink-0 text-violet-200" />
                   <div>
-                    <h2 className="text-lg font-bold">AI has a place inside participation</h2>
-                    <p className="mt-2 text-sm leading-6 text-slate-200">AI supports planning, communication and routine work. People remain responsible for their decisions, customer commitments and verified results; the company keeps the work connected through records and authorized support.</p>
+                    <h2 className="text-lg font-bold">Flame has a place inside participation</h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-200">Flame is trained and provided by Administrations to help people navigate Weave, understand work and use authorized tools. People remain responsible for their decisions, customer commitments and verified results; the company keeps the work connected through records and authorized support.</p>
                   </div>
                 </div>
               </section>

@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { companyGroundsDirectory, findCompanyGroundsLinks } from '../lib/weave-company-grounds-directory'
+import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES } from '../lib/weave-company-grounds-directory'
 const guest=companyGroundsDirectory()
+assert.deepEqual(WEAVE_PARTICIPATION_ROLES.map(role=>role.href),['/register?role=bridger','/register?role=agent','/file-folder-preview','/login?portal=admin'])
+for(const role of WEAVE_PARTICIPATION_ROLES)assert.ok(role.purpose&&role.action&&role.step)
+assert.match(WEAVE_PARTICIPATION_ROLES.find(role=>role.role==='agent')!.purpose,/company products.*services.*physical jobs/)
+assert.match(WEAVE_PARTICIPATION_ROLES.find(role=>role.role==='agent')!.step,/fee.*evidence.*Forensics/)
+assert.match(WEAVE_PARTICIPATION_ROLES.find(role=>role.role==='bridger')!.step,/Mandate.*Forensics.*File Folder sale is separate/)
+assert.match(companyGroundsDirectory('agent').department!.description,/company products.*services.*physical jobs/)
+assert.ok(WEAVE_PARTICIPATION_ROLES.find(role=>role.role==='admin')!.purpose.includes('authorized positions'))
 assert.equal(guest.department,undefined)
 assert.ok(guest.links.some(x=>x.href==='/client/login'))
 assert.ok(guest.links.some(x=>x.href==='/login'))
@@ -24,6 +31,9 @@ const css=readFileSync('components/weave/company-grounds-interface.module.css','
 assert.ok(ui.includes('prefetch={false}')&&ui.includes('aria-live="polite"')&&ui.includes('aria-controls={resultsId}'))
 assert.doesNotMatch(ui,/canvas|requestAnimationFrame|beforeinstallprompt|onPointerMove/)
 assert.doesNotMatch(css,/url\(|animation:/)
+assert.ok(ui.includes('data-weave-participation-guide')&&ui.includes('Joining as staff does not guarantee jobs, salary or earnings'))
+const overview=readFileSync('app/company-overview/page.tsx','utf8')
+assert.ok(overview.includes('WEAVE_PARTICIPATION_ROLES')&&overview.indexOf('id="department-guide"')<overview.indexOf('Company and events'))
 assert.ok(css.includes('min-block-size:44px')&&css.includes(':focus-visible')&&css.includes('max-width:46rem'))
 const home=readFileSync('app/page.tsx','utf8')
 assert.ok(home.includes("if (process.env.WEAVE_NATIVE_GROUNDS === '0') return <CompanyGrounds />"))

@@ -224,3 +224,28 @@
  .sideLink:hover,.destination:hover {background:ButtonFace;color:ButtonText}
  .rail :is(a,summary):focus-visible {outline-color:Highlight}
 }
+
+/* Newcomer orientation is a shared in-place guide with actual first steps. */
+.participation {margin:0 0 1.15rem;border:1px solid var(--line);border-radius:.5rem;background:#fffefa;overflow:hidden}
+.participation>header {padding:.7rem .8rem;background:var(--weave-industry-chassis,#e8ecec);border-block-end:1px solid var(--line);box-shadow:var(--weave-industry-joint)}
+.participation h2 {font-size:1.12rem;line-height:1.35;color:var(--ink)}
+.participation header p,.rolePurpose,.participationNote,.roleStep {font-size:.83rem;line-height:1.6;color:var(--muted)}
+.roleChoices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.roleChoices>li {padding:.75rem .8rem .3rem;border-block-end:1px solid var(--line);min-width:0;background:var(--weave-industry-panel,#fdfbf5)}
+.roleChoices>li:nth-child(odd) {border-inline-end:1px solid var(--line)}
+.roleName {margin:0;color:var(--ink);font-weight:750;font-size:1rem}
+.roleName span {font-size:.82rem;font-weight:600;color:#705221}
+.rolePurpose {margin:.25rem 0}
+.roleStep {margin:.35rem 0 0;padding-inline-start:.45rem;border-inline-start:2px solid #a18c65}
+.roleAction {display:inline-flex;align-items:center;gap:.45rem;min-block-size:44px;font-weight:700;font-size:.83rem;color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.roleAction svg {flex:none}
+.participationNote {margin:0;padding:.55rem .8rem;background:#f1f4f3}
+@media(max-width:46rem) {
+ .roleChoices {grid-template-columns:minmax(0,1fr)}
+ .roleChoices>li:nth-child(odd) {border-inline-end:0}
+}
+@media(forced-colors:active) {
+ .participation,.participation>header,.roleChoices>li,.participationNote {background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ .participation h2,.participation header p,.roleName,.roleName span,.rolePurpose,.roleStep,.participationNote {color:CanvasText}
+ .roleAction {color:LinkText}
+}
