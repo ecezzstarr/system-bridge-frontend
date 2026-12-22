@@ -276,7 +276,7 @@ export async function POST(request:NextRequest){
       if(!funder||!borrower||funder.id===borrower.id||wallets.rows.length!==2)
         throw new Error('Exactly one primary wallet is required for each party')
       const pending=await tx.query(`SELECT COALESCE(SUM(amount_trx),0)::numeric AS reserved
-        FROM withdrawal_requests WHERE user_id=$1::uuid AND status IN ('pending','approved')`,[user.id])
+        FROM withdrawal_requests WHERE user_id=$1::uuid AND status='pending'`,[user.id])
       if(Number(funder.balance_trx)-Number(pending.rows[0]?.reserved||0)<advance)
         throw new Error('Manager funded wallet lacks available System Switch')
       await tx.query('UPDATE wallets SET balance_trx=balance_trx-$2,updated_at=now() WHERE id=$1::uuid',[funder.id,advance])
@@ -345,7 +345,7 @@ export async function POST(request:NextRequest){
       const companyFee=Number(locked.rows[0].company_fee_switch)
       const due=Math.round((principal+companyFee)*1e6)/1e6
       const reserved=await tx.query(`SELECT COALESCE(SUM(amount_trx),0)::numeric AS reserved FROM withdrawal_requests
-        WHERE user_id=$1::uuid AND status IN ('pending','approved')`,[user.id])
+        WHERE user_id=$1::uuid AND status='pending'`,[user.id])
       if(Number(from.balance_trx)-Number(reserved.rows[0]?.reserved||0)<due)
         throw new Error('Available System Switch is insufficient for consented repayment')
       for(const [wallet,delta] of [[from,-due],[funder,principal],[treasury,companyFee]] as const){

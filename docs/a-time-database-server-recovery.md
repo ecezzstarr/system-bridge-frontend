@@ -57,3 +57,18 @@ In a separate PostgreSQL 17.12 schema-only restore, the owner migration was appl
 ### Receipt and provider notice provisioning
 
 Rehearse `migrations/20261222_receipt_owner_schema.sql` as the database owner on an isolated restore, together with `20261221_flame_provider_purchase_notices.sql` and the required narrow notification and purchase grants. The receipt runtime catalog guard skips owner DDL only if all twelve columns exist; account-owned reads and writes must still pass actual restricted-role tests. The owner migration does not populate historical receipts, create wallet balances, grant schema CREATE, or approve payments. Test receipt isolation and durable provider-notice retries, then separately resolve withdrawal, ledger, deposit and other operational prerequisites before authorizing release.
+
+
+### Compatibility bundle: owner-only rehearsal, then checked release
+
+The application must stay restricted. These schema migrations are additive to the existing source-defined workflows. Rehearse them in this order on a verified isolated restore, using the actual app role, then check the complete candidate and secure the appropriate owner approval before a production maintenance cutover:
+
+1. Native Flame and generated formation schema, receipt schema and provider purchase notice migration.
+2. `20261222_financial_opening_owner_schema.sql`: reconcile only an existing unique, exact negative entry-loan balance evidenced by the original successful issue/code-use audit and recorded principal; refuse positive, unmatched, ambiguous or legacy transaction history. Record existing debt with balance_before unknown, never reset or move wallet funds, synthesize a missing ticket/loan, or treat approval as payment. It tightens wallet private-key read privilege, so deploy only with the reviewed explicit wallet projections.
+3. `20261222_future_entry_owner_schema.sql`: add ticket fields and the future loan request relation. New approved entry-loan registration writes its debt ledger in the same account transaction. Missing historical records remain missing.
+4. `20261222_operational_owner_schema.sql` for Client store, Legion and Customer Door prerequisites; then existing work-alert prerequisites and transitions. Normalization remains in authorized runtime behavior, not historical owner backfill.
+5. `20261222_training_transport_owner_schema.sql` for the paired private transport and expiry lifecycle. No device is paired, trained or activated by this SQL.
+
+The runtime must skip owner DDL with the installed relations/columns and necessary index checks. Withdrawal reservations and receipts commit together with the primary wallet locked; approval records one internal debit and a ledger record but does not establish external payout. Pending reservations prevent over-spending through Customer Door and Sunshine; approved requests are already debited. The direct owner migration is not a substitute for verification of other operational, notification and financial routes. Never run historical bulk schema or grant app CREATE/ownership. A green metadata check is NOT evidence of full workflow or live release readiness.
+
+Before installation, take a fresh full DB and media backup, verify restore, confirm exact current candidate checksum/inventory and rehearsal with the restricted app role, and obtain explicit owner authorization. Keep the existing service and rollback package until verification. Private model training remains separate from rollout.

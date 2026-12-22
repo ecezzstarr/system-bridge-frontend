@@ -13,9 +13,10 @@ async function run(){
  }
  try{
   await (db.exec?db.exec.bind(db):db.query.bind(db))(`
-   DROP TABLE IF EXISTS client_customer_door_settlements,notifications,weave_receipts,ledger_entries,wallets,client_store_orders,client_store_items,client_business_stores,users CASCADE;
+   DROP TABLE IF EXISTS withdrawal_requests,client_customer_door_settlements,notifications,weave_receipts,ledger_entries,wallets,client_store_orders,client_store_items,client_business_stores,users CASCADE;
    CREATE TABLE users(id uuid PRIMARY KEY, role text,is_active boolean);
    CREATE TABLE wallets(id uuid DEFAULT gen_random_uuid(),user_id uuid,is_primary boolean,balance_trx numeric,updated_at timestamptz);
+   CREATE TABLE withdrawal_requests(id uuid DEFAULT gen_random_uuid(),user_id uuid,status text,amount_trx numeric);
    CREATE TABLE client_business_stores(id uuid PRIMARY KEY,client_id uuid,file_number text,customer_wallet_required boolean,public_slug text,enabled boolean,formation_status text,name text);
    CREATE TABLE client_store_items(id uuid PRIMARY KEY,store_id uuid,enabled boolean,price numeric,currency text,offer_type text);
    CREATE TABLE client_store_orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),store_id uuid,item_id uuid,customer_name text,customer_contact text,customer_wallet text,payment_reference text,customer_note text,amount numeric,currency text,status text,payment_status text,legion_id uuid,legion_sales_code text,legion_attributed_at timestamptz,updated_at timestamptz);

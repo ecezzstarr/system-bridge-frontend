@@ -21,6 +21,46 @@ export async function ensureLegionEmploymentSchema(sql: any) {
   await ensureEnterpriseDreamSchema(sql)
   await ensureClientBusinessStoreSchema(sql)
   await ensureLegionCommerceSchema(sql)
+
+  const [installed] = await sql`SELECT COUNT(*)=31 AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_enterprise_legions_active_source_user') AND i.indisvalid) AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_legion_lifestyle_applicant') AND i.indisvalid) AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_legion_lifestyle_client') AND i.indisvalid) AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_legion_lifestyle_enterprise') AND i.indisvalid) AS ready
+ FROM (VALUES ('enterprise_legions','source_user_id'),
+ ('enterprise_legions','source_role'),
+ ('enterprise_legions','employment_status'),
+ ('enterprise_legions','accepted_at'),
+ ('enterprise_legions','released_at'),
+ ('enterprise_legions','released_by'),
+ ('enterprise_legions','release_reason'),
+ ('legion_employment_releases','id'),
+ ('legion_employment_releases','legion_id'),
+ ('legion_employment_releases','client_id'),
+ ('legion_employment_releases','source_user_id'),
+ ('legion_employment_releases','actor_user_id'),
+ ('legion_employment_releases','actor_position'),
+ ('legion_employment_releases','reason'),
+ ('legion_employment_releases','pending_orders'),
+ ('legion_employment_releases','unpaid_orders'),
+ ('legion_employment_releases','released_at'),
+ ('legion_lifestyle_applications','id'),
+ ('legion_lifestyle_applications','applicant_user_id'),
+ ('legion_lifestyle_applications','applicant_role'),
+ ('legion_lifestyle_applications','client_id'),
+ ('legion_lifestyle_applications','enterprise_application_id'),
+ ('legion_lifestyle_applications','file_number'),
+ ('legion_lifestyle_applications','direction'),
+ ('legion_lifestyle_applications','status'),
+ ('legion_lifestyle_applications','note'),
+ ('legion_lifestyle_applications','function_title'),
+ ('legion_lifestyle_applications','profit_participation'),
+ ('legion_lifestyle_applications','created_at'),
+ ('legion_lifestyle_applications','updated_at'),
+ ('legion_lifestyle_applications','accepted_at')) AS required(relation,column_name)
+ JOIN pg_catalog.pg_class c ON c.oid=to_regclass(required.relation)
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attname=required.column_name
+ WHERE c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped`
+  if (installed?.ready === true) {
+
+    return
+  }
   await sql`ALTER TABLE enterprise_legions ADD COLUMN IF NOT EXISTS source_user_id uuid`
   await sql`ALTER TABLE enterprise_legions ADD COLUMN IF NOT EXISTS source_role varchar(20)`
   await sql`ALTER TABLE enterprise_legions ADD COLUMN IF NOT EXISTS employment_status varchar(30) NOT NULL DEFAULT 'active'`

@@ -24,7 +24,7 @@ export async function ensureWeaveReceiptSchema(sql = getSql()) {
     FROM pg_catalog.pg_attribute a
     JOIN pg_catalog.pg_class c ON c.oid=a.attrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-    WHERE n.nspname='public' AND c.relname='weave_receipts' AND c.relkind IN ('r','p')
+    WHERE c.oid=pg_catalog.to_regclass('weave_receipts') AND c.relkind IN ('r','p')
       AND a.attnum>0 AND NOT a.attisdropped
       AND a.attname IN ('id','receipt_number','user_id','kind','source','source_id',
         'amount','currency','status','description','metadata','created_at')

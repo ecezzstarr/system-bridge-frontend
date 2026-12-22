@@ -51,6 +51,68 @@ export function normalizeStoreEnvironmentConfig(value: unknown): StoreEnvironmen
 }
 
 export async function ensureClientBusinessStoreSchema(sql = getBusinessDb()) {
+
+  const [installed] = await sql`SELECT COUNT(*)=51 AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_client_store_orders_store') AND i.indisvalid) AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_client_customer_door_systems_store') AND i.indisvalid) AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_client_customer_door_systems_client') AND i.indisvalid) AS ready
+ FROM (VALUES ('client_business_stores','id'),
+ ('client_business_stores','client_id'),
+ ('client_business_stores','file_number'),
+ ('client_business_stores','public_slug'),
+ ('client_business_stores','name'),
+ ('client_business_stores','description'),
+ ('client_business_stores','enabled'),
+ ('client_business_stores','formation_status'),
+ ('client_business_stores','formation_due_at'),
+ ('client_business_stores','public_opened_at'),
+ ('client_business_stores','first_offer_published_at'),
+ ('client_business_stores','customer_wallet_required'),
+ ('client_business_stores','world_host_flame_event'),
+ ('client_business_stores','world_host_customer_market'),
+ ('client_business_stores','environment_config'),
+ ('client_business_stores','created_at'),
+ ('client_business_stores','updated_at'),
+ ('client_store_items','id'),
+ ('client_store_items','store_id'),
+ ('client_store_items','name'),
+ ('client_store_items','description'),
+ ('client_store_items','price'),
+ ('client_store_items','currency'),
+ ('client_store_items','offer_type'),
+ ('client_store_items','enabled'),
+ ('client_store_items','created_at'),
+ ('client_store_items','updated_at'),
+ ('client_store_orders','id'),
+ ('client_store_orders','store_id'),
+ ('client_store_orders','item_id'),
+ ('client_store_orders','customer_name'),
+ ('client_store_orders','customer_contact'),
+ ('client_store_orders','customer_wallet'),
+ ('client_store_orders','payment_reference'),
+ ('client_store_orders','customer_note'),
+ ('client_store_orders','amount'),
+ ('client_store_orders','currency'),
+ ('client_store_orders','status'),
+ ('client_store_orders','payment_status'),
+ ('client_store_orders','created_at'),
+ ('client_store_orders','updated_at'),
+ ('client_customer_door_systems','id'),
+ ('client_customer_door_systems','store_id'),
+ ('client_customer_door_systems','client_id'),
+ ('client_customer_door_systems','system_id'),
+ ('client_customer_door_systems','public_label'),
+ ('client_customer_door_systems','public_summary'),
+ ('client_customer_door_systems','enabled'),
+ ('client_customer_door_systems','published_at'),
+ ('client_customer_door_systems','created_at'),
+ ('client_customer_door_systems','updated_at')) AS required(relation,column_name)
+ JOIN pg_catalog.pg_class c ON c.oid=to_regclass(required.relation)
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attname=required.column_name
+ WHERE c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped`
+  if (installed?.ready === true) {
+    await sql`UPDATE client_business_stores
+    SET formation_due_at = COALESCE(formation_due_at, created_at + INTERVAL '1 day')
+    WHERE formation_due_at IS NULL`
+    return
+  }
   await sql`
     CREATE TABLE IF NOT EXISTS client_business_stores (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
