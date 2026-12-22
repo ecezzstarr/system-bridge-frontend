@@ -9,7 +9,8 @@ permissions:
   contents: read
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: android/play-store
@@ -22,5 +23,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      - run: gradle --no-daemon :app:lintDebug :app:assembleDebug
+      - name: Verify the runner's Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          echo "Android SDK: $sdk"
+          test -s "$sdk/platforms/android-36/android.jar"
+          test -x "$sdk/build-tools/35.0.0/aapt2"
+          test -x "$sdk/build-tools/36.0.0/apksigner"
+          java -version
+          gradle --version
+      - name: Lint and assemble internal debug scaffold
+        run: gradle --no-daemon :app:lintDebug :app:assembleDebug
+      - name: Validate debug artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$sdk/build-tools/36.0.0/apksigner" verify "$apk"
+          "$sdk/build-tools/35.0.0/aapt" dump badging "$apk"
+          sha256sum "$apk"
+      - name: Retain internal-only debug evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: weave-play-internal-debug-verification
+          path: |
+            android/play-store/app/build/outputs/apk/debug/app-debug.apk
+            android/play-store/app/build/reports/lint-results-debug.html
+          if-no-files-found: error
+          retention-days: 7
