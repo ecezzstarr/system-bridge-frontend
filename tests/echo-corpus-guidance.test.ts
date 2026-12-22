@@ -127,6 +127,17 @@ for(const [phrase,role,direction,re] of [
 for(const prompt of ['Mark my physical job complete','Did my Bridging reward arrive?'])
  assert.equal(echoCorpusGuidance(prompt,'agent'),null)
 // Held-out questions exercise actual native routing rather than a training file.
+const corePurpose=[
+  {role:'client',question:'What are File Folders for?',answer:/Client’s operating environment/,source:'file-folder-ownership'},
+  {role:'client',question:'What’s the Customer Door for?',answer:/public entrance.*private File Folder/,source:'customer-doors'},
+  {role:'agent',question:'What are Flame units for?',answer:/prepaid service allowances.*not wallet currency/,source:'flame-usage'},
+] as const
+for(const prompt of corePurpose){
+ const guidance=echoCorpusGuidance(prompt.question,prompt.role)
+ assert.match(guidance?.guidance||'',prompt.answer)
+ assert.equal(guidance?.sources[0].id,'flame-teaching/workshop:'+prompt.source)
+ assert.equal(echoCorpusGuidance(prompt.question+' Now post this for me.',prompt.role),null)
+}
 const heldOut=[
   {role:'agent',question:'Echo, how should I log cartons I dropped off with an outlet, please?',answer:/handover is not proof of payment/,source:'agent-distribution'},
   {role:'bridger',question:'What’s the difference between an opened connection and a confirmed sale?',answer:/not a verified sale/,source:'prospect-outreach'},
@@ -199,7 +210,7 @@ import {runInNewContext} from 'node:vm'
  runInNewContext(outputText,{exports:exported,require:(key:string)=>bindings[key]??{},process:{env:{}}})
  const post=(body:object)=>exported.POST({json:async()=>body})
  assert.equal((await post({message:heldOut[0].question})).status,401)
- for(const prompt of heldOut){
+ for(const prompt of [...heldOut,...corePurpose]){
   role=prompt.role
   assert.equal((await post({message:prompt.question,previewOnly:true})).body.movement,null)
   const response=await post({message:prompt.question,allowExternal:true,role:'admin'})
@@ -223,6 +234,6 @@ import {runInNewContext} from 'node:vm'
   assert.equal(unrelated.body.operationReview,undefined)
  }
  assert.deepEqual(fallback,compounds,'Do not rewrite compound text into a standalone command')
- assert.deepEqual(charged,Array(heldOut.length+compounds.length).fill('native_reply'))
- assert.equal(saved.length,heldOut.length+compounds.length)
+ assert.deepEqual(charged,Array(heldOut.length+corePurpose.length+compounds.length).fill('native_reply'))
+ assert.equal(saved.length,heldOut.length+corePurpose.length+compounds.length)
 })().catch(error=>{console.error(error);process.exitCode=1})
