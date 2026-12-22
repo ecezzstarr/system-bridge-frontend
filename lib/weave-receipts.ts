@@ -18,6 +18,18 @@ export type WeaveReceipt = {
 }
 
 export async function ensureWeaveReceiptSchema(sql = getSql()) {
+  // The production runtime role cannot execute owner DDL, even with IF NOT EXISTS.
+  const [schema] = await sql`
+    SELECT COUNT(*)=12 AS ready
+    FROM pg_catalog.pg_attribute a
+    JOIN pg_catalog.pg_class c ON c.oid=a.attrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='weave_receipts' AND c.relkind IN ('r','p')
+      AND a.attnum>0 AND NOT a.attisdropped
+      AND a.attname IN ('id','receipt_number','user_id','kind','source','source_id',
+        'amount','currency','status','description','metadata','created_at')
+  `
+  if (schema?.ready === true) return
   await sql`
     CREATE TABLE IF NOT EXISTS weave_receipts (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

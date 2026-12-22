@@ -40,6 +40,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Owner-managed receipts and Flame provider notices under restricted PostgreSQL
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/receipt-owner-postgres.mjs
+
       - name: A Time Hosting Continuity and public fallback boundaries
         run: node --test tests/hosting-continuity.mjs
 
