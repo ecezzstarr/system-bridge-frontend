@@ -206,6 +206,13 @@ const privateResponse={'Cache-Control':'private, no-store'}
 let eightHistorySchema:Promise<void>|undefined
 function ensureEightHistory(){
   if(!eightHistorySchema)eightHistorySchema=(async()=>{
+  // The installed owner-managed schema must not require runtime DDL authority.
+  const [installed]=await sql`SELECT NOT EXISTS(SELECT 1 FROM (VALUES ('eight_conversations','user_id'),('eight_conversations','role'),('eight_conversations','content'),('eight_conversations','code_blocks'),('eight_conversations','created_at')) AS required(table_name,column_name)
+    WHERE NOT EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=pg_catalog.to_regclass('public.'||required.table_name)
+        AND a.attname=required.column_name AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+  if(installed?.ready===true)return
+
     await sql`CREATE TABLE IF NOT EXISTS eight_conversations (
       user_id uuid NOT NULL, role text NOT NULL, content text NOT NULL,
       code_blocks jsonb, created_at timestamptz NOT NULL DEFAULT NOW()

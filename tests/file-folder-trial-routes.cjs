@@ -31,6 +31,8 @@ const client = {id:'test-client', name:'Example', file_number:'file-1'}
 let active = true
 async function sql(strings, ...values) {
   const query = strings.join('?')
+  if (query.includes('required(table_name,column_name)')) return [{ready:true}]
+  assert.doesNotMatch(query,/CREATE TABLE IF NOT EXISTS client_generated_formations/i,'Installed restricted trial fixture must not execute owner DDL')
   if (/FROM client_file_folders|FROM users\s+WHERE id=/.test(query)) return active ? [client] : []
   if (query.includes('INSERT INTO client_generated_formations')) {
     assert.deepEqual(values.slice(0, 2), [client.id, client.file_number])

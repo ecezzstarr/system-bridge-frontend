@@ -6,6 +6,13 @@ export const getFileFolderDb = () => {
 }
 
 export async function ensureClientFileFolderSchema(sql = getFileFolderDb()) {
+  // The installed owner-managed schema must not require runtime DDL authority.
+  const [installed]=await sql`SELECT NOT EXISTS(SELECT 1 FROM (VALUES ('client_file_folders','id'),('client_file_folders','client_id'),('client_file_folders','file_number'),('client_file_folders','client_name'),('client_file_folders','workshop_type'),('client_file_folders','status'),('client_file_folders','created_at'),('client_file_folders','updated_at'),('client_file_folders','claimed_at')) AS required(table_name,column_name)
+    WHERE NOT EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=pg_catalog.to_regclass('public.'||required.table_name)
+        AND a.attname=required.column_name AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+  if(installed?.ready===true)return
+
   await sql`
     CREATE TABLE IF NOT EXISTS client_file_folders (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

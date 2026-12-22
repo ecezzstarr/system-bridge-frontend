@@ -14,6 +14,13 @@ const ready=()=>Boolean(process.env.OPENAI_API_KEY||process.env.GOOGLE_AI_KEY||p
 let schema:Promise<unknown>|undefined
 function ensure(){
  return schema??=(async()=>{
+  // The installed owner-managed schema must not require runtime DDL authority.
+  const [installed]=await sql`SELECT NOT EXISTS(SELECT 1 FROM (VALUES ('weave_river_board_turns','id'),('weave_river_board_turns','user_id'),('weave_river_board_turns','message'),('weave_river_board_turns','response'),('weave_river_board_turns','created_at')) AS required(table_name,column_name)
+    WHERE NOT EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=pg_catalog.to_regclass('public.'||required.table_name)
+        AND a.attname=required.column_name AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+  if(installed?.ready===true)return
+
   await sql`CREATE TABLE IF NOT EXISTS weave_river_board_turns (
    id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
    message text NOT NULL, response text NOT NULL, created_at timestamptz NOT NULL DEFAULT NOW()
