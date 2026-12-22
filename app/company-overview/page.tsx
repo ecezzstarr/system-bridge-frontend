@@ -54,7 +54,7 @@ export default function Home() {
 
   return (
     <>
-    <div className="weave-public-home relative min-h-screen overflow-x-hidden" data-public-weave-world>
+    <div className="weave-public-home relative min-h-screen overflow-x-hidden" data-public-weave-world data-weave-company-overview>
       <div className="relative z-10 min-h-screen">
         <nav className="weave-home-nav sticky top-0 z-50 px-3 py-3 sm:px-5">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">

@@ -63,6 +63,14 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    await overview.waitFor({state:'visible',timeout:50000})
    assert.deepEqual(await overview.getByRole('link').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),['/register?role=bridger','/register?role=agent','/file-folder-preview','/login?portal=admin'])
    assert.match(await overview.innerText(),/trained operational intelligence/)
+   const overviewGrid=overview.locator('[data-company-time-departments]')
+   assert.equal(await overviewGrid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length),width<640?1:2,'role descriptions use one readable phone column')
+   assert.match(await overviewGrid.locator('h3').first().evaluate(el=>getComputedStyle(el).fontFamily),/Weave Manrope/,'role headings match the operating typography')
+   if(width<640) {
+    const nav=page.locator('[data-weave-company-overview] .weave-home-nav')
+    assert((await rect(nav)).height<=128,'public navigation leaves phone space for role details')
+    for(const link of await nav.getByRole('link').all()) assert((await rect(link)).height>=40,'public navigation retains comfortable touch targets')
+   }
    assert(await noPageOverflow(page))
    await overview.scrollIntoViewIfNeeded()
    await page.screenshot({path:path.join(output,`material-overview-${width}.png`)})
