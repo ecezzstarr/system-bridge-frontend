@@ -1,6 +1,7 @@
 import {flameCreativeIntent,runCreativeProduction} from '@/lib/weave-creative-production'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { withFlameUsage, flameUsageStatus } from '@/lib/flame-usage'
+import { lineTrialReply } from '@/lib/file-folder-line-trial'
 import { FLAME_INSTITUTION, nativeFlameReply, resolveNativeFolderConnection } from '@/lib/company-flame'
 import { NextRequest, NextResponse } from 'next/server'
 import { getFileFolderDb, ensureClientFileFolderSchema } from '@/lib/client-file-folder'
@@ -269,6 +270,7 @@ export async function POST(request: NextRequest) {
       role:entry.sender_type==='client'?'user':'assistant',content:String(entry.content||''),mode:'native'
     }))
     const nativeReply=connection&&'error' in connection?connection.error:
+      lineTrialReply(message)??
       nativeFlameReply(message,{systems:ctx.systems,builds:ctx.builds})??
       (/^(?:note:|my notes\b)/i.test(message)?'This is your shared File Folder support thread. Use Personal Flame for private notes.':personalFlameNativeReply(message,history,'client'))??
       (nativeFlameClarification(message,'client')+' Remember: the Client owns the File Folder and decides what to build.')

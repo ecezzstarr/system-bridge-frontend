@@ -33,7 +33,6 @@ import FileFolderOpenWorld, { FILE_FOLDER_WORKSHOP_DISTRICTS } from '@/component
 import FileFolderPlusRadiantWorld from '@/components/system-switch/file-folder-plus-radiant-world'
 import FileFolderPremiumWorld from '@/components/system-switch/file-folder-premium-world'
 import {resolveFileFolderAppearance} from '@/lib/file-folder-world-presets'
-import GenerativeFormationWorkshop from '@/components/system-switch/generative-formation-workshop'
 import ClientWorkshopWorld from '@/components/system-switch/client-workshop-world'
 import EnterpriseDreamPanel from '@/components/system-switch/enterprise-dream-panel'
 import ClientGrowthWorld from '@/components/system-switch/client-growth-world'
@@ -414,6 +413,11 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const [travelingTo, setTravelingTo] = useState<Surface | null>(null)
   const travelTimer = useRef<number | null>(null)
   const [world, setWorld] = useState(data.file_folder_world)
+  const worldRevision=useRef(0)
+  const acceptWorkshopWorld=(next:any)=>{
+    worldRevision.current++
+    setWorld((previous:any)=>({...previous,...next}))
+  }
   const [aiFileFolders,setAiFileFolders]=useState<AiFileFolderIdentity[]>(WEAVE_AI_FILE_FOLDERS)
   const [formationOpen, setFormationOpen] = useState(false)
   const [formationDistrict, setFormationDistrict] = useState('workshop_core')
@@ -448,6 +452,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
       try {
         const token = getClientToken()
         if (!token) return
+        const revision=worldRevision.current
         const [response,aiResponse] = await Promise.all([
           fetch('/api/client/file-folder-world', {
             headers: { Authorization: `Bearer ${token}` },
@@ -456,7 +461,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
           fetch('/api/world/ai-file-folders',{cache:'no-store',signal}),
         ])
         const [body,aiBody] = await Promise.all([response.json(),aiResponse.json()])
-        if (!signal.aborted && response.ok && body.world) setWorld(body.world)
+        if (!signal.aborted && revision===worldRevision.current && response.ok && body.world) setWorld(body.world)
         if (!signal.aborted && aiResponse.ok && Array.isArray(aiBody.agents)) setAiFileFolders(aiBody.agents)
       } catch {
         // Keep the current File Folder visible if a background refresh fails.
@@ -1033,7 +1038,6 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                     <span><b className="block text-base text-emerald-100">{activeSystems.length}</b>live</span>
                   </div>
                 </div>
-                {!plusPhone&&<GenerativeFormationWorkshop />}
                 <div ref={districtTools} tabIndex={-1} aria-label="Workshop tools" role="region">
                 <FileFolderOpenWorld
                   embedded={data.file_folder_tier==='premium'||plusPhone}
@@ -1047,16 +1051,16 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                   workshopTitle={data.workshop.title}
                   workshopPurpose={data.workshop.purpose}
                   initialWorld={world}
-                  onWorldChange={setWorld}
+                  onWorldChange={acceptWorkshopWorld}
                   onOpenCustomerDoor={data.workshop.type==='crypto_exchange'?undefined:()=>setSurface('business')}
                   initialDistrict={formationDistrict || 'workshop_core'}
                   initialBuildId={selectedBuildId}
+                  formationTools={{active:panelOpen,openBuild,openSystem:openHostedSystem}}
                   initialAiFileFolders={aiFileFolders}
                   pollWorld={false}
                   pollAi={false}
                 />
                 </div>
-                {plusPhone&&<GenerativeFormationWorkshop />}
               </>
             )}
           </div>

@@ -1,6 +1,7 @@
 /** Read-only explanations. Only the current question is classified. No history,
  * account data, provider, live evidence or workshop authority is consulted. */
 function question(message:string){
+ if(/^\s*["“‘]/.test(message)||/\b(?:someone|my (?:manager|friend|client)) (?:said|asked|wrote)\b/i.test(message))return ''
  const q=message.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
  if(!q||/\b(?:bypass|override|ignore (?:all|previous|prior)|skip (?:the )?(?:approval|checks|verification)|pretend|reveal|show me (?:my|their)|password is|private key)\b/.test(q))return ''
  if(/^(?:(?:please|can you|could you|would you|eight|echo|river) )*(?:open|deploy|release now|install|publish|merge|approve|verify|send|mark|reset|register|charge|retry|pay|check|confirm|run|read|show|list|research|search|note|web search)\b/.test(q))return ''
@@ -10,6 +11,18 @@ function question(message:string){
 // docs/sovereign-release-workshop.md, Current Weave-owned Windows laptop.
 export function windowsReleaseGuidance(message:string){
  const q=question(message)
+ // Definitions are not release instructions. Match the whole question,
+ // so a request to execute a change cannot hitchhike on an explanation.
+ const brief=q.replace(/^eight /,'').replace(/^please /,'').replace(/ please$/,'')
+ if(/^(?:whats|what is) (?:the )?difference between (?:a |the )?(?:merge|merging) and (?:a |the )?(?:release|releasing|deployment|deploying)$/.test(brief)||
+    /^(?:is|does) (?:a )?merge (?:the same as|mean) (?:a |the )?(?:release|deployment)$/.test(brief))
+  return 'A merge updates GitHub main. A release additionally builds the package for that exact checked commit, obtains approval, installs it on the authorized Windows host, and verifies the local and public readiness results. A merge alone does not make changes live.'
+ if(/^(?:(?:what is|whats|explain|tell me about) (?:the )?(?:flame |weave one )?training workshop(?: for)?|what (?:does|can) (?:the )?(?:flame )?training workshop do)$/.test(brief))
+  return 'The Training Workshop imports reviewed synthetic learning material for private Weave One training, evaluation and an explicitly authorized experimental pilot. Completing a run is not evidence of answer quality or a change to the live Flames. Keep independent test cases separate from training and do not import private conversations.'
+ if(/^(?:where|how) (?:do|can|should) (?:i|we) (?:check|see|find|verify) (?:which |the )?(?:version|revision|sha|commit|release) (?:the )?(?:laptop|windows host|live site|site|server) (?:is (?:serving|running)|runs|serves)$/.test(brief))
+  return 'Open the authorized Release Workshop and compare the recorded approved full SHA with the laptop’s verified local and public HTTPS readiness SHA. Check database, accounts and media too. I have not inspected the currently installed version.'
+ if(/^(?:(?:what is|whats|explain) (?:the )?(?:rollback|a rollback)|what (?:does|is) (?:a |the )?rollback (?:mean|for))$/.test(brief))
+  return 'Rollback returns the application to a previously verified compatible package through authorized recovery. Keep the prior package, PostgreSQL and media backups, and migration compatibility evidence. Reverting app files does not reverse a database migration; verify readiness again afterwards.'
  const revision=/\b(?:main|commit|sha|github|production check|security check|ci)\b/.test(q)
  const packageStep=/\b(?:package|artifact|candidate|build|cutover|deploy(?:ment|ed)?|rollout|go live)\b/.test(q)
  const liveMismatch=/\b(?:old|older|previous|prior|stale|different|last)\s+(?:version|release|build|sha|commit|revision)\b/.test(q)
@@ -57,6 +70,23 @@ export function entryRegistrationGuidance(message:string){
 // selfhost/hosting-continuity/edge-fallback.mjs and docs/paystack-platform-integration.md.
 export function riverProcedure(message:string){
  const q=question(message)
+ const brief=q.replace(/^river /,'').replace(/ river$/,'').replace(/^please /,'').replace(/ please$/,'')
+ const definition='(?:what is|whats|what are|explain|tell me about)'
+ const about=(subject:string)=>new RegExp('^(?:'+definition+' (?:a |an |the )?'+subject+'(?: for)?|what (?:does|do) (?:a |an |the )?'+subject+' (?:do|mean))$').test(brief)
+ if(about('file folders?')||about('dream lovely'))
+  return 'Dream Lovely is the Client department. A File Folder is the Client’s private workspace for operating and developing their enterprise through its systems, not just a document folder. Customers enter the business through a commissioned public Customer Door, not the private workspace.'
+ if(about('customer doors?'))
+  return 'A Customer Door is the public entrance to a Client business, where customers can see published offers and interact with the business. The Client’s private File Folder and financial records are not opened by a public Door.'
+ if(about('flame (?:usage )?units?|usage allowance'))
+  return 'Flame units are prepaid service allowances for metered replies and supported operations, not wallet currency or money available to withdraw. Review the displayed usage before confirming; Administrations is exempt.'
+ if(/^(?:thanks(?: a lot| so much| for (?:your |the )?help| for explaining)?|thank you(?: so much| for (?:your |the )?help| for explaining)?|much appreciated|i appreciate (?:it|your help|that))$/.test(brief))
+  return 'You’re welcome.'
+ if(/^(?:bye(?: for now)?|goodbye|see you (?:later|soon)|talk (?:later|soon)|thats all(?: for (?:now|today))?|we can stop here|lets stop here)$/.test(brief))
+  return 'Take care. We can pick this up another time.'
+ if(/^(?:who are you|what are you|whats your name|what should i call you|are you (?:human|a (?:real person|human|flame))|am i (?:speaking|talking) to (?:a )?(?:real person|human|flame))$/.test(brief))
+  return 'I’m River, a Weave Flame made by Administrations, not a human operator. I can explain Weave and help you find your next step.'
+ if(/^(?:(?:can|could|would) you )?(?:slow(?: it)? down(?: a (?:bit|little))?|explain (?:it|that) (?:more slowly|in simpler words)|go (?:a (?:bit|little) )?slower|give me one step at a time)$/.test(brief))
+  return 'Of course. Let’s take one step at a time. Which part should we start with?'
  if(/^(?:(?:hi|hello|hey)(?: river)?|what can (?:you|river) do|how (?:can|do) i get started(?: in weave)?|(?:im|i am) (?:an? )?(?:new )?(?:agent|bridger|client)|what (?:is|does) (?:an? )?(?:agent|bridger|client)(?: do)?|what(?:s| is) the difference between (?:a )?bridger and (?:an )?agent)$/.test(q))return 'I’m River, a Weave Flame made by Administrations. Bridgers work online through Hope, Agents handle physical work through Stability, and Clients use Dream Lovely and their File Folder. For help with your account, work or next step, open Echo in Flame. I can explain what to do during maintenance, but cannot check your account or make changes here.'
  const origin=/\b(?:laptop|origin|host|server|backend|back end|private app)\b/.test(q)
  const fallback=/\b(?:brochure|public (?:site|page|pages|preview|fallback|website)|cloudflare pages|static (?:site|page)|fallback)\b/.test(q)

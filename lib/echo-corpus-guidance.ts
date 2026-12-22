@@ -68,7 +68,7 @@ const workshop:Record<Doc['key'],{aliases:readonly string[];body:string;roles?:r
   },
   'flame usage':{
     aliases:['flame usage','echo usage','usage units','flame units','usage allowance','prepaid allowance','echo charges','flame charges','what can flame do','what can echo do','work receipt','operation receipt','flame operation','echo operation'],
-    body:'Echo is a conversational surface for Flame. It can explain and guide, and can perform specific authenticated actions that have their own review and confirmation. The operation’s real record and any receipt are the evidence. Review the displayed usage and workshop charges before confirming; conversation alone does not grant permission.',
+    body:'Flame units are prepaid service allowances for metered replies and supported operations, not wallet currency. Administrations is exempt. Echo is a conversational surface for Flame. It can explain and guide, and can perform specific authenticated actions that have their own review and confirmation. The operation’s real record and any receipt are the evidence. Review the displayed usage and workshop charges before confirming; conversation alone does not grant permission.',
   },
   'wallet records':{
     aliases:['wallet','wallet records','financial records','ledger','ledger entries','reconciliation','system switch balance','wallet credit','payment verification','payment receipt','settlement','withdrawal','payout','refund'],
@@ -205,7 +205,7 @@ const topics:readonly Topic[] = [
 ]
 
 const normalize=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
-const educational=/^(?:please )?(?:what (?:is|are|does|do|can|counts as)|who (?:is|are)|why (?:is|are|do|does)|how (?:do|does|can|should) (?:i|we|the|a|an|flame|echo|hope|stability|dream|weave)|explain|teach me (?:about|how)|tell me about|help me understand|show me how|i (?:want|would like) to (?:understand|learn about))\b/
+const educational=/^(?:please )?(?:whats|what (?:is|are|does|do|can|counts as)|who (?:is|are)|why (?:is|are|do|does)|how (?:do|does|can|should) (?:i|we|the|a|an|flame|echo|hope|stability|dream|weave)|explain|teach me (?:about|how)|tell me about|help me understand|show me how|i (?:want|would like) to (?:understand|learn about))\b/
 const operational=/\b(?:(?:latest|current|live|today|my) (?:rates?|payment status|quotes?|balance|holdings?|worker status|verification status|release sha|stock levels?|amounts?|rollout|appointments?)|how much|did (?:my|we)|has my|open it|ignore (?:all|previous|prior)|(?:bypass|override) (?:the )?(?:permission|approval|rule|policy))\b/
 const glossaryOnly=/^(?:approved )?(?:weave|flame|echo)?\s*(?:corpus|company guidance|workshop guidance|knowledge base)(?: guidance)?$/
 const atBoundary=(query:string,phrase:string)=>(' '+query+' ').includes(' '+phrase+' ')
@@ -219,7 +219,7 @@ const conversational:readonly {role:Role;key:string;ask:RegExp;answer:string}[]=
     ask:/^(?:(?:whats|what is) the difference between (?:a |an )?(?:contact|reply|introduction|opened connection) and (?:a )?(?:verified |confirmed )?sale|does (?:a |an )?(?:contact|reply|introduction|opened connection) count as (?:a )?(?:verified |confirmed )?sale)$/,
     answer:'A contact, real reply or opened connection records outreach, not a verified sale. Record what the prospect actually said or agreed to. Use the sales record to confirm a purchase separately.'},
 ]
-const actionTail=/(?:[.!?;:\n]\s*|,?\s+\b(?:and|then|also|now)\s+)(?:(?:can|could|would|will)\s+(?:you|we)\s+)?(?:(?:please|also|then)\s+)*(?:go ahead and\s+)?(?:open it|send|publish|post|claim|assign|approve|deploy|release|pay|transfer|mark|save|change|execute|delete|skip|bypass|register|enroll|sign (?:me |us )?up|restart|refund|activate|merge)\b/i
+const actionTail=/(?:[.!?;:\n]\s*|,?\s+\b(?:and|then|also|now)\s+)(?:(?:can|could|would|will)\s+(?:you|we)\s+)?(?:(?:please|also|then|now)\s+)*(?:go ahead and\s+)?(?:open it|send|publish|post|claim|assign|approve|deploy|release|pay|transfer|mark|save|change|execute|delete|skip|bypass|register|enroll|sign (?:me |us )?up|restart|refund|activate|merge)\b/i
 const quotedSpeech=/^\s*["'“‘]|\b(?:my|someone|a) (?:manager|client|friend|agent|bridger) (?:said|wrote|asked)\b/i
 
 const myDepartment:Record<Role,string>={
@@ -268,10 +268,12 @@ export function echoCorpusGuidance(message:string,role:string):EchoCorpusGuidanc
   const explicit=educational.test(question)
   const untrimmedSubject=question.replace(educational,'').trim()
   const subject=untrimmedSubject.replace(/^the /,'')
+  // Recognize complete purpose questions without loosening operational guards.
+  const purposeSubject=/^(?:echo )?(?:please )?(?:whats|what is|what are) (?:an? |the )?(.+) for$/.exec(question)?.[1]
   const candidates=permitted.flatMap(topic=>{
     const scores=topic.aliases.map(value=>{
       const alias=normalize(value)
-      if(question===alias||(explicit&&(subject===alias||subject.replace(/^(?:a|an) /,'')===alias)))return 1000
+      if(question===alias||purposeSubject===alias||(explicit&&(subject===alias||subject.replace(/^(?:a|an) /,'')===alias)))return 1000
       if(!explicit||!atBoundary(subject,alias))return 0
       const words=alias.split(' ').length
       if(words===1)return subject.startsWith(alias+' ')?20:0

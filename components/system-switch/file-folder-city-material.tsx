@@ -81,10 +81,15 @@ export function getFileFolderSurface(atlas:THREE.Texture,kind:CitySurface,tileX:
 }
 
 /** Physically lit, tileable surfaces mapped onto actual three-dimensional meshes. */
-export function CityMaterial({kind='metal',glow=0,tileX=1,tileY=1,tint='#ffffff'}:{
+export const CITY_ATLAS='/weave/file-folder/assets/city-material-atlas.png'
+type CityProps={
   kind?:CitySurface;glow?:number;tileX?:number;tileY?:number;tint?:string
-}){
-  const atlas=useTexture('/weave/file-folder/assets/city-material-atlas.png')
+}
+export function CityMaterial(props:CityProps){
+  const atlas=useTexture(CITY_ATLAS)
+  return <CityFinish {...props} atlas={atlas}/>
+}
+export function CityFinish({atlas,kind='metal',glow=0,tileX=1,tileY=1,tint='#ffffff'}:CityProps&{atlas:THREE.Texture}){
   const surfaces=useMemo(()=>getFileFolderSurface(atlas,kind,tileX,tileY),[atlas,kind,tileX,tileY])
   const metalness=kind==='metal'?.72:kind==='paving'?.035:kind==='warm'?.22:.12
   const roughness=kind==='paving'?.88:kind==='metal'?.42:kind==='glass'?.19:.3

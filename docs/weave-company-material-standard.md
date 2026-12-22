@@ -42,3 +42,12 @@ Future material acquisition should use reviewed first-party or licensed seamless
 ## Release acceptance
 
 Compare the actual Android and desktop scenes against the approved references, including grazing angles, reflection behavior, readable controls, tier distinction, slow-network fallback, reduced motion and GPU memory after repeated entry/exit. Verify CI and deployment separately. The existing Visual Systems Workshop controls Flame appearance and motion; it is not yet a general material import pipeline. No unsupported runtime import or publish capability is implied.
+
+
+## Local architecture finish pass — 22 December 2026
+
+Four generated photographic-style material swatches (porcelain, machined aluminum, limestone, champagne brass) are cut from one first-party ImageGen atlas, resized to 512 px and encoded as local WebP. These are authored visual base-color assets, **not measured scans or physical material specifications**. Total compressed material payload is 107,004 bytes. Used for the company chrome, department entrance housings and captions, workshop frames, File Folder preview surfaces and close-range 3D workshop floors, structure and equipment rails. Matte finishes receive readable dark text; dark controls retain high-contrast white text. Each tier still controls its own material tint. Existing official portraits, world meshes, tier palettes, permissions, operational records and payment flow stay unchanged.
+
+The public 3D inspection was observed returning an empty fallback on a browser without WebGL. The fallback now shows the selected tier's existing artwork and an explicit status, and the model's orbit/workshop controls appear only after its first real frame. The artwork remains a public concept rather than a live operating environment. No extra animation or remote runtime image service is required.
+
+The 3D finish uses the generated color maps with physically shaded roughness and metalness values, not calibrated normals or measured metallic response. Full visual acceptance still needs a real GPU browser on desktop and mobile; a source check or static layout fixture cannot establish photographic parity. 

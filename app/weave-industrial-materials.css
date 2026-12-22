@@ -1,22 +1,22 @@
 /* Industrial luxury — physical material hierarchy on company controls only.
    Keep the official logo, artwork, tier palettes, event and private world intact.
-   Static CSS finishes: no overlays on images, extra downloads or animations. */
+   Local material maps are decorative only. No overlays on official artwork, private worlds, or animation. */
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) {
   --weave-industry-enamel: #fdfbf5;
   --weave-industry-steel: #dce2e5;
   --weave-industry-seam: #aeb7ba;
   --weave-industry-brass: #95713e;
   --weave-industry-ink: #263a47;
-  --weave-industry-paper: #fffefa;
-  --weave-industry-chassis: linear-gradient(180deg,#fcfcfa 0%,#e8ecec 52%,#d9dfe1 100%);
-  --weave-industry-brush: repeating-linear-gradient(0deg,#465c6a08 0px,#465c6a08 1px,transparent 1px,transparent 3px);
-  --weave-industry-panel: linear-gradient(153deg,#fffefa 0%,#faf9f4 77%,#eeece4 100%);
+  --weave-industry-porcelain: url('/weave/materials/porcelain.webp');
+  --weave-industry-aluminum: url('/weave/materials/machined-aluminum.webp');
+  --weave-industry-chassis: linear-gradient(180deg,#ffffffe0 0%,#edf0ef44 40%,#d5dadd4f 77%,#a8b3b9a0 100%),var(--weave-industry-aluminum) center / 384px 384px repeat #e8ecec;
+  --weave-industry-panel: linear-gradient(153deg,#fffdf8b5 0%,#fffdf873 84%,#e4ded1aa 100%),var(--weave-industry-porcelain) center / 384px 384px repeat #fdfbf5;
   --weave-industry-mineral: #31363b;
   --weave-industry-glazing: #e2eef1;
-  --weave-industry-shadow: 0 1px 0 #fff inset,0 -2px 0 #35465112 inset,0 3px 0 #33495710,0 8px 18px #263a4710;
+  --weave-industry-shadow: inset 0 1px 0 #fff,inset 1px 0 #ffffffb5,inset 0 -3px 0 #8b9ba044,0 2px 0 #84909a80,0 6px 0 #30465320,0 10px 18px #263a4720;
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) :is(.weave-header,.weave-sidebar,.weave-client-nav):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {
-  background:var(--weave-industry-brush),var(--weave-industry-chassis)!important;
+  background:var(--weave-industry-chassis)!important;
   border-color:var(--weave-industry-seam)!important;
   box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #95713e60,0 3px 12px #263a4714!important;
   backdrop-filter:none;
@@ -24,8 +24,8 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) :is(.weave-environment-panel,.weave-reading-surface,[data-slot="card"],.weave-company-card,.weave-company-intro):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {
   background:var(--weave-industry-panel)!important;
-  border-color:#b9c1c2!important;
-  border-radius:.75rem;
+  border-color:#a9b3b6!important;
+  border-radius:.625rem;
   box-shadow:var(--weave-industry-shadow)!important;
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
@@ -34,7 +34,7 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
   border-inline-start:3px solid var(--weave-industry-brass)!important;
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-work-entrances {
-  background:var(--weave-industry-brush),var(--weave-industry-chassis);
+  background:var(--weave-industry-chassis);
   border-color:var(--weave-industry-seam);
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) a.weave-work-door,
@@ -50,7 +50,7 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
   background:#f6eddc;
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-company-action[data-kind="primary"] {
-  background:linear-gradient(180deg,#395361,#233844);
+  background:linear-gradient(180deg,#263f4de8,#152b36f4),var(--weave-industry-aluminum) center / 384px 384px repeat;
   border-color:#243a49;
   box-shadow:inset 0 1px #ffffff30,0 2px 0 #243a4930;
 }
@@ -67,39 +67,45 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
 [data-file-folder-tier-preview="four-types"] {
   --exhibit-frame:#aeb7ba;
   --exhibit-ink:#263a47;
-  background:#f4f3ee;
+  --exhibit-stone:url('/weave/materials/limestone.webp');
+  --exhibit-metal:url('/weave/materials/machined-aluminum.webp');
+  --exhibit-porcelain:url('/weave/materials/porcelain.webp');
+  --exhibit-brass:url('/weave/materials/champagne-brass.webp');
+  background-color:#f1efe9;
+  background-image:linear-gradient(180deg,#fffdf8bb,#f6f2eacc),var(--exhibit-stone);
+  background-size:auto,512px 512px;
 }
 [data-file-folder-tier-preview="four-types"] > nav {
-  background:repeating-linear-gradient(0deg,#465c6a08 0 1px,transparent 1px 3px),linear-gradient(180deg,#fcfcfa,#e0e5e6);
+  background:linear-gradient(180deg,#ffffffe0,#e3e7e866),var(--exhibit-metal) center / 384px 384px repeat;
   border-color:var(--exhibit-frame);
   box-shadow:inset 0 -2px #95713e50;
 }
 [data-file-folder-tier-preview="four-types"] #inspect > [role="group"] {
-  background:linear-gradient(180deg,#e8ebeb,#cfd6d8);
+  background:linear-gradient(180deg,#eef2f28f,#cfd6d85c),var(--exhibit-metal) center / 384px 384px repeat;
   border-color:var(--exhibit-frame);
   border-radius:.65rem;
   box-shadow:inset 0 2px 4px #263a4715;
 }
 [data-file-folder-tier-preview="four-types"] #inspect > [role="group"] button {
   border-radius:.4rem;
-  background:linear-gradient(180deg,#fffefa,#edece6);
+  background:linear-gradient(180deg,#fffdf8aa,#ede8df66),var(--exhibit-porcelain) center / 320px 320px repeat;
   border-color:#b8c0c1;
   box-shadow:inset 0 1px #fff,0 1px 1px #263a471a;
   color:var(--exhibit-ink);
 }
 [data-file-folder-tier-preview="four-types"] #inspect > [role="group"] button[aria-pressed="true"] {
-  background:linear-gradient(180deg,#3e515a,#263a47);
+  background:linear-gradient(180deg,#2e4452dd,#182b36ee),var(--exhibit-metal) center / 384px 384px repeat;
   border-color:#263a47;
   color:#fff;
-  box-shadow:inset 0 -3px #c7a269;
+  box-shadow:inset 0 1px #ffffff40,inset 0 -3px #c7a269;
 }
 [data-file-folder-tier-preview="four-types"] #folder-inspection {
   border-radius:.65rem;
   border-color:var(--exhibit-frame);
-  box-shadow:0 4px 0 #aeb7ba55,0 12px 24px #263a4712;
+  box-shadow:0 3px 0 #84909a90,0 6px 0 #30465320,0 12px 24px #263a4725;
 }
 [data-file-folder-tier-preview="four-types"] [data-file-folder-inspection-copy] {
-  background:linear-gradient(150deg,#fffefa,#f1f1eb);
+  background:linear-gradient(150deg,#fffdf8ac,#f4efe5ac),var(--exhibit-porcelain) center / 384px 384px repeat;
   border-block-start:1px solid var(--exhibit-frame);
 }
 @media(min-width:1024px) {
@@ -121,5 +127,48 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
   [data-file-folder-tier-preview="four-types"] #inspect button[aria-pressed="true"] {
     outline:2px solid Highlight;
     outline-offset:-3px;
+  }
+}
+
+
+/* Hardware details: the finish defines frames and join lines, not fake status.
+   Keep reading copy dark and clear, and do not change the scene geometry. */
+[data-file-folder-tier-preview="four-types"] #folder-inspection {
+  outline:1px solid #f8f6f0;
+  outline-offset:-2px;
+}
+[data-file-folder-tier-preview="four-types"] #inspect > [role="group"] {
+  border-block-end:3px solid #87939a;
+}
+[data-file-folder-tier-preview="four-types"] #inspect > [role="group"] button[aria-pressed="true"] {
+  border-block-end:3px solid transparent;
+  background:linear-gradient(180deg,#2e4452dd,#182b36ee) padding-box,var(--exhibit-brass) border-box;
+}
+[data-file-folder-tier-preview="four-types"] #opportunity-example {
+  background:linear-gradient(150deg,#fffdf8d0,#f4efe5d0),var(--exhibit-porcelain) center / 384px 384px repeat;
+}
+/* Renderer fallback/controls are explicit, opaque, and readable in all tiers. */
+[data-public-mechanized-file-folder] [data-file-folder-preview-fallback] [role="status"] {
+  background:#fdfbf5!important;
+  color:#263a47!important;
+  text-shadow:none!important;
+}
+[data-public-mechanized-file-folder] [data-file-folder-model-controls] {
+  background:#091422!important;
+  color:#f8fafc!important;
+}
+[data-public-mechanized-file-folder] [data-file-folder-model-controls] :is(button,p) {
+  color:#f8fafc!important;
+}
+[data-public-mechanized-file-folder]:has([data-file-folder-preview-fallback]) [data-file-folder-model-controls] {
+  display:none!important;
+}
+@media (forced-colors:active) {
+  [data-public-mechanized-file-folder] [data-file-folder-model-controls],
+  [data-public-mechanized-file-folder] [data-file-folder-preview-fallback] [role="status"] {
+    background:Canvas!important;color:CanvasText!important;
+  }
+  [data-public-mechanized-file-folder] [data-file-folder-model-controls] :is(button,p) {
+    color:CanvasText!important;
   }
 }

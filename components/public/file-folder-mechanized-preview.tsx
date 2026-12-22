@@ -262,20 +262,30 @@ function ExhibitionScene({tier,reducedMotion}:{tier:PublicFileFolderTier;reduced
  </>
 }
 
-class SceneRecovery extends Component<{children:ReactNode},{failed:boolean}>{
+// Real tier artwork remains available when the device cannot draw WebGL.
+// Never display empty scenery or orbit controls for a model that did not render.
+function PreviewArtwork({tier,loading=false}:{tier:PublicFileFolderTier;loading?:boolean}){
+ return <div data-file-folder-preview-fallback className="relative h-full min-h-[280px] w-full overflow-hidden bg-[#ece9e0]">
+  <img src={'/weave/file-folder-preview/'+tier+'.webp'} alt={tier+' File Folder architectural concept artwork'} className="absolute inset-0 h-full w-full object-cover object-center" decoding="async"/>
+  <p role="status" className="absolute inset-x-0 bottom-0 m-0 bg-[#fdfbf5] px-4 py-3 text-center text-sm font-semibold text-[#263a47]">
+   {loading?'Preparing the 3D model. Showing the tier artwork.':'This device cannot render the 3D model. Showing the tier artwork.'}
+  </p>
+ </div>
+}
+
+class SceneRecovery extends Component<{children:ReactNode;fallback:ReactNode},{failed:boolean}>{
  state={failed:false}
  static getDerivedStateFromError(){return {failed:true}}
  render(){
   return this.state.failed
-   ? <div role="status" className="flex h-full items-center justify-center bg-slate-900 p-5 text-center text-sm text-white">
-      The 3D model is unavailable on this device. Return to the tier artwork.
-     </div>
+   ? this.props.fallback
    : this.props.children
  }
 }
 
 export default function FileFolderMechanizedPreview({tier}: {tier:PublicFileFolderTier}){
  const [view,setView]=useState<'estate'|'workshop'>('estate')
+ const [readyView,setReadyView]=useState<'estate'|'workshop'|null>(null)
  const [reducedMotion,setReducedMotion]=useState(false)
  useEffect(()=>{
   const query=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -285,11 +295,12 @@ export default function FileFolderMechanizedPreview({tier}: {tier:PublicFileFold
   return ()=>query.removeEventListener('change',update)
  },[])
  return <div className="relative h-full min-h-[280px] w-full" data-public-mechanized-file-folder={tier}>
-  <SceneRecovery key={view}>
-   <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-slate-100">Preparing the 3D model…</div>}>
+  <SceneRecovery key={view} fallback={<PreviewArtwork tier={tier}/>}>
+   <Suspense fallback={<PreviewArtwork tier={tier} loading/>}>
     <AdaptiveCanvas camera={{position:view==='estate'?[14,12,18]:[1.5,2.4,3.9],fov:view==='estate'?43:62,near:.1,far:90}}
       gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}
-      fallback={<div className="p-5 text-center text-sm">3D unavailable on this device.</div>}>
+      onWorldReady={()=>setReadyView(view)}
+      fallback={<PreviewArtwork tier={tier}/>}>
      {view==='estate' ? <ExhibitionScene tier={tier} reducedMotion={reducedMotion}/> : <>
       <FileFolderWorkshopRoom tier={tier}/>
       <OrbitControls target={[0,1.2,-3.5]} minDistance={2} maxDistance={14}
@@ -298,12 +309,12 @@ export default function FileFolderMechanizedPreview({tier}: {tier:PublicFileFold
     </AdaptiveCanvas>
    </Suspense>
   </SceneRecovery>
-  <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-[#091422]/95 px-2 text-center text-white">
+  {readyView===view&&<div data-file-folder-model-controls className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-[#091422] px-2 text-center text-white">
    <button type="button" className="min-h-11 px-2 text-xs font-bold underline underline-offset-4"
-    onClick={()=>setView(view==='estate'?'workshop':'estate')}>
+    onClick={()=>{setReadyView(null);setView(view==='estate'?'workshop':'estate')}}>
     {view==='estate'?'Inspect owner workshop':'Return to estate model'}
    </button>
    <p className="pb-1 text-[11px]">{view==='estate'?'Architectural concept':'Owner workshop · equipment at rest'} · drag to orbit · pinch to zoom</p>
-  </div>
+  </div>}
  </div>
 }
