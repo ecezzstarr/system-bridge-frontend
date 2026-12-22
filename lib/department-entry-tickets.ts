@@ -16,6 +16,11 @@ export type DepartmentEntryTicketStatus =
   | 'EXPIRED'
 
 export async function ensureDepartmentEntryTicketSchema() {
+  const [installed] = await sql`SELECT COUNT(*)=28 AND EXISTS (SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_entry_reconciliation_original_reference') AND i.indrelid=to_regclass('departmental_entry_tickets') AND i.indisunique AND i.indisvalid) AS ready
+ FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid
+ WHERE c.oid=to_regclass('departmental_entry_tickets') AND c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped
+ AND a.attname IN ('id','ticket_number','access_token_hash','department','status','price_flame_coin','trx_ngn_rate','amount_ngn','opay_account_number','payer_name','payer_email','payer_phone','payment_reference','payment_submitted_at','verified_by','verified_at','rejected_reason','expires_at','created_at','updated_at','price_usd','usd_ngn_rate','reconciliation_original_reference','reconciliation_credit_ngn','reconciliation_original_quote','reconciliation_authorized_by','reconciliation_authorized_at','reconciliation_checkout_url')`
+  if (installed?.ready === true) return
   await sql`
     CREATE TABLE IF NOT EXISTS departmental_entry_tickets (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

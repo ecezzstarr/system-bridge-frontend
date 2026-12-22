@@ -121,6 +121,7 @@ jobs:
         run: |
           node tests/laptop-worker-regression.cjs
           node tests/laptop-worker-postgres.cjs
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL="$WEAVE_LAPTOP_TEST_DATABASE_URL" node tests/training-schema-owner-postgres.mjs
           node tests/laptop-training-transport.cjs
           node tests/weave-phone-runtime-approval.cjs
           pwsh -NoProfile -File tests/laptop-worker-parser.ps1
@@ -483,6 +484,7 @@ jobs:
         run: |
           node tests/wallet-withdrawal-notices.cjs
           node tests/wallet-continuity.cjs
+          node tests/release-owner-compatibility-postgres.cjs
 
       - name: Financial balances and persistent Record PostgreSQL regression
         env:

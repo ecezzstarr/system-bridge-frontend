@@ -1,8 +1,7 @@
 import { notifyAdminOrder } from '@/lib/admin-order-notifications'
 import { NextRequest, NextResponse } from 'next/server'
-import { sql } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth-api'
-import { issueWeaveReceipt } from '@/lib/weave-receipts'
+import { reserveWalletWithdrawal } from '@/lib/wallet-withdrawals'
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,53 +22,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid TRON wallet address' }, { status: 400 })
     }
 
-    const wallets = await sql`
-      SELECT id,balance_trx FROM wallets WHERE user_id=${user.id}::uuid AND is_primary=true
-    `
-    const currentBalance = Number(wallets[0]?.balance_trx || 0)
-    if (!wallets[0]) return NextResponse.json({ success: false, error: 'Wallet not found' }, { status: 404 })
-    if (currentBalance < amountFlameCoin) {
-      return NextResponse.json({ success: false, error: 'Insufficient TRX balance' }, { status: 400 })
-    }
-
-    const pending = await sql`
-      SELECT COALESCE(SUM(amount_trx),0)::numeric AS total
-      FROM withdrawal_requests
-      WHERE user_id=${user.id}::uuid AND status IN ('pending','approved')
-    `
-    const reserved = Number(pending[0]?.total || 0)
-    if (currentBalance - reserved < amountFlameCoin) {
-      return NextResponse.json({ success: false, error: 'Available balance is already reserved by pending withdrawals' }, { status: 409 })
-    }
-
     const reference = `WD-${user.id.substring(0, 8)}-${Date.now()}`
-    const [withdrawal] = await sql`
-      INSERT INTO withdrawal_requests
-        (user_id,amount_trx,wallet_address,status,admin_note,created_at,updated_at)
-      VALUES
-        (${user.id}::uuid,${amountFlameCoin},${address},'pending',${reference},NOW(),NOW())
-      RETURNING id
-    `
-
-    await notifyAdminOrder({orderId:String(withdrawal.id),event:'placed',department:'client',subject:'External TRX withdrawal request',detail:`${user.name||user.username||user.role} requested withdrawal of ${amountFlameCoin.toLocaleString()} TRX. Administrations approval required`,adminPath:'/admin/control-center',actorId:user.id,actorName:user.name||user.role})
-
-    const receipt = await issueWeaveReceipt({
-      userId: user.id,
-      kind: 'withdrawal',
-      source: 'wallet_tron_withdrawal',
-      sourceId: reference,
-      amount: amountFlameCoin,
-      currency: 'TRX',
-      status: 'pending',
-      description: 'External TRON withdrawal request',
-      metadata: { destination: address, reference },
-    })
+    const reservation=await reserveWalletWithdrawal({userId:user.id,amountTrx:amountFlameCoin,method:'tron',
+      walletAddress:address,reference,receiptMetadata:{destination:address}})
+    if(!reservation.ok)return NextResponse.json({success:false,error:reservation.error},{status:reservation.status})
+    await notifyAdminOrder({orderId:reservation.id,event:'placed',department:'client',subject:'External TRX withdrawal request',
+      detail:`A Client requested withdrawal of ${amountFlameCoin.toLocaleString()} TRX. Administrations approval required`,adminPath:'/admin/control-center'})
     return NextResponse.json({
       success: true,
       message: 'Withdrawal request submitted',
       reference,
-      receipt,
-      availableBalance: currentBalance - reserved - amountFlameCoin,
+      receipt:reservation.receipt,
+      availableBalance:reservation.availableBalance,
     })
   } catch (error: any) {
     console.error('Withdrawal error:', error)

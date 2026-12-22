@@ -19,6 +19,26 @@ export function ensureCustomerDoorSettlementSchema(){
   if(!schemaReady)schemaReady=(async()=>{
     await ensureWeaveReceiptSchema()
     const db=getPool()
+    const installed=await db.query(`SELECT COUNT(*)=15 AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_door_settlements_client') AND i.indisvalid) AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('idx_door_receipts_source') AND i.indisvalid) AS ready
+ FROM (VALUES ('client_customer_door_settlements','id'),
+ ('client_customer_door_settlements','order_id'),
+ ('client_customer_door_settlements','store_id'),
+ ('client_customer_door_settlements','client_id'),
+ ('client_customer_door_settlements','funding_user_id'),
+ ('client_customer_door_settlements','payment_source'),
+ ('client_customer_door_settlements','original_amount'),
+ ('client_customer_door_settlements','original_currency'),
+ ('client_customer_door_settlements','credited_flame_coin'),
+ ('client_customer_door_settlements','payment_reference'),
+ ('client_customer_door_settlements','verified_by'),
+ ('client_customer_door_settlements','verification_note'),
+ ('client_customer_door_settlements','client_balance_after'),
+ ('client_customer_door_settlements','receipt_number'),
+ ('client_customer_door_settlements','created_at')) AS required(relation,column_name)
+ JOIN pg_catalog.pg_class c ON c.oid=to_regclass(required.relation)
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attname=required.column_name
+ WHERE c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped`)
+    if(installed.rows[0]?.ready===true)return
     await db.query(`
       CREATE TABLE IF NOT EXISTS client_customer_door_settlements (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -163,13 +183,17 @@ export async function settleCustomerDoorPayment(input:{
     `,[[input.fundingUserId,order.client_id]])
     const payer=lock.rows.find(w=>w.user_id===input.fundingUserId)
     const client=lock.rows.find(w=>w.user_id===order.client_id)
-    if(!payer||!client){
+    if(!payer||!client||lock.rows.length!==2){
       await conn.query('ROLLBACK')
-      return {success:false,error:'Both funding and Client Main Wallets must be active',status:409}
+      return {success:false,error:'Exactly one active Main Wallet is required for each party',status:409}
     }
-    if(Number(payer.balance_trx)<flame){
+    // Pending requests reserve funds; approved requests already debited the Main Wallet
+    // in the locked withdrawal decision. Do not spend a pending reservation.
+    const pending=await conn.query("SELECT COALESCE(SUM(amount_trx),0)::numeric AS total FROM withdrawal_requests WHERE user_id=$1::uuid AND status='pending'",[input.fundingUserId])
+    const reserved=Number(pending.rows[0]?.total||0)
+    if(!Number.isFinite(reserved)||reserved<0||Number(payer.balance_trx)-reserved<flame){
       await conn.query('ROLLBACK')
-      return {success:false,error:'Insufficient confirmed System Switch in the funding wallet',status:409}
+      return {success:false,error:'Insufficient unreserved TRX in the funding wallet',status:409}
     }
     const debit=await conn.query('UPDATE wallets SET balance_trx=balance_trx-$1,updated_at=NOW() WHERE id=$2::uuid AND balance_trx>=$1 RETURNING balance_trx',[flame,payer.id])
     if(!debit.rows.length)throw Error('Concurrent buyer wallet debit failed')

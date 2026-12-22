@@ -189,7 +189,7 @@ export async function getAllUsers() {
 
 // Wallet functions
 export async function getWalletByUserId(userId: string) {
-  const result = await sql`SELECT * FROM wallets WHERE user_id = ${userId}::uuid AND is_primary = true`
+  const result = await sql`SELECT id,user_id,tron_address,balance_trx,balance_usdt,is_primary,created_at,updated_at,is_eight_engine_controlled,play_balance FROM wallets WHERE user_id = ${userId}::uuid AND is_primary = true`
   return result[0] || null
 }
 
@@ -197,7 +197,7 @@ export async function createWallet(userId: string, tronAddress: string) {
   const result = await sql`
     INSERT INTO wallets (user_id, tron_address)
     VALUES (${userId}::uuid, ${tronAddress})
-    RETURNING *
+    RETURNING id,user_id,tron_address,balance_trx,balance_usdt,is_primary,created_at,updated_at,is_eight_engine_controlled,play_balance
   `
   return result[0]
 }
@@ -207,14 +207,14 @@ export async function updateWalletBalance(walletId: string, balanceTrx: number, 
     UPDATE wallets 
     SET balance_trx = ${balanceTrx}, balance_usdt = ${balanceUsdt}, updated_at = NOW()
     WHERE id = ${walletId}::uuid
-    RETURNING *
+    RETURNING id,user_id,tron_address,balance_trx,balance_usdt,is_primary,created_at,updated_at,is_eight_engine_controlled,play_balance
   `
   return result[0]
 }
 
 export async function getAllWallets() {
   return await sql`
-    SELECT w.*, u.email, u.name as user_name 
+    SELECT w.id,w.user_id,w.tron_address,w.balance_trx,w.balance_usdt,w.is_primary,w.created_at,w.updated_at,w.is_eight_engine_controlled,w.play_balance, u.email, u.name as user_name 
     FROM wallets w 
     JOIN users u ON w.user_id = u.id 
     WHERE u.is_active = true

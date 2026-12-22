@@ -7,6 +7,11 @@ export type EntryLoanStatus = 'pending' | 'reviewing' | 'contacted' | 'declined'
 let entryLoanSchemaReady: Promise<void> | null = null
 export function ensureEntryLoanSupportSchema(): Promise<void> {
   if (!entryLoanSchemaReady) entryLoanSchemaReady = (async () => {
+  const [installed] = await sql`SELECT COUNT(*)=20 AS ready
+ FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid
+ WHERE c.oid=to_regclass('department_entry_loan_requests') AND c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped
+ AND a.attname IN ('id','ticket_id','department','applicant_name','applicant_email','applicant_phone','statement','status','applicant_balance_consent','approved_principal','approved_by','approved_at','registered_user_id','registered_at','admin_note','reviewed_by','reviewed_at','created_at','updated_at','code_renewals')`
+  if (installed?.ready === true) return
   await sql`
     CREATE TABLE IF NOT EXISTS department_entry_loan_requests (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

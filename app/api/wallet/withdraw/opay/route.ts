@@ -1,11 +1,10 @@
 import { notifyAdminOrder } from '@/lib/admin-order-notifications'
 import { NextRequest, NextResponse } from 'next/server'
-import { getPool } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth-api'
 import { flameCoinToNgn, isStaffCurrencyRole } from '@/lib/flame-coin'
 import { getTrxPaymentNgnRate } from '@/lib/trx-payment'
 import { WORLD_RULES } from '@/lib/world/constants'
-import { issueWeaveReceipt } from '@/lib/weave-receipts'
+import { reserveWalletWithdrawal } from '@/lib/wallet-withdrawals'
 
 export async function POST(request: NextRequest) {
   const authedUser = await getAuthUser(request)
@@ -50,107 +49,20 @@ export async function POST(request: NextRequest) {
   const reference = 'WD-OPAY-' + userId.substring(0, 8) + '-' + Date.now()
   const payoutDetails = JSON.stringify({ bankName, accountNumber, accountName })
 
-  const client = await getPool().connect()
-  let availableAfter = 0
-  let withdrawalId:string|null=null
-  try {
-    await client.query('BEGIN')
-
-    const walletResult = await client.query(
-      `SELECT id,balance_trx
-       FROM wallets
-       WHERE user_id=$1::uuid AND is_primary=true
-       ORDER BY created_at ASC
-       LIMIT 1
-       FOR UPDATE`,
-      [userId],
-    )
-    const wallet = walletResult.rows[0]
-    if (!wallet) {
-      await client.query('ROLLBACK')
-      return NextResponse.json({ success: false, error: 'Wallet not found' }, { status: 404 })
-    }
-
-    const currentBalance = Number(wallet.balance_trx || 0)
-    const pendingResult = await client.query(
-      `SELECT COALESCE(SUM(amount_trx),0)::numeric AS total
-       FROM withdrawal_requests
-       WHERE user_id=$1::uuid AND status IN ('pending','approved')`,
-      [userId],
-    )
-    const reserved = Number(pendingResult.rows[0]?.total || 0)
-    const available = currentBalance - reserved
-
-    if (available < amountFlameCoin) {
-      await client.query('ROLLBACK')
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Available balance is already reserved by pending withdrawals or is insufficient',
-          balance: currentBalance,
-          reserved,
-          available,
-          requested: amountFlameCoin,
-        },
-        { status: 409 },
-      )
-    }
-
-    const submitted=await client.query(
-      `INSERT INTO withdrawal_requests
-        (user_id,amount_trx,wallet_address,status,admin_note,method,payout_details,amount_ngn,created_at,updated_at)
-       VALUES
-        ($1::uuid,$2,$3,'pending',$4,'opay',$5,$6,NOW(),NOW()) RETURNING id`,
-      [userId, amountFlameCoin, accountNumber, reference, payoutDetails, amountNgn],
-    )
-
-    withdrawalId=String(submitted.rows[0]?.id||'')||null
-    availableAfter = available - amountFlameCoin
-    await client.query('COMMIT')
-  } catch (error) {
-    try { await client.query('ROLLBACK') } catch {}
-    console.error('OPay withdrawal reservation error:', error)
-    return NextResponse.json({ success: false, error: 'Withdrawal request could not be reserved' }, { status: 500 })
-  } finally {
-    client.release()
-  }
-
-  if(withdrawalId&&['agent','bridger'].includes(authedUser.role))await notifyAdminOrder({orderId:withdrawalId,event:'placed',department:authedUser.role as 'agent'|'bridger',subject:'OPay withdrawal approval request',detail:'A staff withdrawal is awaiting Administrations approval. Review the protected withdrawal queue.',adminPath:'/admin/control-center'})
-
-  let receipt = null
-  try {
-    receipt = await issueWeaveReceipt({
-      userId,
-      kind: 'withdrawal',
-      source: 'wallet_opay_withdrawal',
-      sourceId: reference,
-      amount: amountFlameCoin,
-      currency: 'TRX',
-      status: 'pending',
-      description: 'OPay withdrawal request',
-      metadata: {
-        bankName,
-        accountNumber,
-        accountName,
-        amountNgn,
-        rateUsed: rate,
-        rateSource: source,
-        platformFeePercent: WORLD_RULES.PLATFORM_FEE_PERCENT,
-      },
-    })
-  } catch (error) {
-    console.error('OPay withdrawal receipt error:', error)
-  }
-
+  const reservation=await reserveWalletWithdrawal({userId,amountTrx:amountFlameCoin,
+    method:'opay',walletAddress:accountNumber,reference,amountNgn,payoutDetails,
+    receiptMetadata:{bankName,accountNumber,accountName,amountNgn,rateUsed:rate,rateSource:source,platformFeePercent:WORLD_RULES.PLATFORM_FEE_PERCENT}})
+  if(!reservation.ok)return NextResponse.json({success:false,error:reservation.error,balance:reservation.balance,reserved:reservation.reserved},{status:reservation.status})
+  if(['agent','bridger'].includes(authedUser.role))await notifyAdminOrder({orderId:reservation.id,event:'placed',department:authedUser.role as 'agent'|'bridger',subject:'OPay withdrawal approval request',detail:'A staff withdrawal is awaiting Administrations approval. Review the protected withdrawal queue.',adminPath:'/admin/control-center'})
   return NextResponse.json({
     success: true,
     message: 'Withdrawal request submitted: ' + amountFlameCoin + ' TRX approx NGN ' + amountNgn.toLocaleString() + ' via OPay',
     reference,
-    receipt,
+    receipt:reservation.receipt,
     rateUsed: rate,
     rateSource: source,
     platformFeePercent: WORLD_RULES.PLATFORM_FEE_PERCENT,
     amountNgn,
-    availableBalance: availableAfter,
+    availableBalance: reservation.availableBalance,
   })
 }

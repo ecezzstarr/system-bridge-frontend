@@ -15,11 +15,12 @@ async function run(){
  try{
   await db.exec(`CREATE TEMP TABLE users(id uuid PRIMARY KEY,role text,is_active boolean);
     CREATE TEMP TABLE withdrawal_requests (id int PRIMARY KEY,user_id uuid,amount_trx numeric,status text,admin_note text,updated_at timestamptz);
-    CREATE TEMP TABLE wallets (id int PRIMARY KEY,user_id uuid,balance_trx numeric,updated_at timestamptz);
+    CREATE TEMP TABLE wallets (id int PRIMARY KEY,user_id uuid,balance_trx numeric,updated_at timestamptz,is_primary boolean);
+    CREATE TEMP TABLE ledger_entries(user_id uuid,entry_type text,amount numeric,currency text,balance_before numeric,balance_after numeric,description text,metadata jsonb);
     CREATE TEMP TABLE notifications(user_id uuid,type text,title text,content text,from_user_name text,link text);`)
   for(const [id,role,active] of [[requester,'agent',true],[admin,'admin',true],[observer,'admin',true],[inactive,'admin',false],[stranger,'bridger',true]])
    await db.query('INSERT INTO users VALUES($1,$2,$3)',[id,role,active])
-  await db.query('INSERT INTO wallets VALUES(1,$1,100,NOW())',[requester])
+  await db.query('INSERT INTO wallets VALUES(1,$1,100,NOW(),true)',[requester])
   for(const id of [1,2,3])await db.query("INSERT INTO withdrawal_requests VALUES($1,$2,10,'pending',NULL,NOW())",[id,requester])
   const deps={'next/server':{NextResponse:{json:(body,opts)=>Response.json(body,opts)}},'@/lib/auth-api':{getAuthUser:async req=>req.headers.get('x-test-role')==='admin'?{id:admin,role:'admin'}:{id:stranger,role:'bridger'}},'@/lib/db':{getPool:()=>({connect:async()=>({query:db.query.bind(db),release(){}})})}}
   const m={exports:{}}
@@ -54,6 +55,10 @@ async function run(){
    await db.exec("ALTER TABLE notifications ADD CONSTRAINT test_reject_notice CHECK (type='not-used') NOT VALID")
    assert.equal((await call(3,'approved')).status,200)
    assert.equal(await balance(),80)
+   const ledger=(await db.query("SELECT amount,balance_before,balance_after,metadata FROM ledger_entries ORDER BY balance_before DESC")).rows
+   assert.equal(ledger.length,2)
+   assert(ledger.every(entry=>entry.metadata.payout_verified===false))
+   assert.deepEqual(ledger.map(entry=>Number(entry.balance_after)),[90,80])
   } finally {console.error=error}
   console.log('PASS: authorized withdrawal decision notices, requester/admin privacy, replay, financial semantics, and fail-open bell')
  }finally{await (pglite?db.close():db.end())}

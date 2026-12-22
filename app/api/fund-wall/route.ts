@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     }
 
     const companyWalletResult = await sql`
-      SELECT w.* FROM wallets w
+      SELECT w.id,w.tron_address,w.balance_trx,w.balance_usdt FROM wallets w
       JOIN users u ON w.user_id = u.id
       WHERE u.role = 'admin'
       ORDER BY w.created_at ASC
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
     // Get platform wallet (system wallet where all funds are stored)
     const platformWalletResult = await sql`
-      SELECT w.* FROM wallets w
+      SELECT w.id,w.tron_address,w.balance_trx,w.balance_usdt FROM wallets w
       JOIN users u ON w.user_id = u.id
       WHERE u.name = 'PLATFORM_WALLET'
       LIMIT 1

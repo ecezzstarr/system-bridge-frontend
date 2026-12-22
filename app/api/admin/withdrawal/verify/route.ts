@@ -21,19 +21,24 @@ export async function POST(request: NextRequest) {
       if (!withdrawal || withdrawal.status !== 'pending') {
         throw new Error('Withdrawal not found or not in pending status')
       }
-      const amountTrx = parseFloat(withdrawal.amount_trx)
+      const amountTrx = Number(withdrawal.amount_trx)
+      if(!Number.isFinite(amountTrx)||amountTrx<=0)throw Error('Invalid recorded withdrawal amount')
       if (status === 'approved') {
-        const walletResult = await client.query('SELECT * FROM wallets WHERE user_id = $1::uuid FOR UPDATE', [withdrawal.user_id])
+        const walletResult = await client.query('SELECT id,balance_trx FROM wallets WHERE user_id = $1::uuid AND is_primary=true ORDER BY id FOR UPDATE', [withdrawal.user_id])
         const wallet = walletResult.rows[0]
-        if (!wallet) {
-          throw new Error('User wallet not found')
+        if (!wallet || walletResult.rows.length!==1) {
+          throw new Error('Exactly one primary user wallet is required')
         }
         const currentBalance = parseFloat(wallet.balance_trx)
         if (currentBalance < amountTrx) {
           throw new Error('User balance is insufficient to complete this withdrawal')
         }
-        const newBalance = currentBalance - amountTrx
-        await client.query('UPDATE wallets SET balance_trx = $1, updated_at = NOW() WHERE id = $2', [newBalance, wallet.id])
+        const debit=await client.query('UPDATE wallets SET balance_trx=balance_trx-$1::numeric,updated_at=NOW() WHERE id=$2 AND balance_trx>=$1::numeric RETURNING balance_trx',[withdrawal.amount_trx,wallet.id])
+        if(debit.rowCount!==1)throw Error('Withdrawal balance debit conflicted')
+        // Approval is an internal debit, not proof of external transfer.
+        await client.query(`INSERT INTO ledger_entries(user_id,entry_type,amount,currency,balance_before,balance_after,description,metadata)
+          VALUES($1::uuid,'withdrawal',$2::numeric,'TRX',$3::numeric,$4::numeric,'Withdrawal approved; external payout not verified',$5::jsonb)`,
+          [withdrawal.user_id,withdrawal.amount_trx,wallet.balance_trx,debit.rows[0].balance_trx,JSON.stringify({source:'withdrawal_approval',withdrawal_id:String(withdrawal.id),payout_verified:false})])
       }
       const updated = await client.query(
         'UPDATE withdrawal_requests SET status = $1, admin_note = COALESCE($2, admin_note), updated_at = NOW() WHERE id = $3 RETURNING *',

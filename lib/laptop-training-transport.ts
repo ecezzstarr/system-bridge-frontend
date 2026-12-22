@@ -11,6 +11,15 @@ export function trainingDevice(){
  return /^[a-f0-9-]{36}$/i.test(id)?id:null
 }
 async function trainingNodeSchema(db:Pick<PoolClient,'query'>){
+ const installed=await db.query(`SELECT COUNT(*)=4 AS ready
+ FROM (VALUES ('weave_laptop_training_node','singleton'),
+ ('weave_laptop_training_node','device_id'),
+ ('weave_laptop_training_node','appointed_by'),
+ ('weave_laptop_training_node','appointed_at')) AS required(relation, column_name)
+ JOIN pg_catalog.pg_class c ON c.oid=to_regclass(required.relation)
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attname=required.column_name
+ WHERE c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped`)
+ if(installed.rows[0]?.ready===true)return
  await db.query(`CREATE TABLE IF NOT EXISTS weave_laptop_training_node(
  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton=true),
  device_id uuid REFERENCES weave_laptop_devices(id),appointed_by uuid NOT NULL REFERENCES users(id),
@@ -59,7 +68,25 @@ export async function appointTrainingNode(actor:string,deviceId:unknown,confirma
  }catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
 }
 export async function trainingSchema(db:PoolClient){
- await db.query(`CREATE TABLE IF NOT EXISTS weave_laptop_training_jobs(
+ const installed=await db.query(`SELECT COUNT(*)=14 AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('weave_training_one_open') AND i.indrelid=to_regclass('weave_laptop_training_jobs') AND i.indisunique AND i.indisvalid AND i.indnkeyatts=1 AND i.indpred IS NOT NULL AND pg_catalog.pg_get_indexdef(i.indexrelid,1,true)='device_id') AS ready
+ FROM (VALUES ('weave_laptop_training_jobs','id'),
+ ('weave_laptop_training_jobs','device_id'),
+ ('weave_laptop_training_jobs','actor_id'),
+ ('weave_laptop_training_jobs','payload'),
+ ('weave_laptop_training_jobs','status'),
+ ('weave_laptop_training_jobs','created_at'),
+ ('weave_laptop_training_jobs','expires_at'),
+ ('weave_laptop_training_jobs','lease_hash'),
+ ('weave_laptop_training_jobs','result'),
+ ('weave_laptop_training_jobs','claimed_at'),
+ ('weave_laptop_training_jobs','finished_at'),
+ ('weave_laptop_training_status','device_id'),
+ ('weave_laptop_training_status','received_at'),
+ ('weave_laptop_training_status','snapshot')) AS required(relation, column_name)
+ JOIN pg_catalog.pg_class c ON c.oid=to_regclass(required.relation)
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attname=required.column_name
+ WHERE c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped`)
+ if(installed.rows[0]?.ready!==true)await db.query(`CREATE TABLE IF NOT EXISTS weave_laptop_training_jobs(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),device_id uuid NOT NULL REFERENCES weave_laptop_devices(id),
  actor_id uuid NOT NULL REFERENCES users(id),payload jsonb,status text NOT NULL DEFAULT 'queued',
  created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz NOT NULL DEFAULT now()+interval '10 minutes',

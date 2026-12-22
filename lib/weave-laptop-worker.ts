@@ -14,7 +14,48 @@ export class LaptopError extends Error{
 }
 let initialized:Promise<void>|null=null
 export async function ensureLaptopSchema(){
- if(!initialized)initialized=getPool().query(`
+ if(!initialized)initialized=(async()=>{
+  const pool=getPool()
+  const installed=await pool.query(`SELECT COUNT(*)=34 AND EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indexrelid=to_regclass('weave_laptop_one_open_job') AND i.indrelid=to_regclass('weave_laptop_jobs') AND i.indisunique AND i.indisvalid AND i.indnkeyatts=1 AND i.indpred IS NOT NULL AND pg_catalog.pg_get_indexdef(i.indexrelid,1,true)='device_id') AS ready
+ FROM (VALUES ('weave_laptop_pairings','id'),
+ ('weave_laptop_pairings','code_hash'),
+ ('weave_laptop_pairings','label'),
+ ('weave_laptop_pairings','created_by'),
+ ('weave_laptop_pairings','created_at'),
+ ('weave_laptop_pairings','expires_at'),
+ ('weave_laptop_pairings','used_at'),
+ ('weave_laptop_devices','id'),
+ ('weave_laptop_devices','label'),
+ ('weave_laptop_devices','token_hash'),
+ ('weave_laptop_devices','created_by'),
+ ('weave_laptop_devices','created_at'),
+ ('weave_laptop_devices','expires_at'),
+ ('weave_laptop_devices','revoked_at'),
+ ('weave_laptop_devices','last_seen_at'),
+ ('weave_laptop_devices','snapshot'),
+ ('weave_laptop_jobs','id'),
+ ('weave_laptop_jobs','device_id'),
+ ('weave_laptop_jobs','operation'),
+ ('weave_laptop_jobs','status'),
+ ('weave_laptop_jobs','requested_by'),
+ ('weave_laptop_jobs','created_at'),
+ ('weave_laptop_jobs','expires_at'),
+ ('weave_laptop_jobs','claimed_at'),
+ ('weave_laptop_jobs','finished_at'),
+ ('weave_laptop_jobs','lease_hash'),
+ ('weave_laptop_jobs','lease_until'),
+ ('weave_laptop_jobs','result_code'),
+ ('weave_laptop_events','id'),
+ ('weave_laptop_events','device_id'),
+ ('weave_laptop_events','job_id'),
+ ('weave_laptop_events','actor_id'),
+ ('weave_laptop_events','event'),
+ ('weave_laptop_events','created_at')) AS required(relation, column_name)
+ JOIN pg_catalog.pg_class c ON c.oid=to_regclass(required.relation)
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attname=required.column_name
+ WHERE c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped`)
+  if(installed.rows[0]?.ready===true)return
+  await pool.query(`
   CREATE TABLE IF NOT EXISTS weave_laptop_pairings(
    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),code_hash varchar(64) NOT NULL UNIQUE,
    label varchar(80) NOT NULL,created_by uuid NOT NULL REFERENCES users(id),
@@ -38,7 +79,8 @@ export async function ensureLaptopSchema(){
    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,device_id uuid REFERENCES weave_laptop_devices(id),
    job_id uuid REFERENCES weave_laptop_jobs(id),actor_id uuid REFERENCES users(id),
    event varchar(40) NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
- `).then(()=>{}).catch(error=>{initialized=null;throw error})
+ `)
+ })().catch(error=>{initialized=null;throw error})
  return initialized
 }
 async function transaction<T>(run:(db:PoolClient)=>Promise<T>){

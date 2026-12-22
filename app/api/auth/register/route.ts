@@ -267,6 +267,13 @@ export async function POST(request: NextRequest) {
         VALUES (gen_random_uuid(), ${userId}::uuid, ${-registrationLoanValue}, 0, true, true, NOW(), NOW())
       `
       if (ticketLoan) {
+        // Record the new wallet's registration debt in the same transaction.
+        // No deposit, payout or income is created, and the debt is applied once.
+        await tx`
+          INSERT INTO ledger_entries(user_id,entry_type,amount,currency,balance_before,balance_after,description,metadata)
+          VALUES (${userId}::uuid,'debit',${registrationLoanValue},'TRX',0,${-registrationLoanValue},
+            'Registered entry-loan debt',${JSON.stringify({source:'registration_entry_loan',loan_request_id:ticketLoan.id,used_code_id:used[0].id,wallet_changed:true})}::jsonb)
+        `
         const marked = await tx`
           UPDATE department_entry_loan_requests
           SET status='registered',registered_user_id=${userId}::uuid,registered_at=NOW(),updated_at=NOW()
