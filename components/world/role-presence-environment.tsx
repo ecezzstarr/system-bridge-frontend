@@ -21,8 +21,8 @@ const COPY:Record<PresenceRole,{
   agent:{
     eyebrow:'Agent Presence',
     title:'Know the position before movement.',
-    detail:'Stability is WEAVE’s product and distribution work in Nigeria. Through Agent Work, sell Agility, Electrolyte, Ember and Daisy Pastries to customers, order stock and supply shops through the Distribution Route or Carrier Door. Attached Bridger activity can also generate separately verified Prospect and File Folder commissions.',
-    loop:'Agent Work → customer order or outlet supply → verified delivery + sale; attached Bridger activity → qualifying commission',
+    detail:'Stability is WEAVE’s practical work with people and their physical environment. Agents sell and distribute company products available to their operation, deliver approved services, take released physical jobs and participate in other authorized company work. Food products such as Agility, Electrolyte, Ember and Daisy Pastries are examples. Client work belongs to a separate accepted Legion position; attached Bridger commissions are separately verified.',
+    loop:'Agent Work → approved product, service or physical job → actual work and verified record; attached Bridger activity → qualifying commission',
     worldHref:'/agent/dashboard',
   },
   bridger:{

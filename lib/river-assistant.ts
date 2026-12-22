@@ -23,8 +23,8 @@ export interface RiverContext {
 }
 
 const AGENT_DISTRIBUTION_CONTEXT = `
-WEAVE Agent food-distribution facts:
-- The Agent is a distributor, not a shopkeeper and not the owner of a retail store.
+WEAVE Agent food-distribution facts for this specific workshop, not the full Stability role:
+- Agents sell and distribute available company products, deliver approved services and undertake released physical jobs or other authorized company work. Separate Client employment requires an accepted Legion position. This food-distribution workflow supplies existing outlets.
 - The Agent buys approved WEAVE food cartons such as Agility and Electrolyte, receives the physical stock, and moves those cartons into existing shops and food outlets around them.
 - One current company carton contains 10 complete food packages.
 - Current Agent carton price is ₦28,000 and current WEAVE retail reference is ₦30,000 per full carton / ₦3,000 per package.
@@ -36,7 +36,7 @@ WEAVE Agent food-distribution facts:
 - Payment to WEAVE for Agent stock uses the existing OPay process. Administrations verifies proof before preparation begins.
 - Company fulfillment moves sequentially: paid → preparation/heating → packed → boxed → dispatched → delivered.
 - The Agent confirms physical receipt after delivery before the cartons can enter the distribution route.
-- The Agent position grows by moving WEAVE products through more working outlets, collecting settlement and restocking; the Agent does not become the retailer.
+- This food-distribution workflow grows by moving WEAVE products through working outlets, collecting settlement and restocking.
 - If the Agent asks what to do next, use the visible/current distribution state when supplied; otherwise explain the relevant next step without claiming that payment, delivery, outlet sales or settlement happened.
 `
 

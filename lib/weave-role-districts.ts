@@ -28,18 +28,20 @@ const byRole:Record<WeaveRole,WeaveRoleDistrict[]>={
       purpose:'Understand the Agent position before entering its working functions.',
       accent:'#7dd3fc',
       places:[
-        {label:'Agent Presence',href:'/agent/presence',detail:'Understand the Agent position, Agility movement and commission return.',daily:true},
+        {label:'Agent Presence',href:'/agent/presence',detail:'Understand company products, approved services, released physical jobs and the Agent’s authorized work.',daily:true},
         {label:'Settings',href:'/settings',detail:'Manage identity, password and the current signed-in Agent session.'},
       ],
     },
     {
       key:'position',
       name:'Agent Work',
-      subtitle:'AGILITY · ELECTROLYTE · EMBER · DAISY PASTRIES · DISTRIBUTION',
-      purpose:'Stability: sell WEAVE products in Nigeria, stock and supply shops, fulfill customer orders, handle Daisy Pastries requests and track qualifying commissions from attached Bridgers.',
+      subtitle:'COMPANY PRODUCTS · SERVICES · PHYSICAL JOBS',
+      purpose:'Stability: sell and distribute available company products, deliver approved services, complete released physical jobs and other authorized company work. Client work requires a separate accepted Legion appointment.',
       accent:'#34d399',
       places:[
         {label:'Enterprise Legions Notebook',href:'/enterprise/legions-notebook',detail:'Read the voluntary Client enterprise employment flow before applying to be a Legion.',daily:true},
+        {label:'Agent Work',href:'/agent/work',detail:'Find your available company product, service and released physical-job workflows.',daily:true},
+        {label:'Physical Jobs',href:'/weave/reach-delivery',detail:'Review eligible released in-person tasks and submit original completion evidence.',daily:true},
         {label:'Agility',href:'/agility',detail:'Order, receive, distribute and record Agility movement.',daily:true},
         {label:'Electrolyte',href:'/electrolyte',detail:'Order and receive Electrolyte bowls, then distribute and restock.',daily:true},
         {label:'Ember',href:'/ember',detail:'Order Ember Small and Large food boxes, verify payment, and distribute received cartons.',daily:true},
@@ -56,7 +58,7 @@ const byRole:Record<WeaveRole,WeaveRoleDistrict[]>={
       places:[
         {label:'Echo · Immediate Guidance',href:'/echo',detail:'Receive free, immediate guidance from verified Agent work and notifications.',daily:true},
         {label:'Direct Communication',href:'/communications',detail:'Message Bridgers attached to your Agent position directly.',daily:true},
-        {label:'Company Guidance',href:'/company-chat',detail:'Get company guidance for Agent movement, Agility, earnings and the current Loop.'},
+        {label:'Company Guidance',href:'/company-chat',detail:'Get company guidance for Agent products, services, released jobs, verified work and the current Loop.'},
         {label:'Flame Event · Loop 1',href:'/event',detail:'Enter the same Burning River event ground used by every WEAVE role.',daily:true},
       ],
     },

@@ -52,8 +52,8 @@ const AGENT_TRAINING: readonly WeaveLoadingBrief[] = [
   {
     eyebrow: "STABILITY · YOUR POSITION",
     title: "Stability. Work that reaches people.",
-    body: "Bring Weave into everyday life through Agility, Electrolyte, Ember and Daisy Pastries. Serve customers, supply outlets and support your assigned Bridgers. Check each product’s delivery area before ordering.",
-    movement: "Know your product → serve your customer → record the work",
+    body: "Bring Weave into everyday life through available company products, approved services and released physical jobs. Agility, Electrolyte, Ember and Daisy Pastries are food examples. Serve customers, check each product’s delivery area and follow your authorized work record.",
+    movement: "Choose authorized work → serve the person → verify the record",
   },
   {
     eyebrow: "STABILITY · YOUR INSTRUMENTS",
@@ -64,7 +64,7 @@ const AGENT_TRAINING: readonly WeaveLoadingBrief[] = [
   {
     eyebrow: "STABILITY · YOUR NEXT STEP",
     title: "Carry today’s work forward.",
-    body: "Your participation contributes to Company Loop 1 — Flame Event: Burning River, October 1 to December 31, 2026. Open Agent Work, follow an order or stock delivery and confirm the result. Your manager and Guide are there when you need direction.",
+    body: "Your participation contributes to Company Loop 1 — Flame Event: Burning River, October 1 to December 31, 2026. Open Agent Work, follow a released physical job, approved service, order or stock delivery and confirm the result. Your manager and Guide are there when you need direction.",
     movement: "Open Agent Work → complete a task → confirm its record",
   },
 ]
@@ -194,11 +194,11 @@ const LIFESTYLE_HUB_GUIDE:WeaveOperatingGuide={
 
 const DEFAULT_AGENT_GUIDE: WeaveOperatingGuide = {
   title:'Start with one working system',
-  explanation:'WEAVE Agents support Stability through product commerce, service work and verified customer operations.',
+  explanation:'WEAVE Agents sell and distribute available company products, deliver approved services and carry out released physical jobs and other authorized company work. Client employment requires a separate accepted Legion position.',
   steps:[
-    'Open Agent Work to see products and their actual ordering entrances.',
-    'Choose one product to sell or open Creative Studio for business media.',
-    'Check the real order status, completed production or receipt before reporting success.',
+    'Open Agent Work to see company products, approved services and released physical jobs.',
+    'Choose authorized work, check availability and review the actual assignment, price or delivery terms.',
+    'Verify the actual order, completed service or original receipt/handoff evidence before reporting success.',
   ],
   nextHref:'/agent/work',
   nextLabel:'Open Agent Work',

@@ -18,14 +18,14 @@ type SearchResponse={
   guidance:string
 }
 const examples:Record<WeaveSearchRole,string[]>={
-  agent:['I want to sell food to shops','How do I order stock?','Where are my commissions?','Find a company job'],
+  agent:['Which company products can I sell?','Find released physical jobs','How do I offer an approved service?','Find my company appointments','Where are my commissions?'],
   bridger:['How do I contact Prospects?','Explain the File Folder','Where is Bridge AI?','How do I get a Client?'],
   client:['How do I build my store?','How do I earn with my File Folder?','Show my business records','My approved company position'],
   admin:['Where are pending payments?','Approve a staff application','Find company users','How do I deploy a release?'],
   legion:['My Client duties','What can I do next?'],
 }
 const help:Record<WeaveSearchRole,string>={
-  agent:'Stability: sell and distribute real WEAVE products. Search by the work you want to do, not by a page name.',
+  agent:'Stability: available company products, approved services, released physical jobs and other authorized company work. Describe what you want to do.',
   bridger:'Hope: introduce WEAVE through real conversations. Search for an outreach task or a Client crossing step.',
   client:'Dream Lovely: form systems and serve customers through your owned File Folder. Search by the business you want to operate.',
   admin:'A Time: maintain the company and its authorized records. Search by the decision, verification or workshop you need.',
@@ -91,7 +91,7 @@ export default function WeaveCompanySearchPage(){
           <Search className="absolute left-4 top-4 h-5 w-5 text-sky-200"/>
           <input value={draft} onChange={e=>setDraft(e.target.value)} type="search"
             maxLength={160}
-            placeholder={role==='agent'?'Example: I want to sell food to shops':role==='bridger'?'Example: How do I find Clients?':role==='admin'?'Example: Where are pending approvals?':'Example: How do I open my store?'}
+            placeholder={role==='agent'?'Example: Find released physical jobs':role==='bridger'?'Example: How do I find Clients?':role==='admin'?'Example: Where are pending approvals?':'Example: How do I open my store?'}
             className="min-h-14 w-full rounded-xl border border-sky-200/30 bg-black/30 py-3 pl-12 pr-4 text-base text-white placeholder:text-slate-400 focus:border-sky-200 focus:outline-none"/>
         </label>
         <button type="submit" className="min-h-14 rounded-xl bg-sky-200 px-7 py-3 text-base font-semibold text-[#071a2a]">Find my next step</button>

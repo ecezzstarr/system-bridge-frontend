@@ -20,7 +20,7 @@ export default function AgentWorkPage(){
     <header className="border-b border-white/10 pb-7">
       <p className="text-[10px] font-black uppercase tracking-[.28em] text-emerald-300">Agent · Stability · Company work</p>
       <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-6xl">AGENT WORK</h1>
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Open your physical service jobs or your separate Weave food and outlet operations. Food stock moves physically. Commission records value movement. Daisy Pastries is the official WEAVE cake brand. Each product opens its own ordering space directly from Agent Work.</p>
+      <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Sell and distribute any WEAVE company product made available to your operation, deliver approved services, and complete released physical jobs or other authorized company work. Agility, Electrolyte, Ember and Daisy Pastries are current food products, not the limits of your role. Check each actual assignment, order, availability and work record. Client employment is separate and requires an accepted Legion position through Lifestyle.</p>
     </header>
 
     <section className="grid gap-4 md:grid-cols-2">
@@ -38,7 +38,10 @@ export default function AgentWorkPage(){
 
     <section className="grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2">
       <Link href="/agent/distribution" className="flex items-center gap-3 border border-cyan-300/20 bg-cyan-300/[.03] p-4 text-sm font-black text-cyan-100"><Truck className="h-5 w-5"/>Distribution Route · supply outlets</Link>
-      <Link href="/weave/carrier/food" className="flex items-center gap-3 border border-sky-300/20 bg-sky-300/[.03] p-4 text-sm font-black text-sky-100"><ShoppingBag className="h-5 w-5"/>Carrier Door · customer orders</Link>
+      <Link href="/weave/carrier/food" className="flex items-center gap-3 border border-sky-300/20 bg-sky-300/[.03] p-4 text-sm font-black text-sky-100"><ShoppingBag className="h-5 w-5"/>Food Carrier Door · customer orders</Link>
+      <Link href="/image-workshop/branding" className="flex items-center gap-3 border border-fuchsia-300/20 bg-fuchsia-300/[.03] p-4 text-sm font-black text-fuchsia-100"><ImagePlus className="h-5 w-5"/>Material Branding · approved design services</Link>
+      <Link href="/weave/lifestyles/work" className="flex items-center gap-3 border border-cyan-300/20 bg-cyan-300/[.03] p-4 text-sm font-black text-cyan-100"><PackagePlus className="h-5 w-5"/>Company work · approved appointments</Link>
+      <Link href="/weave/lifestyles/legion" className="flex items-center gap-3 border border-sky-300/20 bg-sky-300/[.03] p-4 text-sm font-black text-sky-100"><ShoppingBag className="h-5 w-5"/>Client work · separate Legion employment</Link>
     </section>
   </main>
 }
