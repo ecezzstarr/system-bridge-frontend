@@ -181,6 +181,8 @@ import {runInNewContext} from 'node:vm'
   '@/lib/auth-api':{getAuthUser:async()=>role?{role,id:'00000000-0000-4000-8000-000000000001'}:null},
   '@/lib/db':{sql:async(strings:TemplateStringsArray,...values:unknown[])=>{
     const query=strings.join('?')
+    if(query.includes('required(table_name,column_name)'))return [{ready:true}]
+    assert.doesNotMatch(query,/\b(?:CREATE TABLE|CREATE INDEX|ALTER TABLE)\b/i,'Installed restricted Echo fixture must not execute owner DDL')
     if(query.startsWith('INSERT INTO weave_personal_flame_turns')){
       saved.push({instruction:values[1],response:values[2],mode:'native',movement:JSON.parse(String(values.length===5?values[4]:values[3]))})
     }else if(query.includes('SELECT instruction,response'))return [...saved].reverse()

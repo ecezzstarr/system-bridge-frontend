@@ -40,6 +40,13 @@ function ensureSchema(){
   return schemaReady
 }
 async function initializeSchema(){
+  // The installed owner-managed schema must not require runtime DDL authority.
+  const [installed]=await sql`SELECT NOT EXISTS(SELECT 1 FROM (VALUES ('weave_personal_flame_turns','id'),('weave_personal_flame_turns','user_id'),('weave_personal_flame_turns','instruction'),('weave_personal_flame_turns','response'),('weave_personal_flame_turns','mode'),('weave_personal_flame_turns','movement'),('weave_personal_flame_turns','conversation_only'),('weave_personal_flame_turns','private_work'),('weave_personal_flame_turns','department_work_role'),('weave_personal_flame_turns','created_at'),('weave_echo_department_requests','id'),('weave_echo_department_requests','user_id'),('weave_echo_department_requests','department_role'),('weave_echo_department_requests','fingerprint'),('weave_echo_department_requests','finished'),('weave_personal_flame_usage','user_id'),('weave_personal_flame_usage','usage_day'),('weave_personal_flame_usage','requests')) AS required(table_name,column_name)
+    WHERE NOT EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=pg_catalog.to_regclass('public.'||required.table_name)
+        AND a.attname=required.column_name AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+  if(installed?.ready===true)return
+
   await sql`CREATE TABLE IF NOT EXISTS weave_personal_flame_turns (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL,
     instruction text NOT NULL, response text NOT NULL,

@@ -87,6 +87,7 @@ jobs:
           node tests/company-flame-regression.cjs
           node tests/personal-flame-regression.cjs
           node --import tsx --test tests/flame-ordinary-replies.test.ts
+          node tests/flame-river-board.cjs
           node tests/eight-code-workshop-regression.cjs
           node tests/eight-job-publishing.cjs
           node tests/flame-environment-regression.cjs
@@ -416,6 +417,7 @@ jobs:
           node tests/living-presence-renderer.cjs
           node tests/formation-foundation.cjs
           node tests/file-folder-source-engine.cjs
+          node tests/file-folder-trial-routes.cjs
           node tests/file-folder-owner-earnings-regression.cjs
           node tests/weave-role-company-search-regression.cjs
           node tests/file-folder-module-connections.cjs

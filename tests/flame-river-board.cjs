@@ -27,6 +27,8 @@ const mocks={
  }},
  '@/lib/db':{sql:async(parts,...args)=>{
   const query=parts.join('?')
+  if(query.includes('required(table_name,column_name)'))return [{ready:true}]
+  assert.doesNotMatch(query,/\b(?:CREATE TABLE|CREATE INDEX|ALTER TABLE)\b/i,'Installed restricted River fixture must not execute owner DDL')
   if(query.includes('SELECT message,response'))return [...rows.get(args[0])].reverse()
   if(query.includes('INSERT INTO'))rows.get(args[0]).push({message:args[1],response:args[2]})
   return []

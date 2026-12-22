@@ -12,6 +12,13 @@ let ready:Promise<unknown>|undefined
 
 export function ensureEchoOperations(){
   if(!ready)ready=(async()=>{
+  // The installed owner-managed schema must not require runtime DDL authority.
+  const [installed]=await sql`SELECT NOT EXISTS(SELECT 1 FROM (VALUES ('weave_echo_work_operations','id'),('weave_echo_work_operations','user_id'),('weave_echo_work_operations','operation'),('weave_echo_work_operations','instruction'),('weave_echo_work_operations','payload'),('weave_echo_work_operations','units'),('weave_echo_work_operations','expires_at'),('weave_echo_work_operations','receipt'),('weave_echo_work_operations','personal_reflection'),('weave_echo_work_operations','reflection_version')) AS required(table_name,column_name)
+    WHERE NOT EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=pg_catalog.to_regclass('public.'||required.table_name)
+        AND a.attname=required.column_name AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+  if(installed?.ready===true)return
+
     await sql`CREATE TABLE IF NOT EXISTS weave_echo_work_operations(
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -66,7 +66,7 @@ test('appointed Eight POST replies as Eight without tools or model traffic',asyn
     '@google-cloud/vertexai':{VertexAI:class{getGenerativeModel(){throw Error('Provider must not be invoked')}}},
     '@/lib/auth-api':{getAuthUser:async()=>({role:'admin',id})},
     '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized,session:{user:{id}}})},
-    '@/lib/db':{sql:async()=>[]},
+    '@/lib/db':{sql:async(strings:TemplateStringsArray)=>{const query=strings.join('?');if(query.includes('required(table_name,column_name)'))return [{ready:true}];assert.doesNotMatch(query,/\b(?:CREATE TABLE|CREATE INDEX|ALTER TABLE)\b/i,'Installed restricted Eight fixture must not execute owner DDL');return []}},
     '@/lib/eight':{recordToScroll:async()=>{recorded++}},
     '@/lib/personal-flame':{flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification:()=> 'Ask about one part at a time.'},
     '@/lib/eight-workshop-directory':{eightWorkshopGuide:nil},

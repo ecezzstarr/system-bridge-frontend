@@ -15,7 +15,13 @@ async function context(request:NextRequest){
  await ensureClientFileFolderSchema(sql)
  const [folder]=await sql`SELECT f.file_number FROM client_file_folders f JOIN users u ON u.id=f.client_id WHERE f.client_id=${clientId}::uuid AND f.status='active' AND u.role='client' AND COALESCE(u.is_active,true)=true LIMIT 1`
  if(!folder)return {error:NextResponse.json({error:'Active Client File Folder required'},{status:403})}
- await sql`CREATE TABLE IF NOT EXISTS client_generated_formations (
+
+  // The installed owner-managed schema must not require runtime DDL authority.
+  const [installed]=await sql`SELECT NOT EXISTS(SELECT 1 FROM (VALUES ('client_generated_formations','id'),('client_generated_formations','client_id'),('client_generated_formations','file_number'),('client_generated_formations','specification'),('client_generated_formations','status'),('client_generated_formations','created_at'),('client_generated_formations','updated_at')) AS required(table_name,column_name)
+    WHERE NOT EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=pg_catalog.to_regclass('public.'||required.table_name)
+        AND a.attname=required.column_name AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+ if(installed?.ready!==true) await sql`CREATE TABLE IF NOT EXISTS client_generated_formations (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  client_id uuid NOT NULL REFERENCES users(id),
  file_number varchar(120) NOT NULL,
