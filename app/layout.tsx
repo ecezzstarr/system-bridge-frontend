@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: '/icon.svg?v=4', type: 'image/svg+xml' }],
     shortcut: '/icon.svg?v=4',
-    apple: '/apple-icon.png?v=4',
+    apple: '/weave-app-icons/presence-20261222-180.png',
   },
 }
 
