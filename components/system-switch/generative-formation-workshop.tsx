@@ -81,10 +81,10 @@ function Assembly({spec,stations,theme,active,selection,select,children,rates,ch
   const nodes=spec.design?.nodes.filter(n=>n.kind!=='foundation')||[]
   const node=nodes.find(n=>n.id===selection)
   return <>
-    {(!lost||manufacturing)&&<div className="flex items-center gap-1 border-y border-white/10 px-2" aria-label="Model view" role="group">
+    {(!lost||manufacturing)&&<div className="flex items-center gap-1 border-y border-white/10 px-1" aria-label="Model view" role="group">
       {(['Blueprint','Assembly','Parts','Trial'] as const).filter(tab=>tab==='Trial'?manufacturing:tab==='Assembly'||!lost).map(mode=><button key={mode} type="button"
         aria-pressed={view===mode} onClick={()=>{setView(mode);setInspect(false)}}
-        className={'min-h-11 flex-1 border-b-2 px-1 text-xs font-semibold '+(view===mode?'border-teal-200 text-teal-200':'border-transparent text-slate-300')}>{mode}</button>)}
+        className={'min-h-11 flex-auto whitespace-nowrap border-b-2 px-1 text-xs font-semibold '+(view===mode?'border-teal-200 text-teal-200':'border-transparent text-slate-300')}>{mode}</button>)}
     </div>}
     <div ref={frame} className="relative" data-assembly-view={view}>
       {lost?(inTrial?<p className="px-4 pt-3 text-xs text-slate-300">3D is unavailable. Run the trial using the counters below.</p>:fallback):<SceneBoundary onLost={onLost}><div style={{height:'clamp(226px,34dvh,340px)',background:view==='Blueprint'?'#0c304a':'radial-gradient(ellipse at 50% 32%,#ffffff,#c8d8dd)'}}>
@@ -268,7 +268,7 @@ export default function GenerativeFormationWorkshop(props:Props){
     className="overflow-hidden border-b border-white/15 bg-[#0c1e2d] pb-4 text-white [overflow-wrap:anywhere]">
     <header className="flex items-center justify-between gap-2 px-4 py-3">
       <div className="flex items-center gap-2"><Box size={19} className="text-teal-200"/><h3 className="text-lg font-semibold">Formation workshop</h3></div>
-      {current&&<button type="button" className={secondary} disabled={saving} onClick={()=>{if(draft){setRates(null);setEditing(false);select('');setError('')}else edit()}}>
+      {current&&<button type="button" className={secondary+' shrink-0 whitespace-nowrap'} disabled={saving} onClick={()=>{if(draft){setRates(null);setEditing(false);select('');setError('')}else edit()}}>
         {draft?'Back':<><Plus size={16}/>New</>}
       </button>}
     </header>

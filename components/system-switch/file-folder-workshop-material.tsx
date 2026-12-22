@@ -1,10 +1,21 @@
 'use client'
 
 import { Component, Suspense, type ReactNode } from 'react'
-import { CityMaterial, type CitySurface } from './file-folder-city-material'
-import { FileFolderLuxuryMaterial } from './file-folder-luxury-material'
+import { useLoader } from '@react-three/fiber'
+import { TextureLoader } from 'three'
+import { CITY_ATLAS, CityFinish, type CitySurface } from './file-folder-city-material'
+import { LUXURY_SURFACES, LuxuryFinish } from './file-folder-luxury-material'
 
-// A missing texture must leave the underlying model and controls available.
+// A failed optional download resolves to an empty texture once per URL.
+// Rejecting the shared loader promise would report one error for every mesh.
+class WorkshopLoader extends TextureLoader {
+  load(...[url, ready, progress]: Parameters<TextureLoader['load']>) {
+    const texture = super.load(url, ready, progress, () => ready?.(texture))
+    return texture
+  }
+}
+
+// Keep the model usable if the device cannot derive the surface maps.
 class FinishBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
@@ -12,15 +23,21 @@ class FinishBoundary extends Component<{ children: ReactNode; fallback: ReactNod
 }
 
 export type FinishKind = CitySurface | 'marble' | 'gold'
-export function WorkshopMaterial({ surface, color, repeat = 1 }: {
-  surface: FinishKind; color: string; repeat?: number
-}) {
-  const fallback = <meshStandardMaterial color={color} metalness={surface === 'metal' || surface === 'gold' ? .64 : .16} roughness={.4}/>
+type FinishProps = { surface: FinishKind; color: string; repeat?: number }
+
+function Surface({ surface, color, repeat = 1, fallback }: FinishProps & { fallback: ReactNode }) {
+  const url = surface === 'gold' ? LUXURY_SURFACES[1] : surface === 'marble' ? LUXURY_SURFACES[0] : CITY_ATLAS
+  const texture = useLoader(WorkshopLoader, url)
+  if (!texture.image) return fallback
+  return surface === 'marble' || surface === 'gold'
+    ? <LuxuryFinish source={texture} color="#ffffff" gold={surface === 'gold'}/>
+    : <CityFinish atlas={texture} kind={surface} tint={color} tileX={repeat} tileY={repeat}/>
+}
+
+export function WorkshopMaterial(props: FinishProps) {
+  const metal = props.surface === 'metal' || props.surface === 'gold'
+  const fallback = <meshStandardMaterial color={props.color} metalness={metal ? .64 : .16} roughness={.4}/>
   return <FinishBoundary fallback={fallback}>
-    <Suspense fallback={fallback}>
-      {surface === 'marble' || surface === 'gold'
-        ? <FileFolderLuxuryMaterial color="#ffffff" gold={surface === 'gold'}/>
-        : <CityMaterial kind={surface} tint={color} tileX={repeat} tileY={repeat}/>}
-    </Suspense>
+    <Suspense fallback={fallback}><Surface {...props} fallback={fallback}/></Suspense>
   </FinishBoundary>
 }
