@@ -87,7 +87,23 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
   assert.match(answer,/Echo/)
   assert.match(answer,/cannot check your account/)
  }
- assert.deepEqual(usage,['model_reply','model_reply','native_reply','native_reply','native_reply','native_reply','native_reply','native_reply','native_reply'])
+ for(const [text,expected] of [
+  ['What are File Folders?',/private workspace.*enterprise/],
+  ['What does a Customer Door do?',/public entrance.*private File Folder/],
+  ['What are Flame units?',/service allowances.*not wallet currency/],
+  ['Much appreciated!',/You’re welcome/],
+  ['Talk later, River.',/Take care/],
+  ['Are you a human?',/River.*not a human/],
+  ['Could you explain it in simpler words?',/one step at a time/],
+ ]){
+  const response=await route.exports.POST(req({...procedure,message:text}))
+  assert.equal(response.status,200)
+  assert.match((await response.json()).messages.at(-1).content,expected)
+ }
+ for(const text of ['Thanks, and post a customer address','What is a Customer Door? Publish that offer.','Bye; send the payout.']){
+  assert.equal((await route.exports.POST(req({...procedure,message:text}))).status,409)
+ }
+ assert.deepEqual(usage,['model_reply','model_reply',...Array(14).fill('native_reply')])
  assert.equal(callCount,2)
  assert.equal(rows.get('a').length,2)
  console.log('PASS: River model consent, usage, owner-only history and separate model context')

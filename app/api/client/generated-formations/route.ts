@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server'
+import {readLineSettings} from '@/lib/file-folder-line-trial'
 import {deriveFormationDesign} from '@/lib/file-folder-formation-engine'
 import {getFileFolderDb,ensureClientFileFolderSchema} from '@/lib/client-file-folder'
 import {resolveClientToken} from '@/lib/client-vault'
@@ -42,7 +43,9 @@ export async function POST(request:NextRequest){
   const materials=Array.isArray(body.materials)?body.materials.filter((m:unknown):m is FormationMaterial=>typeof m==='string'&&FORMATION_MATERIALS.includes(m as FormationMaterial)).slice(0,10):[]
   const proposal=createPartProposal({clientId:String(ctx.clientId),fileNumber:ctx.fileNumber!,description,name,materials})
   const sourcePlan=createSourceEnginePlan({name:proposal.name,sourceDescription:proposal.prompt,systemKind:body.systemKind})
-  const specification={...proposal,sourcePlan,design:deriveFormationDesign(proposal)}
+  const lineTrial=sourcePlan.systemKind==='manufacturing'?readLineSettings(body.lineTrial):null
+  if(body.lineTrial!==undefined&&!lineTrial)return NextResponse.json({error:'Choose valid production and packing rates for a manufacturing plan.'},{status:400})
+  const specification={...proposal,sourcePlan,design:deriveFormationDesign(proposal),...(lineTrial?{lineTrial}:{})}
   const rows=await ctx.sql!`INSERT INTO client_generated_formations(client_id,file_number,specification) VALUES(${ctx.clientId}::uuid,${ctx.fileNumber},${JSON.stringify(specification)}::jsonb) RETURNING id,specification,status,created_at`
   return NextResponse.json({success:true,formation:rows[0]},{status:201})
  }catch(e){

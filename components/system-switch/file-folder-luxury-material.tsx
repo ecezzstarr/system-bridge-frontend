@@ -12,7 +12,7 @@ import * as THREE from 'three'
 type SurfaceMaps={normal:THREE.CanvasTexture;roughness:THREE.CanvasTexture}
 const textureCache=new WeakMap<THREE.Texture,SurfaceMaps>()
 const NORMAL_SCALE=new THREE.Vector2(.24,.24)
-const SOURCES=[
+export const LUXURY_SURFACES=[
  '/weave/file-folder/assets/plus-porcelain-marble.svg',
  '/weave/file-folder/assets/plus-brushed-gold.svg',
 ] as const
@@ -80,11 +80,14 @@ function deriveSurfaceMaps(source:THREE.Texture,metal:boolean):SurfaceMaps|null{
  return result
 }
 
-export function FileFolderLuxuryMaterial({color,gold=false,glass=false,realness='high'}:{
+type LuxuryProps={
  color:string;gold?:boolean;glass?:boolean;realness?:string
-}){
- const [marble,goldTexture]=useTexture([...SOURCES])
- const source=gold?goldTexture:marble
+}
+export function FileFolderLuxuryMaterial(props:LuxuryProps){
+ const [marble,goldTexture]=useTexture([...LUXURY_SURFACES])
+ return <LuxuryFinish {...props} source={props.gold?goldTexture:marble}/>
+}
+export function LuxuryFinish({source,color,gold=false,glass=false,realness='high'}:LuxuryProps&{source:THREE.Texture}){
  const derived=useMemo(()=>{
   source.colorSpace=THREE.SRGBColorSpace
   source.wrapS=source.wrapT=THREE.RepeatWrapping

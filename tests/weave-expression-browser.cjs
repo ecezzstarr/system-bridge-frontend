@@ -899,7 +899,7 @@ async function main() {
             // Read the displayed inspection copy against its own surface.
             const style = getComputedStyle(panel)
             const background = style.backgroundImage === 'none' ? style.backgroundColor
-              : style.backgroundImage.match(/rgb\([^)]+\)/)[0]
+              : (style.backgroundImage.match(/rgba?\([^)]+\)/)?.[0] || style.backgroundColor)
             return {
               tier: article.dataset.fileFolderTier,
               ink: rgb(getComputedStyle(panel.querySelector('p')).color),
@@ -1067,6 +1067,42 @@ async function main() {
         }
         if (route === '/file-folder-preview') {
           assert.equal(state.panels.length, 1, 'Only the selected tier is expanded')
+          const materialLayers=await page.evaluate(()=>({
+            ground:getComputedStyle(document.querySelector('[data-file-folder-tier-preview]')).backgroundImage,
+            reading:getComputedStyle(document.querySelector('[data-file-folder-inspection-copy]')).backgroundImage,
+            switcher:getComputedStyle(document.querySelector('#inspect [aria-pressed="true"]')).backgroundImage,
+          }))
+          assert.match(materialLayers.ground,/limestone\.webp/)
+          assert.match(materialLayers.reading,/porcelain\.webp/)
+          assert.match(materialLayers.switcher,/champagne-brass\.webp/)
+          if(width===390){
+            // Use an isolated mobile context with intentionally unsupported WebGL.
+            // This tests the real fallback rendering, not the GPU scene.
+            const fallbackContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'})
+            try{
+              await fallbackContext.addInitScript(()=>{
+                const original=HTMLCanvasElement.prototype.getContext
+                HTMLCanvasElement.prototype.getContext=function(kind,...args){
+                  return /^webgl|^experimental-webgl/.test(kind)?null:original.call(this,kind,...args)
+                }
+              })
+              await fallbackContext.route('**/api/**',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({
+                success:true,active:false,sessionValid:true,items:[],
+                runtime:{config:{loading:{bootMinMs:2000,transitMinMs:2000,autoAdvanceMs:1500}}},
+              })}))
+              const fallbackPage=await fallbackContext.newPage()
+              await fallbackPage.goto(origin+'/file-folder-preview',{waitUntil:'networkidle'})
+              await fallbackPage.locator('[data-environment-content-state="ready"]').waitFor({state:'visible',timeout:10000})
+              await fallbackPage.getByRole('button',{name:'Explore mechanized 3D'}).click()
+              const fallback=fallbackPage.locator('[data-file-folder-preview-fallback]')
+              await fallback.getByRole('status').filter({hasText:'cannot render the 3D model'}).waitFor({state:'visible',timeout:15000})
+              await fallbackPage.waitForFunction(()=>document.querySelector('[data-file-folder-preview-fallback] img')?.naturalWidth>0)
+              assert.match(await fallback.locator('img').getAttribute('src'),/standard\.webp/)
+              assert.equal(await fallbackPage.locator('[data-file-folder-model-controls]').count(),0)
+              await fallbackPage.screenshot({path:path.join(output,'file-folder-no-webgl-390.png')})
+            }finally{await fallbackContext.close()}
+          }
+
           await page.getByRole('button', { name: 'Pro', exact: true }).click()
           assert.equal(await page.getByRole('link', { name: 'Ask about a Pro offer' }).getAttribute('href'), '/support')
           await page.getByRole('button', { name: 'Standard', exact: true }).click()

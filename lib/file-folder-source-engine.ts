@@ -8,6 +8,7 @@
 import { FILE_FOLDER_PLATFORM_TEMPLATES, type FileFolderPlatformKind } from '@/lib/file-folder-platform-projects'
 
 export const SOURCE_SYSTEM_KINDS = [
+  'manufacturing',
   'commerce',
   'operations',
   'community',
@@ -20,6 +21,7 @@ export const SOURCE_SYSTEM_KINDS = [
 export type SourceSystemKind = typeof SOURCE_SYSTEM_KINDS[number]
 
 const PLATFORM_KIND_BY_SOURCE: Record<SourceSystemKind, FileFolderPlatformKind> = {
+  manufacturing: 'manufacturing',
   commerce: 'commerce_platform',
   operations: 'custom_platform',
   community: 'social_community',
@@ -59,6 +61,11 @@ const KIND_BLUEPRINTS: Record<SourceSystemKind, {
   participantRoles: string[]
   connections: string[]
 }> = {
+  manufacturing: {
+    functions: ['Product research', 'Materials and batch planning', 'Production workflow', 'Quality records', 'Customer orders', 'Dispatch'],
+    participantRoles: ['Owner', 'Production lead', 'Quality reviewer', 'Distribution partner'],
+    connections: ['Research → Production plan', 'Batch → Quality record', 'Approved order → Dispatch'],
+  },
   commerce: {
     functions: ['Offer and catalog', 'Pricing and availability', 'Order lifecycle', 'Customer access'],
     participantRoles: ['Owner', 'Customer', 'Supplier', 'Fulfilment partner'],
@@ -96,6 +103,18 @@ const KIND_BLUEPRINTS: Record<SourceSystemKind, {
   },
 }
 
+// Explicit choices always win. Older clients that omit the kind still get a custom plan.
+export function inferSourceKind(description: string): SourceSystemKind {
+  if (/\b(manufactur\w*|production line|factory|assembly line|bottl(?:e|ing) plant|processing plant)\b/i.test(description)) return 'manufacturing'
+  if (/\b(shop|sell|marketplace|storefront|orders?)\b/i.test(description)) return 'commerce'
+  if (/\b(deliver\w*|logistics|shipping|courier)\b/i.test(description)) return 'logistics'
+  if (/\b(school|teach\w*|lessons?|education)\b/i.test(description)) return 'education'
+  if (/\b(film|video|broadcast|studio)\b/i.test(description)) return 'creative'
+  if (/\b(community|membership)\b/i.test(description)) return 'community'
+  if (/\b(workflow|operations|tasks?)\b/i.test(description)) return 'operations'
+  return 'custom'
+}
+
 export function createSourceEnginePlan(input: {
   name: string
   sourceDescription: string
@@ -106,9 +125,9 @@ export function createSourceEnginePlan(input: {
   if (!name || sourceDescription.length < 15 || sourceDescription.length > 6000) {
     throw new Error('A name and meaningful source description are required.')
   }
-  const systemKind = typeof input.systemKind === 'string' &&
-    SOURCE_SYSTEM_KINDS.includes(input.systemKind as SourceSystemKind)
-    ? input.systemKind as SourceSystemKind
+  const requested = input.systemKind === 'auto' ? inferSourceKind(name+' '+sourceDescription) : input.systemKind
+  const systemKind = typeof requested === 'string' && SOURCE_SYSTEM_KINDS.includes(requested as SourceSystemKind)
+    ? requested as SourceSystemKind
     : 'custom'
   const blueprint = KIND_BLUEPRINTS[systemKind]
   const platformKind = PLATFORM_KIND_BY_SOURCE[systemKind]

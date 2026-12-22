@@ -124,6 +124,13 @@ export const FILE_FOLDER_PLATFORM_TEMPLATES = {
     stages:['customer_door','operations_board','service_workflow','integration_network','operations_suite'],
     productionGap:'Each integration needs its own permissions, credentials, runtime adapter and verification. No automatic third-party operation or financial authorization is implied.',
   },
+  manufacturing: {
+    name: 'Manufacturing and distribution',
+    example: 'A production workshop with batch records and dispatch',
+    description: 'Plan production, document quality checks and coordinate customer orders and delivery.',
+    stages: ['research_room','operations_board','service_workflow','data_room','customer_door','route_station'],
+    productionGap: 'These systems organize work. Physical equipment, product testing, qualified review and any required approvals must be arranged separately.',
+  },
   custom_platform: {
     name: 'Original platform',
     example: 'A platform designed from your idea',
