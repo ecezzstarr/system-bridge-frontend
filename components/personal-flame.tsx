@@ -524,7 +524,7 @@ export function InlineLiveSound(){
   return()=>{window.removeEventListener('weave:live-sound-availability',availability);window.removeEventListener('weave:dj-audio-state',playback)}
  },[])
  if(!available)return null
- return <button type="button" data-weave-inline-live-sound="true" aria-label={playing?'Pause live sound':'Play live sound'} aria-pressed={playing} onClick={()=>window.dispatchEvent(new Event('weave:toggle-live-sound'))} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 text-primary hover:bg-muted/50"><Volume2 className="h-4 w-4"/>{playing?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}</button>
+ return <button type="button" data-weave-inline-live-sound="true" aria-label={playing?'Pause live sound':'Play live sound'} aria-pressed={playing} onClick={()=>window.dispatchEvent(new Event('weave:toggle-live-sound'))} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border text-foreground hover:bg-muted/50" title={playing?'Pause live sound':'Play live sound'}>{playing?<Pause className="h-4 w-4"/>:<Volume2 className="h-4 w-4"/>}</button>
 }
 function FlameWorkshopConsoleAccount(){
  const [opened,setOpened]=useState(false)
@@ -550,7 +550,6 @@ function FlameWorkshopConsoleAccount(){
   <div className="flex min-w-0 flex-wrap items-center gap-2 px-2 py-1.5 sm:px-3">
    <div className="flex min-w-0 flex-1 items-center gap-2"><MessageSquare className="h-4 w-4 shrink-0 text-primary" aria-hidden="true"/><span className="text-sm font-medium">Echo</span></div>
    <button ref={trigger} type="button" aria-controls={panelId} aria-expanded={opened} onClick={()=>{setMounted(true);setOpened(v=>!v)}} className="min-h-11 rounded-full border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground sm:px-4">{opened?'Minimize Echo':'Talk to Echo'}</button>
-   <InlineLiveSound/>
   </div>
   <div id={panelId} hidden={!opened} className="px-2 pb-2">{mounted&&<PersonalFlame compact/>}</div>
  </section>

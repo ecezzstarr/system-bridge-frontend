@@ -174,3 +174,53 @@
 }
 .worldControls :is(button,a):focus-visible {outline:2px solid #dfc38b;outline-offset:3px}
 .worldStatus {padding:6rem 1.25rem 1.25rem;text-align:center}
+
+/* Native Company Grounds: the same architectural stone, machined frame and
+   instrument surface used inside the department, without touching the 3D scene. */
+.shell {
+ --ink:var(--weave-industry-ink,#203542);
+ --muted:var(--weave-industry-secondary,#435968);
+ --line:var(--weave-industry-seam,#aeb7ba);
+ background:var(--weave-industry-stone,#f2f0e8);
+}
+.rail {
+ background:var(--weave-industry-chassis,#e8ecec);
+ color:var(--ink); border-color:var(--line);
+ box-shadow:inset -2px 0 #95713e55;
+}
+.brand { padding-block-end:.75rem; border-block-end:1px solid var(--line) }
+.brand small,.legal { color:var(--muted) }
+.sideLink {color:var(--ink); border:1px solid transparent; border-radius:var(--weave-industry-radius,.65rem)}
+.sideLink:hover {background:#fdfbf5;border-color:var(--line)}
+.room {
+ background:var(--weave-industry-stone,#f2f0e8);
+}
+.center {
+ padding:clamp(1rem,3.5vw,2.5rem);
+ background:var(--weave-industry-panel,#fdfbf5);
+ border:1px solid var(--line);border-radius:var(--weave-industry-radius,.65rem);
+ box-shadow:var(--weave-industry-shadow,0 8px 18px #263a4720);
+}
+.find {border-radius:.5rem; border-color:var(--line);box-shadow:inset 0 1px 3px #263a471e;background:#fffefa}
+.find input {border:0!important;box-shadow:none!important;background:transparent!important}
+.destinations {
+ border:1px solid var(--line);border-radius:.5rem;
+ background:#fffefa;overflow:hidden;
+}
+.destination {padding-inline:.75rem}
+.destination:hover {background:#e7eef0}
+.enterWorld {background:var(--weave-industry-control,#1b3346);border-color:#95713e;box-shadow:inset 0 1px #ffffff40,0 2px 0 #263a4730}
+.rail :is(a,summary):focus-visible {outline-color:var(--weave-industry-focus,#146185)}
+@media(max-width:46rem) {
+ .rail {box-shadow:var(--weave-industry-joint);border-block-end:1px solid var(--line)}
+ .brand {padding-block-end:0;border-block-end:0}
+ .mobileNav nav {background:var(--weave-industry-panel,#fdfbf5);border-color:var(--line);box-shadow:var(--weave-industry-shadow)}
+ .room {padding:.75rem .65rem 1.25rem}
+ .center {padding:.85rem .75rem 1.15rem}
+}
+@media(forced-colors:active) {
+ .shell,.rail,.room,.center,.find,.destinations,.mobileNav nav,.sideLink,.enterWorld {background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}
+ .brand small,.legal,.destination,.destination span span,.intro,.find input::placeholder {color:CanvasText}
+ .sideLink:hover,.destination:hover {background:ButtonFace;color:ButtonText}
+ .rail :is(a,summary):focus-visible {outline-color:Highlight}
+}

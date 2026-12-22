@@ -8,16 +8,16 @@ import {FLAME_MODEL_BOARD,FLAME_BOARD_OPEN,allowedFlameModels,defaultFlameModel,
 import {EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import styles from './flame-primary-workspace.module.css'
-import {InlineLiveSound,PersonalFlame} from '@/components/personal-flame'
+import {PersonalFlame} from '@/components/personal-flame'
 
 type WorkspaceRole='agent'|'bridger'|'admin'|'client'
 const departments:Record<string,string>={
  agent:'Stability · Agent',bridger:'Hope · Bridger',admin:'A Time · Administrations',client:'Dream Lovely · Client',
 }
 const hints:Record<FlameModel,string>={
- eight:'Review a study, check a release, or open an Administrations workshop.',
- echo:'Talk through an idea or ask for a Weave workshop.',
- river:'Ask how a service, role, or part of Weave works.',
+ eight:'Review release evidence, study records or prepare work in A Time.',
+ echo:'Talk through an idea or use the tools of your department.',
+ river:'Understand a Weave service, role or operating procedure.',
 }
 
 /** Only one operator is mounted. Each model keeps its own databoard. */
@@ -71,7 +71,6 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
      <h1>{isAdmin?'Operations console':'Work with Flame'}</h1>
      <p className={styles.frontageHint}>{hints[activeFlame]}</p>
     </div>
-    <InlineLiveSound/>
    </header>
    <div className={styles.modelBar}>
     <label htmlFor={pickerId}>Flame model</label>

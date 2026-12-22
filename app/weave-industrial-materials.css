@@ -1,12 +1,24 @@
 /* Industrial luxury — physical material hierarchy on company controls only.
    Keep the official logo, artwork, tier palettes, event and private world intact.
    Local material maps are decorative only. No overlays on official artwork, private worlds, or animation. */
-html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) {
+:root {
+  /* Tokens alone are harmless in tier worlds and event scenes. Only named,
+     component-owned surfaces opt in. The one material library drives Grounds,
+     workshop rails, Flame consoles and File Folder inspection. */
   --weave-industry-enamel: #fdfbf5;
+  --weave-industry-limestone: url('/weave/materials/limestone.webp');
+  --weave-industry-gold-map: url('/weave/materials/champagne-brass.webp');
+  --weave-industry-focus: #146185;
+  --weave-industry-radius: .65rem;
+  --weave-industry-control: #1b3346;
+  --weave-industry-secondary: #435968;
+  --weave-industry-stone: linear-gradient(155deg,#fdfbf2cc,#f0f0e8b8),var(--weave-industry-limestone) center / 512px 512px repeat #f2f0e8;
+  --weave-industry-glass: linear-gradient(145deg,#fff4 0%,transparent 48%),radial-gradient(ellipse at 50% 70%,#355667,#112331 70%);
+  --weave-industry-joint: inset 0 1px 0 #fff,inset 0 -2px #95713e70,0 2px 4px #263a471c;
   --weave-industry-steel: #dce2e5;
   --weave-industry-seam: #aeb7ba;
   --weave-industry-brass: #95713e;
-  --weave-industry-ink: #263a47;
+  --weave-industry-ink: #203542;
   --weave-industry-porcelain: url('/weave/materials/porcelain.webp');
   --weave-industry-aluminum: url('/weave/materials/machined-aluminum.webp');
   --weave-industry-chassis: linear-gradient(180deg,#ffffffe0 0%,#edf0ef44 40%,#d5dadd4f 77%,#a8b3b9a0 100%),var(--weave-industry-aluminum) center / 384px 384px repeat #e8ecec;
@@ -67,10 +79,10 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
 [data-file-folder-tier-preview="four-types"] {
   --exhibit-frame:#aeb7ba;
   --exhibit-ink:#263a47;
-  --exhibit-stone:url('/weave/materials/limestone.webp');
-  --exhibit-metal:url('/weave/materials/machined-aluminum.webp');
-  --exhibit-porcelain:url('/weave/materials/porcelain.webp');
-  --exhibit-brass:url('/weave/materials/champagne-brass.webp');
+  --exhibit-stone:var(--weave-industry-limestone);
+  --exhibit-metal:var(--weave-industry-aluminum);
+  --exhibit-porcelain:var(--weave-industry-porcelain);
+  --exhibit-brass:var(--weave-industry-gold-map);
   background-color:#f1efe9;
   background-image:linear-gradient(180deg,#fffdf8bb,#f6f2eacc),var(--exhibit-stone);
   background-size:auto,512px 512px;
@@ -170,5 +182,65 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
   }
   [data-public-mechanized-file-folder] [data-file-folder-model-controls] :is(button,p) {
     color:CanvasText!important;
+  }
+}
+
+/* The operating header belongs to the equipment, not a separate yellow badge.
+   The route's real button remains in the normal flow. */
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-flame-entry],
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-inline-live-sound] {
+  color:var(--weave-industry-control)!important;
+}
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-flame-entry]:focus-visible,
+html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header [data-weave-inline-live-sound]:focus-visible {
+  outline:2px solid var(--weave-industry-focus);
+  outline-offset:2px;
+}
+@media(forced-colors:active) {
+  html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"])) .weave-header :is([data-weave-flame-entry],[data-weave-inline-live-sound]) {
+    color:ButtonText!important;
+    outline-color:Highlight;
+  }
+}
+
+/* Operational typography: titles describe the machine, text explains the task,
+   and controls remain actions. Use the existing bundled Manrope body family
+   on these named operating surfaces, not on the artistic event/3D worlds. */
+html[data-weave-shell-theme="plus-white-gold"] :is(
+  [data-weave-native-grounds],[data-job-publishing],[data-flame-primary-workspace],[data-file-folder-tier-preview="four-types"]
+) :is(h1,h2,h3):not(:where([data-public-mechanized-file-folder] *)) {
+  font-family:var(--weave-font-body,system-ui,sans-serif)!important;
+  font-weight:700!important;
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace] :is(header,label,[data-flame-chat-composer]) {
+  color:var(--weave-industry-ink);
+}
+
+/* At narrow widths the extra sound instrument must not erase a department
+   name. Keep DOM/keyboard order: brand, position, search, wallet, Flame,
+   notices, sound. Put the five commands on a second short rail only when
+   live sound is actually available; there is still no overlay. */
+@media(max-width:479px) {
+  .weave-header:has(> [data-weave-inline-live-sound]) {
+    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-rows:auto auto;gap:0;
+  }
+  .weave-header:has(> [data-weave-inline-live-sound]) > .weave-company-home {
+    grid-column:1;grid-row:1;justify-self:start;
+  }
+  .weave-header:has(> [data-weave-inline-live-sound]) > [data-weave-phone-order] {display:contents}
+  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="presence"] {
+    grid-column:2/-1;grid-row:1;
+  }
+  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="interaction"] {grid-column:1;grid-row:2}
+  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="value"] {grid-column:2;grid-row:2}
+  .weave-header:has(> [data-weave-inline-live-sound]) [data-weave-phone-order] [data-weave-flame-entry] {grid-column:3;grid-row:2}
+  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="signal"] {grid-column:4;grid-row:2}
+  .weave-header:has(> [data-weave-inline-live-sound]) > [data-weave-inline-live-sound] {grid-column:5;grid-row:2}
+  .weave-header:has(> [data-weave-inline-live-sound]) :is([data-phone-chrome="interaction"],[data-phone-chrome="value"],[data-phone-chrome="signal"],[data-weave-inline-live-sound],[data-weave-phone-order] [data-weave-flame-entry]) {
+    justify-self:center;
+  }
+  .weave-header:has(> [data-weave-inline-live-sound]) [data-phone-chrome="presence"] button>span:nth-child(2) {
+    flex:1;min-width:0;
   }
 }

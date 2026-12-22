@@ -80,7 +80,6 @@
 }
 @keyframes openWallet{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:39.99rem){
- :global([data-flame-primary-workspace]) .chat .identity[data-flame-chat-state='ready']{display:none}
  :global([data-flame-primary-workspace]) .primary{
    min-height:0;height:clamp(19rem,calc(100dvh - 8.75rem),54rem);border-radius:.85rem;
  }
@@ -91,4 +90,89 @@
    border:0;flex:1;justify-content:center;border-radius:.6rem
  }
  .composerDock{padding-inline:.4rem}
+}
+
+/* A single fabricated instrument across all three Flames. Metal rails and a
+   glass-mounted identity flank a plain, high-contrast conversation surface.
+   The model accent identifies the mounted model; it does not claim readiness. */
+.identity {
+ gap:.65rem; padding:.42rem .75rem;
+ background:var(--weave-industry-chassis,#e8ecec);
+ border-bottom:1px solid var(--weave-industry-seam,#aeb7ba);
+ box-shadow:var(--weave-industry-joint,inset 0 1px #fff);
+ color:var(--weave-industry-ink,#203542);
+}
+.identity h2 {font-size:1.02rem;font-weight:750;line-height:1.2;color:var(--weave-industry-ink,#203542)}
+.identity p {color:var(--weave-industry-secondary,#435968);font-size:.8rem;line-height:1.35}
+.mark {
+ --model-accent:#a9ddf1;
+ width:2.75rem;height:2.75rem;padding:4px;border-radius:.65rem;
+ background:var(--weave-industry-chassis,#dce2e5);
+ border:1px solid #9c8860;
+ box-shadow:inset 0 1px #fff,0 2px 0 #8d9da380;
+ color:var(--model-accent);font-size:1.2rem;font-weight:750;
+}
+.mark>span {
+ display:grid;place-items:center;width:100%;height:100%;border-radius:.42rem;
+ background:var(--weave-industry-glass,#183042);
+ border:1px solid #183042;box-shadow:inset 0 2px 6px #0b1a25bb,inset 0 0 0 1px #ffffff30;
+}
+.identity[data-flame-identity='eight'] .mark {--model-accent:#efd18c}
+.identity[data-flame-identity='river'] .mark {--model-accent:#a7e0df}
+.identity[data-flame-identity='human'] .mark {--model-accent:#e8eef3}
+.chat {
+ --background:#fdfbf5;--foreground:var(--weave-industry-ink,#203542);
+ --border:var(--weave-industry-seam,#aeb7ba);--muted:#e6ecec;
+ --muted-foreground:var(--weave-industry-secondary,#435968);--primary:var(--weave-industry-control,#1b3346);
+ background:var(--background);color:var(--foreground);
+}
+.bubble {background:#e7eeef;border:1px solid #c5d0d2;color:var(--foreground)}
+.reply,.speaker,.composerDock {color:var(--foreground)}
+.speaker {font-size:.78rem;color:var(--muted-foreground)}
+.composerDock {max-width:none;padding:.5rem clamp(.5rem,2vw,1rem) max(.5rem,env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:var(--weave-industry-chassis,#e8ecec)}
+.composer,.toolTray {max-width:47rem;margin-inline:auto}
+.composer,:global([data-flame-primary-workspace]) .composer {background:#fffefa;border:1px solid #aeb7ba;border-radius:.65rem;box-shadow:inset 0 1px 4px #263a4718}
+.composer:focus-within {outline:2px solid var(--weave-industry-focus,#146185);outline-offset:1px}
+.composer textarea[data-flame-composer-input] {color:var(--foreground)}
+.composer textarea[data-flame-composer-input]::placeholder {color:var(--muted-foreground)}
+.toolsButton,.send {border-radius:.45rem}
+.toolsButton,:global([data-flame-primary-workspace]) .toolsButton {background:var(--weave-industry-chassis,#e8ecec);border:1px solid #aeb7ba;color:#203542;box-shadow:inset 0 1px #fff}
+.send,:global([data-flame-primary-workspace]) .send:not(:disabled) {background:var(--weave-industry-control,#1b3346);color:#fffefa;border:1px solid #806c47;box-shadow:inset 0 1px #ffffff30}
+.send:disabled {background:#e5e9e9;color:#5b6770;border:1px solid #bdc6c8}
+.toolTray,:global([data-flame-primary-workspace]) .toolTray {background:var(--weave-industry-panel,#fdfbf5);border-color:#aeb7ba;border-radius:.65rem;color:var(--foreground)}
+.chip,.starters button:first-child {background:#fffefa;border-color:#aeb7ba;border-radius:.45rem;color:#203542}
+.chip[aria-pressed='true'],.chip:hover,.toolsButton[aria-expanded='true'] {background:#e0e8ea;color:#203542;box-shadow:inset 0 -2px #95713e75}
+.empty p,.empty .startHint,.options,.toolHeading {color:var(--muted-foreground)}
+:global([data-flame-primary-workspace]) .identity {background:var(--weave-industry-chassis,#e8ecec)}
+:global(html[data-weave-shell-theme="plus-white-gold"] [data-flame-primary-workspace]) .composer textarea[data-flame-composer-input] {color:var(--foreground)!important}
+.chat :is(button,a,textarea):focus-visible {outline:2px solid var(--weave-industry-focus,#146185);outline-offset:2px}
+@media(max-width:39.99rem) {
+ .identity {min-height:2.8rem;padding:.3rem .5rem;gap:.5rem}
+ .identity h2 {font-size:.95rem}
+ .identity p {font-size:.75rem}
+ .mark {width:2.2rem;height:2.2rem;padding:3px}
+ .mark svg {width:15px;height:15px}
+}
+@media(forced-colors:active) {
+ .identity,.mark,.mark>span,.chat,.bubble,.composerDock,.composer,.toolTray,.chip,.toolsButton,.send,
+ :global([data-flame-primary-workspace]) :is(.composer,.toolsButton,.toolTray,.identity,.send:not(:disabled)) {
+  background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none;
+ }
+ .identity h2,.identity p,.speaker,.empty p,.empty .startHint,.options {color:CanvasText}
+ .chat :is(button,a,textarea):focus-visible,.composer:focus-within {outline-color:Highlight}
+}
+
+/* Keep the actual input in the first phone viewport on the department board.
+   The narrow two-row header uses more room; the message well, not the input,
+   gives that space back. Long messages still scroll inside the conversation. */
+@media(max-width:479px) {
+ :global([data-flame-primary-workspace]) .primary {
+  height:clamp(17rem,calc(100dvh - 13.5rem),42rem);
+ }
+ :global([data-flame-primary-workspace='admin']) .primary {
+  height:clamp(17rem,calc(100dvh - 14.5rem),40rem);
+ }
+ :global(.weave-app-shell:has(.weave-header > [data-weave-inline-live-sound])) :global([data-flame-primary-workspace='admin']) .primary {
+  height:clamp(17rem,calc(100dvh - 16rem),38rem);
+ }
 }

@@ -1,11 +1,11 @@
 'use client'
 import {useLayoutEffect,type FormEvent,type ReactNode,type RefObject} from 'react'
-import {ArrowUp,Flame,Plus,UserRound} from 'lucide-react'
+import {ArrowUp,Flame,Plus,UserRound,Waves} from 'lucide-react'
 import styles from './flame-chat-ui.module.css'
 
 export function FlameChatIdentity({name,detail,tools,human=false,state}:{name:string;detail:string;tools?:ReactNode;human?:boolean;state?:'processing'|'blocked'|'ready'|'unverified'}){
- return <header className={styles.identity} data-flame-chat-state={state}>
-  <span className={styles.mark} aria-hidden="true">{human?<UserRound size={17}/>:name==='Eight'?'8':<Flame size={17}/>}</span>
+ return <header className={styles.identity} data-flame-chat-state={state} data-flame-identity={human?'human':name==='Eight'?'eight':name==='River'?'river':name==='Echo'?'echo':'flame'}>
+  <span className={styles.mark} aria-hidden="true"><span>{human?<UserRound size={18}/>:name==='Eight'?'8':name==='River'?<Waves size={18}/>:<Flame size={18}/>}</span></span>
   <div><h2>{name}</h2><p>{detail}{state&&state!=='ready'?' · '+(state==='processing'?'Working':state==='blocked'?'Needs attention':'Connecting'):''}</p></div>
   {tools&&<div className={styles.identityTools}>{tools}</div>}
  </header>
