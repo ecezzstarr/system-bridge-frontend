@@ -88,7 +88,7 @@ export const WORKSHOP_DOCUMENTATION = [
       "/bridger/river-call-outreach",
       "/distribution-studio"
     ],
-    "purpose": "Hope connects people to informed participation. A candidate is not a verified prospect or sale.",
+    "purpose": "A Bridger can work entirely in Hope without Lifestyle. A candidate is not a verified prospect or sale.",
     "steps": [
       "Research an appropriate audience.",
       "Introduce Weave accurately and honor opt-outs.",
@@ -119,7 +119,7 @@ export const WORKSHOP_DOCUMENTATION = [
     "routes": [
       "/weave/lifestyles/sunshine"
     ],
-    "purpose": "Sunshine supports continuity through actual work, savings held in an account you control, and protection of capital. Sunshine hosts Burning River alongside Dream Lovely Siblings Funds and the founding systems of Weave.",
+    "purpose": "Sunshine Mechanized Wealth hosts Loop 1, Burning River, alongside Dream Lovely Siblings Funds and the founding systems of Weave. Start with the issue you want to solve. Explore work that fits your circumstances and plan from actual earnings.",
     "steps": [
       "Plan affordable savings from actual proceeds.",
       "Check your bank's interest and withdrawal rules.",
@@ -168,11 +168,11 @@ export const WORKSHOP_DOCUMENTATION = [
       "/event",
       "/client/event"
     ],
-    "purpose": "Burning River is hosted by Sunshine — Mechanized Wealth alongside Dream Lovely Siblings Funds and the systems and beginning of Weave. Rain and Dance hosts Country Formation, another era of the same company.",
+    "purpose": "Burning River is hosted by Sunshine — Mechanized Wealth alongside Dream Lovely Siblings Funds and the systems and beginning of Weave. Rain and Dance hosts Country Formation, Loop 2. Your conversation with Flame can be enough. If you choose to act, you can turn a thought into a private plan and refine it as life changes.",
     "steps": [
-      "Recognize your department and its responsibilities.",
-      "Use Flame and documented workshops to choose your next movement.",
-      "Carry out real work, observe its recorded outcome and continue."
+      "In Echo, choose Just talk and bring up what matters to you.",
+      "Choose Plan from this under your message. Review who might be involved, what would work and your first step before saving.",
+      "Return to My plans to record what happened. Choose another step or finish. You decide whether to send any invitation."
     ],
     "terms": "Country Formation runs December 1, 2026 through February 28, 2027 WAT. Burning River remains a distinct era. Participation does not confer governmental authority or guaranteed income."
   }
@@ -191,7 +191,7 @@ function workshopDocumentationReply(doc: (typeof WORKSHOP_DOCUMENTATION)[number]
 
 const lessons = {
   weave: {
-    introduction: 'Weave of Presence is a company that connects people, work and enterprise within one environment. You can participate in different ways depending on what you want to develop. Would you like to understand the departments, earning through work, or building your own enterprise?',
+    introduction: 'Weave of Presence is a company that connects people, work and enterprise within one environment. One page, workshop or conversation with your Flame can be your whole experience of Weave. Would you like to understand the departments, earning through work, or building your own enterprise?',
     simple: 'Think of Weave as a company with different places to work and build. Some people introduce opportunities, others handle sales and physical delivery, Clients build enterprises, and Administrations maintains the company. Which part would you like to explore?',
     deeper: 'The departments are connected through participation. Hope introduces opportunities, Stability handles physical commerce, Dream Lovely is where Clients develop enterprises, and A Time maintains the systems and records that support them. Would you like an example of how they work together?',
     example: 'Consider a Client developing a business in a File Folder. A Bridger may introduce the opportunity to a prospect, an Agent may distribute eligible physical products, and Administrations maintains the supporting systems. Each person has a different responsibility. Which position interests you?'
@@ -203,7 +203,7 @@ const lessons = {
     example: 'A Bridger can introduce a File Folder opportunity. The Client can then develop an enterprise, while Administrations maintains the operating systems. Agents handle eligible physical commerce and delivery. Which role should we explore?'
   },
   hope: {
-    introduction: 'Hope is the department of Bridgers. A Bridger introduces Weave and its opportunities to people, develops prospects and follows up responsibly. Would you like to understand the daily work or how earnings are determined?',
+    introduction: 'Hope is the department of Bridgers. You can stay in Hope for years without joining Lifestyle. A Bridger introduces Weave and its opportunities to people, develops prospects and follows up responsibly. Would you like to understand the daily work or how earnings are determined?',
     simple: 'A Bridger helps a person discover and understand an opportunity. The work involves research, outreach and follow-up, not simply collecting contacts. Would you like an example?',
     deeper: 'Hope connects awareness to informed participation. Bridgers use authorized prospect and outreach workshops, explain opportunities accurately and record progress. Earnings depend on qualifying work and current company rules, not on a promise that every prospect will respond. Would you like to discuss earning or finding your work?',
     example: 'A Bridger can research a prospect, prepare an appropriate introduction and follow up if the person is interested. If the prospect wants to learn more, the Bridger explains the next official step. A response or sale is not guaranteed. Would you like to understand earnings?'
@@ -278,7 +278,8 @@ function priorLesson(history:readonly PersonalFlameMessage[]):{topic:Topic;stage
 export function flameTeachingReply(message:string,history:readonly PersonalFlameMessage[]):string|null {
   const q=normalize(message)
   const docTopic=q.replace(/^(?:explain|teach me about|what is|what are|help me understand|tell me about)\s+/,'')
-  const mappedTopic=['country formation','country event','burning river'].includes(docTopic)?'rain and dance':docTopic
+  const mappedTopic=['country formation','country event','burning river','loop 2','loop two'].includes(docTopic)?'rain and dance':
+    ['sunshine','sunshine mechanized wealth','loop 1','loop one'].includes(docTopic)?'sunshine mechanism':docTopic
   const doc=workshopDocumentationForTopic(mappedTopic)
   if(doc)return workshopDocumentationReply(doc)
   const prior=priorLesson(history)

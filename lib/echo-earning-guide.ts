@@ -2,7 +2,7 @@ type EarningPath={title:string; explanation:string; evidence:string; firstStep:s
 const guides:Record<string,EarningPath>={
   bridger:{
     title:'Hope · Bridger',
-    explanation:'Choose a company-published Bridging job with a reward from ₦300 to ₦10,000, or claim a free unverified number and start its ₦300 Bridging job from My Prospects. Establish a willing connection; Submit a screenshot, then an appointed Mandate Regional Manager confirms the connection through direct interaction; Forensics credits your fixed reward. Carrier continues separately toward the sale. File Folder sale commissions are separate.',
+    explanation:'Ordinary Bridging work is available within Hope without Lifestyle. Choose a company-published Bridging job with a reward from ₦300 to ₦10,000, or claim a free unverified number and start its ₦300 Bridging job from My Prospects. Establish a willing connection; Submit a screenshot, then an appointed Mandate Regional Manager confirms the connection through direct interaction; Forensics credits your fixed reward. Carrier continues separately toward the sale. File Folder sale commissions are separate.',
     evidence:'A sent message is not completion. A screenshot plus Mandate-confirmed interaction earns the fixed NGN job price regardless of a sale. Forensics credits the existing wallet; check your credit and ledger record. Check verified sale commissions separately.',
     firstStep:'Open Prospect Market, pick an available paid profile job, and approach the prospect respectfully. Submit the connection screenshot for Mandate confirmation.',
     links:['/weave/market/prospects','/weave/carrier/bridging','/ledger'],
@@ -51,7 +51,7 @@ export function echoPositionGuide(role:string,message:string):EarningPath|null{
   const client=role==='client'
   return {
     title:'Using Flame without a Weave job',
-    explanation:'You do not need a Weave appointment to use Flame for the services your account can access. You can learn how the company works, find your account services, and ask about a role before applying.',
+    explanation:'You do not need a Weave appointment to use Flame for the services your account can access. You can use Just talk for personal life alone. If you want to take a step, choose Plan from this and return to My plans to reflect on what happened.',
     evidence:'Using a Client service, owning a File Folder, or applying for work does not create a job or authorize staff actions. If you receive a separate appointment, Flame can use the tools that appointment permits.',
     firstStep:client?'Ask Flame to open your File Folder, show your wallet, or explain a role.':'Ask Flame to explain Hope, Stability, or Client services before you choose what to do.',
     links:client?['/client/system-switch','/wallet','/search']:['/search'],

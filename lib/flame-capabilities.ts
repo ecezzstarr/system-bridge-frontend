@@ -65,5 +65,5 @@ export function flameHelpReply(role:string,capabilities:FlameCapabilities):strin
   return ['• “'+example+'”']
  })
  const intro=known?helpIntroductions[role]:'I can explain how Weave works and help you find what your account can access.'
- return [intro,...(lines.length?['Try asking:',...lines]:[]),'Or tell me what you’re trying to do. You don’t need to know the workshop name.'].join('\n')
+ return [intro,'For a personal conversation, choose Just talk. You can stay there or use Plan from this to make a private plan.',...(lines.length?['Try asking:',...lines]:[]),'Or tell me what you’re trying to do. You don’t need to know the workshop name.'].join('\n')
 }

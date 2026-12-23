@@ -127,6 +127,7 @@ export default function WeaveLifestylesPage() {
         <div className="mt-2 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-black tracking-tight text-white">LIFESTYLE</h1>
+            {staff&&<p className="mt-2 text-sm text-amber-100">Lifestyle is optional. You can keep working in <Link className="font-semibold underline" href={bridger?'/bridger/dashboard':'/agent/dashboard'}>{bridger?'Hope':'Stability'}</Link> without buying access here.</p>}
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">What would you like to do today? Open Carrier, plan a goal with Sunshine or explore work that fits your skills. Company appointments and Client employment require separate approval.</p>
           </div>
           <Sparkles className="h-8 w-8 shrink-0 text-yellow-400" />

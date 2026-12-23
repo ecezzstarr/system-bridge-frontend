@@ -82,6 +82,7 @@ jobs:
           node --import tsx tests/echo-named-page.test.ts
           node --import tsx tests/echo-earning-guide.test.ts
           node --import tsx --test tests/echo-corpus-guidance.test.ts
+          node --import tsx --test tests/rain-and-dance.test.ts
           node tests/flame-primary-workspace.cjs
           node --import tsx tests/echo-work-transaction.test.ts
           node tests/flame-live-conversations.cjs

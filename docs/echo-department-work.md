@@ -13,6 +13,24 @@ Unclear or duplicate records need confirmation of identity, not a guess. A save 
 
 This release does not send private drafts, mark delivery, complete builds, deploy, move funds, or enable outside services. Due Hope work appears when the Bridger opens Echo, not as a push notification. Release status is the workshop's reported evidence, not proof of a healthy service. These workflows use bounded native language inputs, not free-form model-selected actions.
 
+## Stay with one workshop
+
+A Bridger can keep working in Hope without entering Lifestyle. Ordinary Agent work in Stability also stands on its own. Client employment through Legion and appointed positions keep their own requirements.
+
+To keep one workshop close, open **Other workshop tools** on the department dashboard, or **Open workshop directory** in A Time. Choose **Keep a workshop on this dashboard**. The link appears above Flame on this device. **No shortcut** removes it. The dashboard checks the current position and workshop visibility each time.
+
+## Just talk with Echo
+
+You choose the topic. A conversation can end whenever you want. Sunshine Mechanized Wealth hosts Burning River (Loop 1) and helps connect practical needs to work and livelihood. Rain and Dance hosts Country Formation (Loop 2) and helps you act on something that emerges in conversation.
+
+For example, the scent of roasted fish might remind you of family evenings. You can stay with that memory. If you decide you want another family meal, you can organise it from that conversation.
+
+1. In **Just talk**, choose **Plan from this** under your own message. Edit the purpose, who might take part, what would suit them and your first step. **Back to chat** closes the draft without saving.
+2. Choose **Save private plan**. If you included other people, you can review and copy an invitation. You decide how to share it. Weave contacts nobody.
+3. Return to **My plans**. Record what happened, such as learning that everyone is free on Sunday. Add the next step to continue, or leave it blank to finish.
+
+Saved plans belong to the signed-in account. Plan fields stay outside model context, departmental work, earnings and verification. **Delete plan** removes one plan and its outcomes. Clearing Echo conversations removes all of that account’s plans. The original message follows the usual chat history and model consent rules.
+
 ## Open a door from conversation
 
 A person can type an exact workshop or page name without “open,” such as **My Prospects**, **Distribution**, **File Folder** or **Release Workshop**. **Workspace** returns them to their current department. This is unmetered navigation: the destination still verifies the person's access. If a name refers to two registered pages, Echo offers labelled choices instead of opening either. A known door outside the role, or hidden by the Environment Organizer, is not opened.
@@ -25,7 +43,7 @@ Ask **How can I earn at Weave?** Flame uses the signed-in position to explain wh
 
 ## Flame-first operations and receipts
 
-Flame is the first work surface after the signed-in departmental entrance. The public Company Grounds is not changed. Manual tools remain available from the same workspace when needed. The app does not grant new positions or operation permissions.
+Flame is the first work surface after the signed-in departmental entrance. Manual tools remain available from the same workspace when needed. The app does not grant new positions or operation permissions.
 
 These examples act on actual workshop records after an explicit review:
 

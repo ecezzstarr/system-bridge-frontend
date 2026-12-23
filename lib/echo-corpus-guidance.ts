@@ -76,7 +76,7 @@ const workshop:Record<Doc['key'],{aliases:readonly string[];body:string;roles?:r
   },
   'prospect outreach':{
     aliases:['hope','bridger','bridgers','prospect','prospects','prospect outreach','prospect market','bridger outreach','crossing notebook','prospect follow up','sales outreach','introduce weave','online outreach','file folder sales'],
-    body:'Hope is the Bridger department. Learn the person’s actual need, explain the relevant service accurately, respect opt-outs and get permission before sharing a Bridge. Record real replies, follow up when agreed, and stay available after crossing. A contact, reply and verified sale are different records.',
+    body:'Hope is the Bridger department. You can work entirely in Hope for years without joining Lifestyle. Learn the person’s actual need, explain the relevant service accurately, respect opt-outs and get permission before sharing a Bridge. Record real replies, follow up when agreed, and stay available after crossing. A contact, reply and verified sale are different records.',
   },
   'agent distribution':{
     aliases:['stability','agent','agents','agent distribution','physical distribution','stock','stock handover','outlet','outlet distribution','physical delivery','food distribution','fulfilment','fulfillment','sell to stores'],
@@ -84,7 +84,7 @@ const workshop:Record<Doc['key'],{aliases:readonly string[];body:string;roles?:r
   },
   'sunshine mechanism':{
     aliases:['sunshine','sunshine mechanism','mechanized wealth','sunshine mechanized wealth','savings support','savings plan','save from earnings','protect capital'],
-    body:'Sunshine Mechanized Wealth is a mechanism, not a separate department. Plan from actual proceeds, net earnings after expenses, and when money is needed. Savings conditions depend on the account you control; any support has its own verified eligibility, funding and approval. Neither a goal nor a proposal guarantees income, borrowing or returns.',
+    body:'Sunshine Mechanized Wealth hosts Loop 1, Burning River. It helps you turn a personal need into practical work and a plan for your livelihood. Plan from actual proceeds, net earnings after expenses, and when money is needed. Savings conditions depend on the account you control; any support has its own verified eligibility, funding and approval. Neither a goal nor a proposal guarantees income, borrowing or returns.',
   },
   'regional compensation':{
     aliases:['regional management','regional manager','regional workforce','lead manager','assistant lead manager','regional compensation','entry bonuses','regional payroll','regional distribution','regional appointment'],
@@ -96,8 +96,8 @@ const workshop:Record<Doc['key'],{aliases:readonly string[];body:string;roles?:r
     roles:admin,
   },
   'rain and dance':{
-    aliases:['country formation','rain and dance','country event','burning river','company loop','company loops','self upliftment','event ground','flame event'],
-    body:'Company Loops are distinct eras of Weave. Burning River and Country Formation are different company events; Rain and Dance hosts Country Formation. An event story or invitation does not establish a current schedule, job, authority or earnings. Check the official event area for what is open now.',
+    aliases:['country formation','rain and dance','country event','burning river','loop 1','loop one','loop 2','loop two','company loop','company loops','self upliftment','event ground','flame event'],
+    body:'Sunshine Mechanized Wealth hosts Burning River (Loop 1) and connects a practical need with work and livelihood. Rain and Dance hosts Country Formation (Loop 2). You can simply talk with Echo. If a plan emerges, choose Plan from this in Just talk. Return to My plans to record what happened and decide what comes next. An event story or invitation does not establish a current schedule, job, authority or earnings. Check the official event area for what is open now.',
   },
 }
 const topics:readonly Topic[] = [
@@ -132,7 +132,7 @@ const topics:readonly Topic[] = [
     key:'departments',
     aliases:['weave','weave of presence','weave of presence ltd','departments','weave departments','company roles','how departments work together','company structure','weave positions'],
     source:{id:'flame-teaching/lesson:departments',title:'Weave’s four departments'},references:[seed('foundation')],
-    body:'Hope is the Bridger department for introductions and outreach; Stability is the Agent department for available company products, approved services and released physical jobs; Dream Lovely is the Client department for enterprises; A Time is Administrations. They cooperate but do not share unrestricted permissions. A Client may direct a business, a Bridger explain the opportunity, and an Agent fulfil eligible company work. Employment for a Client requires a separate accepted Legion position.',
+    body:'A single page, workshop, system or conversation with Flame can be your entire experience of Weave. Hope is the Bridger department for introductions and outreach; Stability is the Agent department for available company products, approved services and released physical jobs; Dream Lovely is the Client department for enterprises; A Time is Administrations. They cooperate but do not share unrestricted permissions. A Client may direct a business, a Bridger explain the opportunity, and an Agent fulfil eligible company work. Employment for a Client requires a separate accepted Legion position.',
   },
   {
     key:'a time',
@@ -183,7 +183,7 @@ const topics:readonly Topic[] = [
     key:'employment',
     aliases:['legion','legion employment','client employment','legion appointment','lifestyle','weave job','company job','job appointment','work appointment'],
     source:{id:'flame-teaching-and-presence:position-boundaries',title:'Lifestyle and Client employment'},
-    body:'Applications, offers, accepted terms and active appointments are distinct. An exclusive Legion works within an authorized Client assignment rather than the ordinary staff position. Confirm the actual employment record and applicable duties; assistance and proposals are not job appointments.',
+    body:'Lifestyle is optional for ordinary Bridger work in Hope and Agent work in Stability. Working directly for a Client requires accepting a separate Legion position through Lifestyle. Applications, offers, accepted terms and active appointments are distinct. An exclusive Legion works within an authorized Client assignment rather than the ordinary staff position. Confirm the actual employment record and applicable duties; assistance and proposals are not job appointments.',
     routes:['/weave/lifestyles/legion','/weave/lifestyles/work'],
   },
   {
@@ -252,6 +252,10 @@ export function echoCorpusGuidance(message:string,role:string):EchoCorpusGuidanc
   if(!question||operational.test(question)||actionTail.test(message)||quotedSpeech.test(message))return null
   const permitted=topics.filter(topic=>!topic.roles||topic.roles.includes(role))
   const ask=question.replace(/^echo /,'').replace(/^please /,'').replace(/ please$/,'')
+  if(/^(?:do i (?:need|have to use) lifestyle(?: (?:to (?:work|earn)(?: as a (?:bridger|agent)| in (?:hope|stability))?|as a (?:bridger|agent)))?|can i (?:work|earn|stay|remain|be)(?: (?:as )?a (?:bridger|agent)| in (?:hope|stability))?(?: for years)? without (?:using |joining )?lifestyle|is lifestyle (?:compulsory|required|optional))$/.test(ask)){
+    const topic=permitted.find(item=>item.key==='employment')
+    if(topic)return reference({...topic,routes:[]},role)
+  }
   const ordinary=conversational.find(item=>item.role===role&&item.ask.test(ask))
   if(ordinary){
     const topic=permitted.find(item=>item.key===ordinary.key)
