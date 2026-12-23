@@ -16,7 +16,7 @@ export async function GET(request:NextRequest){
  const auth=await requireWorkshopAuthorization(request)
  if(!auth.authorized)return auth.response
  try{
-  const state=await laptopState()
+  const state=await laptopState(auth.session.user.id)
   const source=await readFile(join(process.cwd(),'public/host/weave-laptop-worker.ps1')).catch(()=>null)
   return NextResponse.json({success:true,...state,installerSha256:source?createHash('sha256').update(source).digest('hex'):null},{headers})
  }catch(error){return failure(error)}
@@ -28,7 +28,7 @@ export async function POST(request:NextRequest){
   const body=await readLaptopJson(request)
   const actor=auth.session.user.id
   if(body.action==='pairing')return NextResponse.json({success:true,...await createLaptopPairing(actor,body.label,body.confirmation)},{status:201,headers})
-  if(body.action==='queue')return NextResponse.json({success:true,...await queueLaptopJob(actor,body.deviceId,body.operation,body.confirmation)},{status:201,headers})
+  if(body.action==='queue')return NextResponse.json({success:true,...await queueLaptopJob(actor,body.deviceId,body.operation,body.confirmation,{revision:body.revision,planSha:body.planSha})},{status:201,headers})
   if(body.action==='revoke')return NextResponse.json({success:true,...await revokeLaptop(actor,body.deviceId,body.confirmation)},{headers})
   throw new LaptopError('Choose a supported laptop action',400)
  }catch(error){return failure(error)}

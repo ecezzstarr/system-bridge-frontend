@@ -327,6 +327,7 @@ export default function CodeWorkshopPage(){
     <Link href="/admin/control-center" className="underline">Administrations Control Center</Link>
     <Link href="/admin/github-workshop" className="underline">GitHub Workshop · Review and check</Link>
     <Link href="/admin/release-workshop" className="underline">Release Workshop</Link>
+    <Link href="/admin/sovereign-server" className="underline">Computer Workshop · Rehearse approved local source</Link>
     <Link href="/admin/native-foundry" className="underline">WEAVE Native Formation · Publish without rebuild</Link>
     <Link href="/admin/deployment-records" className="underline">Sovereign + Flame release records</Link>
     <Link href="/policies" className="underline">Company operating policies</Link>
