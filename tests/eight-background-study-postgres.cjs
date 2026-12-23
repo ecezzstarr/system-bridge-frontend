@@ -152,7 +152,7 @@ async function run(){
         ?{authorized:true,session:{user:{id:operator}}}:{authorized:false}},
       '@/lib/db':{sql:async()=>[]},
       '@/lib/eight':{recordToScroll:async()=>{}},
-      '@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
+      '@/lib/weave-laptop-worker':{eightReadOriginEvidence:async actor=>{assert.equal(actor,operator);return 'Synthetic receipt only'},eightReadSourceRehearsal:async actor=>{assert.equal(actor,operator);return 'Synthetic source receipt only'}},'@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
       '@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts',{}),
       '@/lib/flame-web-search':{flameWebQuery:()=>null},
       '@/lib/flame-procedures':load('lib/flame-procedures.ts',{}),
@@ -173,6 +173,10 @@ async function run(){
     assert.match(procedure.message,/Expected SHA/)
     assert.equal(procedure.navigate,undefined)
     assert.equal(modelCalls,0)
+    const origin=await (await draftRoute.POST({json:async()=>({command:'Check computer status'})})).json()
+    assert.equal(origin.message,'Synthetic receipt only');assert.equal(modelCalls,0)
+    const source=await (await draftRoute.POST({json:async()=>({command:'Check source rehearsal status'})})).json()
+    assert.equal(source.message,'Synthetic source receipt only');assert.equal(modelCalls,0)
     const draft=await (await draftRoute.POST(prompt(true))).json()
     assert.equal(draft.mode,'assisted-draft')
     assert.equal(draft.message,'A completed welcome draft.')

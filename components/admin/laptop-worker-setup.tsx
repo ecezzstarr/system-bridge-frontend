@@ -2,12 +2,12 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {Download,Laptop,RefreshCw,Unplug} from 'lucide-react'
 
-type Device={id:string;label:string;expires_at:string;revoked_at:string|null;last_seen_at:string|null;online:boolean;snapshot:Record<string,boolean|number>}
-type Job={id:string;device_id:string;operation:string;status:string;created_at:string;result_code:string|null}
-type State={devices:Device[];jobs:Job[];installerSha256:string|null}
-const names:Record<string,string>={inspect:'Check laptop',install_linux:'Install Linux',install_docker:'Install Docker'}
-const phrases:Record<string,string>={inspect:'CHECK LAPTOP',install_linux:'INSTALL LINUX',install_docker:'INSTALL DOCKER',revoke:'DISCONNECT LAPTOP'}
-const results:Record<string,string>={checked:'Status check complete',linux_installed:'Linux installer finished; complete any local restart and Ubuntu setup',
+type Device={id:string;label:string;expires_at:string;revoked_at:string|null;last_seen_at:string|null;online:boolean;owned?:boolean;snapshot:Record<string,boolean|number|string>}
+type Job={source_revision?:string;source_plan_sha?:string;source_receipt?:{passed:boolean;files:{path:string;syntaxExit:number;editedSha256:string}[]};id:string;device_id:string;operation:string;status:string;created_at:string;result_code:string|null}
+type State={devices:Device[];jobs:Job[];installerSha256:string|null;sourceRehearsalAvailable?:boolean;originInspectionAvailable?:boolean;originDeviceId?:string|null;activeWindowsRelease?:string|null}
+const names:Record<string,string>={inspect:'Check laptop',inspect_origin:'Check Weave origin',rehearse_source:'Rehearse approved source',install_linux:'Install Linux',install_docker:'Install Docker'}
+const phrases:Record<string,string>={inspect:'CHECK LAPTOP',inspect_origin:'CHECK WEAVE ORIGIN',rehearse_source:'REHEARSE SOURCE',install_linux:'INSTALL LINUX',install_docker:'INSTALL DOCKER',revoke:'DISCONNECT LAPTOP'}
+const results:Record<string,string>={checked:'Status check complete',source_checked:'Syntax receipt recorded; ask Eight to check source rehearsal status.',source_refused:'Local source rehearsal refused',source_scope_changed:'Local source pin changed before claim',origin_checked:'Inspection receipt recorded; ask Eight to check computer status for fresh pinned evidence.',origin_scope_changed:'Origin scope changed before claim',origin_probe_disabled:'Local origin probe disabled',linux_installed:'Linux installer finished; complete any local restart and Ubuntu setup',
  restart_required:'Restart Windows, finish Ubuntu setup, then restart the worker',docker_installed:'Docker Engine and Compose installed',
  local_setup_required:'Start the worker with -AllowSetup',local_admin_required:'Start the worker as Windows Administrator',
  operation_failed:'Operation failed; inspect the laptop locally before retrying',operation_timeout:'Operation timed out; inspect local installation before retrying',
@@ -25,6 +25,9 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
  const [deviceId,setDeviceId]=useState('')
  const [operation,setOperation]=useState('inspect')
  const [phrase,setPhrase]=useState('')
+ const sourceRevision=typeof state?.devices.find(d=>d.id===deviceId)?.snapshot.sourceRevision==='string'?String(state.devices.find(d=>d.id===deviceId)?.snapshot.sourceRevision):''
+ const sourcePlan=typeof state?.devices.find(d=>d.id===deviceId)?.snapshot.sourcePlanSha==='string'?String(state.devices.find(d=>d.id===deviceId)?.snapshot.sourcePlanSha):''
+ const requiredPhrase=operation==='rehearse_source'?'REHEARSE '+sourcePlan:phrases[operation]
  const mutation=useRef(false)
  const activeToken=useRef(token)
  activeToken.current=token
@@ -75,7 +78,7 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
   <header className="flex flex-wrap items-start justify-between gap-3">
    <div><p className="text-xs font-bold uppercase tracking-[.15em] text-[#ecd4a7]">Administrations · Company-owned laptop</p>
     <h2 id="laptop-connection-title" className="mt-3 flex items-center gap-2 text-2xl font-bold"><Laptop size={24}/> Connect and prepare this laptop</h2>
-    <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">Connect a local Windows worker, inspect the laptop and request Linux or Docker setup. Oracle stays live while this candidate is prepared. A connection does not move the company or certify production readiness.</p>
+    <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">Connect a local Windows worker, inspect the laptop and request Linux or Docker setup. The appointed Windows origin remains separate from the rehearsal. A connection does not move the company or certify production readiness.</p>
    </div>
    <button type="button" className={button} disabled={busy||!token} onClick={()=>void load().catch(e=>{setState(null);setError(e.message)})}><RefreshCw size={16}/>Refresh laptops</button>
   </header>
@@ -89,7 +92,7 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
      <a className={button} href="/host/weave-laptop-worker.ps1" download="weave-laptop-worker.ps1"><Download size={16}/>Download laptop worker</a>
      <details className="text-xs text-slate-300"><summary className="cursor-pointer">Worker SHA-256</summary><code className="mt-2 block break-all">{state.installerSha256}</code></details>
     </>:<p className="text-sm text-amber-100">Worker download is unavailable until this release is installed.</p>}
-    <pre className="overflow-x-auto rounded-xl bg-black/25 p-3 text-xs text-cyan-100"><code>powershell -NoProfile -File .\weave-laptop-worker.ps1 -Pair -AllowSetup</code></pre>
+    <pre className="overflow-x-auto rounded-xl bg-black/25 p-3 text-xs text-cyan-100"><code>powershell -NoProfile -File .\weave-laptop-worker.ps1 -Pair</code></pre>
     <p className="text-xs leading-6 text-slate-300">After pairing, run the same command without <code>-Pair</code> to reconnect. Windows may require local approval under its existing script policy. The worker does not change execution policy, open Windows firewall ports or add automatic startup.</p>
    </div>
    <div className="space-y-4 rounded-2xl border border-white/10 p-5">
@@ -114,6 +117,8 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
    </select></label>
    {device&&<div className="space-y-3">
     <p className="text-sm text-slate-300">{device.online?'Worker connected':'Worker offline or connection expired'} · Last report {device.last_seen_at?new Date(device.last_seen_at).toLocaleString():'not received'} · Connection expires {new Date(device.expires_at).toLocaleDateString()}</p>
+    {device.owned&&<p className="text-xs break-all">Owner-paired device: <code>{device.id}</code></p>}
+    <p className="text-xs">Origin inspection: {state?.originDeviceId===device.id&&state.originInspectionAvailable&&state.activeWindowsRelease?'appointed':'not appointed or schema/release missing'}.</p>
     <div className="grid gap-3 sm:grid-cols-3">
      {[
       ['Logical processors',device.snapshot.logicalProcessors||'Unknown'],['RAM (GiB)',device.snapshot.memoryGiB||'Unknown'],['Free disk (GiB)',device.snapshot.freeDiskGiB||'Unknown'],
@@ -123,18 +128,21 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
     <p className="text-xs leading-6 text-slate-300">Setup permission: {device.snapshot.setupAllowed===true?'enabled locally':'checks only'}. Windows Administrator: {device.snapshot.administrator===true?'yes':'no'}. Install Linux first, restart Windows if requested, launch Ubuntu locally to finish its account setup, then restart this worker and install Docker.</p>
    </div>}
    <label className="block space-y-2 text-xs font-semibold">Operation<select className={field} value={operation} disabled={busy} onChange={e=>setOperation(e.target.value)}>
-    <option value="inspect">Check laptop</option><option value="install_linux">Install Linux (Ubuntu / WSL)</option><option value="install_docker">Install Docker Engine and Compose in Ubuntu</option><option value="revoke">Disconnect laptop</option>
+    <option value="inspect">Check laptop</option><option value="inspect_origin">Check Weave origin (read-only)</option><option value="rehearse_source">Rehearse approved local source (syntax only)</option><option value="install_linux">Install Linux (Ubuntu / WSL)</option><option value="install_docker">Install Docker Engine and Compose in Ubuntu</option><option value="revoke">Disconnect laptop</option>
    </select></label>
-   <p className="text-sm leading-7 text-slate-300">{operation==='revoke'?'Disconnect prevents new requests. An installation already running may finish locally; check the laptop before repeating it.':operation==='inspect'?'Read the current local capacity and runtime status.':operation==='install_linux'?'Enable the Windows Linux runtime and install Ubuntu. Windows may require a restart and local account setup; the worker never restarts the laptop automatically.':'Install Docker Engine and Compose from Docker’s official Ubuntu repository. Existing conflicting container packages require local review. This does not launch Weave or transfer production records.'}</p>
-   <label className="block space-y-2 text-xs font-semibold">Type {phrases[operation]}<input className={field} autoComplete="off" value={phrase} disabled={busy} onChange={e=>setPhrase(e.target.value)}/></label>
-   <button type="button" className={button} disabled={busy||!state||!device||Boolean(device.revoked_at)||phrase!==phrases[operation]||(operation!=='revoke'&&(!device.online||pending))||(operation.startsWith('install_')&&!canInstall)||(operation==='install_linux'&&device.snapshot.administrator!==true)||(operation==='install_docker'&&device.snapshot.ubuntuInstalled!==true)}
-    onClick={()=>void submit({action:operation==='revoke'?'revoke':'queue',deviceId,operation,confirmation:phrase})}>{operation==='revoke'?<Unplug size={16}/>:null}{busy?'Recording…':operation==='revoke'?'Disconnect selected laptop':names[operation]}</button>
+   <p className="text-sm leading-7 text-slate-300">{operation==='revoke'?'Disconnect prevents new requests. An installation already running may finish locally; check the laptop before repeating it.':operation==='inspect'?'Read the current local capacity and runtime status.':operation==='rehearse_source'?'Prepare and opt in to an exact local plan in the paired worker. Only syntax is checked; no code execution or deployment.':operation==='inspect_origin'?'Owner-appointed Windows laptop only. Start the reviewed worker with -OriginProbe. Inspect loopback and canonical HTTPS without changing production; read the receipt in Eight.':operation==='install_linux'?'Enable the Windows Linux runtime and install Ubuntu. Windows may require a restart and local account setup; the worker never restarts the laptop automatically.':'Install Docker Engine and Compose from Docker’s official Ubuntu repository. Existing conflicting container packages require local review. This does not launch Weave or transfer production records.'}</p>
+   {operation==='rehearse_source'&&<p className="text-xs break-all">Local revision: {sourceRevision||'Not reported'} · reviewed plan: {sourcePlan||'Not reported'}</p>}
+   <label className="block space-y-2 text-xs font-semibold">Type {requiredPhrase}<input className={field} autoComplete="off" value={phrase} disabled={busy} onChange={e=>setPhrase(e.target.value)}/></label>
+   <button type="button" className={button} disabled={busy||!state||!device||Boolean(device.revoked_at)||phrase!==requiredPhrase||(operation!=='revoke'&&(!device.online||pending))||(operation==='rehearse_source'&&(!state.sourceRehearsalAvailable||state.originDeviceId!==device.id||device.snapshot.sourceRehearsalAllowed!==true||!sourceRevision||!sourcePlan))||(operation==='inspect_origin'&&(!state.originInspectionAvailable||state.originDeviceId!==device.id||!state.activeWindowsRelease||device.snapshot.originProbeAllowed!==true))||(operation.startsWith('install_')&&!canInstall)||(operation==='install_linux'&&device.snapshot.administrator!==true)||(operation==='install_docker'&&device.snapshot.ubuntuInstalled!==true)}
+    onClick={()=>void submit({action:operation==='revoke'?'revoke':'queue',deviceId,operation,confirmation:phrase,...(operation==='rehearse_source'?{revision:sourceRevision,planSha:sourcePlan}:{})})}>{operation==='revoke'?<Unplug size={16}/>:null}{busy?'Recording…':operation==='revoke'?'Disconnect selected laptop':names[operation]}</button>
   </div>
   {state&&state.jobs.length>0&&<div className="space-y-3">
    <h3 className="text-lg font-bold">Laptop operation history</h3>
    {state.jobs.filter(job=>!deviceId||job.device_id===deviceId).slice(0,12).map(job=><article key={job.id} className="rounded-xl border border-white/10 p-4">
     <p className="text-sm font-semibold">{names[job.operation]} · {job.status}</p>
     <p className="mt-1 text-xs text-slate-400">{state.devices.find(item=>item.id===job.device_id)?.label||'Laptop'} · {new Date(job.created_at).toLocaleString()}</p>
+    {job.source_revision&&<p className="mt-2 text-xs break-all">Pinned source: {job.source_revision} · plan {job.source_plan_sha}</p>}
+    {job.source_receipt&&<div className="mt-2 space-y-1 text-xs break-all"><p>{job.source_receipt.passed?'Syntax checks passed':'Syntax checks failed'}; no behavioral test or deployment.</p>{job.source_receipt.files.map(f=><p key={f.path}>{f.path} · exit {f.syntaxExit} · edited SHA256 {f.editedSha256}</p>)}</div>}
     {job.result_code&&<p className="mt-2 text-xs leading-6 text-slate-300">{results[job.result_code]||'Review the laptop locally.'}</p>}
    </article>)}
   </div>}

@@ -3,13 +3,15 @@
 WEAVE laptop connection. Review before running on a company-owned Windows laptop.
 Outbound HTTPS only. Fixed checks and optional Linux/Docker setup. No web shell.
 Run with -Pair once; add -AllowSetup only to permit the two installation actions.
+Add -OriginProbe only to permit fixed, read-only origin checks.
 Keep this window running. Ctrl+C disconnects the running worker.
 #>
 [CmdletBinding()]
-param([switch]$Pair,[switch]$AllowSetup,[switch]$Once,[switch]$Training)
+param([switch]$Pair,[switch]$AllowSetup,[switch]$Once,[switch]$Training,[switch]$OriginProbe,[switch]$SourceRehearsal)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 if($env:OS -ne 'Windows_NT'){throw 'This worker is for a Windows laptop.'}
+if($SourceRehearsal -and ($Pair -or $Training -or $AllowSetup -or $OriginProbe)){throw 'Source rehearsal uses an existing pair and must run alone.'}
 $Api='https://weavingsystem.online/api/system/laptop-worker'
 $Root=Join-Path $env:LOCALAPPDATA 'Weave\LaptopWorker'
 $CredentialFile=Join-Path $Root 'connection.xml'
@@ -21,7 +23,7 @@ function Send-Weave([hashtable]$Body){
  $headers=@{}
  if($script:Token){$headers.Authorization='Bearer '+$script:Token}
  $response=Invoke-RestMethod -Uri $Api -Method Post -ContentType 'application/json' -Headers $headers `
-  -Body ($Body|ConvertTo-Json -Depth 5 -Compress) -MaximumRedirection 0 -TimeoutSec 20
+  -Body ($Body|ConvertTo-Json -Depth 6 -Compress) -MaximumRedirection 0 -TimeoutSec 20
  if(-not $response.success){throw 'Weave refused the laptop request.'}
  return $response
 }
@@ -81,7 +83,7 @@ function Laptop-Snapshot {
  }
  return @{windows=$true;logicalProcessors=[Environment]::ProcessorCount;memoryGiB=$memory;freeDiskGiB=$disk;
   wslInstalled=$wslStatus.ok;ubuntuInstalled=$ubuntu;dockerInstalled=$docker;composeInstalled=$compose;
-  setupAllowed=[bool]$AllowSetup;administrator=(Is-Administrator)}
+  setupAllowed=[bool]$AllowSetup;administrator=(Is-Administrator);originProbeAllowed=[bool]$OriginProbe}
 }
 # This script is local and fixed. No server response supplies shell input,
 # package names, filesystem paths, hostnames or executable arguments.
@@ -142,8 +144,54 @@ function Run-SetupProcess([string]$FixedArguments,[string]$InputScript=''){
   return $process.ExitCode
  }finally{$process.Dispose()}
 }
+# Fixed read-only checks: no job-supplied paths, commands, headers or URLs.
+function Read-WeaveOrigin([bool]$Canonical){
+ $unknown=@{status='unverified';release=$null;checks=$null}
+ $handler=$null;$client=$null;$response=$null;$stream=$null;$deadline=$null;$bytes=$null
+ try{
+  Add-Type -AssemblyName System.Net.Http
+  $handler=[Net.Http.HttpClientHandler]::new();$handler.AllowAutoRedirect=$false;$handler.UseProxy=$false
+  $client=[Net.Http.HttpClient]::new($handler);$client.Timeout=[TimeSpan]::FromSeconds(10)
+  $deadline=[Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(10))
+  $uri=if($Canonical){'https://weavingsystem.online/api/health/ready'}else{'http://127.0.0.1:31920/api/health/ready'}
+  $response=$client.GetAsync($uri,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$deadline.Token).GetAwaiter().GetResult()
+  $code=[int]$response.StatusCode
+  $media=$response.Content.Headers.ContentType
+  if($code -notin @(200,503) -or $null -eq $media -or $media.MediaType -cne 'application/json'){return $unknown}
+  if($response.Content.Headers.ContentLength -gt 8192){return $unknown}
+  $stream=$response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+  $bytes=[IO.MemoryStream]::new();$buffer=[byte[]]::new(1024)
+  do{
+   $n=$stream.ReadAsync($buffer,0,$buffer.Length,$deadline.Token).GetAwaiter().GetResult()
+   if($bytes.Length+$n -gt 8192){return $unknown}
+   $bytes.Write($buffer,0,$n)
+  }while($n -gt 0)
+  $json=[Text.Encoding]::UTF8.GetString($bytes.ToArray())|ConvertFrom-Json
+  if($json.releaseSha -isnot [string] -or $json.releaseSha -notmatch '^[a-fA-F0-9]{40}$'){return $unknown}
+  $checks=@{}
+  foreach($key in @('database','accounts','media')){
+   $v=$json.checks.PSObject.Properties[$key].Value
+   if($v -isnot [bool]){return $unknown}
+   $checks[$key]=$v
+  }
+  $ready=$checks.database -and $checks.accounts -and $checks.media
+  $status=if($ready){'ready'}else{'blocked'}
+  if($json.status -cne $status -or ($ready -and $code -ne 200) -or (-not $ready -and $code -ne 503)){return $unknown}
+  return @{status=$status;release=$json.releaseSha.ToLowerInvariant();checks=$checks}
+ }catch{
+  if($null -eq $response){return @{status='unreachable';release=$null;checks=$null}}
+  return $unknown
+ }finally{
+  foreach($item in @($stream,$response,$client,$handler,$deadline,$bytes)){if($null -ne $item){$item.Dispose()}}
+ }
+}
+
 function Run-Operation([string]$Operation){
  if($Operation -ceq 'inspect'){return @{status='succeeded';code='checked'}}
+ if($Operation -ceq 'inspect_origin'){
+  if(-not $OriginProbe){return @{status='failed';code='origin_probe_disabled'}}
+  return @{status='succeeded';code='origin_checked';originEvidence=@{loopback=(Read-WeaveOrigin $false);canonical=(Read-WeaveOrigin $true)}}
+ }
  if(-not $AllowSetup){return @{status='failed';code='local_setup_required'}}
  if($Operation -ceq 'install_linux'){
   if(-not(Is-Administrator)){return @{status='failed';code='local_admin_required'}}
@@ -178,6 +226,36 @@ $connection=Import-Clixml -LiteralPath $CredentialFile
 if($connection -isnot [PSCredential]){throw 'Invalid local connection file.'}
 $script:Token=$connection.GetNetworkCredential().Password
 $connection=$null
+if($SourceRehearsal){
+ if($Training -or $AllowSetup -or $OriginProbe -or (Is-Administrator)){throw 'Source rehearsal must run alone as a normal Windows account, without elevated setup, training or origin modes.'}
+ # Fixed local installation. Owner reviews these two adjacent JS files and
+ # local config before opt-in. The server never supplies paths or commands.
+ $rehearsalRoot=Join-Path $Root 'Rehearsal'
+ $adapter=Join-Path $rehearsalRoot 'eight-source-worker.cjs'
+ $runner=Join-Path $rehearsalRoot 'eight-source-rehearsal.cjs'
+ $config=Join-Path $rehearsalRoot 'config.json'
+ if(-not(Test-Path -LiteralPath $adapter) -or -not(Test-Path -LiteralPath $runner) -or -not(Test-Path -LiteralPath $config)){throw 'Install reviewed source worker, runner and local configuration first.'}
+ foreach($item in @($rehearsalRoot,$adapter,$runner,$config)){
+  if((Get-Item -LiteralPath $item -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Source worker installation must use regular owner-local files, not links.'}
+ }
+ $node=(Get-Command node.exe -CommandType Application -ErrorAction Stop).Source
+ $start=[Diagnostics.ProcessStartInfo]::new()
+ $start.FileName=$node
+ $start.Arguments='"'+$adapter+'" "'+$config+'"'
+ $start.UseShellExecute=$false;$start.CreateNoWindow=$true;$start.RedirectStandardInput=$true
+ $start.WorkingDirectory=$rehearsalRoot
+ $start.EnvironmentVariables.Clear()
+ $start.EnvironmentVariables['SystemRoot']=$env:SystemRoot
+ $start.EnvironmentVariables['PATH']=(Split-Path -Parent $node)
+ $process=[Diagnostics.Process]::new();$process.StartInfo=$start;$started=$false
+ try{
+  $started=$process.Start();if(-not $started){throw 'Source worker did not start.'}
+  $process.StandardInput.WriteLine($script:Token);$process.StandardInput.Close();$script:Token=''
+  $process.WaitForExit()
+  if($process.ExitCode -ne 0){throw 'Source rehearsal worker stopped; inspect local state and workshop.'}
+ }finally{if($started -and -not $process.HasExited){$process.Kill()};$process.Dispose();$script:Token=''}
+ return
+}
 if($Training){
  # Installation is local and separate. The web queue cannot choose this path,
  # Python arguments, dependencies or code. Credential never enters argv/env.
@@ -200,6 +278,7 @@ if($Training){
 }
 Write-Output 'Weave laptop worker is running. Keep this window open. Ctrl+C stops it.'
 if($AllowSetup){Write-Output 'Linux and Docker setup permitted for this run.'}
+if($OriginProbe){Write-Output 'Read-only origin inspection permitted; no release or host change authorized.'}
 try{
  do{
   try{
@@ -208,6 +287,7 @@ try{
     $job=$response.job
     try{$outcome=Run-Operation $job.operation}catch{$outcome=@{status='failed';code='operation_failed'}}
     $receipt=@{action='result';jobId=$job.id;lease=$job.lease;status=$outcome.status;code=$outcome.code;snapshot=(Laptop-Snapshot)}
+    if($outcome.ContainsKey('originEvidence')){$receipt.originEvidence=$outcome.originEvidence}
     $sent=$false
     for($attempt=0;$attempt -lt 3 -and -not $sent;$attempt++){
      try{[void](Send-Weave $receipt);$sent=$true}catch{Start-Sleep -Seconds 2}

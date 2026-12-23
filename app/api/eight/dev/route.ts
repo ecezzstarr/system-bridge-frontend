@@ -1,3 +1,4 @@
+import {eightReadOriginEvidence,eightReadSourceRehearsal} from '@/lib/weave-laptop-worker'
 import {windowsReleaseGuidance} from '@/lib/flame-procedures'
 import {eightStudyIntent} from '@/lib/eight-study-policy'
 import {readEightStudyReply} from '@/lib/eight-study'
@@ -263,6 +264,8 @@ export async function GET(request: NextRequest) {
 async function nativeEight(command:string,actorId:string,history:PersonalFlameMessage[]):Promise<string>{
  const q=command.trim()
  try{
+  if(/^(?:please )?(?:check|show|inspect) (?:the |our |company )?(?:computer|windows laptop|weave origin)(?: status| evidence| health)?[.!?]*$/i.test(q))return await eightReadOriginEvidence(actorId)
+  if(/^(?:please )?(?:check|show|inspect) (?:the )?source rehearsal(?: status| receipt)?[.!?]*$/i.test(q))return await eightReadSourceRehearsal(actorId)
   if(eightStudyIntent(q))return await readEightStudyReply()
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}

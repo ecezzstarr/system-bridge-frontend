@@ -14,7 +14,12 @@ $dispatch=$ast.Find({param($node) $node -is [System.Management.Automation.Langua
 function Is-Administrator {return $script:TestAdministrator}
 function Run-SetupProcess([string]$FixedArguments,[string]$InputScript=''){$script:TestArguments=$FixedArguments;return $script:TestExit}
 $script:TestAdministrator=$false;$script:TestExit=0;$script:TestArguments=''
-$DockerSetup='fixed test script';$AllowSetup=$false
+$DockerSetup='fixed test script';$AllowSetup=$false;$OriginProbe=$false
+function Read-WeaveOrigin([bool]$Canonical){return @{status='unverified';release=$null;checks=$null}}
+if((Run-Operation 'inspect_origin').code -ne 'origin_probe_disabled'){throw 'Origin opt-in bypassed'}
+$OriginProbe=$true
+$origin=Run-Operation 'inspect_origin'
+if($origin.code -ne 'origin_checked' -or $origin.originEvidence.loopback.status -ne 'unverified'){throw 'Origin unknown observation lost'}
 if((Run-Operation 'inspect').code -ne 'checked'){throw 'Inspection dispatch failed'}
 if((Run-Operation 'install_linux').code -ne 'local_setup_required'){throw 'Setup opt-in was bypassed'}
 $AllowSetup=$true

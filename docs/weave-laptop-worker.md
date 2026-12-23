@@ -3,8 +3,7 @@
 The Infrastructure Workshop and Weave-owned server workshop now include a
 Windows laptop connection. It is separate from the existing Linux production
 PowerShell sentinel. No global host-control secret is needed for laptop pairing.
-Oracle remains the production host until Administrations completes the existing
-candidate-readiness and controlled transition process.
+The appointed Weave-owned Windows origin remains the production host; pairing does not replace it.
 
 ## Connect locally once
 
@@ -100,3 +99,27 @@ Validation uses isolated PostgreSQL transactions for pairing races, duplicate
 claims, operation scope, receipt replay, expiry and revocation, plus parser and
 mocked PowerShell dispatch tests. The tests never install software or contact
 production.
+
+## Eight Computer Workshop: origin evidence
+Owner rehearses the additive migration `20261223_eight_origin_evidence.sql`
+on an isolated restore with restricted weave_app, then separately authorizes
+installation. Set private application configuration
+`WEAVE_ORIGIN_LAPTOP_DEVICE_ID` to the existing owner-paired Windows device ID
+(shown in the workshop owner-paired device field), with exact `WEAVE_RELEASE_SHA`
+already set. Do not appoint another production host.
+Run the reviewed, digest-checked script locally with `-OriginProbe` (no
+setup or administrator permissions necessary). The appointing administrator
+opens Computer Workshop, selects the paired device, chooses Check Weave origin,
+and types CHECK WEAVE ORIGIN. Ask Eight “Check computer status”.
+The fixed probe returns the loopback and canonical HTTPS status, exact observed
+SHA and three readiness booleans; no raw logs or credentials. Device-authenticated,
+90-second lease, current pinned release and fresh heartbeat/120-second receipt
+required. Unknown, blocked, stale, missing, or different releases cannot certify
+readiness. Canonical HTTPS must be available to poll and report; a complete
+outage cannot send the receipt. This is not cryptographic host attestation,
+backup, database migration, or release approval. Existing Release Workshop
+and CI gates are retained; no arbitrary shell or autonomous live edits.
+Next bounded step: owner-appointed disposable worktree, exact source SHA,
+approved file-scoped diff, fixed allowlisted test command with isolated credentials
+and no production paths. Return actual test receipt; separately review and approve
+merge and release.
