@@ -1,4 +1,5 @@
-import {eightReadOriginEvidence,eightReadSourceRehearsal} from '@/lib/weave-laptop-worker'
+import {eightReadOriginEvidence,eightReadSourceRehearsal,eightPassedSourceReceipt} from '@/lib/weave-laptop-worker'
+import {readEightCommitEvidence} from '@/lib/eight-source-commit-evidence'
 import {windowsReleaseGuidance} from '@/lib/flame-procedures'
 import {eightStudyIntent} from '@/lib/eight-study-policy'
 import {readEightStudyReply} from '@/lib/eight-study'
@@ -266,6 +267,12 @@ async function nativeEight(command:string,actorId:string,history:PersonalFlameMe
  try{
   if(/^(?:please )?(?:check|show|inspect) (?:the |our |company )?(?:computer|windows laptop|weave origin)(?: status| evidence| health)?[.!?]*$/i.test(q))return await eightReadOriginEvidence(actorId)
   if(/^(?:please )?(?:check|show|inspect) (?:the )?source rehearsal(?: status| receipt)?[.!?]*$/i.test(q))return await eightReadSourceRehearsal(actorId)
+  const candidate=q.match(/^(?:please )?(?:check|verify) (?:the )?source commit ([a-f0-9]{40})[.!?]*$/i)
+  if(candidate){
+   const receipt=await eightPassedSourceReceipt(actorId)
+   if(!receipt)return 'No passed source rehearsal receipt belongs to this appointed administrator. Complete the reviewed local rehearsal first.'
+   return await readEightCommitEvidence(receipt,candidate[1].toLowerCase())
+  }
   if(eightStudyIntent(q))return await readEightStudyReply()
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}

@@ -365,14 +365,25 @@ export async function eightReadOriginEvidence(actor:string){
  return 'Receipt '+new Date(row.finished_at).toISOString()+'; expected '+expected+'\n'+describe('Laptop loopback',e.loopback)+'\n'+describe('Canonical HTTPS',e.canonical)+'\n'+verdict+' Read-only evidence, not backup, schema or deployment approval.'
 }
 
-export async function eightReadSourceRehearsal(actor:string){
+async function eightSourceRehearsalRecord(actor:string){
  const device=appointedOrigin(),pool=getPool()
- if(!device||!await sourceSchema(pool))return 'Source rehearsal is not appointed or schema is unavailable.'
+ if(!device||!await sourceSchema(pool))return {message:'Source rehearsal is not appointed or schema is unavailable.',row:null}
  const r=await pool.query(`SELECT j.source_revision,j.source_plan_sha,j.source_receipt,j.finished_at,j.status FROM weave_laptop_devices d JOIN users u ON u.id=d.created_by LEFT JOIN LATERAL (
  SELECT source_revision,source_plan_sha,source_receipt,finished_at,status FROM weave_laptop_jobs WHERE operation='rehearse_source' AND device_id=d.id AND requested_by=$2::uuid ORDER BY created_at DESC,id DESC LIMIT 1) j ON true WHERE d.id=$1::uuid AND d.created_by=$2::uuid AND d.revoked_at IS NULL AND d.expires_at>now() AND ${operatorClause.replaceAll('$2','$3')}`,[device,actor,operatorIds()])
  const row=r.rows[0]
- if(!row)return 'No source rehearsal belongs to this appointed administrator.'
- if(!row.status)return 'No source rehearsal requested.'
+ if(!row)return {message:'No source rehearsal belongs to this appointed administrator.',row:null}
+ if(!row.status)return {message:'No source rehearsal requested.',row:null}
+ return {message:null,row}
+}
+export async function eightPassedSourceReceipt(actor:string){
+ const {row}=await eightSourceRehearsalRecord(actor)
+ if(!row||row.status!=='succeeded'||!row.source_receipt)return null
+ const receipt=cleanSourceReceipt(row.source_receipt,row.source_revision,row.source_plan_sha)
+ return receipt.passed?receipt:null
+}
+export async function eightReadSourceRehearsal(actor:string){
+ const {message,row}=await eightSourceRehearsalRecord(actor)
+ if(!row)return message||'No source rehearsal requested.'
  if(row.status!=='succeeded'||!row.source_receipt)return 'Source rehearsal is '+row.status+'; no successful syntax receipt.'
  const receipt=cleanSourceReceipt(row.source_receipt,row.source_revision,row.source_plan_sha)
  return 'Source rehearsal '+new Date(row.finished_at).toISOString()+' · revision '+receipt.revision+' · plan '+receipt.planSha256+'\n'+receipt.files.map(f=>f.path+': syntax exit '+f.syntaxExit+' · edited '+f.editedSha256).join('\n')+'\n'+(receipt.passed?'All fixed syntax checks passed.':'Syntax checks failed.')+' No behavioral tests, typecheck, merge or deployment performed.'

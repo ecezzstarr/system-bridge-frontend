@@ -109,3 +109,24 @@ GitHub commit contains. Compare reviewed edited hashes, independently run
 CI on the exact proposed commit, then request existing protected PR merge
 and release approval. Windows end-to-end deployment remains unverified until
 the actual owner laptop is rehearsed with approval.
+
+
+## Compare the reviewed source to an exact candidate
+
+After the appointed administrator has a passed local source receipt, create
+and review the intended candidate through Code Workshop. Ask Eight
+"Check source commit <full 40-character SHA>". This read-only check requires
+the candidate to be the direct, single-parent child of the rehearsed revision.
+It compares complete Git trees and original/edited regular blob SHA-256 values
+and rejects extra file, mode, directory or path changes. Missing, truncated,
+unavailable, or mismatched evidence is not a pass. It then reports exact
+pull-request Production, Security and Presentation workflow outcomes separately.
+The owner must resolve pending or failed evidence before using the normal
+protected GitHub and Release Workshops.
+
+This is not a claim that a syntax check proves behavior, that an arbitrary
+candidate has been independently tested on Windows, or that Eight can merge
+or deploy without approval. Fixed synthetic behavior tests cover a bad
+calculation and correction in an isolated fixture without executing arbitrary
+proposed code; the production application relies on checked exact-candidate
+independent workflows and normal release rehearsal.

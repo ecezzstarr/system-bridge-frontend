@@ -157,6 +157,8 @@ try {
    assert.equal((await wk.laptopState(actor)).devices.find(d=>d.id===device.deviceId).snapshot.sourceRehearsalAllowed,false)
    assert.match(await wk.eightReadSourceRehearsal(actor),/All fixed syntax checks passed/)
    assert.match(await wk.eightReadSourceRehearsal(other),/No source rehearsal belongs/)
+   assert.deepEqual(await wk.eightPassedSourceReceipt(actor),firstReceipt.sourceReceipt)
+   assert.equal(await wk.eightPassedSourceReceipt(other),null)
    const altered={...firstReceipt,sourceReceipt:{...firstReceipt.sourceReceipt,planSha256:'f'.repeat(64)}}
    assert.equal((await workerRoute.POST(request(altered,device.token))).status,400)
    const wrongLane={...firstReceipt,action:'result'}

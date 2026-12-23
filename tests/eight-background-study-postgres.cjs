@@ -134,6 +134,7 @@ async function run(){
     assert.equal(sourceReads,4)
     // The console’s assisted draft is a per-turn, opt-in, no-tool model call.
     let approval=true, modelCalls=0
+    let sourceReceiptAvailable=false,sourceCommitChecks=0
     const draftRoute=load('app/api/eight/dev/route.ts',{
       'next/server':{NextResponse:Response},
       '@google-cloud/vertexai':{VertexAI:class{
@@ -152,7 +153,8 @@ async function run(){
         ?{authorized:true,session:{user:{id:operator}}}:{authorized:false}},
       '@/lib/db':{sql:async()=>[]},
       '@/lib/eight':{recordToScroll:async()=>{}},
-      '@/lib/weave-laptop-worker':{eightReadOriginEvidence:async actor=>{assert.equal(actor,operator);return 'Synthetic receipt only'},eightReadSourceRehearsal:async actor=>{assert.equal(actor,operator);return 'Synthetic source receipt only'}},'@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
+      '@/lib/weave-laptop-worker':{eightReadOriginEvidence:async actor=>{assert.equal(actor,operator);return 'Synthetic receipt only'},eightReadSourceRehearsal:async actor=>{assert.equal(actor,operator);return 'Synthetic source receipt only'},eightPassedSourceReceipt:async actor=>{assert.equal(actor,operator);return sourceReceiptAvailable?{passed:true}:null}},
+      '@/lib/eight-source-commit-evidence':{readEightCommitEvidence:async(receipt,sha)=>{assert.equal(receipt.passed,true);assert.equal(sha,'b'.repeat(40));sourceCommitChecks++;return 'Synthetic exact candidate evidence'}},'@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
       '@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts',{}),
       '@/lib/flame-web-search':{flameWebQuery:()=>null},
       '@/lib/flame-procedures':load('lib/flame-procedures.ts',{}),
@@ -177,6 +179,14 @@ async function run(){
     assert.equal(origin.message,'Synthetic receipt only');assert.equal(modelCalls,0)
     const source=await (await draftRoute.POST({json:async()=>({command:'Check source rehearsal status'})})).json()
     assert.equal(source.message,'Synthetic source receipt only');assert.equal(modelCalls,0)
+    const sourceCommit={json:async()=>({command:'Check source commit '+'b'.repeat(40)})}
+    assert.match((await (await draftRoute.POST(sourceCommit)).json()).message,/No passed source rehearsal/)
+    assert.equal(sourceCommitChecks,0)
+    sourceReceiptAvailable=true;approval=false
+    assert.equal((await draftRoute.POST(sourceCommit)).status,403);assert.equal(sourceCommitChecks,0)
+    approval=true
+    assert.equal((await (await draftRoute.POST(sourceCommit)).json()).message,'Synthetic exact candidate evidence')
+    assert.equal(sourceCommitChecks,1);assert.equal(modelCalls,0)
     const draft=await (await draftRoute.POST(prompt(true))).json()
     assert.equal(draft.mode,'assisted-draft')
     assert.equal(draft.message,'A completed welcome draft.')
