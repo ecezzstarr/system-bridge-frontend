@@ -9,6 +9,8 @@ export const AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN = WORLD_RULES.AGENTIC_BRIDGER_O
 
 export async function ensureAgenticBridgerPurchaseTable() {
   const pool = getPool()
+  const ready=await pool.query("SELECT to_regclass('bridger_agentic_purchases') IS NOT NULL AS ready")
+  if(ready.rows[0]?.ready===true)return
   await pool.query(`
     CREATE TABLE IF NOT EXISTS bridger_agentic_purchases (
       user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -22,7 +24,7 @@ export async function ensureAgenticBridgerPurchaseTable() {
 export async function getAgenticBridgerPurchase(userId: string) {
   await ensureAgenticBridgerPurchaseTable()
   const result = await getPool().query(
-    'SELECT user_id,paid_flame_coin,paid_at,receipt_reference FROM bridger_agentic_purchases WHERE user_id=$1::uuid',
+    "SELECT user_id,paid_flame_coin,paid_at,receipt_reference FROM bridger_agentic_purchases p WHERE user_id=$1::uuid",
     [userId]
   )
   return result.rows[0] || null

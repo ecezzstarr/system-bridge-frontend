@@ -70,6 +70,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Review account access recovery through authorized controls."
   },
   {
+    "title": "Sunshine staff packages",
+    "href": "/weave/lifestyles/sunshine/presence",
+    "description": "Review returning staff entry-debt requests, issue verified one-time packages and track claims."
+  },
+  {
     "title": "Departmental Authorization",
     "href": "/admin/departmental-registration",
     "description": "Issue official codes and process documented departmental requests."

@@ -72,6 +72,7 @@ export const AGENT_SPACES: readonly AgentSpace[] = [
     title: 'Employment & Lifestyle',
     purpose: 'Understand authorized company appointments and separate Client Legion employment. Applications, accepted work and salaries have different verification states.',
     stations: [
+      {title:'Sunshine · Returning staff package',href:'/weave/lifestyles/sunshine/presence',description:'Submit prior staff evidence and claim an Administrations-issued account package without a paid Lifestyle entitlement.'},
       {title:'Lifestyle',href:'/weave/lifestyles',description:'Active Agents can access eligible Lifestyle systems through their position.',access:'lifestyle'},
       {title:'My Staff Workspace',href:'/weave/lifestyles/work',description:'See verified appointments, assigned duties and team communication.',access:'approval'},
       {title:'Food Distribution Manager',href:'/weave/lifestyles/food-distribution',description:'Apply to manage or assist in Agent food distribution.',access:'approval'},

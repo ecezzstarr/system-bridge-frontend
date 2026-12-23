@@ -75,10 +75,10 @@ export async function ensureWeaveLifestyleSchema() {
 }
 
 export async function getLifestyleAccess(userId: string): Promise<LifestyleAccess> {
-  await ensureWeaveLifestyleSchema()
+  // Reading staff standing never requires Arena DDL or schema-owner rights.
   const pool = getPool()
   const result = await pool.query(
-    `SELECT role,subscription_status,subscription_expiry,is_subscription_exempt,is_active
+    `SELECT role,is_active
      FROM users
      WHERE id=$1::uuid
      LIMIT 1`,

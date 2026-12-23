@@ -133,7 +133,7 @@ export default function SunshineWorkshop(){
     {loading&&<p className="text-sm text-slate-300">Opening personal continuity records…</p>}
     {error&&<p role="alert" className="rounded-xl border border-rose-300/30 p-4 text-sm text-rose-100">{error}</p>}
     <Link href="/weave/lifestyles/sunshine/presence" className="inline-flex min-h-11 items-center rounded-lg border border-cyan-200/40 px-4 text-sm text-cyan-100">
-      Open or resume a Sunshine support case
+      Open or resume a Sunshine support case · including returning staff entry debt
     </Link>
 
     {notice&&<p role="status" className="rounded-xl border border-cyan-300/30 p-4 text-sm text-cyan-100">{notice}</p>}

@@ -1,7 +1,8 @@
 'use client'
 import { visiblePoll } from '@/lib/visible-poll'
-
+import { fetchJsonWithTimeout } from '@/lib/fetch-with-timeout'
 import { useState, useEffect, useRef } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
 import { Bell, X, MessageCircle, Check } from 'lucide-react'
 import { useAuth } from '@/lib/auth-provider'
 import Link from 'next/link'
@@ -19,18 +20,30 @@ interface Notification {
 }
 
 export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'}) {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
   const [deviceVisible,setDeviceVisible]=useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isOpen, setIsOpen] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [unreadCount, setUnreadCount] = useState<number|null>(null)
+  const [loadError,setLoadError]=useState('')
+  const [actionError,setActionError]=useState('')
+  const [refresh,setRefresh]=useState(0)
+  const [pending,setPending]=useState(false)
+  const pendingRef=useRef(false)
+  const generation=useRef(0)
+  const accountRef=useRef(user?.id)
+  accountRef.current=user?.id
   const knownIds = useRef<Set<string>>(new Set())
   const isFirstLoad = useRef(true)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(()=>{
     const desktop=window.matchMedia('(min-width: 768px)')
-    const update=()=>setDeviceVisible(position==='desktop'?desktop.matches:!desktop.matches)
+    const update=()=>{
+      const visible=position==='desktop'?desktop.matches:!desktop.matches
+      setDeviceVisible(visible)
+      if(!visible)setIsOpen(false)
+    }
     update()
     desktop.addEventListener('change',update)
     return ()=>desktop.removeEventListener('change',update)
@@ -42,7 +55,7 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
   const [soundBlocked, setSoundBlocked] = useState(false)
 
   useEffect(() => {
-    setSoundEnabled(localStorage.getItem('weave_notification_sound') !== 'off')
+    try{setSoundEnabled(localStorage.getItem('weave_notification_sound') !== 'off')}catch{/* Storage may be unavailable. */}
     const audio = new Audio('/sounds/weave-river-birds.mp3')
     audio.preload = 'auto'
     audio.volume = 0.8
@@ -67,14 +80,13 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
       setSoundReady(true)
       setSoundBlocked(false)
     } catch {
-      // Mobile browsers may require an explicit user tap before audible playback.
       setSoundBlocked(true)
     }
   }
 
   const setRiverSound = (enabled: boolean) => {
     setSoundEnabled(enabled)
-    localStorage.setItem('weave_notification_sound', enabled ? 'on' : 'off')
+    try{localStorage.setItem('weave_notification_sound', enabled ? 'on' : 'off')}catch{/* Keep current-session preference. */}
     if (!enabled) {
       audioRef.current?.pause()
       setSoundBlocked(false)
@@ -84,205 +96,118 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
   }
 
   useEffect(()=>{
+    generation.current++
+    pendingRef.current=false
     knownIds.current.clear()
     isFirstLoad.current=true
     setNotifications([])
-    setUnreadCount(0)
-  },[user?.id])
+    setUnreadCount(null)
+    setIsOpen(false)
+    setPending(false)
+    setLoadError('')
+    setActionError('')
+  },[user?.id,token])
 
   useEffect(() => {
-    if (!user?.id||!deviceVisible) return
-
+    if (!user?.id||!deviceVisible||!token) return
+    const account=user.id
+    let pollingActive=true
     const fetchNotifications = async (signal:AbortSignal) => {
+      const version=generation.current
       try {
-        const token = localStorage.getItem('ssb_auth_token')
         const res = await fetch('/api/notifications', {
-          signal,
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal, cache:'no-store', headers:{Authorization:`Bearer ${token}`},
         })
-        if (res.ok) {
-          const data = await res.json()
-          if (data.success&&!signal.aborted) {
-            const list: Notification[] = data.notifications || []
-
-            if (isFirstLoad.current) {
-              list.forEach(n => knownIds.current.add(n.id))
-              isFirstLoad.current = false
-            } else {
-              const freshOnes = list.filter(n => !n.is_read && !knownIds.current.has(n.id))
-              if (freshOnes.length > 0) {
-                void playRiverAlert()
-
-              }
-              list.forEach(n => knownIds.current.add(n.id))
-            }
-
-            knownIds.current=new Set(list.map(n=>n.id))
-            setNotifications(current=>JSON.stringify(current)===JSON.stringify(list)?current:list)
-            setUnreadCount(Number.isFinite(Number(data.unread))?Number(data.unread):list.filter((n: Notification) => !n.is_read).length)
-          }
+        const data=await res.json()
+        if(!res.ok||!data.success||!Array.isArray(data.notifications)||!Number.isInteger(data.unread)||data.unread<0)throw new Error('Notifications could not be refreshed.')
+        if(signal.aborted||accountRef.current!==account||version!==generation.current||pendingRef.current)return
+        const list: Notification[] = data.notifications
+        if (!isFirstLoad.current) {
+          const freshOnes = list.filter(n => !n.is_read && !knownIds.current.has(n.id))
+          if (freshOnes.length > 0) void playRiverAlert()
         }
+        isFirstLoad.current=false
+        knownIds.current=new Set(list.map(n=>n.id))
+        setNotifications(current=>JSON.stringify(current)===JSON.stringify(list)?current:list)
+        setUnreadCount(data.unread)
+        setLoadError('')
       } catch (error) {
-        console.error('Failed to fetch notifications:', error)
+        if(pollingActive&&!document.hidden&&accountRef.current===account&&version===generation.current)setLoadError('Could not refresh notifications. Your last received messages are kept.')
       }
     }
+    const interval = visiblePoll(fetchNotifications, 5000)
+    return () => {pollingActive=false;interval()}
+  }, [user?.id,token,deviceVisible,soundEnabled,refresh])
 
-    const interval = visiblePoll(fetchNotifications, 5000) // Surface deposit/admin decisions promptly
-    return () => interval()
-  }, [user?.id,deviceVisible,soundEnabled])
-
-  const markAsRead = async (notificationId: string) => {
-    try {
-      const token = localStorage.getItem('ssb_auth_token')
-      await fetch('/api/notifications', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ notificationIds: [notificationId] })
-      })
-      setNotifications(prev => 
-        prev.map(n => n.id === notificationId ? { ...n, is_read: true } : n)
-      )
-      setUnreadCount(prev => Math.max(0, prev - 1))
-    } catch (error) {
-      console.error('Failed to mark as read:', error)
+  const updateRead=async(body:{notificationIds?:string[];markAllRead?:boolean})=>{
+    if(!user?.id||!token||pendingRef.current)return
+    const account=user.id,version=++generation.current
+    pendingRef.current=true
+    setPending(true)
+    setActionError('')
+    try{
+      const {response:res,data}=await fetchJsonWithTimeout('/api/notifications',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(body)})
+      if(!res.ok||data.success!==true)throw new Error('Read status was not saved. Please try again.')
+      if(accountRef.current!==account||version!==generation.current)return
+      // Only acknowledge a successful server response. The next poll refreshes the authoritative total.
+      setNotifications(prev=>prev.map(n=>body.markAllRead||body.notificationIds?.includes(n.id)?{...n,is_read:true}:n))
+      setUnreadCount(null)
+    }catch{
+      if(accountRef.current===account&&version===generation.current)setActionError('Read status was not saved. Please try again.')
+    }finally{
+      if(accountRef.current===account&&version===generation.current){pendingRef.current=false;setPending(false);setRefresh(n=>n+1)}
     }
   }
-
-  const markAllAsRead = async () => {
-    if (!user?.id) return
-    try {
-      const token = localStorage.getItem('ssb_auth_token')
-      await fetch('/api/notifications', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ markAllRead: true })
-      })
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
-      setUnreadCount(0)
-    } catch (error) {
-      console.error('Failed to mark all as read:', error)
-    }
-  }
-
+  const markAsRead=(id:string)=>void updateRead({notificationIds:[id]})
+  const markAllAsRead=()=>void updateRead({markAllRead:true})
   if (!user||!deviceVisible) return null
 
-  return (
-    <div className="relative">
-      <button
-        onClick={() => {
-          setIsOpen(!isOpen)
-
-        }}
-        aria-label={`Notifications, ${unreadCount} unread`}
-        className="relative grid h-11 w-10 place-items-center text-foreground transition rounded-full hover:bg-muted/50"
-      >
-        <Bell className="h-5 w-5" />
-        {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        )}
+  return <Dialog.Root open={isOpen} onOpenChange={open=>{setIsOpen(open);if(open)setRefresh(n=>n+1)}}>
+    <Dialog.Trigger asChild>
+      <button type="button" aria-label={unreadCount===null?'Notifications, unread count unavailable':`Notifications, ${unreadCount} unread`}
+        className="relative grid h-11 w-10 place-items-center text-foreground transition rounded-full hover:bg-muted/50">
+        <Bell className="h-5 w-5" aria-hidden="true"/>
+        {unreadCount!==null&&unreadCount>0&&<span aria-hidden="true" className="absolute -top-1 -right-1 h-5 min-w-5 px-1 bg-red-600 text-white text-xs rounded-full flex items-center justify-center font-bold">{unreadCount>9?'9+':unreadCount}</span>}
       </button>
-
-      {isOpen && (
-        <>
-          <div 
-            className="fixed inset-0 z-40" 
-            onClick={() => setIsOpen(false)}
-          />
-          <div data-weave-notification-panel="true" data-weave-floating-ui="true" className="absolute right-0 top-full mt-2 w-[min(23rem,calc(100vw-2rem))] bg-popover text-popover-foreground border border-border rounded-xl shadow-xl z-50 overflow-hidden">
-            <div className="flex items-center justify-between p-3 border-b border-slate-700">
-              <div className="flex items-center gap-3"><h3 className="font-semibold text-white">Notifications</h3><Link href="/notifications" onClick={()=>setIsOpen(false)} className="text-xs font-bold text-cyan-200 hover:underline">View all messages</Link></div>
-              {unreadCount > 0 && (
-                <button
-                  onClick={markAllAsRead}
-                  className="text-xs text-cyan-400 hover:text-cyan-300"
-                >
-                  Mark all read
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between gap-3 border-b border-slate-700 px-3 py-2" data-weave-notification-sound="river-birds">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white">River &amp; Birds</p>
-                <p className="text-[10px] text-slate-400">{soundUnavailable ? 'Sound file unavailable' : !soundEnabled ? 'Sound muted' : soundBlocked ? 'Tap Test to enable audio on this phone' : soundReady ? 'Sound ready' : 'Natural WEAVE notification sound'}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={() => void playRiverAlert(true)} disabled={soundUnavailable} className="rounded-lg border border-cyan-300/20 px-2 py-1.5 text-[10px] font-bold text-cyan-200 disabled:opacity-40">Test</button>
-                <button type="button" onClick={() => setRiverSound(!soundEnabled)} aria-pressed={soundEnabled} className={`rounded-lg px-2 py-1.5 text-[10px] font-bold ${soundEnabled ? 'bg-cyan-400/15 text-cyan-100' : 'bg-slate-800 text-slate-300'}`}>{soundEnabled ? 'Sound On' : 'Sound Off'}</button>
-              </div>
-            </div>
-
-            <PhoneNotifications userId={user.id} />
-
-            <div className="max-h-96 overflow-y-auto">
-              {notifications.length === 0 ? (
-                <div className="p-6 text-center text-slate-500">
-                  <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No notifications yet</p>
+    </Dialog.Trigger>
+    <Dialog.Portal>
+      <Dialog.Overlay className="weave-notice-overlay"/>
+      <Dialog.Content data-weave-notification-panel="true" className="weave-notice-panel">
+        <header className="weave-notice-heading">
+          <div className="min-w-0"><Dialog.Title className="text-base font-bold">Notifications</Dialog.Title>
+            <Dialog.Description className="weave-notice-muted text-xs">{unreadCount===null?'Checking unread messages…':`${unreadCount} unread · Your company messages`}</Dialog.Description></div>
+          <Dialog.Close asChild><button type="button" className="weave-notice-control weave-notice-close" aria-label="Close notifications"><X className="h-5 w-5" aria-hidden="true"/></button></Dialog.Close>
+        </header>
+        <div className="weave-notice-tools">
+          <Link href="/notifications" onClick={()=>setIsOpen(false)} className="weave-notice-control weave-notice-primary">View all messages</Link>
+          {unreadCount!==null&&unreadCount>0&&<button type="button" disabled={pending} onClick={markAllAsRead} className="weave-notice-control">Mark all read</button>}
+          <button type="button" onClick={()=>setRefresh(n=>n+1)} className="weave-notice-control">Refresh</button>
+        </div>
+        {loadError&&<p role="alert" className="weave-notice-error">{loadError}</p>}
+        {actionError&&<p role="alert" className="weave-notice-error">{actionError}</p>}
+        <section className="weave-notice-list" aria-label="Recent notifications" aria-busy={pending}>
+          {notifications.length===0?<div className="weave-notice-empty"><Bell className="mx-auto mb-2 h-7 w-7" aria-hidden="true"/><p>{loadError?'Messages unavailable. Refresh to retry.':unreadCount===null?'Loading notifications…':'No notifications yet'}</p></div>:
+            notifications.map(notification=><article className="weave-notice-record" data-unread={!notification.is_read} key={notification.id}>
+              <div className="weave-notice-icon"><MessageCircle className="h-4 w-4" aria-hidden="true"/></div>
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-bold">{notification.title}{!notification.is_read&&<span className="sr-only"> (unread)</span>}</p>
+                <p data-allow-truncate="true" className="weave-notice-summary weave-notice-muted mt-1 line-clamp-2 break-words text-xs leading-5">{notification.content}</p>
+                <p className="weave-notice-muted mt-1 text-xs">{new Date(notification.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Link href={`/notifications?open=${encodeURIComponent(notification.id)}`} onClick={()=>setIsOpen(false)} className="weave-notice-control weave-notice-primary">View message</Link>
+                  {!notification.is_read&&<button type="button" disabled={pending} onClick={()=>markAsRead(notification.id)} aria-label={`Mark ${notification.title} as read`} className="weave-notice-control"><Check className="h-4 w-4" aria-hidden="true"/> Read</button>}
                 </div>
-              ) : (
-                notifications.map((notification) => (
-                  <div
-                    key={notification.id}
-                    className={`p-3 border-b border-slate-800 hover:bg-slate-800/50 transition ${
-                      !notification.is_read ? 'bg-slate-800/30' : ''
-                    }`}
-                  >
-                    <div className="flex gap-3">
-                      <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-                        notification.type === 'private_message' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-700 text-slate-400'
-                      }`}>
-                        <MessageCircle className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-white truncate">
-                          {notification.title}
-                        </p>
-                        <p className="text-xs text-slate-400 line-clamp-2 break-words">
-                          {notification.content}
-                        </p>
-                        <p className="text-xs text-slate-500 mt-1">
-                          {new Date(notification.created_at).toLocaleTimeString([], { 
-                            hour: '2-digit', 
-                            minute: '2-digit' 
-                          })}
-                        </p>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <Link
-                            href={`/notifications?open=${encodeURIComponent(notification.id)}`}
-                            onClick={() => {
-                              setIsOpen(false)
-                            }}
-                            className="text-xs text-cyan-400 hover:text-cyan-300"
-                          >
-                            View message
-                          </Link>
-                        {!notification.is_read && (
-                          <button
-                            onClick={() => markAsRead(notification.id)}
-                            className="text-slate-500 hover:text-green-400"
-                          >
-                            <Check className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  )
+              </div>
+            </article>)}
+        </section>
+        <section className="weave-notice-settings" data-weave-notification-sound="river-birds">
+          <div className="min-w-0"><p className="text-sm font-bold">River &amp; Birds</p>
+            <p className="weave-notice-muted text-xs">{soundUnavailable?'Sound file unavailable':!soundEnabled?'Sound muted':soundBlocked?'Tap Test to enable audio on this phone':soundReady?'Sound ready':'Natural WEAVE notification sound'}</p></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void playRiverAlert(true)} disabled={soundUnavailable} className="weave-notice-control">Test</button>
+          <button type="button" onClick={()=>setRiverSound(!soundEnabled)} aria-pressed={soundEnabled} className="weave-notice-control">{soundEnabled?'Sound On':'Sound Off'}</button></div>
+        </section>
+        <PhoneNotifications key={user.id} userId={user.id}/>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
 }

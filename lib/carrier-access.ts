@@ -43,7 +43,7 @@ export async function getCarrierAccess(user: CarrierAccessUser): Promise<Carrier
       role,
       gate: 'agentic_bridger_one_time',
       reason: subscription.active
-        ? 'Your permanent Agentic-Bridger purchase opens Lifestyle, Ace and Carrier without any recurring staff subscription.'
+        ? 'Your permanent Agentic-Bridger attainment opens Lifestyle, Ace and Carrier without any recurring staff subscription.'
         : 'Attain Agentic-Bridger once for 11 System Switch to enable eligible Lifestyle, Ace and Carrier access. Ordinary departmental work is separate.',
       position: subscription.active ? 'Ace' : null,
       qualifyingState: subscription.status,

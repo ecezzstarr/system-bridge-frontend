@@ -290,7 +290,7 @@ function BridgerManagementSection() {
           bridgers.map(bridger=><tr key={bridger.id} className="border-b border-white/[.06]">
             <td className="px-3 py-3"><strong>{bridger.name}</strong><p className="mt-1 text-[10px] text-slate-400">{bridger.email}</p></td>
             <td className="px-3 py-3">{bridger.agentic_bridger_owned?'Owned permanently':'Not purchased'}</td>
-            <td className="px-3 py-3">{bridger.agentic_bridger_paid_at?new Date(bridger.agentic_bridger_paid_at).toLocaleDateString():'—'}</td>
+            <td className="px-3 py-3">{bridger.agentic_bridger_package_covered?'Sunshine package':bridger.agentic_bridger_paid_at?new Date(bridger.agentic_bridger_paid_at).toLocaleDateString():'—'}</td>
             <td className="px-3 py-3">{bridger.bridge_ai_status==='templates_opened'?'Paths opened':`${usd(8)} per path`}</td>
             <td className="px-3 py-3">Free</td>
           </tr>)}

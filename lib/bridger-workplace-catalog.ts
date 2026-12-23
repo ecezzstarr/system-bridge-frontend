@@ -84,6 +84,7 @@ export const BRIDGER_WORKPLACE_SPACES: readonly BridgerWorkplaceSpace[] = [
     shortName: 'Employment',
     description: 'A company appointment is separate from your basic Bridger position and begins only after the required approval.',
     places: [
+      { label: 'Sunshine · Returning staff package', href: '/weave/lifestyles/sunshine/presence', detail: 'Submit previous staff evidence before paying for Agentic-Bridger; claim an issued package after review.' },
       { label: 'Lifestyle Access', href: '/weave/lifestyles', detail: 'See available Lifestyle systems and the one-time Agentic-Bridger access rules.' },
       { label: 'Agentic-Bridger', href: '/weave/lifestyles/agentic-bridger', detail: 'Permanent specialization after a one-time 11 System Switch attainment.', access: 'lifestyle' },
       { label: 'Approved Staff Workspace', href: '/weave/lifestyles/work', detail: 'Assignments, instructions and reports for your verified jobs.', access: 'approval' },

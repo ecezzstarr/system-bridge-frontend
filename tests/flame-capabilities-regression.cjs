@@ -75,6 +75,7 @@ const physicalDb={query:async (statement,args)=>{
  return {rows:physicalResult?[physicalResult]:[]}
 }}
 const bindings={
+ '@/lib/echo-sunshine-entry':{echoSunshineEntryIntent:()=>false},
  '@/lib/echo-physical-jobs':physical,
  '@/lib/echo-regional-team':regionalTeam,
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options.status})}},

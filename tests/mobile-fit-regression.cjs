@@ -17,13 +17,15 @@ assert.ok(mobile.includes('body :where(main,section,article,form,fieldset) [clas
 assert.ok(mobile.includes('body :where(main,section,article,form,fieldset) [class*="w-["]'), 'Arbitrary desktop widths are constrained inside route content only')
 assert.ok(!mobile.includes('body [class*="w-["]'), 'Phone fitting does not globally squeeze floating top-bar controls')
 assert.ok(mobile.includes('.weave-header [data-weave-floating-ui="true"]'), 'Floating header panels use viewport-safe sizing instead of avatar-parent sizing')
-assert.ok(mobile.includes('.weave-header .w-80') && mobile.includes('calc(100vw - 1rem)'), 'Notification panel remains fully inside narrow phone viewports')
+const notice=read('components/notification-bell.tsx'),chrome=read('app/weave-chrome-refinement.css')
+assert.ok(notice.includes('<Dialog.Portal>') && chrome.includes('.weave-notice-panel') && chrome.includes('100dvh') && chrome.includes('safe-area-inset-bottom'), 'Notification panel uses a viewport-bounded portal with safe-area sizing')
 assert.ok(mobile.includes('body :where(table)') && mobile.includes('overflow-x: auto'), 'Dense tables scroll locally instead of widening the page')
 assert.ok(header.includes('data-weave-phone-order="presence-interaction-value-signal"'), 'Phone top chrome declares the WEAVE movement order')
 for (const station of ['presence','interaction','value','signal']) {
   assert.ok(header.includes(`data-phone-chrome="${station}"`), `Phone header keeps ${station} as a distinct ordered station`)
 }
-assert.ok(header.includes("'Hope'") && header.includes("'Stability'") && header.includes("'Lord/Lady'") && header.includes("'A Cat'"), 'Phone Presence station preserves WEAVE position language')
+const departments=read('lib/weave-company-grounds-directory.ts')
+assert.ok(header.includes('WEAVE_DEPARTMENT_LABELS[authUser.role]') && ['Hope · Bridger Department','Stability · Agentic Department','Dream Lovely · Client Department','A Time · Administrations Department'].every(label=>departments.includes(label)), 'Phone Presence station uses the approved shared department labels')
 assert.ok(dashboard.includes('data-mobile-world-order="presence-district-place-service"'), 'Phone role world keeps Presence before District before Place and secondary services')
 assert.ok(dashboard.indexOf('data-role-presence-gate={role}') < dashboard.indexOf('Presence → District → Place'), 'Phone world starts from Presence before district travel')
 assert.ok(dashboard.indexOf('Presence → District → Place') < dashboard.indexOf('data-mobile-world-service="after-movement"'), 'Shared services no longer jump ahead of role movement on phones')

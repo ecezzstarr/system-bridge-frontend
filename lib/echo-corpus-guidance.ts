@@ -108,6 +108,13 @@ const topics:readonly Topic[] = [
       source:{id:'flame-teaching/workshop:'+doc.key.replaceAll(' ','-'),title:doc.title}}
   }),
   {
+    key:'returning staff package',
+    roles:['agent','bridger'],routes:['/weave/lifestyles/sunshine/presence'],
+    source:{id:'docs/sunshine-returning-staff-package',title:'Sunshine returning staff package'},
+    aliases:['returning staff package','returning staff','entry loan relief','entry debt support','sunshine staff package','reactivate staff'],
+    body:'Returning Agents and Bridgers who registered with an entry loan can open Sunshine support before paying for Agentic-Bridger. State why you are returning and provide proof of prior staff participation. Administrations verifies that evidence and issues a one-time claimable package covering remaining verified entry-loan debt and permanent Agentic-Bridger attainment. No Sunshine task or new payment is required. A package is not approved merely by asking Flame; check your own Sunshine package record.',
+  },
+  {
     key:'bridging job procedures',
     aliases:['bridging machine','bridging job','bridging jobs','bridging connection evidence','bridging reward'],
     roles:['bridger'],routes:['/weave/market/prospects'],

@@ -187,6 +187,7 @@ jobs:
         run: |
           node tests/sunshine-postgres-contract.cjs
           node tests/sunshine-presence-workflow.cjs
+          node tests/sunshine-entry-debt-packages.cjs
           node tests/flame-launch-workflow.cjs
 
       - name: Agent Creative Studio fee and image regressions

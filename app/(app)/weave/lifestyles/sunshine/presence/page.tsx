@@ -1,4 +1,5 @@
 'use client'
+import {SunshineEntryDebtDesk} from '@/components/sunshine/sunshine-entry-debt-desk'
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -127,6 +128,7 @@ export default function SunshinePresencePage() {
       <p className="text-sm text-muted-foreground">{reviewer?'Review only the summary the participant has chosen to share. Return a practical next step.':'Start with a need. Choose what to share. Come back to see the next step.'} This is not a loan, job offer, or repayment agreement.</p>
       {user?.role==='admin'&&<button className={button} onClick={()=>setQueue(!queue)}>{reviewer?'Open my private cases':'Open Administrations queue'}</button>}
     </header>
+    {isInitialized&&token&&user&&(['agent','bridger'].includes(user.role||'')||reviewer)&&<SunshineEntryDebtDesk key={user.id+':'+reviewer} token={token} admin={reviewer}/>}
     {!isInitialized?<p role="status">Opening Sunshine…</p>:token&&user
       ?<CaseDesk key={user.id+':'+reviewer} token={token} reviewer={reviewer} />
       :<Link className="underline" href="/login">Sign in to continue</Link>}
