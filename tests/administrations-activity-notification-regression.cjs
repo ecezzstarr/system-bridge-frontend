@@ -83,8 +83,11 @@ const inbox=read('app/(app)/notifications/page.tsx')
 assert(api.includes("COUNT(*) FILTER(WHERE is_read=false)")&&api.includes('hasMore:')&&
  api.includes('page*limit')&&api.includes("user.role==='admin'?100:50"),
  'Company inbox must expose actual unread total and paginate older alerts')
-assert(bell.includes('Number(data.unread)')&&bell.includes('knownIds.current.clear()'),
- 'Notification bell must use complete unread totals and reset across accounts')
+assert(bell.includes('Number.isInteger(data.unread)')&&bell.includes('data.unread<0')&&
+ bell.includes('setUnreadCount(data.unread)')&&bell.includes('knownIds.current.clear()')&&
+ bell.includes('setUnreadCount(null)')&&bell.includes('[user?.id,token]')&&
+ bell.includes('accountRef.current!==account')&&bell.includes('version!==generation.current'),
+ 'Notification bell must validate the complete unread total, reset across accounts and reject stale responses')
 assert(inbox.includes('Load older company notifications')&&inbox.includes('load(nextPage)'),
  'Full inbox must preserve historical messages beyond the newest page')
 const health=read('app/api/admin/notification-health/route.ts')
