@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({success:false,error:'Unauthorized'},{status:401})
   if (!['agent', 'bridger'].includes(user.role)) return NextResponse.json({success:false,error:'Agent or Bridger required'},{status:403})
   const purchase = await getAgenticBridgerPurchase(user.id)
-  return NextResponse.json({success:true,owned:Boolean(purchase),priceFlameCoin:AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN,purchasedAt:purchase?.paid_at||null})
+  return NextResponse.json({success:true,owned:Boolean(purchase),priceFlameCoin:AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN,purchasedAt:purchase&&Number(purchase.paid_flame_coin)>0?purchase.paid_at:null,attainedAt:purchase?.paid_at||null,coveredByPackage:Boolean(purchase&&Number(purchase.paid_flame_coin)===0)})
 }
 
 export async function POST(request: NextRequest) {

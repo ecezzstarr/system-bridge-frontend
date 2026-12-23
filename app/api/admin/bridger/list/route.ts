@@ -20,7 +20,8 @@ export async function GET(request: NextRequest) {
              NULL::timestamptz AS bridge_ai_expiry,
              NULL::timestamptz AS bridge_ai_last_paid_at,
              (p.user_id IS NOT NULL) AS agentic_bridger_owned,
-             p.paid_at AS agentic_bridger_paid_at
+             CASE WHEN p.paid_flame_coin>0 THEN p.paid_at END AS agentic_bridger_paid_at,
+             (p.user_id IS NOT NULL AND p.paid_flame_coin=0) AS agentic_bridger_package_covered
       FROM users u
       LEFT JOIN bridger_agentic_purchases p ON p.user_id=u.id
       WHERE u.role='bridger' OR u.departmental_code='HOPE'
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
         continuanceActive:owned,continuanceDue:all.length-owned,continuanceSuspended:0,
         bridgeAiActive:all.filter((b:any)=>b.bridge_ai_status==='templates_opened').length
       },
-      membershipRule:'No Bridger subscription. Agentic-Bridger is a permanent 20 System Switch purchase.'
+      membershipRule:'No Bridger subscription. Agentic-Bridger is a permanent one-time attainment (11 System Switch normally, or an approved Sunshine returning-staff package).'
     },{headers:{'Cache-Control':'private, no-store'}})
   } catch (error) {
     console.error('[admin bridger list] error',error)

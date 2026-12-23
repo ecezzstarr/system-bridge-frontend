@@ -193,6 +193,7 @@ import {runInNewContext} from 'node:vm'
     return []
   }},
   '@/lib/echo-corpus-guidance':{echoCorpusGuidance},
+  '@/lib/echo-sunshine-entry':{echoSunshineEntryIntent:()=>false},
   '@/lib/echo-physical-jobs':{echoPhysicalJobsIntent:nil,readEchoPhysicalJobs:unexpected('physical job lookup')},
   '@/lib/echo-operation-adapters':{echoOperationAdapter:nil},
   '@/lib/echo-wallet-intent':{echoWalletSecretMention:nil,echoWalletTool:nil},

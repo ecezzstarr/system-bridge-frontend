@@ -1,3 +1,4 @@
+import {ECHO_SUNSHINE_PACKAGE_PATH,echoSunshineEntryIntent,readEchoSunshineEntry} from '@/lib/echo-sunshine-entry'
 import {ECHO_REGIONAL_TEAM_GUIDE,ECHO_REGIONAL_TEAM_PATH,echoRegionalTeamIntent} from '@/lib/echo-regional-team'
 import {FLAME_LAUNCH_PATH,launchRoles,launchIntent} from '@/lib/flame-launch'
 import { SUNSHINE_PRESENCE_PATH, presenceRoles, sunshinePresenceIntent } from '@/lib/sunshine-presence'
@@ -191,6 +192,21 @@ export async function POST(request:NextRequest){
     // than saving or forwarding financial instructions and credentials as chat.
     if(echoWalletSecretMention(message)||echoWalletTool(message))
       return reply({error:'Use the protected wallet or prepaid usage panel for this request.',code:'WORKSPACE_PANEL_REQUIRED'},422)
+
+    if(echoSunshineEntryIntent(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      if(!['agent','bridger'].includes(user.role))return reply({error:'A signed-in Agent or Bridger position is required to inspect a returning-staff package.'},403)
+      const response=await readEchoSunshineEntry(getPool(),user.id,user.role).catch(()=>undefined)
+      if(response===undefined)return reply({error:'Sunshine package records are temporarily unavailable. Nothing was changed.'},503)
+      if(response===null)return reply({error:'This staff position is no longer available.'},403)
+      await ensureSchema()
+      const movement:FlameMovement={kind:'inspection',state:'verified',summary:response,
+        directions:[{href:ECHO_SUNSHINE_PACKAGE_PATH,title:'Open my returning-staff package',detail:'Review your own package, submit proof or claim an issued package.',requirements:'Administrations verification and your explicit claim are required; no task or extra payment.'}]}
+      // Native account-only inspection: no model, quota, disclosure or grant.
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement,private_work,department_work_role)
+        VALUES(${user.id}::uuid,'Sunshine package status',${response},'native',${JSON.stringify(movement)}::jsonb,true,${user.role})`
+      return reply({messages:await history(user.id,user.role==='agent'?'agent':'bridger'),mode:'native',movement})
+    }
 
     if(echoPhysicalJobsIntent(message)){
       if(body?.previewOnly===true)return reply({movement:null})

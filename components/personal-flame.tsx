@@ -381,6 +381,10 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
     </nav>
     {error&&<div role="alert" className="mx-4 mt-2 shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{error}</div>}
     {section==='conversation'&&<div className={chat.conversationPane}>
+      {!talk&&connected&&pathname?.startsWith('/weave/lifestyles/sunshine')&&['agent','bridger'].includes(user?.role||'')&&<div className="flex shrink-0 flex-wrap gap-2 border-b border-border px-3 py-2" data-sunshine-echo-actions>
+        <button type="button" disabled={busy} className={chat.chip} onClick={()=>void send('Check my Sunshine package')}>Check my Sunshine package</button>
+        <button type="button" disabled={busy} className={chat.chip} onClick={()=>void send('How do I claim my Sunshine package?')}>Help me claim</button>
+      </div>}
       {owner&&connected&&!walletTool&&<div className="flex shrink-0 gap-2 border-b border-border px-3 py-1" role="group" data-flame-control-rail aria-label="Conversation type">
         <button type="button" aria-pressed={!talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(false)}>Weave tools</button>
         <button type="button" aria-pressed={talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(true)}>Just talk</button>

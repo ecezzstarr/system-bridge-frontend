@@ -1,4 +1,5 @@
 'use client'
+import {useAuth} from '@/lib/auth-provider'
 import { FLAME_PREPAID_DISCLOSURE } from '@/lib/flame-usage-policy'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 import { workshopArt } from '@/lib/workshop-art'
@@ -34,6 +35,7 @@ type CarrierState = {
 }
 
 export default function WeaveLifestylesPage() {
+  const {user}=useAuth()
   const usd = useUsdValue()
   const [access, setAccess] = useState<AccessState | null>(null)
   const [carrier, setCarrier] = useState<CarrierState | null>(null)
@@ -131,6 +133,7 @@ export default function WeaveLifestylesPage() {
         </div>
         {access?.active && (access?.role==='agent'||access?.role==='bridger')&&<Link href="/image-workshop/business" data-lifestyle-branding-business="true" className="mt-5 mr-3 inline-flex min-h-12 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-sm font-bold text-amber-100">Start a branding business · Image templates, product mockups and ads →</Link>}
         {access?.active && ['agent','bridger','client'].includes(access?.role||'')&&<Link href="/weave/lifestyles/sunshine" data-sunshine-wealth-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-xs font-black text-amber-100">Sunshine · Mechanized Wealth →</Link>}
+        {((access?.role==='agent'||access?.role==='bridger')||(!access&&['agent','bridger'].includes(user?.role||'')))&&<Link href="/weave/lifestyles/sunshine/presence" data-sunshine-returning-staff-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-xs font-bold text-amber-100">Sunshine · Returning staff package →</Link>}
         {(access?.role==='agent'||access?.role==='bridger')&&<Link href="/weave/lifestyles/support" data-company-support-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center border border-cyan-300/30 bg-cyan-300/[.06] px-5 py-3 text-xs font-black text-cyan-200">Work Support · Talk to a Manager →</Link>}
         {access?.active && (access?.role==='agent'||access?.role==='bridger')&&<Link href="/weave/lifestyles/work" data-lifestyle-my-workspaces="true"
           className="mt-5 inline-flex min-h-11 items-center border border-emerald-300/30 bg-emerald-300/[.06] px-5 py-3 text-xs font-black text-emerald-200">

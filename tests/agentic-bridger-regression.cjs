@@ -17,7 +17,7 @@ assert.ok(catalog.includes("AGENTIC_BRIDGER_LIFESTYLE = 'agentic_bridger'")&&cat
 assert.ok(purchase.includes("!['agent', 'bridger'].includes(user.role)") && purchase.includes('bridger_agentic_purchases'))
 assert.ok(lifestyle.includes('getAgenticBridgerPurchase(userId)')&&lifestyle.includes("source: 'agentic_bridger_one_time'"),'Agentic follows permanent ownership')
 assert.ok(lifestyle.includes('eligible = subscription.role')&&lifestyle.includes('const active = eligible'),'Permanent purchased entitlement applies even before first Ace visit')
-assert.ok(carrierAccess.includes("gate: 'agentic_bridger_one_time'")&&carrierAccess.includes('permanent Agentic-Bridger purchase'),'Carrier gates only Agentic ownership')
+assert.ok(carrierAccess.includes("gate: 'agentic_bridger_one_time'")&&carrierAccess.includes('permanent Agentic-Bridger attainment'),'Carrier gates only Agentic ownership')
 assert.ok(carrierAccess.includes("ensureAceAccount(user.id, user.name || user.username || 'Ace', user.role)"),'Carrier keeps role-specific Ace identity')
 assert.ok(carrierApi.includes('lifestyleInsideAce')&&carrierApi.includes('eligible_sales_and_activities'),'Carrier keeps Agentic earnings classification')
 assert.ok(page.includes('data-lifestyle-home="agentic-bridger"')&&page.includes('paying <UsdValue trx={11} /> once'),'Agentic page describes one-time price')

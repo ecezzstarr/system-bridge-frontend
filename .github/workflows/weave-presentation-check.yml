@@ -39,6 +39,7 @@ jobs:
           done
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
+          node tests/sunshine-entry-debt-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
