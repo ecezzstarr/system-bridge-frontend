@@ -130,3 +130,14 @@ or deploy without approval. Fixed synthetic behavior tests cover a bad
 calculation and correction in an isolated fixture without executing arbitrary
 proposed code; the production application relies on checked exact-candidate
 independent workflows and normal release rehearsal.
+
+## Inspect package preparation separately
+
+Ask Eight “Check release package” or “Check release package <full main SHA>”.
+The appointed administrator receives exact current GitHub main, separate
+Production and Security checks, independently observed public readiness, and
+Windows artifact metadata only when its exact identity and SHA-256 digest
+exist. Missing checks, a stale requested SHA, an unavailable origin or an
+artifact without its digest remain explicit. This command never dispatches
+a build, approves a release, stages files, installs a schema, pairs a device or
+deploys. The owner-local archive, backup and rehearsal are still separate.

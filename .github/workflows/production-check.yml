@@ -96,6 +96,7 @@ jobs:
           node tests/eight-code-workshop-regression.cjs
           node tests/eight-source-rehearsal.cjs
           node tests/eight-source-commit-evidence.cjs
+          node tests/eight-release-preparation.cjs
           node tests/eight-source-behavior-fixture.cjs
           node tests/eight-job-publishing.cjs
           node tests/flame-environment-regression.cjs
