@@ -86,7 +86,7 @@ export default function Home() {
 
           <section id="department-guide" aria-labelledby="department-guide-heading" data-weave-participation-guide className="mx-auto my-4 w-full max-w-5xl rounded-lg border border-[#aeb7ba] bg-[#fffefa] p-4 text-[#203542] sm:p-6">
             <h2 id="department-guide-heading" className="text-2xl font-bold">Find your place in Weave</h2>
-            <p className="mt-2 text-sm leading-6">Start with the kind of work or business you want to develop. Learn the terms of the role before joining.</p>
+            <p className="mt-2 text-sm leading-6">You bring the topic. Weave provides the field. You can stay in one workshop, run your business or simply talk to your personal Flame.</p>
             <div className="weave-home-departments mx-auto mt-4 grid gap-3 sm:grid-cols-2" data-company-time-departments>
               {departments.map(department => (
                 <article key={department.role} className="weave-home-department px-3 py-4">
@@ -97,7 +97,7 @@ export default function Home() {
                 </article>
               ))}
             </div>
-            <p className="mt-3 text-sm leading-6">Flame is Weave’s trained operational intelligence, provided by Administrations. It helps you navigate and use authorized work tools. Appointments, jobs, earnings and Client Legion employment have separate eligibility and terms.</p>
+            <p className="mt-3 text-sm leading-6">Flame is Weave’s trained operational intelligence, provided by Administrations. In Echo, choose Just talk for a personal conversation or Weave tools for work you are authorised to do. Appointments, jobs, earnings and Client Legion employment have separate eligibility and terms.</p>
           </section>
           <details className="mx-auto my-2 w-full max-w-5xl rounded-xl border border-[#a88650]/40 bg-[#fffdf7]/90 text-[#18364a]">
             <summary className="cursor-pointer px-5 py-4 text-base font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75521e]">Company and events</summary>
@@ -115,6 +115,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold">What does that work make possible for each person?</h3>
                 <p>The maker wants a regular stockist. The Bridger is saving for school fees. The Agent wants to start a distribution business. Each person brings a different purpose to the same work. We call this <strong>Interaction in motion</strong>.</p>
                 <p>On a paid Bridging assignment, the job is to open the agreed connection. A commission for a qualifying File Folder sale is separate. Check the terms of each assignment before you start.</p>
+                <p>A Bridger can work in Hope for years. An Agent can work entirely in Stability. Neither needs Lifestyle for ordinary department work.</p>
                 <p><strong>Lifestyle</strong> opens to Agents and Bridgers through a one-time Agentic-Bridger purchase of 11 System Switch. In Carrier, Agents share a Door where customers can order their available stock. Bridgers host games in Arena for fun. A company appointment, such as Food Distribution Manager, needs approval from Administrations. Legion employment is an agreement with a Client. <strong>Sunshine Mechanized Wealth</strong> connects those plans to the work you choose. If fees are due in September, the payment date matters as much as the amount.</p>
                 <p><strong>Flame</strong> is Weave’s trained operational intelligence, created and provided by Administrations. It helps you navigate Weave and use authorized work tools. Try asking, “I have three afternoons a week and school fees due in September. Which jobs fit my time, and what payment terms should I check?”</p>
                 <Link href="/file-folder-preview" className="inline-block font-bold underline">See what a Client can build in a File Folder</Link>
@@ -123,7 +124,7 @@ export default function Home() {
                 <div className="weave-home-loop weave-home-loop-flame p-5">
                   <p className="weave-home-loop-label">Company Loop 1 · Flame Event</p>
                   <h3>Burning River</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Sunshine · Mechanized Wealth, alongside Dream Lovely Siblings Funds and the systems and beginning of Weave.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-300">Sunshine Mechanized Wealth hosts Burning River. Bring a practical need, such as school fees. Find work that fits your time and plan from what you actually earn.</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-orange-100 hover:text-white">
                     Explore Burning River <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -131,7 +132,7 @@ export default function Home() {
                 <div className="weave-home-loop weave-home-loop-country p-5">
                   <p className="weave-home-loop-label">Company Loop 2 · Country Event</p>
                   <h3>Country Formation</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Rain and Dance. Another era of the same company: many potentials moving together.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-300">Rain and Dance hosts Country Formation. A conversation about missing family meals can stay a conversation. If you want to gather again, plan who to ask, find a time and return to what happened.</p>
                   <p className="mt-2 text-xs text-slate-300">December 1, 2026 – February 28, 2027 · West Africa Time</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-100 hover:text-white">Explore company events <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>

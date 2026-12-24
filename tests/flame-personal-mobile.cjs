@@ -4,6 +4,7 @@ module.exports=async function checkPersonalConversation(browser,origin){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
  const turns=[]
  const submissions=[]
+ const plans=[]
  try{
   await context.addInitScript(()=>{
    localStorage.setItem('ssb_auth_token','presentation-fixture')
@@ -11,6 +12,14 @@ module.exports=async function checkPersonalConversation(browser,origin){
   })
   await context.route('**/api/**',async route=>{
    const req=route.request(),url=new URL(req.url())
+   if(url.pathname==='/api/personal-flame/plans'){
+     if(req.method()==='GET')return route.fulfill({json:{plans,more:false}})
+     const body=req.postDataJSON()
+     assert.equal(body.action,'start')
+     assert.deepEqual(Object.keys(body).sort(),['action','draft'])
+     plans.push({id:'1',...body.draft,outcomes:[]})
+     return route.fulfill({json:{id:'1'},status:201})
+   }
    if(url.pathname!=='/api/personal-flame')return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
    if(req.method()==='GET')return route.fulfill({json:url.searchParams.get('view')==='conversation'?{
      messages:turns,conversationModelReady:true,
@@ -51,6 +60,21 @@ module.exports=async function checkPersonalConversation(browser,origin){
   await talk.tap()
   await surface.getByText('I started learning to paint.').waitFor()
   assert.equal(await consent.isChecked(),false)
+  const plan=surface.getByRole('button',{name:'Plan from this'}).last()
+  await plan.tap()
+  const editor=page.getByRole('dialog',{name:'Make a plan'})
+  assert.equal(await editor.getByLabel('What would you like to happen?').inputValue(),'I started learning to paint.')
+  await editor.getByRole('button',{name:'Back to chat'}).tap()
+  assert.equal(plans.length,0)
+  await plan.tap()
+  await editor.getByLabel('What will you do first?').fill('Paint a landscape on Sunday')
+  await editor.getByRole('button',{name:'Save private plan'}).tap()
+  await page.getByText('Your private plan is saved.').waitFor()
+  await page.getByRole('button',{name:'Back to chat'}).tap()
+  await surface.getByRole('button',{name:'My plans'}).tap()
+  await page.getByText('Paint a landscape on Sunday').waitFor()
+  assert.equal(plans.length,1)
+  assert.equal(submissions.length,2,'plan edits never become messages')
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
   assert.equal(new URL(page.url()).pathname,'/flame')
   console.log('PASS: 390×844 personal chat, explicit consent, separate saved chat, and return to work draft')

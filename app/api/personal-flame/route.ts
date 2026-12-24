@@ -80,6 +80,7 @@ async function history(userId:string,departmentRole:EchoDepartmentRole|'bridger'
   const rows=await sql`SELECT instruction,response,mode,movement,conversation_only FROM weave_personal_flame_turns
     WHERE user_id=${userId}::uuid
     AND conversation_only=${conversationOnly}
+    AND (movement->>'kind') IS DISTINCT FROM 'rain_and_dance'
     AND (department_work_role IS NULL OR department_work_role=${departmentRole}
       OR (${departmentRole}='admin' AND department_work_role='admin_work'))
     ORDER BY created_at DESC,id DESC LIMIT 30`

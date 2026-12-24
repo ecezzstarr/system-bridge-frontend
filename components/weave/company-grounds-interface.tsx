@@ -44,17 +44,17 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
       <div className={styles.center}>
         <p className={styles.location}>{department ? department.title+' · Company Grounds' : 'Weave of Presence Ltd · Online address'}</p>
         <h1>Company Grounds</h1>
-        <p className={styles.intro}>Weave connects the people who build businesses, establish opportunities online, carry out work in person and coordinate company operations.{' '}
+        <p className={styles.intro}>You choose what to bring to Weave. One workshop, a department or a conversation with your personal Flame can be enough.{' '}
           <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
         {isInitialized&&!user&&<section id="choose-department" className={styles.participation} aria-label="Choose your department" data-weave-participation-guide>
-          <header><h2>Where do you want to participate?</h2><p>Choose the kind of work or business that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>
+          <header><h2>Where do you want to participate?</h2><p>You can stay in the department that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>
           <ul className={styles.roleChoices}>{WEAVE_PARTICIPATION_ROLES.map(role=><li key={role.role}>
             <p className={styles.roleName}>{role.departmentLabel}</p>
             <p className={styles.rolePurpose}>{role.purpose}</p>
             <p className={styles.roleStep}>{role.step}</p>
             <Link href={role.href} prefetch={false} className={styles.roleAction}>{role.action}<ArrowRight aria-hidden size={16}/></Link>
           </li>)}</ul>
-          <p className={styles.participationNote}>Joining as staff does not guarantee jobs, salary or earnings. Client employment through Lifestyle and Legion is a separate agreement.</p>
+          <p className={styles.participationNote}>Joining as staff does not guarantee jobs, salary or earnings. Lifestyle is optional for ordinary work in Hope and Stability. Client employment through Legion needs a separate agreement.</p>
         </section>}
         {onOpenWorld&&<button type="button" className={styles.enterWorld} onClick={onOpenWorld}><Building2 aria-hidden size={19}/> Enter Company Grounds in 3D <ArrowRight aria-hidden size={17}/></button>}
         <div className={styles.find}>

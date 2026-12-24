@@ -15,7 +15,7 @@ export const WEAVE_DEPARTMENT_LABELS = {
 
 /** Public orientation: real entry routes, not offers or access grants. */
 export const WEAVE_PARTICIPATION_ROLES = [
-  {role:'bridger',departmentLabel:WEAVE_DEPARTMENT_LABELS.bridger,name:'Hope',people:'Bridgers',purpose:'Work online: find jobs, open connections with prospects and introduce people to Weave services.',step:'For a paid Bridging assignment, Mandate checks the connection and Forensics reviews the reward. A File Folder sale is separate.',href:'/register?role=bridger',action:'Join as a Bridger'},
+  {role:'bridger',departmentLabel:WEAVE_DEPARTMENT_LABELS.bridger,name:'Hope',people:'Bridgers',purpose:'Work online in Hope. Find jobs, open connections and introduce people to Weave services without joining Lifestyle.',step:'For a paid Bridging assignment, Mandate checks the connection and Forensics reviews the reward. A File Folder sale is separate.',href:'/register?role=bridger',action:'Join as a Bridger'},
   {role:'agent',departmentLabel:WEAVE_DEPARTMENT_LABELS.agent,name:'Stability',people:'Agents',purpose:'Work in person: sell and distribute company products, provide services and complete approved lawful physical jobs.',step:'Review a released job’s fee and transport before accepting it. Return the required evidence for Forensics to review. Product sales have their own terms.',href:'/register?role=agent',action:'Join as an Agent'},
   {role:'client',departmentLabel:WEAVE_DEPARTMENT_LABELS.client,name:'Dream Lovely',people:'Clients',purpose:'Build your own business in a File Folder, open a Customer Door and manage your orders and systems.',step:'Inspect the tiers before choosing. A Customer Door opens only when commissioned.',href:'/file-folder-preview',action:'Explore File Folders'},
   {role:'admin',departmentLabel:WEAVE_DEPARTMENT_LABELS.admin,name:'A Time',people:'Administrations',purpose:'Coordinate company work, review assignments and evidence, manage verified operations and maintain systems through authorized positions.',step:'Administrations access is for authorized members, not a self-appointment.',href:'/login?portal=admin',action:'Administrations sign in'},
@@ -32,7 +32,7 @@ export function companyGroundsDirectory(role?: string | null) {
   const department = role && Object.hasOwn(roles, role) ? roles[role] : undefined
   const sessionHome: GroundsLink[] = department ? [
     department,
-    { id:'flame', title:'Flame', description:'Talk to Flame about your work in Weave.', href:'/flame', keywords:'ask message chat' },
+    { id:'flame', title:'Flame', description:'Talk through life with Echo, make a private plan or use your work tools.', href:'/flame', keywords:'ask message chat just talk personal rain and dance my plans' },
   ] : [
     { id:'staff', title:'Staff access', description:'Sign in as an Agent, Bridger, or Administrations member.', href:'/login', keywords:'sign in log in hope stability a time department' },
     { id:'client', title:'Client access', description:'Sign in with your File Number.', href:'/client/login', keywords:'sign in log in dream lovely department' },

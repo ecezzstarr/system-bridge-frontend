@@ -1,6 +1,9 @@
 'use client'
 
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react'
+import {useEffect,useId,useMemo,useRef,useState,type ReactNode} from 'react'
+import Link from 'next/link'
+import {getWeaveSearchDirectory,isWeaveSearchRole} from '@/lib/weave-action-search'
+import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
 import {useAuth} from '@/lib/auth-provider'
 import {EightPrimaryConsole} from '@/components/eight-primary-console'
 import {RiverModelBoard} from '@/components/river-model-board'
@@ -30,6 +33,28 @@ export function FlamePrimaryWorkspace({role,children}:{role?:WorkspaceRole;child
 
 function PrimarySession({role,owner,children,standalone}:{role:string;owner:string;children:ReactNode;standalone:boolean}){
  const [showTools,setShowTools]=useState(false)
+ const {isVisible,ready}=useEnvironmentOrganizer()
+ const shortcutKey='weave.workshop:'+owner+':'+role
+ const [shortcut,setShortcut]=useState('')
+ const [storageError,setStorageError]=useState(false)
+ // A local preference is never a destination or an access grant. Resolve it
+ // against the current position and the live visibility rules on every visit.
+ useEffect(()=>{
+  if(!standalone)try{setShortcut(localStorage.getItem(shortcutKey)||'')}catch{/* optional device preference */}
+ },[shortcutKey,standalone])
+ const workshops=useMemo(()=>!standalone&&ready&&(shortcut||showTools)&&isWeaveSearchRole(role)?
+  getWeaveSearchDirectory(role).filter(door=>door.access==='available'&&door.href!=='/'+role+'/dashboard'&&
+    /^\/(?!\/)[a-zA-Z0-9_/-]+$/.test(door.href)&&isVisible(door.href)).sort((a,b)=>a.title.localeCompare(b.title)):[],
+ [standalone,ready,shortcut,showTools,role,isVisible])
+ const saved=workshops.find(door=>door.href===shortcut)
+ function chooseWorkshop(href:string){
+  setShortcut(href)
+  try{
+   if(href)localStorage.setItem(shortcutKey,href)
+   else localStorage.removeItem(shortcutKey)
+   setStorageError(false)
+  }catch{setStorageError(true)}
+ }
  const [selected,setSelected]=useState<FlameModel|null>(null)
  const [busy,setBusy]=useState(false)
  const [eightDraft,setEightDraft]=useState('')
@@ -64,6 +89,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
   return()=>window.removeEventListener(FLAME_BOARD_OPEN,focus)
  },[activeFlame])
  return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-3 pt-1 sm:px-5 sm:pt-3">
+  {saved&&<Link href={saved.href} prefetch={false} className="mb-1 flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">Return to {saved.title}</Link>}
   <div ref={root} data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
    <header className={styles.frontage}>
     <span className={styles.signalBar} aria-hidden="true"/>
@@ -92,7 +118,16 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
      className={'min-h-11 focus-visible:outline-ring '+styles.secondaryAction}>
      {showTools?'Hide workshop tools':isAdmin?'Open workshop directory':'Other workshop tools'}
     </button>
-    <div id={toolsId} hidden={!showTools} className="mt-3" data-flame-manual-tools={role}>{showTools&&children}</div>
+    <div id={toolsId} hidden={!showTools} className="mt-3" data-flame-manual-tools={role}>
+      {showTools&&workshops.length>0&&<label className="mb-3 block text-sm font-medium">Keep a workshop on this dashboard
+        <select className="mt-1 block min-h-11 w-full max-w-md rounded-xl border border-border bg-background px-2 text-base" value={saved?.href||''} onChange={e=>chooseWorkshop(e.target.value)}>
+          <option value="">No shortcut</option>
+          {workshops.map(door=><option key={door.href} value={door.href}>{door.title}</option>)}
+        </select>
+        <span className="text-xs text-muted-foreground" role="status">{storageError?'This browser could not save your preference.':'This device only. Your usual permissions still apply.'}</span>
+      </label>}
+      {showTools&&children}
+    </div>
    </div>}
   </div>
  </div>

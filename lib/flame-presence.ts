@@ -71,3 +71,33 @@ export function presencePracticeReply(message:string,history:readonly PersonalFl
  if(!selected)return 'Start a practice exercise before submitting an answer: practice: reading, practice: arithmetic, or practice: evidence.'
  return selected.correct(answer[1])?'Correct. '+selected.explanation+' You can repeat the exercise or choose another. This checks one answer, not a formal qualification.':'Not quite. Read the question once more.\n'+practicePrompt(selected)
 }
+
+// The native listener asks about meaning before suggesting a direction. Only
+// the plan editor can save a step. No reply here implies agreement or consent.
+export function listenWithFlame(input:string,history:readonly PersonalFlameMessage[]):string {
+ const q=input.toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+ const last=history.at(-1)
+ const previous=last?.role==='assistant'&&last.mode==='native'&&last.conversationOnly?last.content:''
+ const memory='What part of that memory stays with you most now?'
+ const focus='What feels most important to you about that?'
+ const meaning='What would you like to keep from that time in your life now?'
+ const possibility='Would you like to stay with that thought, or think together about what could happen next?'
+ const direction='What would a good outcome look like for you, and what might someone else involved need?'
+ const step='What is one small thing you could do under the circumstances? If you choose to carry it forward, use “Plan from this” under your own words. You can change the draft before saving.'
+ if(/\b(?:just listen|only listen|no (?:advice|plan|action)|(?:don't|do not) want (?:advice|a plan|to plan|to act)|just (?:want to )?(?:talk|share|remember)|stay with (?:that|the) (?:thought|memory))\b/.test(q))
+   return 'We can leave it here or keep talking. What else would you like me to hear?'
+ if(/^(?:my plans|(?:show|open) my (?:personal )?plans|how (?:do|can) i (?:make|start|save) a plan)$/.test(q))
+   return 'Choose My plans to return to a step or start a new plan. You can also choose “Plan from this” under a message to work from your words.'
+ if(/^(?:yes|okay|ok|do it|go ahead|continue)$/.test(q))
+   return previous===possibility?'Which would you prefer, talking it through or choosing a step?':'What would you like to continue with?'
+ if(/\b(?:i(?: would|'d)? (?:want|like|hope|plan|wish) to|let's|help me|can we)\b.*\b(?:reconnect|meet up|gather(?:ing)?|get together|bring .{1,60} together|see .{1,50} again|reunion|family (?:meal|dinner|lunch))\b/.test(q))
+   return 'Who would you like to bring together? What time or place might suit them? If you want to organise it, choose “Plan from this” to prepare a first step and draft an invitation.'
+ if(/\b(?:reminds? me of|reminded me|takes me back|i remember|we used to|i miss)\b/.test(q)&&previous!==memory)
+   return memory
+ if(previous===memory)return meaning
+ if(previous===meaning||previous===direction||/^(?:let's |help me )?(?:make a plan|choose a step|take action|think about what comes next)$/.test(q))return step
+ if(previous===possibility||/^(?:i want to|i hope to|i'd like to|i need to)\b/.test(q))return direction
+ if(previous===step)return 'You can come back to this in My plans if you saved a step. What would you like to talk through now?'
+ if(previous===focus)return possibility
+ return focus
+}
