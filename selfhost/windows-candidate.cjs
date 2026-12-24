@@ -30,6 +30,10 @@ function configuration(input, revision, root) {
   const phonePush = input.windowsPhonePush === true
   assert.ok(!phonePush || (input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online'),
     'Phone push requires the canonical Windows release ledger and an explicit production opt-in')
+  const device = input.originLaptopDeviceId
+  assert.ok(device === undefined || (typeof device === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(device)
+    && input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online'),
+    'Origin appointment requires one exact device ID and explicit canonical Windows ledger opt-in')
   function optionalGitHubToken(value) {
     if (value === undefined) return undefined
     assert.ok(typeof value === 'string' && /^[A-Za-z0-9_-]{20,300}$/.test(value), 'Invalid scoped GitHub credential')
@@ -43,6 +47,7 @@ function configuration(input, revision, root) {
   const githubRead = optionalGitHubToken(input.githubReadToken)
   const githubPackage = optionalGitHubToken(input.githubWindowsPackageToken)
   return { ...(input.windowsReleaseLedger ? { WEAVE_WINDOWS_RELEASE_LEDGER:'1' } : {}),
+    ...(device ? { WEAVE_ORIGIN_LAPTOP_DEVICE_ID:device } : {}),
     ...(githubCode ? { WEAVE_GITHUB_CODE_TOKEN:githubCode } : {}),
     ...(githubPromotion ? { WEAVE_GITHUB_PROMOTION_TOKEN:githubPromotion } : {}),
     ...(model ? { WEAVE_EIGHT_LOCAL_CODE_MODEL:model } : {}),

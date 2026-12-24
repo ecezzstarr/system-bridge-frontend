@@ -58,3 +58,15 @@ test('phone push defaults off and requires explicit canonical ledger opt-in', ()
   assert.equal(enabled.WEAVE_DISABLE_PUSH_WORKER, '0')
   assert.equal(enabled.WEAVE_PUSH_OWNER_SCHEMA, '1')
 })
+
+test('origin device appointment is exact, protected and canonical-only', () => {
+  const id='10000000-0000-4000-8000-000000000001'
+  const canonical={...input,canonicalOrigin:'https://weavingsystem.online',windowsReleaseLedger:true}
+  assert.equal(configuration(canonical,sha,root).WEAVE_ORIGIN_LAPTOP_DEVICE_ID,undefined)
+  assert.equal(configuration({...canonical,originLaptopDeviceId:id},sha,root).WEAVE_ORIGIN_LAPTOP_DEVICE_ID,id)
+  for(const invalid of [null,'',id.toUpperCase().replace('1','A'),id+' '+id,'https://weavingsystem.online',true]){
+    assert.throws(()=>configuration({...canonical,originLaptopDeviceId:invalid},sha,root))
+  }
+  assert.throws(()=>configuration({...input,originLaptopDeviceId:id,windowsReleaseLedger:true},sha,root))
+  assert.throws(()=>configuration({...canonical,originLaptopDeviceId:id,windowsReleaseLedger:false},sha,root))
+})

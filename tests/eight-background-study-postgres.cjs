@@ -134,7 +134,7 @@ async function run(){
     assert.equal(sourceReads,4)
     // The console’s assisted draft is a per-turn, opt-in, no-tool model call.
     let approval=true, modelCalls=0
-    let sourceReceiptAvailable=false,sourceCommitChecks=0
+    let sourceReceiptAvailable=false,sourceCommitChecks=0,releasePackageChecks=0
     const draftRoute=load('app/api/eight/dev/route.ts',{
       'next/server':{NextResponse:Response},
       '@google-cloud/vertexai':{VertexAI:class{
@@ -154,6 +154,7 @@ async function run(){
       '@/lib/db':{sql:async()=>[]},
       '@/lib/eight':{recordToScroll:async()=>{}},
       '@/lib/weave-laptop-worker':{eightReadOriginEvidence:async actor=>{assert.equal(actor,operator);return 'Synthetic receipt only'},eightReadSourceRehearsal:async actor=>{assert.equal(actor,operator);return 'Synthetic source receipt only'},eightPassedSourceReceipt:async actor=>{assert.equal(actor,operator);return sourceReceiptAvailable?{passed:true}:null}},
+      '@/lib/eight-release-preparation':{readEightReleasePreparation:async sha=>{assert.equal(sha,'b'.repeat(40));releasePackageChecks++;return 'Synthetic package evidence'}},
       '@/lib/eight-source-commit-evidence':{readEightCommitEvidence:async(receipt,sha)=>{assert.equal(receipt.passed,true);assert.equal(sha,'b'.repeat(40));sourceCommitChecks++;return 'Synthetic exact candidate evidence'}},'@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
       '@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts',{}),
       '@/lib/flame-web-search':{flameWebQuery:()=>null},
@@ -187,6 +188,10 @@ async function run(){
     approval=true
     assert.equal((await (await draftRoute.POST(sourceCommit)).json()).message,'Synthetic exact candidate evidence')
     assert.equal(sourceCommitChecks,1);assert.equal(modelCalls,0)
+    const releasePackage={json:async()=>({command:'Check release package '+'b'.repeat(40)})}
+    approval=false;assert.equal((await draftRoute.POST(releasePackage)).status,403);assert.equal(releasePackageChecks,0)
+    approval=true;assert.equal((await (await draftRoute.POST(releasePackage)).json()).message,'Synthetic package evidence')
+    assert.equal(releasePackageChecks,1);assert.equal(modelCalls,0)
     const draft=await (await draftRoute.POST(prompt(true))).json()
     assert.equal(draft.mode,'assisted-draft')
     assert.equal(draft.message,'A completed welcome draft.')
