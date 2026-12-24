@@ -126,6 +126,7 @@ jobs:
           node tests/laptop-worker-regression.cjs
           node tests/laptop-worker-postgres.cjs
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL="$WEAVE_LAPTOP_TEST_DATABASE_URL" node tests/training-schema-owner-postgres.mjs
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL="$WEAVE_LAPTOP_TEST_DATABASE_URL" node tests/eight-runtime-schema-postgres.cjs
           node tests/laptop-training-transport.cjs
           node tests/weave-phone-runtime-approval.cjs
           pwsh -NoProfile -File tests/laptop-worker-parser.ps1

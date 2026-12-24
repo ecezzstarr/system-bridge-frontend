@@ -141,3 +141,22 @@ exist. Missing checks, a stale requested SHA, an unavailable origin or an
 artifact without its digest remain explicit. This command never dispatches
 a build, approves a release, stages files, installs a schema, pairs a device or
 deploys. The owner-local archive, backup and rehearsal are still separate.
+
+## Windows runtime relation and origin appointment
+
+On the existing owned Windows installation, check which qualified relation
+the actual application role resolves before migration. If it resolves to
+weave_runtime.weave_laptop_jobs (an existing application-owned table), the
+earlier public-schema migration is not enough. After the two reviewed public
+migrations, rehearse and separately approve
+migrations/20261224_eight_windows_runtime_evidence.sql, which atomically adds
+only the five evidence columns and the three checked constraints to the
+existing runtime relation. It never copies or moves worker data, changes
+ownership, creates schema privileges or replays public migrations.
+
+Supply originLaptopDeviceId only through the protected native Windows
+launcher configuration for the exact existing owner-approved paired device.
+A lowercase UUID with the canonical origin and Windows release ledger is
+required. Omission leaves appointment disabled. This is not pairing, worker
+installation or permission to perform a job. Verify an authenticated
+one-shot read-only receipt before enabling any additional operation.
