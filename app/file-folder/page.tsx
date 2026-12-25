@@ -28,6 +28,7 @@ import { FILE_FOLDER_PRICING, getFileFolderTier } from '@/lib/file-folder-pricin
 import EmployeeClientTicketCrossing from '@/components/public/employee-client-ticket-crossing'
 
 const STORAGE_KEY = 'weave:public-file-folder-purchase'
+const RETURN_KEY = 'weave:public-file-folder-return-token'
 
 interface PendingPurchase {
   id: string
@@ -125,18 +126,12 @@ export default function PublicFileFolderPurchasePage() {
 
       setChecking(true)
       try {
-        const token = window.localStorage.getItem('ssb_auth_token')
-        const response = token
-          ? await fetch('/api/public/file-folder/purchase', {
-              method: 'PATCH',
-              headers: authHeaders(true),
-              body: JSON.stringify({ purchaseId: purchase.id, accessToken: purchase.accessToken }),
-              cache: 'no-store',
-            })
-          : await fetch(
-              `/api/public/file-folder/purchase?purchaseId=${encodeURIComponent(purchase.id)}&accessToken=${encodeURIComponent(purchase.accessToken)}`,
-              { cache: 'no-store' },
-            )
+        // Read status with the private purchase key; do not silently claim a paid
+        // folder for whichever staff or Client session happens to be on the device.
+        const response = await fetch(
+          `/api/public/file-folder/purchase?purchaseId=${encodeURIComponent(purchase.id)}&accessToken=${encodeURIComponent(purchase.accessToken)}`,
+          { cache: 'no-store', headers: authHeaders() },
+        )
         const body = await response.json()
         if (!response.ok) throw new Error(body.error || 'Unable to read purchase status')
 
@@ -158,7 +153,7 @@ export default function PublicFileFolderPurchasePage() {
               ? `Administrations verified your payment and File Number ${body.purchase.fileNumber} is now attached to your Client File Folder.`
               : `Administrations verified your payment and issued File Number ${body.purchase.fileNumber}. You can now create your Client account.`
           )
-          try { window.localStorage.removeItem(STORAGE_KEY) } catch {}
+          // Preserve the receipt across reload until the Client completes registration.
           return
         }
 
@@ -168,6 +163,7 @@ export default function PublicFileFolderPurchasePage() {
           return
         }
       } catch {
+        setMessage('Verification status is temporarily unavailable. Your original payment record is saved here; do not pay again.')
         // Keep the public crossing alive through temporary network interruptions.
       } finally {
         setChecking(false)
@@ -197,6 +193,16 @@ export default function PublicFileFolderPurchasePage() {
     setMessage('')
 
     try {
+      // Persist the private retry key before the first request. If a response is
+      // lost after commit, resubmitting the same proof recovers the original record.
+      const paymentReference = reference.trim().toLowerCase()
+      let returnToken = ''
+      const stored = window.localStorage.getItem(RETURN_KEY)
+      if (stored) { try { const saved=JSON.parse(stored); if(saved.reference===paymentReference) returnToken=String(saved.token||'') } catch {} }
+      if(!/^[A-Za-z0-9_-]{43}$/.test(returnToken)) {
+        const bytes = crypto.getRandomValues(new Uint8Array(32)); returnToken=btoa(String.fromCharCode(...Array.from(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+      }
+      window.localStorage.setItem(RETURN_KEY, JSON.stringify({reference:paymentReference, token:returnToken}))
       const response = await fetch('/api/public/file-folder/purchase', {
         method: 'POST',
         headers: authHeaders(true),
@@ -204,7 +210,8 @@ export default function PublicFileFolderPurchasePage() {
           amountTrx: amount,
           fileFolderTier: tier,
           paymentMethod: 'trx',
-          paymentReference: reference.trim(),
+          paymentReference,
+          returnToken,
           buyerName: name.trim(),
           buyerPhone: phone.trim(),
           buyerEmail: email.trim() || undefined,
@@ -216,15 +223,16 @@ export default function PublicFileFolderPurchasePage() {
       const next: PendingPurchase = {
         id: String(body.purchase.id),
         accessToken: String(body.accessToken),
-        status: body.purchase.status,
+        status: 'pending_admin_confirmation',
         fileNumber: body.purchase.fileNumber || null,
         amountFlameCoin: Number(body.purchase.amountFlameCoin || amount),
       }
       setPurchase(next)
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: next.id, accessToken: next.accessToken, tier }))
+      window.localStorage.removeItem(RETURN_KEY)
       setMessage(body.message || 'Payment recorded. Administrations verification is now open.')
     } catch (error: any) {
-      setMessage(error?.message || 'Unable to record File Folder purchase')
+      setMessage((error?.message || 'Unable to record File Folder purchase') + ' Keep your original transaction reference. Do not send another payment.')
     } finally {
       setBusy(false)
     }
@@ -326,7 +334,7 @@ export default function PublicFileFolderPurchasePage() {
 
               <div className="mt-5 rounded-2xl border border-emerald-300/10 bg-emerald-300/[.035] p-4">
                 <p className="text-[8px] font-black uppercase tracking-[.16em] text-emerald-200">WEAVE company TRX wallet</p>
-                <div className="mt-3 flex gap-2"><div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-3 font-mono text-[10px] text-slate-300 break-all">{walletLoading?'Loading wallet…':wallet||'Company wallet is unavailable'}</div><Button type="button" variant="outline" disabled={!wallet} onClick={copyWallet}><Copy className="h-4 w-4" /> {copied?'Copied':'Copy'}</Button></div>
+                <div className="mt-3 flex gap-2"><div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-3 font-mono text-[10px] text-slate-300 break-all">{walletLoading?'Loading wallet…':wallet||'Checkout unavailable. Do not send TRX until Weave reopens.'}</div><Button type="button" variant="outline" disabled={!wallet} onClick={copyWallet}><Copy className="h-4 w-4" /> {copied?'Copied':'Copy'}</Button></div>
                 <p className="mt-3 text-[10px] leading-5 text-slate-500">Send exactly <strong className="text-white">{Number.isFinite(amount)?amount.toLocaleString():'—'} TRX</strong> on the TRON network. {tier==='plus' ? `Plus is valued at ${FILE_FOLDER_PRICING.plusFlameCoin.toLocaleString()} System Switch, with a ${FILE_FOLDER_PRICING.plusUsdt.toLocaleString()} USDT reference. Your payment is in TRX, not USDT. Ready systems activate only after Administrations verifies payment and attaches your Client File Folder.` : 'For Standard and Premium, the amount paid in TRX is the same numeric File Folder value in System Switch.'}</p>
               </div>
 

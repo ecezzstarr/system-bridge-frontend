@@ -163,6 +163,7 @@ function AdminPanelSection({ user }: { user: any }) {
   useEffect(() => {
     const handleHash = () => {
       const hash = window.location.hash
+      if (!hash && new URLSearchParams(window.location.search).get('section')==='bridge') { setActiveSubTab('bridge'); return }
       if (hash === '#bridgers') setActiveSubTab('bridgers')
       else if (hash === '#users') setActiveSubTab('users')
       else if (hash === '#clients') window.location.replace('/communications?tab=clients')
@@ -214,7 +215,7 @@ function AdminPanelSection({ user }: { user: any }) {
           onClick={() => setActiveSubTab('bridge')}
           className={`pb-2 text-[10px] sm:text-sm font-bold uppercase tracking-widest transition-all whitespace-nowrap ${activeSubTab === 'bridge' ? 'text-purple-400 border-b-2 border-purple-400' : 'text-slate-500 hover:text-slate-400'}`}
         >
-          Bridge Deposits
+          File Folder / Bridge verification
         </button>
         <button 
           onClick={() => setActiveSubTab('withdrawals')}
@@ -909,6 +910,7 @@ function DepositApprovalSection({ user }: { user: any }) {
 function BridgeDepositApprovalSection({ user }: { user: any }) {
   const [deposits, setDeposits] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [queueError, setQueueError] = useState('')
   const [processingId, setProcessingId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -925,8 +927,11 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       })
       const data = await response.json()
+      if (!response.ok || !data.success) throw new Error(data.error || 'Unable to load payment proof')
+      setQueueError(data.warning || '')
       setDeposits(Array.isArray(data.deposits) ? data.deposits : [])
     } catch (error) {
+      setQueueError('Verification queue unavailable. Retry before concluding there are no payments.')
       console.error('Error fetching pending bridge deposits:', error)
     } finally {
       if (!silent) setLoading(false)
@@ -934,6 +939,7 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
   }
 
   const verifyDeposit = async (depositId: string, status: 'approved' | 'rejected', source?: string) => {
+    if (status==='approved' && !window.confirm('Confirm that Forensics has verified the original transaction hash, correct recipient, asset and amount on the network before issuing this File Number.')) return
     setProcessingId(depositId)
     try {
       const token = localStorage.getItem('ssb_auth_token')
@@ -965,10 +971,11 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
       <h3 className="font-bold text-white mb-1">Pending File Folder Crossings</h3>
       <p className="mb-4 text-[10px] leading-5 text-slate-500">Like Department Entry Tickets: payment arrives here, Administrations verifies it, and that verification issues the File Number and opens the Client crossing into System Switch.</p>
 
+      {queueError && <div role="alert" className="mb-4 rounded-lg border border-amber-300/30 p-3 text-sm text-amber-200">{queueError} <Button variant="outline" onClick={()=>void fetchPendingDeposits()} className="ml-2">Retry</Button></div>}
       {loading ? (
         <p className="text-slate-500 text-center py-8 text-xs">Loading deposits...</p>
       ) : deposits.length === 0 ? (
-        <p className="text-slate-500 text-center py-8 text-xs">No pending deposits</p>
+        <p className="text-slate-500 text-center py-8 text-xs">{queueError ? 'Pending payment status is unknown.' : 'No pending File Folder payments'}</p>
       ) : (
         <div className="space-y-3">
           {deposits.map((deposit: any) => (
@@ -977,7 +984,7 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
                 <div className="flex-1">
                   <p className="font-semibold text-white text-sm">{deposit.prospect_name} <span className="text-slate-500 font-normal">({deposit.prospect_phone})</span></p>
                   <p className="text-[10px] text-slate-400 mt-1">
-                    {Number(deposit.tier_trx).toLocaleString()} TRX · {deposit.source === 'file_folder_purchase'
+                    {deposit.payment_asset==='USDT' ? (deposit.payment_amount==null?'USDT amount not recorded':Number(deposit.payment_amount).toLocaleString()+' USDT') : Number(deposit.tier_trx).toLocaleString()+' TRX'} · {deposit.source === 'file_folder_purchase'
                       ? `Bridge of Radiance purchase${deposit.bridge_code ? ` · /bridge/${deposit.bridge_code}` : ''}`
                       : `via ${deposit.bridger_name || 'Bridger'}'s Bridge AI${deposit.bridge_code ? ` · /bridge/${deposit.bridge_code}` : ''}`}
                   </p>

@@ -1,3 +1,5 @@
+import crypto from 'node:crypto'
+import { fileFolderCheckoutReady } from '@/lib/file-folder-checkout-readiness'
 import { recordCompanyFormationMovement } from '@/lib/company-formation-movement'
 import { notifyAdminOrder } from '@/lib/admin-order-notifications'
 import { NextRequest, NextResponse } from 'next/server'
@@ -14,31 +16,8 @@ import { provisionPurchasedFileFolderCustomerDoor } from '@/lib/client-customer-
 
 const sql = neon(process.env.DATABASE_URL!)
 function validPrice(value: unknown, tier?: string | null) { const amount = Number(value); return isValidFileFolderAmount(amount, tier) && amount <= 100000000 }
-async function ensurePurchaseSchema() {
-  await sql`CREATE TABLE IF NOT EXISTS file_folder_purchases (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),file_number varchar(120),client_id uuid,buyer_name varchar(255),buyer_email varchar(255),buyer_phone varchar(80),amount_trx numeric(30,8) NOT NULL,file_folder_tier varchar(20),payment_method varchar(40) NOT NULL,payment_reference varchar(255) NOT NULL,status varchar(40) NOT NULL DEFAULT 'pending_admin_confirmation',created_at timestamptz NOT NULL DEFAULT NOW(),confirmed_at timestamptz,confirmed_by uuid)`
-  await sql`ALTER TABLE file_folder_purchases ALTER COLUMN file_number DROP NOT NULL`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS client_id uuid`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS buyer_name varchar(255)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS buyer_email varchar(255)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS buyer_phone varchar(80)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS file_folder_tier varchar(20)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS confirmed_by uuid`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS bridge_code varchar(32)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS provider_key varchar(120)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS provider_name varchar(255)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS flame_name varchar(120)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS flame_external_id varchar(255)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS bridger_id uuid`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS movement_code varchar(40)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS amount_ngn numeric(18,2)`
-  await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS payment_verified_at timestamptz`
-  await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_file_folder_purchases_payment_reference ON file_folder_purchases(payment_reference)`
-  await sql`CREATE INDEX IF NOT EXISTS idx_file_folder_purchases_file_number ON file_folder_purchases(file_number)`
-}
-
 export async function GET(request: NextRequest) {
   try {
-    await ensureClientFileFolderSchema(sql); await ensurePurchaseSchema()
     const { searchParams } = new URL(request.url)
     const purchaseId = searchParams.get('purchaseId')?.trim() || ''
     const bridgeCode = searchParams.get('bridgeCode')?.trim() || ''
@@ -100,7 +79,8 @@ export async function POST(request: NextRequest) {
     const paymentMethod = 'trx'
     const paymentReference = typeof body.paymentReference === 'string' ? body.paymentReference.trim().toLowerCase() : ''
     if (!/^[a-f0-9]{64}$/.test(paymentReference)) return NextResponse.json({ error: 'Enter a valid 64-character TRX transaction hash.' }, { status: 400 })
-    await ensureClientFileFolderSchema(sql); await ensurePurchaseSchema()
+    const publicCrossing = request.nextUrl?.pathname === '/api/public/file-folder/purchase'
+    if (!await fileFolderCheckoutReady()) return NextResponse.json({error:'File Folder checkout is temporarily unavailable. Do not send another payment; contact Administrations if you already paid.'},{status:503})
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : null
     const rawAmount = body.amountFlameCoin ?? body.amountTrx
     const amountFlameCoin = rawAmount == null || rawAmount === '' ? FILE_FOLDER_PRICING.standardMinimumFlameCoin : Number(rawAmount)
@@ -175,6 +155,8 @@ export async function POST(request: NextRequest) {
     // The same native TRX transfer must never fund a wallet and a File Folder.
     const paymentLock = await getPool().connect()
     let record:any
+    const suppliedToken = typeof body.returnToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(body.returnToken) ? body.returnToken : null
+    const accessToken = publicCrossing ? suppliedToken || crypto.randomBytes(32).toString('base64url') : null
     try {
       await paymentLock.query('BEGIN')
       await paymentLock.query('SELECT pg_advisory_xact_lock(hashtext($1))',['client-tron:'+paymentReference])
@@ -184,6 +166,17 @@ export async function POST(request: NextRequest) {
       const order=orderTable.rows[0]?.name?await paymentLock.query("SELECT id FROM weave_flame_coin_orders WHERE payment_method='trx' AND lower(trim(bank_reference))=$1 LIMIT 1",[paymentReference]):{rows:[]}
       const bridgeTable=await paymentLock.query("SELECT to_regclass('bridge_deposits') AS name")
       const bridge=bridgeTable.rows[0]?.name?await paymentLock.query("SELECT id FROM bridge_deposits WHERE lower(trim(tx_hash))=$1 AND status IN ('pending','approved') LIMIT 1",[paymentReference]):{rows:[]}
+      if (existing.rows.length && accessToken && suppliedToken) {
+        const resumed=await paymentLock.query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier
+           FROM file_folder_purchases p JOIN public_file_folder_purchase_access a ON a.purchase_id=p.id
+           WHERE p.id=$1::uuid AND a.token_hash=$2 AND p.amount_trx=$3 AND p.file_folder_tier=$4`,
+           [existing.rows[0].id,crypto.createHash('sha256').update(accessToken).digest('hex'),amountFlameCoin,fileFolderTier])
+        if(resumed.rows[0]) {
+          await paymentLock.query('COMMIT')
+          const prior=resumed.rows[0]
+          return NextResponse.json({success:true,purchase:{id:prior.id,status:prior.status,fileNumber:prior.file_number,amountFlameCoin:Number(prior.amount_trx),amountTrx:Number(prior.amount_trx),fileFolderTier:prior.file_folder_tier},accessToken,message:'Original File Folder purchase recovered. No additional payment is needed.'})
+        }
+      }
       if(existing.rows.length||deposit.rows.length||bridge.rows.length||order.rows.length){
         await paymentLock.query('ROLLBACK')
         return NextResponse.json({error:'Payment reference already recorded'}, {status:409})
@@ -192,15 +185,16 @@ export async function POST(request: NextRequest) {
         VALUES ($1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::uuid,$16,NULL,'pending_admin_confirmation') RETURNING *`,
         [fileNumber,clientId||null,buyerName,buyerEmail,buyerPhone,amountFlameCoin,fileFolderTier,paymentMethod,paymentReference,bridgeCode,providerKey,providerName,flameName,flameExternalId,directBridgerId||movementBridgerId,movementAttribution?.movement_code||null])
       record=inserted.rows[0]
+      if(accessToken) await paymentLock.query('INSERT INTO public_file_folder_purchase_access (purchase_id,token_hash) VALUES ($1::uuid,$2)',[record.id,crypto.createHash('sha256').update(accessToken).digest('hex')])
       await paymentLock.query('COMMIT')
     }catch(error){await paymentLock.query('ROLLBACK').catch(()=>{});throw error}
     finally{paymentLock.release()}
     const tierLabel = fileFolderTierLabel(fileFolderTier)
-    await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${amountFlameCoin.toLocaleString()} TRX through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/file-folder-sales-manager',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
+    await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${amountFlameCoin.toLocaleString()} TRX through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/control-center?section=bridge',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
     await recordCompanyFormationMovement('file_folder_payment_submitted',String(record.id))
       .catch(error=>console.error('[File Folder formation notification]',error))
     await recordSystemEvent({ eventType: 'file_folder_purchased', actorId: clientId, subjectType: 'file_folder_purchase', subjectId: String(record.id), source: 'bridge-file-folder', payload: { fileNumber, amountFlameCoin, fileFolderTier, paymentMethod, paymentReference } })
-    const receipt = clientId ? await issueWeaveReceipt({ userId: clientId, kind: 'purchase', source: 'file_folder', sourceId: String(record.id), amount: amountFlameCoin, currency: 'TRX', status: 'pending', description: `${tierLabel} File Folder purchase submitted`, metadata: { fileNumber, fileFolderTier, paymentMethod, paymentReference, plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null, plusUsdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null } }) : null
+    const receipt = clientId ? await issueWeaveReceipt({ userId: clientId, kind: 'purchase', source: 'file_folder', sourceId: String(record.id), amount: amountFlameCoin, currency: 'TRX', status: 'pending', description: `${tierLabel} File Folder purchase submitted`, metadata: { fileNumber, fileFolderTier, paymentMethod, paymentReference, plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null, plusUsdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null } }).catch(error=>{console.error('[File Folder pending receipt]',error);return null}) : null
     try {
       await recordPublicFlameMovementEvent({
         movementCode,
@@ -224,18 +218,19 @@ export async function POST(request: NextRequest) {
         fileFolderTier,
       },
       receipt,
+      ...(accessToken ? { accessToken, publicCrossing: { purchaseId: record.id } } : {}),
       fileFolderTier,
       crossing: { ready: false },
       message: `${tierLabel} File Folder payment recorded. Administrations will verify the payment and issue the File Number. ${fileFolderTier === 'plus' ? 'Plus includes completed working systems and an immediately ready Customer Door upon Client activation.' : 'The included Customer Door construction will then start.'}`,
     }, { status: 201 })
-  } catch (error: any) { return NextResponse.json({ error: error?.message || 'Unable to record File Folder purchase' }, { status: 500 }) }
+  } catch (error: any) { console.error('[File Folder purchase]',error); return NextResponse.json({ error: 'Unable to record or recover File Folder purchase. Retain your payment reference and retry; do not pay again.' }, { status: 503 }) }
 }
 
 export async function PATCH(request: NextRequest) {
   const auth = await requireWorkshopAuthorization(request)
   if (!auth.authorized) return auth.response
   try {
-    await ensureClientFileFolderSchema(sql); await ensurePurchaseSchema()
+    await ensureClientFileFolderSchema(sql)
     const body = await request.json()
     const purchaseId = typeof body.purchaseId === 'string' ? body.purchaseId : ''
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : ''

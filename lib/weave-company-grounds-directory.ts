@@ -39,6 +39,7 @@ export function companyGroundsDirectory(role?: string | null) {
   ]
   const links: GroundsLink[] = [
     ...sessionHome,
+    { id:'buy-file', title:'Buy a File Folder', description:'Choose a File Folder, submit your payment hash, and register after Administrations verifies it.', href:'/file-folder', keywords:'purchase buy file folder client payment trx usdt hash' },
     { id:'file', title:'File Folders', description:'Preview a private workspace for your business and a Customer Door where people can shop.', href:'/file-folder-preview', keywords:'business enterprise customer door preview' },
     { id:'market', title:'Customer Market', description:'Visit Customer Doors that are open for business.', href:'/market', keywords:'customer door baker shop order buyer business' },
     { id:'events', title:'Event Ground', description:'See what’s happening in Weave.', href:department ? role==='client' ? '/client/event' : '/event' : '/flame-event', keywords:'flame event burning river country formation' },

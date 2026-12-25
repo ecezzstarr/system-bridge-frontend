@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
 import { FILE_FOLDER_PRICING, getFileFolderTier } from '@/lib/file-folder-pricing'
-import { ensureFlameSchema } from '@/lib/flame-schema'
 
 function bridgeSaleTier(amount: number) {
   if (amount === FILE_FOLDER_PRICING.plusTrx) return getFileFolderTier(amount, 'plus')
@@ -20,9 +19,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Admin only' }, { status: 403 })
     }
 
-    await ensureFlameSchema()
-
-    const deposits = await sql`
+    let deposits:any[]=[]
+    let warning:string|null=null
+    try {
+    const [bridgeTable] = await sql`SELECT to_regclass('bridge_deposits') AS name`
+    deposits = bridgeTable?.name ? await sql`
       SELECT
         d.*,
         b.bridge_code,
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest) {
       LEFT JOIN users u ON u.id = b.bridger_id
       WHERE d.status = 'pending'
       ORDER BY d.created_at ASC
-    `
+    ` : []
+    } catch(error) { console.error('[legacy Bridge queue]',error); warning='Legacy Bridge deposits are unavailable; direct File Folder purchases remain below.' }
 
     const purchases = await sql`
       SELECT
@@ -42,7 +44,7 @@ export async function GET(request: NextRequest) {
         p.buyer_phone,
         p.amount_trx,
         p.file_folder_tier,
-        p.payment_reference,
+        p.payment_reference, p.payment_method, to_jsonb(p)->>'amount_usdt' AS amount_usdt,
         p.status,
         p.file_number,
         p.bridge_code,
@@ -70,6 +72,8 @@ export async function GET(request: NextRequest) {
         prospect_name: purchase.buyer_name || purchase.buyer_email || 'Bridge of Radiance Prospect',
         prospect_phone: purchase.buyer_phone || '',
         tier_trx: Number(purchase.amount_trx || 0),
+        payment_asset: purchase.payment_method==='usdt'?'USDT':'TRX',
+        payment_amount: purchase.payment_method==='usdt'?(purchase.amount_usdt==null?null:Number(purchase.amount_usdt)):Number(purchase.amount_trx||0),
         tx_hash: purchase.payment_reference,
         status: purchase.status,
         file_number: purchase.file_number,
@@ -86,7 +90,7 @@ export async function GET(request: NextRequest) {
       })),
     ].sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
 
-    return NextResponse.json({ success: true, deposits: normalized })
+    return NextResponse.json({ success: true, deposits: normalized, warning })
   } catch (error) {
     console.error('[bridge deposits pending]', error)
     return NextResponse.json({ error: 'Failed to load Bridge deposits' }, { status: 500 })
