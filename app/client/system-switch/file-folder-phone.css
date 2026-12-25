@@ -225,3 +225,15 @@
 .ff-machine-operation-header{background:linear-gradient(115deg,#fff9,#d5d8d1),url('/weave/materials/machined-aluminum.webp');border:1px solid #a7aaa0;border-radius:10px;padding:8px}
 .ff-machine-frame{border:2px solid #b0b2aa;background:linear-gradient(135deg,#142a33,#0c1923);box-shadow:inset 0 0 0 2px #d9ddd71a,0 5px 15px #142c3430}
 .ff-machine-tools [data-ff-equipment-bench],.ff-machine-tools [data-file-folder-active-build] [data-equipment-render]{box-shadow:0 6px 12px #0003,inset 0 1px 0 #fff}
+/* Physical console bays sit on a shared machined base, not a row of flat cards. */
+.ff-machine-bed{position:relative;background:linear-gradient(140deg,#fffff4e6,#adb9b5d9),url('/weave/materials/machined-aluminum.webp');box-shadow:inset 0 2px 2px #fff,0 5px 0 #9b9d94,0 9px 0 #c4ad7d,0 15px 22px #17333830}
+.ff-machine-stations{position:relative;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:8px 8px 17px;background:repeating-linear-gradient(0deg,transparent 0,transparent 8px,#a6aaa440 9px,#cdd0c67a 10px),linear-gradient(135deg,#bcc8c2,#e8e8df);border:1px solid #a0a9a0;border-radius:10px;box-shadow:inset 0 2px 6px #324a4a2e,inset 0 -6px 0 #a6a59a}
+.ff-machine-station{position:relative;flex-direction:column;justify-content:flex-end;align-items:stretch;min-height:210px;padding:7px 7px 12px;gap:5px;background:linear-gradient(120deg,#f5f6f0,#b3c0b8 60%,#d9dbd0);border:1px solid #85918d;border-top-color:#fff;border-bottom:3px solid #90836c;border-radius:10px;box-shadow:inset 1px 0 1px #fff,0 5px 0 #8a9a92,0 7px 9px #16353b40}
+.ff-machine-station::after{content:"";position:absolute;height:4px;width:32%;background:linear-gradient(90deg,#345a60,#65e1d5,#345a60);border-radius:2px;bottom:3px;left:34%;box-shadow:0 0 5px #2daaab7a;pointer-events:none}
+.ff-machine-station-art{max-width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.ff-machine-station-art [data-equipment-render]{width:100%;max-width:148px;background:#e8e9e2;border-color:#8e9c95;box-shadow:0 4px 5px #2a494530,inset 0 1px 1px #fff}
+.ff-machine-station-art [data-equipment-photo]{max-width:100%!important}
+.ff-machine-station-text{flex:0;min-height:65px;padding:8px;background:linear-gradient(145deg,#fff,#e4e8df);border:1px solid #9aaba3;border-radius:6px;box-shadow:inset 0 1px 1px #fff}
+.ff-machine-station-text strong{font-size:14px}.ff-machine-station-text span{font-size:12px}.ff-machine-station>svg{position:absolute;right:9px;top:10px;color:#153c44;background:#ffffffbf;padding:2px;border-radius:3px}
+@media(min-width:1320px){.ff-machine-stations{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:767px),(max-height:500px) and (max-width:1000px){.ff-machine-stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:7px 7px 14px}.ff-machine-station{min-height:205px}.ff-machine-station-text{min-height:72px}.ff-machine-station-art [data-equipment-render]{max-width:126px}.ff-machine-station>svg{display:none}}
