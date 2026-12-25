@@ -480,6 +480,14 @@ export default function FileFolderOpenWorld({
       </header>
       </details>
 
+      {fileFolderTier==='standard'&&<section data-standard-website-entry className="border-b border-stone-300/40 bg-[linear-gradient(135deg,#e0e7df,#f7f4eb)] p-4 text-stone-900 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-wider text-teal-900">Standard File Folder · Website & platform hosting</p>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Establish your presence on the web.</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-700">Design your own business, portfolio or technology website. Keep a private draft, preview it and publish at a Weave-managed public address. Build more advanced systems in App &amp; Platform as your idea develops.</p>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href="/client/website-studio" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-teal-800 px-4 py-3 text-sm font-semibold text-white">Open Website Studio <ChevronRight className="h-4 w-4"/></Link><button onClick={()=>enterDistrict('blueprint_foundry')} className="min-h-12 rounded-xl border border-teal-700/40 bg-white/70 px-4 py-3 text-sm font-semibold text-teal-900">Plan a custom platform</button></div>
+        <p className="mt-3 text-xs text-stone-600">Your existing Customer Door construction and other workshops remain available. Hosted websites depend on the Weave server connection.</p>
+      </section>}
+
       {fileFolderTier!=='pro'&&<section data-file-folder-career-journey="choose-acquire-build-parts-boost-operate-earn" className="border-b border-amber-300/25 bg-[radial-gradient(ellipse_at_top_left,rgba(183,134,65,.16),transparent_72%)] p-4 text-white sm:p-6">
         <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Build your online career · Company of Time</p>
         <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">Choose a job. Build its system. Start serving customers.</h2>
