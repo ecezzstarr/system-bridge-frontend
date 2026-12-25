@@ -40,7 +40,7 @@ export default async function WeaveSystemStorePage(){
       <div className="mx-auto max-w-7xl">
         <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-cyan-300"><Boxes className="h-4 w-4"/>WEAVE System Store</p>
         <h1 className="mt-4 max-w-5xl text-4xl font-black tracking-tight sm:text-6xl">The official home for Weave apps.</h1>
-        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Choose Weave, System Switch or Carrier. Installing just one is enough to open the whole ecosystem; additional installations are optional. Download other tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
+        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Choose Weave, System Switch, Lifestyle or Carrier. Installing just one is enough to open the whole ecosystem; additional installations are optional. Download other tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
         <WeaveAppLinks current="system-store" className="mt-5"/>
         <div className="mt-7 flex flex-wrap gap-2 text-[9px] font-black uppercase tracking-wider text-slate-400">
           <span className="rounded-full border border-white/10 px-4 py-2">Official WEAVE release</span>

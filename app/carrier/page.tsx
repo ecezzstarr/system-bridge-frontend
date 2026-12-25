@@ -13,7 +13,7 @@ export default function CarrierHome(){
     <p className="flex items-center gap-2 text-sm font-bold tracking-wide text-slate-700"><Globe className="size-4"/> Free public web</p>
     <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Carrier</h1>
     <p className="mt-3 max-w-xl text-base leading-relaxed">A place to watch, explore and interact in your ordinary time. Open Carrier without purchasing an account, a File Folder or Flame usage.</p>
-    <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Install Carrier as its own app</summary><p className="mt-2">Open this page in your browser and choose Install app or Add to Home Screen. Carrier has its own launcher identity. You can open Weave and System Switch from Carrier without installing another app.</p></details>
+    <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Install Carrier as its own app</summary><p className="mt-2">Open this page in your browser and choose Install app or Add to Home Screen. Carrier has its own launcher identity. You can open Weave, System Switch and Lifestyle from Carrier without installing another app.</p></details>
    </section>
    <div className="grid gap-3 sm:grid-cols-2">
     <Link href="/carrier/movies" className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm"><Clapperboard className="size-6"/><h2 className="mt-3 text-xl font-bold">Movie Center</h2><p className="mt-1 text-sm text-slate-600">Comedy, clips, creative edits and conversations.</p><span className="mt-4 inline-flex items-center gap-2 font-semibold">Watch free <ArrowUpRight className="size-4"/></span></Link>

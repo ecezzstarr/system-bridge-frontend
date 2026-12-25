@@ -24,18 +24,25 @@ const post={id:'11111111-1111-4111-8111-111111111111',title:'Synthetic clip',cre
      }
      return r.fulfill({json:{canModerate:role==='admin',posts:proposal?[{...post,state:approval?'published':'pending'}]:[],comments:[]}})
     })
+    let operationalCarrier=false
+    if(role==='agent'){
+      await ctx.route(u=>u.origin===origin&&u.pathname==='/api/weave/lifestyles/legion',r=>r.fulfill({json:{success:true,employment:{active:false}}}))
+      await ctx.route(u=>u.origin===origin&&u.pathname==='/api/terms',r=>r.fulfill({json:{success:true,needsAcceptance:false}}))
+      await ctx.route(u=>u.origin===origin&&u.pathname==='/api/weave/lifestyles/access',r=>r.fulfill({json:{success:true,access:{active:true,status:'active',role:'agent',source:'agentic_bridger_one_time',positionScoped:true}}}))
+      await ctx.route(u=>u.origin===origin&&u.pathname==='/api/carrier/access',r=>r.fulfill({json:{success:true,access:{active:operationalCarrier,position:operationalCarrier?'Ace':null,role:'agent',reason:operationalCarrier?'Eligible':'Ace not opened'}}}))
+    }
     const page=await ctx.newPage()
     page.on('dialog',d=>d.accept())
     if(role==='guest'){
-      const manifests=await Promise.all(['/manifest.webmanifest','/carrier/manifest.webmanifest','/system-switch/manifest.webmanifest'].map(async path=>{
+      const manifests=await Promise.all(['/manifest.webmanifest','/carrier/manifest.webmanifest','/system-switch/manifest.webmanifest','/lifestyle/manifest.webmanifest'].map(async path=>{
         const res=await ctx.request.get(origin+path);assert.equal(res.status(),200);return res.json()
       }))
-      assert.deepEqual(manifests.map(m=>m.id),['/','/carrier','/system-switch'])
-      assert.deepEqual(manifests.map(m=>m.start_url),['/','/carrier','/system-switch/app'])
+      assert.deepEqual(manifests.map(m=>m.id),['/','/carrier','/system-switch','/lifestyle'])
+      assert.deepEqual(manifests.map(m=>m.start_url),['/','/carrier','/system-switch/app','/lifestyle'])
       // Independent launcher IDs with a common origin scope allow traversal on one install.
-      assert.deepEqual(manifests.map(m=>m.scope),['/','/','/'])
-      const targets=[['Weave','/'],['Carrier','/carrier'],['System Switch','/system-switch/app'],['System Store','/system-store']]
-      for(const [,start] of targets.slice(0,3)){
+      assert.deepEqual(manifests.map(m=>m.scope),['/','/','/','/'])
+      const targets=[['Weave','/'],['Carrier','/carrier'],['System Switch','/system-switch/app'],['Lifestyle','/lifestyle'],['System Store','/system-store']]
+      for(const [,start] of targets.slice(0,4)){
         await page.goto(origin+start)
         for(const [label,route] of targets){
           const nav=page.getByRole('navigation',{name:'Weave ecosystem apps'})
@@ -49,8 +56,8 @@ const post={id:'11111111-1111-4111-8111-111111111111',title:'Synthetic clip',cre
       }
       const listing=await ctx.request.get(origin+'/api/system-store?category=WEAVE')
       assert.equal(listing.status(),200)
-      const apps=(await listing.json()).systems.filter(a=>['weave','carrier','system-switch'].includes(a.public_slug))
-      assert.equal(apps.length,3)
+      const apps=(await listing.json()).systems.filter(a=>['weave','carrier','system-switch','lifestyle'].includes(a.public_slug))
+      assert.equal(apps.length,4)
       for(const app of apps){
         assert.equal(app.ecosystem_id,'weave-of-presence')
         assert.equal(app.navigation_scope,'/')
@@ -77,9 +84,34 @@ const post={id:'11111111-1111-4111-8111-111111111111',title:'Synthetic clip',cre
       await page.getByRole('heading',{name:'System Switch',exact:true}).waitFor()
       assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'),'/system-switch/manifest.webmanifest')
       assert.equal(await page.getByRole('link',{name:'Enter System Switch'}).getAttribute('href'),'/system-switch')
+      await page.goto(origin+'/lifestyle')
+      await page.getByRole('heading',{name:'Lifestyle',exact:true}).waitFor()
+      assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'),'/lifestyle/manifest.webmanifest')
+      await page.locator('[data-lifestyle-public-carrier]').click()
+      await page.waitForURL(origin+'/carrier')
       const store=await ctx.request.get(origin+'/api/system-store?q=carrier')
       assert.equal(store.status(),200)
       assert.ok((await store.json()).systems.some(a=>a.public_slug==='carrier'&&a.price===0&&a.entry_url==='/carrier'))
+    }
+    if(role==='agent'){
+      // A verified Lifestyle user can always access the free public app,
+      // but opening private Carrier operations still requires Ace.
+      await page.goto(origin+'/weave/lifestyles')
+      await page.getByText('LIFESTYLE OPEN',{exact:true}).waitFor()
+      const lifestyle=page.locator('[data-weave-lifestyle-catalog=canonical]')
+      assert.equal(await lifestyle.locator('a[href="/weave/carrier"]').count(),0)
+      await lifestyle.locator('[data-lifestyle-public-carrier]').click()
+      await page.waitForURL(origin+'/carrier')
+      await page.getByRole('heading',{name:'Carrier',exact:true}).waitFor()
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ssb_auth_token')),'carrier-test-token')
+      operationalCarrier=true
+      await page.goto(origin+'/weave/lifestyles')
+      await lifestyle.locator('a[href="/weave/carrier"]').waitFor({state:'visible'})
+      await page.goto(origin+'/weave/lifestyles/ace')
+      const ace=page.locator('[data-lifestyle-home=ace]')
+      await ace.locator('a[href="/weave/carrier"]').waitFor({state:'visible'})
+      await ace.locator('[data-lifestyle-public-carrier]').click()
+      await page.waitForURL(origin+'/carrier')
     }
     await page.goto(origin+'/carrier/movies')
     await page.getByRole('heading',{name:'Movie Center',exact:true}).waitFor()

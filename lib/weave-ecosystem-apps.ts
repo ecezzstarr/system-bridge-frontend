@@ -3,6 +3,7 @@ export const WEAVE_ECOSYSTEM_SCOPE = '/' as const
 export const WEAVE_ECOSYSTEM_APPS = [
   { slug: 'carrier', name: 'Carrier', description: 'The free public web: watch, discover, converse and explore the internet and Weave ecosystem.', startUrl: '/carrier', manifestUrl: '/carrier/manifest.webmanifest', access: 'Free public access; no Weave membership required.' },
   { slug: 'system-switch', name: 'System Switch', description: 'The bridge into Weave’s shared interactive world and participant systems.', startUrl: '/system-switch/app', manifestUrl: '/system-switch/manifest.webmanifest', access: 'Free installation; existing participation and account permissions apply.' },
+  { slug: 'lifestyle', name: 'Lifestyle', description: 'Explore Weave participation, everyday activities, Sunshine and eligible work; open public Carrier directly.', startUrl: '/lifestyle', manifestUrl: '/lifestyle/manifest.webmanifest', access: 'Free installation and public exploration; existing Lifestyle membership, job and operational permissions apply.' },
 ] as const
 export type WeaveEcosystemApp = typeof WEAVE_ECOSYSTEM_APPS[number]
 export function ecosystemApp(slug: string) { return WEAVE_ECOSYSTEM_APPS.find(app => app.slug === slug) }

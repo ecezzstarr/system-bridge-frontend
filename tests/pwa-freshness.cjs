@@ -43,7 +43,7 @@ async function fetchRequest(path, mode) {
   assert.equal(await fetchRequest('/weave-apps/weave-field-notes/index.html', 'navigate'), undefined, 'The core worker hands off first-party app navigation to its scoped worker')
   assert.equal(fetched.length, 4)
   assert.equal((await fetchRequest('/weave-logo.svg?v=4', 'cors')).kind, 'cached-icon')
-  for (const path of ['/manifest.webmanifest', '/manifest.json', '/carrier/manifest.webmanifest', '/system-switch/manifest.webmanifest']) {
+  for (const path of ['/manifest.webmanifest', '/manifest.json', '/carrier/manifest.webmanifest', '/system-switch/manifest.webmanifest', '/lifestyle/manifest.webmanifest']) {
     assert.equal((await fetchRequest(path, 'cors')).kind, 'active-release')
     assert.equal(fetchOptions.at(-1).cache, 'no-store', 'Manifest always revalidates, bypassing the HTTP cache')
   }

@@ -85,7 +85,7 @@ self.addEventListener('fetch', (event) => {
   // from a previous worker or the HTTP cache. Use the stable manifest URL
   // so browsers can detect identity updates without creating a second app.
   if (event.request.method === 'GET' && url.origin === self.location.origin &&
-      (url.pathname === '/manifest.webmanifest' || url.pathname === '/manifest.json' || url.pathname === '/carrier/manifest.webmanifest' || url.pathname === '/system-switch/manifest.webmanifest')) {
+      (url.pathname === '/manifest.webmanifest' || url.pathname === '/manifest.json' || url.pathname === '/carrier/manifest.webmanifest' || url.pathname === '/system-switch/manifest.webmanifest' || url.pathname === '/lifestyle/manifest.webmanifest')) {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;
   }

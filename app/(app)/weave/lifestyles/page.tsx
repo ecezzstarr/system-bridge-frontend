@@ -131,6 +131,11 @@ export default function WeaveLifestylesPage() {
           </div>
           <Sparkles className="h-8 w-8 shrink-0 text-yellow-400" />
         </div>
+        <section aria-label="Public Carrier" className="mt-5 rounded-xl border border-cyan-300/25 bg-cyan-300/[.05] p-4">
+          <p className="text-sm font-bold text-cyan-100">Carrier · Public web</p>
+          <p className="mt-1 text-xs leading-5 text-slate-300">Watch, explore and interact for free. No additional app or Ace entitlement is required for the public web. Your Carrier Door and Arena operations keep their existing position permissions.</p>
+          <Link href="/carrier" prefetch={false} data-lifestyle-public-carrier className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-cyan-300/40 px-4 text-sm font-bold text-cyan-100">Open public Carrier · free →</Link>
+        </section>
         {access?.active && (access?.role==='agent'||access?.role==='bridger')&&<Link href="/image-workshop/business" data-lifestyle-branding-business="true" className="mt-5 mr-3 inline-flex min-h-12 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-sm font-bold text-amber-100">Start a branding business · Image templates, product mockups and ads →</Link>}
         {access?.active && ['agent','bridger','client'].includes(access?.role||'')&&<Link href="/weave/lifestyles/sunshine" data-sunshine-wealth-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-xs font-black text-amber-100">Sunshine · Mechanized Wealth →</Link>}
         {((access?.role==='agent'||access?.role==='bridger')||(!access&&['agent','bridger'].includes(user?.role||'')))&&<Link href="/weave/lifestyles/sunshine/presence" data-sunshine-returning-staff-entry="true" className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-xs font-bold text-amber-100">Sunshine · Returning staff package →</Link>}

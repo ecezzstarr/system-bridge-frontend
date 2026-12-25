@@ -3,7 +3,7 @@ export const WEAVE_FIRST_PARTY_SYSTEM = {
   weaveSystemId: 'weave-core',
   systemName: 'Weave',
   shortName: 'WEAVE',
-  summary: 'The official company app of Weave of Presence Ltd: departments, File Folders, Customer Doors, commerce, participation and Administrations. Part of one ecosystem with System Switch, Carrier and other systems.',
+  summary: 'The official company app of Weave of Presence Ltd: departments, File Folders, Customer Doors, commerce, participation and Administrations. Part of one ecosystem with System Switch, Lifestyle, Carrier and other systems.',
   category: 'WEAVE',
   packageType: 'pwa',
   publisherName: 'WEAVE Administrations',

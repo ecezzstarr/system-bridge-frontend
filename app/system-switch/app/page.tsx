@@ -9,7 +9,7 @@ export default function SystemSwitchApp(){
    <p className="mt-4 text-slate-200">Bridge of Radiance. Enter the shared world of Weave systems through your existing participation and account permissions.</p>
    <Link href="/system-switch" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-amber-100 px-5 font-bold text-slate-900">Enter System Switch <ArrowRight className="size-5"/></Link>
    <p className="mt-4 text-sm text-slate-300">Free to install. Membership, private File Folders and paid services retain their established access rules.</p>
-   <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Install System Switch</summary><p className="mt-2">Choose Install app or Add to Home Screen from your browser menu on this page. System Switch has its own launcher identity, and it can open Weave and Carrier without extra downloads.</p></details>
+   <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Install System Switch</summary><p className="mt-2">Choose Install app or Add to Home Screen from your browser menu on this page. System Switch has its own launcher identity, and it can open Weave, Lifestyle and Carrier without extra downloads.</p></details>
   </section>
   <Link href="/system-store" className="mt-5 inline-flex min-h-11 items-center gap-3 text-sm text-amber-100"><Boxes className="size-5"/>Discover the Weave ecosystem</Link>
  </div></main>

@@ -27,7 +27,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   const resultsId=useId()
   const searching=Boolean(query.trim())
   const shown=searching?findCompanyGroundsLinks(links,query):links.slice(0,4)
-  const rail=links.filter(item=>['flame','events','movies','switch','market','store','help','install','world','company'].includes(item.id))
+  const rail=links.filter(item=>['flame','events','movies','switch','lifestyle','market','store','help','install','world','company'].includes(item.id))
   return <main className={styles.shell} data-weave-company-home="company-grounds" data-weave-native-grounds>
     <aside className={styles.rail}>
       <Link href="/" prefetch={false} className={styles.brand} aria-label="Weave of Presence Ltd home">
