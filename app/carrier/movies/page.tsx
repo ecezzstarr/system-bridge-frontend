@@ -37,12 +37,12 @@ export default async function CarrierMovies() {
   } catch { curatedUnavailable = true }
   return <main className="min-h-screen bg-[#f4f5f7] text-slate-900">
     <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur"><div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
-      <Link className="font-bold tracking-wide" href="/">WEAVE · Carrier</Link>
+      <Link className="font-bold tracking-wide" href="/carrier">Carrier</Link>
       <nav className="flex items-center gap-4 text-sm"><Link href="/food-store">Food</Link><Link href="/file-folder" className="font-semibold underline">Buy a File Folder</Link><Link href="/register" className="rounded-full bg-slate-900 px-4 py-2 text-white">Join Weave</Link></nav>
     </div></header>
     <section className="mx-auto max-w-3xl px-4 py-6">
       <h1 className="text-3xl font-bold">Movie Center</h1>
-      <p className="mt-1 text-sm text-slate-600">Watch, relax and discover. Free to browse without an account.</p>
+      <p className="mt-1 text-sm text-slate-600">Watch, relax and discover. Free to browse without a Weave account.</p>
       {unavailable&&curatedUnavailable&&<div role="status" className="mt-8 rounded-xl bg-white p-6">Movie Center is temporarily unavailable. <Link className="underline" href="/carrier/movies">Try again</Link>.</div>}
       <CarrierPublicFeed posts={posts} moderationAvailable={!curatedUnavailable}/>
     </section>

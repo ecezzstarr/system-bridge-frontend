@@ -1,3 +1,4 @@
+import { ecosystemApp } from '@/lib/weave-ecosystem-apps'
 import { WEAVE_FIRST_PARTY_SYSTEM } from '@/lib/weave-first-party-system'
 import { getWeaveOfficialApp, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
 import { NextRequest, NextResponse } from 'next/server'
@@ -6,6 +7,8 @@ import { ensureWeaveSystemStoreSchema, isSafeStoreDeliveryUrl } from '@/lib/weav
 
 export async function GET(request:NextRequest,{params}:{params:Promise<{slug:string}>}){
   const {slug}=await params
+  const ecosystem=ecosystemApp(slug)
+  if(ecosystem)return new Response(null,{status:302,headers:{Location:ecosystem.startUrl,'Cache-Control':'no-store'}})
   const official = getWeaveOfficialApp(slug)
   if (official) return new Response(null, { status: 302, headers: { Location: weaveOfficialAppEntry(official), 'Cache-Control': 'no-store' } })
   if (slug === WEAVE_FIRST_PARTY_SYSTEM.publicSlug) return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } })

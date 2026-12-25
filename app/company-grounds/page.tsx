@@ -331,7 +331,7 @@ export default function CompanyGrounds(){
         <Link href="/lifestyle">Lifestyle</Link>
         <Link href="/enterprise">Enterprise</Link>
         <Link href="/stream">Streaming</Link>
-        <Link href="/carrier/movies">Movie Center · watch free</Link>
+        <Link href="/carrier">Carrier · free public web</Link>
         <Link href="/company-overview">How Weave works</Link>
         <Link href="/company">Company information</Link>
         <Link href="/terms">Terms</Link>

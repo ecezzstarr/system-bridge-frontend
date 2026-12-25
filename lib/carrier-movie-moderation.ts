@@ -40,8 +40,9 @@ export async function movieDesk(db:Queryable,actor:MovieActor){
   return {posts:posts.rows,comments:comments.rows,canModerate:admin}
 }
 export async function movieMutation(db:MovieDb,actor:MovieActor,body:any){
- if(!body||typeof body!=='object'||!uuid(actor.id)||!userRoles.includes(actor.role))throw new MovieError('Active account required.',403)
+ if(!body||typeof body!=='object'||!uuid(actor.id)||!([...userRoles,'carrier_guest'].includes(actor.role)))throw new MovieError('Active account required.',403)
  const action=body.action
+ if(actor.role==='carrier_guest'&&action!=='comment')throw new MovieError('Public visitors can only submit comments.',403)
  if(action==='suggest'){
    if(!eligible(actor.role))throw new MovieError('Staff curation access required.',403)
    const media=typeof body.sourceUrl==='string'&&body.sourceUrl.length<=2048?carrierPublicPlayer(body.sourceUrl):null
@@ -66,12 +67,19 @@ export async function movieMutation(db:MovieDb,actor:MovieActor,body:any){
    try{
      await client.query('BEGIN')
      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",['carrier-movie-comment:'+actor.id])
+     const guest=actor.role==='carrier_guest'
+     if(guest){
+       // Global gate bounds the public queue even if a visitor clears cookies repeatedly.
+       await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",['carrier-public-guest-comments'])
+       const total=await client.query("SELECT count(*)::int AS n FROM carrier_movie_comments WHERE guest=true AND created_at>now()-interval '1 day'")
+       if(Number(total.rows[0]?.n)>=100)throw new MovieError('Public discussion is at capacity today. Please try again later.',429)
+     }
      const limit=await client.query("SELECT count(*)::int AS n FROM carrier_movie_comments WHERE author_id=$1::uuid AND created_at>now()-interval '1 minute'",[actor.id])
      if(Number(limit.rows[0]?.n)>=5)throw new MovieError('Please wait before commenting again.',429)
      // Row lock makes removal and comment submission mutually exclusive.
      const post=await client.query("SELECT id FROM carrier_movie_posts WHERE id=$1::uuid AND state='published' FOR UPDATE",[body.postId])
      if(!post.rows[0])throw new MovieError('This video is unavailable.',404)
-     const result=await client.query("INSERT INTO carrier_movie_comments(id,post_id,author_id,public_name,body) VALUES ($1,$2,$3,$4,$5) RETURNING id,state",[randomUUID(),body.postId,actor.id,name,bodyText])
+     const result=await client.query("INSERT INTO carrier_movie_comments(id,post_id,author_id,public_name,body,guest) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,state",[randomUUID(),body.postId,actor.id,name,bodyText,guest])
      await client.query('COMMIT')
      return result.rows[0]
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e}finally{client.release()}

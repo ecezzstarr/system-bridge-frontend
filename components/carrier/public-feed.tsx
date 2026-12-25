@@ -30,7 +30,7 @@ export function CarrierPublicFeed({ posts, moderationAvailable }: { posts: Post[
     finally{setBusy(false)}
   }
   async function submitComment(){
-    if(!discussion||!draft.trim()||busy||!user)return
+    if(!discussion||!draft.trim()||busy)return
     setBusy(true);setNotice('')
     try{
       const response=await fetch('/api/carrier/movies',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action:'comment',postId:discussion,body:draft})})
@@ -55,13 +55,13 @@ export function CarrierPublicFeed({ posts, moderationAvailable }: { posts: Post[
         <div className="p-4"><h2 className="text-xl font-semibold break-words">{post.title}</h2><p className="mt-1 text-sm text-slate-600 break-words">{post.description}</p>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">{post.channelUrl?<Link href={post.channelUrl} className="font-medium">{post.channel}</Link>:<span className="font-medium">Creator: {post.channel}</span>}
           <a href={post.media.source} target="_blank" rel="noopener noreferrer" className="underline">Original video and creator comments</a>
-          {post.curated&&<button disabled={busy} className="underline" onClick={()=>discussion===post.id?setDiscussion(null):void loadComments(post.id)}>{discussion===post.id?'Close':'Read'} Weave comments</button>}
+          {post.curated&&<button disabled={busy} className="underline" onClick={()=>discussion===post.id?setDiscussion(null):void loadComments(post.id)}>{discussion===post.id?'Close':'Read'} Carrier comments</button>}
           {playing === post.id && <button onClick={() => setPlaying(null)}>Close player</button>}</div>
-          {discussion===post.id&&<section className="mt-4 border-t border-slate-200 pt-4" aria-label="Weave comments">
+          {discussion===post.id&&<section className="mt-4 border-t border-slate-200 pt-4" aria-label="Carrier comments">
             {busy&&<p role="status">Working…</p>}
             {comments.map(c=><div key={c.id} className="mb-3 rounded-lg bg-slate-100 p-3"><p className="font-semibold text-sm break-words">{c.public_name}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p></div>)}
             {!busy&&!comments.length&&<p className="text-sm text-slate-600">No approved comments yet.</p>}
-            {user?<div className="mt-3"><label className="block text-sm font-semibold" htmlFor={'movie-comment-'+post.id}>Comment as {user.username}</label><textarea id={'movie-comment-'+post.id} maxLength={500} value={draft} onChange={e=>setDraft(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3" placeholder="Join the discussion…"/><button disabled={busy||!draft.trim()} onClick={()=>void submitComment()} className="mt-2 rounded-lg bg-slate-900 px-4 py-3 text-white disabled:opacity-50">Submit for review</button></div>:<Link className="mt-3 inline-block underline font-semibold" href="/login">Sign in to comment</Link>}
+            {<div className="mt-3"><label className="block text-sm font-semibold" htmlFor={'movie-comment-'+post.id}>{user?'Comment as '+user.username:'Comment as a free Carrier visitor'}</label><textarea id={'movie-comment-'+post.id} maxLength={500} value={draft} onChange={e=>setDraft(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3" placeholder="Join the discussion…"/><button disabled={busy||!draft.trim()} onClick={()=>void submitComment()} className="mt-2 rounded-lg bg-slate-900 px-4 py-3 text-white disabled:opacity-50">Submit for review</button></div>}
             {notice&&<p role="status" className="mt-3 text-sm">{notice}</p>}
           </section>}
         </div>

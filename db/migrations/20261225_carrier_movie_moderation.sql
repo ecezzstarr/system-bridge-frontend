@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS carrier_movie_comments (
  id uuid PRIMARY KEY,
  post_id uuid NOT NULL REFERENCES carrier_movie_posts(id),
  author_id uuid NOT NULL,
+ guest boolean NOT NULL DEFAULT false,
  public_name text NOT NULL CHECK (char_length(public_name) BETWEEN 1 AND 64),
  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
  created_at timestamptz NOT NULL DEFAULT now(),
@@ -29,3 +30,7 @@ CREATE TABLE IF NOT EXISTS carrier_movie_comments (
 );
 CREATE INDEX IF NOT EXISTS carrier_movie_comments_public_idx ON carrier_movie_comments(post_id,state,created_at DESC);
 CREATE INDEX IF NOT EXISTS carrier_movie_comments_author_idx ON carrier_movie_comments(author_id,created_at DESC);
+
+-- Idempotent for a previously rehearsed candidate schema.
+ALTER TABLE carrier_movie_comments ADD COLUMN IF NOT EXISTS guest boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS carrier_movie_comments_guest_time_idx ON carrier_movie_comments(created_at DESC) WHERE guest=true;
