@@ -19,10 +19,17 @@ for(const role of ['forensic','mandate','lawyer','admin'])
 for(const event of ['prospect_purchased','file_folder_payment_submitted','file_folder_verified','bridge_payment_submitted','bridge_deposit_verified'])
   assert.ok(movements.includes(event)&&review.includes(event),'Durable scheduled activity: '+event)
 assert.ok(prospect.includes("recordCompanyFormationMovement('prospect_purchased'"),'Bridger purchase alerts require a committed package')
-assert.ok(purchase.includes("const paymentMethod = 'trx'") && purchase.includes("'pending_admin_confirmation'") &&
+assert.ok(purchase.includes("body.paymentMethod !== 'trx' && body.paymentMethod !== 'usdt'") &&
+  purchase.includes("const paymentMethod = body.paymentMethod === 'usdt' ? 'usdt' : 'trx'") &&
+  purchase.includes("'pending_admin_confirmation'") &&
   purchase.includes("recordCompanyFormationMovement('file_folder_payment_submitted'") &&
   !purchase.slice(purchase.indexOf('export async function POST')).includes("recordCompanyFormationMovement('file_folder_verified'"),
-  'TRX proof creates only an unverified formation event; Administrations owns verified release')
+  'TRON payment proof creates only an unverified formation event; Administrations owns verified release')
+assert.ok(purchase.includes('quotes.readFileFolderUsdtQuote(body.quoteToken)') &&
+  purchase.includes('usdtQuote.tier!==fileFolderTier||usdtQuote.amountTrx!==amountFlameCoin') &&
+  verify.includes('await proof.verifyConfirmedFileFolderUsdt(hash,quote)') &&
+  verify.indexOf('await proof.verifyConfirmedFileFolderUsdt(hash,quote)') < verify.indexOf('const fileFolder = await generateFileNumber'),
+  'USDT must match an issued quote and independent chain verification before issuing a File Number')
 assert.ok(paystack.includes("if(updated[0])await recordCompanyFormationMovement('file_folder_payment_submitted'"),'Paystack event starts after a successful processor verification')
 assert.ok(bridge.includes("recordCompanyFormationMovement('bridge_payment_submitted'"),'Bridge deposit submission opens an unverified formation event')
 assert.ok(verify.includes("recordCompanyFormationMovement('file_folder_verified'")&&verify.includes("recordCompanyFormationMovement('bridge_deposit_verified'"),'Independent Admin verification releases the verified formation stage')

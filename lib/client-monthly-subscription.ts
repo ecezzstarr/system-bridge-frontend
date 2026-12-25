@@ -22,10 +22,17 @@ let monthlySchemaReady: Promise<void> | null = null
 export function ensureClientMonthlySchema() {
   if (!monthlySchemaReady) monthlySchemaReady = (async () => {
   const pool = getPool()
+  const installed=await pool.query(`SELECT COUNT(*)=4 AS ready FROM pg_attribute
+    WHERE attrelid=to_regclass('users') AND attnum>0 AND NOT attisdropped
+      AND attname IN ('gender','subscription_status','subscription_expiry','subscription_last_paid_at')`)
+  if(installed.rows[0]?.ready!==true){
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS gender varchar(12)")
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_status varchar(20) DEFAULT 'active'")
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_expiry timestamptz")
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_last_paid_at timestamptz")
+  }
+  const monthly=await pool.query(`SELECT COUNT(*)=8 AS ready FROM pg_attribute WHERE attrelid=to_regclass('client_monthly_subscriptions') AND attnum>0 AND NOT attisdropped AND attname IN ('id','client_id','amount_flame_coin','payment_status','period_start','period_end','balance_after','created_at')`)
+  if(monthly.rows[0]?.ready===true)return
   await pool.query(`
     CREATE TABLE IF NOT EXISTS client_monthly_subscriptions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

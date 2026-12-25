@@ -57,12 +57,12 @@ export async function POST(request:NextRequest){
     if(!isFlameCoinPaymentMethod(method)||!validFlameCoinProof(method,reference)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       return NextResponse.json({error:'A valid order, matching email and payment reference are required; crypto transfers need a 64-character transaction hash'},{status:400})
     }
-    if(method==='trx')reference=reference.toLowerCase()
+    if(method==='trx'||method==='usdt')reference=reference.toLowerCase()
     const conn=await getPool().connect()
     let rows:any[]
     try{
       await conn.query('BEGIN')
-      if(method==='trx'){
+      if(method==='trx'||method==='usdt'){
         await conn.query('SELECT pg_advisory_xact_lock(hashtext($1))',['client-tron:'+reference])
         const deposits=await conn.query("SELECT id FROM deposits WHERE method='tron' AND lower(trim(receipt_data))=$1 AND status IN ('pending','approved') LIMIT 1",[reference])
         const purchaseTable=await conn.query("SELECT to_regclass('file_folder_purchases') AS name")

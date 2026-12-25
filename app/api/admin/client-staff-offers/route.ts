@@ -151,6 +151,7 @@ export async function PATCH(request: NextRequest) {
         await connection.query('ROLLBACK')
         return NextResponse.json({ error: 'A submitted, unverified employment ticket is required' }, { status: 409 })
       }
+      if(/^[a-f0-9]{64}$/i.test(String(offer.payment_reference).trim()))await (await import('@/lib/file-folder-usdt-conflicts')).assertNoRetailUsdtClaim(connection,String(offer.payment_reference).trim())
       const tier = tierFromStaffTicketUSDT(offer.ticket_amount_usdt)
       if (!tier || tier !== offer.folder_tier) throw new Error('Ticket tier does not match offer')
       const loanUSDT = Number(offer.proposed_personal_loan_usdt || 0)

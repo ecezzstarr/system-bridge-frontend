@@ -31,9 +31,13 @@ async function run(){
   await make(17,seller,seller)
   const sql=async(strings,...values)=>(await db.query(strings.reduce((a,s,i)=>a+(i?'$'+i:'')+s,''),values)).rows
   const bridgeNotices=[]
+  let allowChain=false
   const deps={
     'next/server':{NextResponse:{json:(body,opt)=>Response.json(body,opt)}},
-    '@/lib/db':{sql},'@/lib/auth-api':{getAuthUser:async r=>r.headers.get('authorization')==='admin'?{id:admin,role:'admin'}:null},
+    '@/lib/db':{sql,getPool:()=>({connect:async()=>({query:(...args)=>db.query(...args),release(){}})})},
+    '@/lib/file-folder-usdt-quote':{validStoredUsdtQuote:q=>q?.version===1&&q?.asset==='USDT'},
+    '@/lib/tron-usdt-proof':{verifyConfirmedFileFolderUsdt:async()=>{if(!allowChain)throw Error('No solidified transfer')}},
+    '@/lib/file-folder-usdt-conflicts':{findUsdtFeeConflict:async()=>false},'@/lib/auth-api':{getAuthUser:async r=>r.headers.get('authorization')==='admin'?{id:admin,role:'admin'}:null},
     '@/lib/flame-schema':{ensureFlameSchema:async()=>{}},'@/lib/company-formation-movement':{recordCompanyFormationMovement:async()=>{}},
     '@/lib/system-events':{recordSystemEvent:async()=>{}},'@/lib/fne':{generateFileNumber:async(_,{purchaseId})=>({file_number:'FN-'+purchaseId})},
     '@/lib/client-file-folder':{ensureClientFileFolderSchema:async()=>{}},
@@ -73,6 +77,17 @@ async function run(){
   await db.query('ALTER TABLE notifications DROP CONSTRAINT fixture_fail')
   assert.equal((await decide(17,'approved')).status,200)
   assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM notifications')).rows[0].n,3)
+  await db.query('ALTER TABLE file_folder_purchases ADD COLUMN amount_usdt numeric, ADD COLUMN payment_quote jsonb, ADD COLUMN payment_verified_at timestamptz')
+  const quote={version:1,asset:'USDT',tier:'standard',amountTrx:20,amountUsdt:6}
+  await db.query("INSERT INTO file_folder_purchases(id,amount_trx,file_folder_tier,status,buyer_name,payment_method,payment_reference,amount_usdt,payment_quote) VALUES($1,20,'standard','pending_admin_confirmation','Synthetic USDT buyer','usdt',$2,6,$3::jsonb)",[id(18),'d'.repeat(64),JSON.stringify(quote)])
+  assert.equal((await decide(18,'approved',false)).status,403)
+  assert.equal((await decide(18,'approved')).status,409)
+  assert.deepEqual((await db.query('SELECT status,file_number,payment_verified_at FROM file_folder_purchases WHERE id=$1',[id(18)])).rows[0],{status:'pending_admin_confirmation',file_number:null,payment_verified_at:null})
+  allowChain=true
+  assert.equal((await decide(18,'approved')).status,200)
+  const verified=(await db.query('SELECT status,file_number,payment_verified_at FROM file_folder_purchases WHERE id=$1',[id(18)])).rows[0]
+  assert.equal(verified.status,'confirmed');assert.ok(verified.file_number);assert.ok(verified.payment_verified_at)
+  console.log('USDT decision path requires independent confirmation before File Number issuance; failed lookup leaves proof pending.')
   console.log('File Folder admin route: authenticated bound notifications, guest/no-proof exclusion, same decision replay, failure rollback and recovery passed')
  }finally{await db.end();if(owner)await owner.end()}
 }

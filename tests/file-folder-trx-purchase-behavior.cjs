@@ -19,6 +19,8 @@ const sql = async (strings, ...values) => {
 }
 let walletReferenceUsed=false
 const handlers = {
+  'node:crypto':require('node:crypto'),
+  '@/lib/file-folder-checkout-readiness':{fileFolderCheckoutReady:async()=>true},
   '@/lib/db':{getPool:()=>({connect:async()=>({
     release(){},
     async query(query,values=[]){

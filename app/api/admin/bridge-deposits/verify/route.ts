@@ -8,7 +8,6 @@ import { creditBridgerActivityCommission } from '@/lib/bridger-commission-router
 import { creditRegionalManagerFileFolderCommission } from '@/lib/regional-manager-commission'
 import { FILE_FOLDER_PRICING, fileFolderTierLabel, getFileFolderTier } from '@/lib/file-folder-pricing'
 import { notifyUser } from '@/lib/deposit-notifications'
-import { ensureFlameSchema } from '@/lib/flame-schema'
 import { recordSystemEvent } from '@/lib/system-events'
 import {
   activatePurchasedFileFolderForClient,
@@ -60,8 +59,7 @@ async function verifyBridgeRadiancePurchase({
   purchaseId: string
   status: 'approved' | 'rejected'
 }) {
-  await ensureFlameSchema()
-
+  // Purchase schema is installed by the owner, not altered during payment approval.
   const [purchase] = await sql`
     SELECT *
     FROM file_folder_purchases
@@ -148,6 +146,8 @@ async function verifyBridgeRadiancePurchase({
       clientActivated: Boolean(activation),
       bridgerId: purchase.bridger_id || null,
       amount: Number(purchase.amount_trx),
+      paymentAsset: purchase.payment_method==='usdt'?'USDT':'TRX',
+      paymentAmount: purchase.payment_method==='usdt'?Number(purchase.amount_usdt):Number(purchase.amount_trx),
       fileFolderTier,
       currency: fileFolderTier === 'plus' ? 'TRX' : 'Flame Coin',
       plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null,
@@ -210,6 +210,35 @@ async function verifyBridgeRadiancePurchase({
       source: 'file_folder_purchase',
       message: 'Bridge of Radiance File Folder payment rejected. No File Number was issued.',
     })
+  }
+
+  if(purchase.payment_method==='trx'&&process.env.WEAVE_FILE_FOLDER_USDT_ENABLED==='true'){
+    // Once one address accepts two assets, the network itself must confirm
+    // that a claimed TRX hash is a native transfer, not a USDT contract call.
+    try{await (await import('@/lib/tron-deposit-proof')).verifyConfirmedTrxDeposit(String(purchase.payment_reference).trim().toLowerCase(),purchaseAmount)}
+    catch{return NextResponse.json({error:'Exact confirmed native TRX transfer unavailable. Keep proof pending for Forensics; do not pay again.'},{status:409})}
+  }
+  if(purchase.payment_method==='usdt'){
+    const quotes=await import('@/lib/file-folder-usdt-quote')
+    const proof=await import('@/lib/tron-usdt-proof')
+    const quote=purchase.payment_quote
+    if(!quotes.validStoredUsdtQuote(quote)||quote.tier!==fileFolderTier||quote.amountTrx!==purchaseAmount||quote.amountUsdt!==Number(purchase.amount_usdt)){
+      return NextResponse.json({error:'Original issued USDT quote is missing or inconsistent. Forensics must reconcile it; do not pay again.'},{status:409})
+    }
+    const hash=String(purchase.payment_reference).trim().toLowerCase()
+    try{
+      await proof.verifyConfirmedFileFolderUsdt(hash,quote)
+      const {getPool}=await import('@/lib/db')
+      const db=await getPool().connect()
+      try{
+        await db.query('BEGIN')
+        await db.query('SELECT pg_advisory_xact_lock(hashtext($1))',['client-tron:'+hash])
+        if(await (await import('@/lib/file-folder-usdt-conflicts')).findUsdtFeeConflict(db,hash))throw Error('This hash is already recorded for another payment.')
+        const saved=await db.query("UPDATE file_folder_purchases SET payment_verified_at=NOW() WHERE id=$1::uuid AND status='pending_admin_confirmation' AND payment_method='usdt' AND payment_reference=$2 RETURNING id",[purchaseId,hash])
+        if(saved.rows.length!==1)throw Error('Payment changed before independent verification completed.')
+        await db.query('COMMIT')
+      }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}finally{db.release()}
+    }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'USDT verification unavailable; no File Number issued.'},{status:409})}
   }
 
   const prospectName = String(purchase.buyer_name || purchase.buyer_email || 'Bridge of Radiance Prospect').trim().slice(0, 255)
@@ -387,6 +416,8 @@ async function verifyBridgeRadiancePurchase({
     clientActivated: Boolean(activation),
     bridgerId,
     amount: Number(confirmed.amount_trx),
+    paymentAsset: confirmed.payment_method==='usdt'?'USDT':'TRX',
+    paymentAmount: confirmed.payment_method==='usdt'?Number(confirmed.amount_usdt):Number(confirmed.amount_trx),
     fileFolderTier,
     currency: fileFolderTier === 'plus' ? 'TRX' : 'Flame Coin',
     plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null,
