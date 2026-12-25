@@ -45,13 +45,14 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    const page=await context.newPage()
 
    await page.goto(origin+'/client/system-switch',{waitUntil:'domcontentloaded',timeout:60000})
-   await page.locator('[data-file-folder-world="persistent-territory-interface"]').waitFor({timeout:45000})
-   const phone=page.locator('nav[aria-label="File Folder destinations"]')
-   if(await phone.isVisible())await phone.getByRole('button',{name:'Parts',exact:true}).click()
-   else {
-    await page.getByRole('button',{name:/System Formation Workshop/}).filter({visible:true}).first().click()
-    await page.getByRole('button',{name:/Parts Workshop/}).filter({visible:true}).first().click()
-   }
+   const ownerConsole=page.locator('[data-mechanized-owner-console]')
+   await ownerConsole.waitFor({timeout:45000})
+   assert.equal(await ownerConsole.getByText('FF-FIXTURE',{exact:false}).count(),1)
+   assert.ok(await ownerConsole.getByText('1 building',{exact:true}).count()>0)
+   assert.ok(await ownerConsole.getByText('2 pieces in inventory',{exact:true}).count()>0)
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+   if(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){fs.mkdirSync(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/owner-console-'+width+'.png'})}
+   await ownerConsole.locator('[data-machine-station="parts"]').click()
    const bench=page.locator('[data-ff-equipment-bench]')
    await bench.waitFor({timeout:45000})
    const inspector=bench.locator('[data-ff-selected-equipment]')

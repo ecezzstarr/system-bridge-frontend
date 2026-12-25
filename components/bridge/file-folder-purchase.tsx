@@ -17,6 +17,8 @@ import {
   Waves,
 } from 'lucide-react'
 import { FILE_FOLDER_PRICING, getFileFolderTier } from '@/lib/file-folder-pricing'
+import { normalizeFileFolderTrxReference } from '@/lib/file-folder-payment-reference'
+import { readFileFolderCheckoutResponse } from '@/lib/file-folder-checkout-response'
 import { WEAVE_WRITING } from '@/lib/weave-writing'
 
 const {
@@ -158,19 +160,25 @@ export default function FileFolderPurchase({
   }, [purchase?.id, purchase?.status, bridgeCode])
 
   const submitTrxPurchase = async () => {
-    if (!validPrice || !name.trim() || !phone.trim() || !wallet || !/^[a-f0-9]{64}$/i.test(reference.trim()) || busy) return
+    if (busy || purchase) return
+    if (!validPrice || !name.trim() || !phone.trim()) { setMessage('Enter the prospect information and a valid File Folder amount.'); return }
+    if (!wallet) { setMessage('Checkout is unavailable. Do not send another payment.'); return }
+    const paymentReference = normalizeFileFolderTrxReference(reference)
+    if (!paymentReference) { setMessage('Paste the 64-character TRX transaction hash (TxID) or a TRONSCAN transaction link.'); return }
     setBusy(true)
     setMessage('')
     try {
       const res = await fetch('/api/bridge/file-folder/purchase', {
         method: 'POST',
+        redirect: 'error',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fileNumber: fileNumber || undefined,
           amountFlameCoin: selectedPrice,
           fileFolderTier: selectedTier,
           paymentMethod: 'trx',
-          paymentReference: reference.trim(),
+          paymentReference,
           buyerName: name.trim(),
           buyerPhone: phone.trim(),
           buyerEmail: email.trim(),
@@ -180,8 +188,7 @@ export default function FileFolderPurchase({
           flameName,
         }),
       })
-      const body = await res.json()
-      if (!res.ok) throw new Error(body.error || 'Unable to submit TRX purchase')
+      const body = await readFileFolderCheckoutResponse(res)
       const nextPurchase = body.purchase || null
       if (!nextPurchase?.id) throw new Error('Weave did not return a purchase record.')
       setPurchase(nextPurchase)
@@ -190,7 +197,7 @@ export default function FileFolderPurchase({
       }
       setMessage(body.message || 'TRX proof submitted for Administrations verification.')
     } catch (error: any) {
-      setMessage(error.message || 'Unable to submit TRX purchase')
+      setMessage((error instanceof TypeError ? 'Weave could not connect to the checkout server. Retry when the connection returns.' : error.message || 'Unable to submit TRX purchase') + ' Keep the original transaction hash. Do not pay again.')
     } finally {
       setBusy(false)
     }
@@ -385,10 +392,10 @@ export default function FileFolderPurchase({
                 <p className="mt-4 text-xs leading-6 text-stone-400">
                   Administrations verifies the transaction before issuing the File Number and opening the Client crossing.
                 </p>
-                <label className="mt-4 block text-xs text-stone-200">TRX transaction hash<input className="mt-2 block w-full rounded-xl border border-white/15 bg-black/30 p-3" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" placeholder="64-character transaction hash" /></label>
+                <label className="mt-4 block text-xs text-stone-200">TRX transaction hash<input className="mt-2 block w-full rounded-xl border border-white/15 bg-black/30 p-3" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="TxID or TRONSCAN link" /></label>
                 <button
                   type="button"
-                  disabled={!validPrice || !name.trim() || !phone.trim() || !wallet || !/^[a-f0-9]{64}$/i.test(reference.trim()) || busy}
+                  disabled={busy}
                   onClick={submitTrxPurchase}
                   className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full border border-orange-200/25 bg-orange-300/10 px-5 py-3 text-[10px] font-black uppercase tracking-[.16em] text-orange-50 transition hover:bg-orange-300/15 disabled:opacity-30"
                 >

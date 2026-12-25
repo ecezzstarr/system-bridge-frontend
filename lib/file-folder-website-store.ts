@@ -90,3 +90,18 @@ export async function websiteMemberDirectory(sql:WebsiteSql,owner:WebsiteOwner){
     WHERE w.client_id=${owner.clientId}::uuid AND w.file_number=${owner.fileNumber}
     ORDER BY m.created_at DESC LIMIT 100`
 }
+
+/** Public catalogue: only published snapshots from active Client folders.
+ * Never select draft content, owner identity, member records or credentials. */
+export async function listPublishedWebsiteDirectory(sql:WebsiteSql){
+  const rows=await sql`SELECT w.public_slug,w.published_content,w.members_enabled
+    FROM client_hosted_websites w
+    JOIN users u ON u.id=w.client_id AND u.file_number=w.file_number AND u.role='client' AND u.is_active=true
+    JOIN client_file_folders f ON f.client_id=u.id AND f.file_number=u.file_number AND f.status='active'
+    WHERE w.published_content IS NOT NULL ORDER BY w.published_at DESC LIMIT 120`
+  return rows.flatMap(row=>{
+    const checked=validateHostedWebsite(row.published_content)
+    if(!validHostedWebsiteSlug(row.public_slug)||!checked.ok)return []
+    return [{slug:String(row.public_slug),name:checked.draft.name,headline:checked.draft.headline,theme:checked.draft.theme,membersEnabled:row.members_enabled===true}]
+  })
+}

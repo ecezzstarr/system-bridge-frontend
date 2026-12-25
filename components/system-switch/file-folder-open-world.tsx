@@ -60,6 +60,7 @@ type Props = {
   fileFolderTier?: string
   worldAppearance?: FileFolderWorldAppearance
   embedded?: boolean
+  mechanizedConsole?: boolean
   worldApiPath?: string
 }
 
@@ -148,6 +149,7 @@ export default function FileFolderOpenWorld({
   fileFolderTier = 'standard',
   worldAppearance,
   embedded = false,
+  mechanizedConsole = false,
   worldApiPath = '/api/client/file-folder-world',
 }: Props) {
   const { orderFor } = useEnvironmentOrganizer()
@@ -518,8 +520,8 @@ export default function FileFolderOpenWorld({
         <p className="mt-4 text-xs leading-6 text-stone-300">The company supplies buildable systems and charges only displayed fees. Actual earnings depend on verified customer jobs, agreed prices and genuine operating costs, not on purchasing a blueprint.</p>
       </section>}
 
-      <div className="min-h-[520px] sm:min-h-[650px]">
-        {fileFolderTier==='standard'
+      <div className={mechanizedConsole?"min-h-0":"min-h-[520px] sm:min-h-[650px]"}>
+        {mechanizedConsole?null:fileFolderTier==='standard'
           ? <FileFolderStandardLivingWorld appearance={worldAppearance||resolveFileFolderAppearance('standard')}
               districts={visibleDistricts} active={district} onEnter={enterDistrict}
               systems={world?.systems?.length||0} building={activeBuilds.length} builds={activeBuilds}
