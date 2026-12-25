@@ -11,6 +11,9 @@ on:
       - 'tests/weave-expression-browser.cjs'
       - 'tests/mobile-notification-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
+      - 'tests/file-folder-equipment-browser.cjs'
+      - 'lib/file-folder-equipment.ts'
+      - 'public/weave/file-folder/assets/equipment-photo-atlas.webp'
       - 'lib/file-folder-website-*.ts'
       - 'lib/file-folder-hosted-website.ts'
       - 'tests/helpers/**'
@@ -46,6 +49,7 @@ jobs:
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
           node tests/standard-website-studio-browser.cjs
+          WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

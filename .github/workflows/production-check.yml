@@ -249,6 +249,8 @@ jobs:
       - name: File Folder careers, real-time builds and optional Boost Bay purchases
         run: |
           node tests/file-folder-career-and-boost-bay-regression.cjs
+          node tests/file-folder-equipment-catalog.cjs
+          node tests/file-folder-equipment-api.cjs
           node tests/pro-file-folder-textured-world-regression.cjs
           node tests/pro-file-folder-building-plan-parts-speed-bay-regression.cjs
 

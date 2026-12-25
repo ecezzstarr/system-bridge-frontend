@@ -118,7 +118,7 @@ function IndustrialStation({label,texture,accent,position,onEnter}:{
     <mesh position={[0,.71,.36]}><planeGeometry args={[.83,.74]}/><CityMaterial kind="warm" glow={.7}/></mesh>
     <mesh position={[0,1.65,.41]}><planeGeometry args={[1.73,.82]}/><meshBasicMaterial map={texture} transparent side={THREE.DoubleSide} toneMapped={false}/></mesh>
     {label==='Boost Bay'&&<BoostReactor/>}
-    <Text position={[0,.16,.69]} color="#b6dfe9" fontSize={.09} maxWidth={1.4} anchorX="center">{label.toUpperCase()}</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,.16,.69]} color="#b6dfe9" fontSize={.09} maxWidth={1.4} anchorX="center">{label.toUpperCase()}</Text>
   </group>
 }
 

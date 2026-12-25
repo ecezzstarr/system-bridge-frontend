@@ -3,6 +3,8 @@ import { UsdValue, useUsdValue } from '@/components/usd-value'
 
 import {useEffect,useMemo,useState} from 'react'
 import {quoteFileFolderBlueprint,type BlueprintCostFields} from '@/lib/file-folder-build-quote'
+import {equipmentClass,equipmentPrice} from '@/lib/file-folder-equipment'
+import {EquipmentRender} from './file-folder-equipment-render'
 import {isBuildPartCompatible} from '@/lib/file-folder-build-compatibility'
 import {buildFormationProgress} from '@/lib/file-folder-world-runtime'
 
@@ -38,14 +40,6 @@ const remaining=(timestamp:string|null|undefined,now:number)=>{
  if(seconds>=3600)return Math.ceil(seconds/3600)+'h'
  return Math.ceil(seconds/60)+'min'
 }
-const isCapabilityPart=(item:ProCatalogItem)=>{
- const category=String(item.category||'')
- const effect=String(item.build_effect||'component')
- return category==='accessible_part'||category==='build_part'||category==='institution_part'||
-  category==='health_part'||category==='civic_part'||category.endsWith('_upgrade')||
-  ['route_capacity','legion_capacity','stream_capacity','audience_capacity','ai_node','automation',
-   'verification','clinical_safety_review','civic_oversight','supply_planning','mapping'].includes(effect)
-}
 const tabs:Record<ProWorkshopView,{title:string;subtitle:string}>={
  plans:{title:'Building Plan',subtitle:'Blueprint · materials · construction'},
  parts:{title:'Parts Workshop',subtitle:'Compatibility · inventory · installation'},
@@ -70,7 +64,7 @@ export default function FileFolderProBuildConsole({
  const activeBuilds=builds.filter(b=>b.status==='building')
  const selectedBuild=activeBuilds.find(b=>b.id===selectedBuildId)||activeBuilds[0]||null
  const speedItems=items.filter(item=>item.build_effect==='speed_boost')
- const partItems=items.filter(item=>item.build_effect!=='speed_boost'&&isCapabilityPart(item))
+ const partItems=items.filter(item=>equipmentClass(item)==='part')
  const compatible=partItems.filter(item=>selectedBuild?
   isBuildPartCompatible(String(item.build_effect||'component'),selectedBuild.system_type):true)
  const speedFactor=Math.max(1,Number(selectedBuild?.speed_multiplier||1))
@@ -127,6 +121,7 @@ export default function FileFolderProBuildConsole({
      </select>
     </label>
     {selectedPlan&&planQuote&&<>
+     <EquipmentRender item={selectedPlan} mode="blueprint"/>
      <div className="grid gap-3 border-y border-white/10 py-3 text-sm sm:grid-cols-2">
       <div>
        <p className="text-[10px] font-bold uppercase tracking-widest text-sky-300">System blueprint</p>
@@ -190,6 +185,7 @@ export default function FileFolderProBuildConsole({
       <div><p className="text-xs font-semibold">{selectedBuild.title}</p><p className="mt-1 text-[11px] text-slate-300">{selectedBuild.system_type.replaceAll('_',' ')}</p></div>
       <p className="text-xs text-sky-100">{Math.round(buildFormationProgress(selectedBuild,now))}% · {remaining(selectedBuild.completes_at,now)} remaining</p>
      </div>
+     <div className="mt-3"><EquipmentRender item={selectedBuild} mode="build" progress={buildFormationProgress(selectedBuild,now)} installed={(selectedBuild.applied_parts||[]).length}/></div>
      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
       <div className="h-full rounded-full bg-sky-300" style={{width:buildFormationProgress(selectedBuild,now)+'%'}}/>
      </div>
@@ -200,15 +196,16 @@ export default function FileFolderProBuildConsole({
     <p className="mb-3 text-sm font-semibold text-sky-100">Compatible capability parts</p>
     {selectedBuild&&compatible.length===0&&<p className="text-xs text-slate-300">No published compatible parts for this build.</p>}
     <div className="grid gap-2 sm:grid-cols-2">
-     {selectedBuild&&compatible.map(item=><div key={item.item_key} className="border border-sky-200/20 bg-[#10263b] p-3">
+     {compatible.map(item=><div key={item.item_key} className="border border-sky-200/20 bg-[#10263b] p-3">
       <div className="flex items-start justify-between gap-3">
        <p className="text-sm font-semibold">{item.name}</p>
-       <p className="shrink-0 text-xs text-sky-200"><UsdValue trx={Number(item.price_flame_coin||0)} /></p>
+       <p className="shrink-0 text-xs text-sky-200">{equipmentPrice(item.price_flame_coin)===null?'Price unavailable':Number(item.price_flame_coin).toLocaleString()+' TRX'}<br/><UsdValue trx={item.price_flame_coin}/></p>
       </div>
+      <div className="mt-2"><EquipmentRender item={item} compact/></div>
       <p className="mt-2 text-xs leading-5 text-slate-300">{item.description}</p>
       <p className="mt-2 text-xs text-sky-100">Owned: {owned.get(item.item_key)||0}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-       <button type="button" disabled={busy} onClick={()=>void submit({action:'purchase_item',item_key:item.item_key,quantity:1},
+       <button type="button" disabled={busy||equipmentPrice(item.price_flame_coin)===null} onClick={()=>void submit({action:'purchase_item',item_key:item.item_key,quantity:1},
         'pro-part-purchase-'+item.item_key,'Part acquired and added to this File Folder inventory.')}
         className="min-h-11 rounded-lg border border-sky-200/35 px-3 py-2 text-xs font-semibold disabled:opacity-40">Buy part</button>
        <button type="button" disabled={busy||!selectedBuild||(owned.get(item.item_key)||0)<1}
@@ -228,7 +225,7 @@ export default function FileFolderProBuildConsole({
       <p className="mt-2 text-xs text-slate-300">Speed factor ×{Number(item.effect_value||1).toFixed(2)}</p>
       <p className="mt-2 text-xs text-amber-100"><UsdValue trx={Number(item.price_flame_coin||0)} /> · {owned.get(item.item_key)||0} owned</p>
       <div className="mt-3 flex flex-col gap-2">
-       <button type="button" disabled={busy} onClick={()=>void submit({action:'purchase_item',item_key:item.item_key,quantity:1},
+       <button type="button" disabled={busy||equipmentPrice(item.price_flame_coin)===null} onClick={()=>void submit({action:'purchase_item',item_key:item.item_key,quantity:1},
         'pro-boost-purchase-'+item.item_key,'Booster purchased. Install it on a real active build to accelerate construction.')}
         className="min-h-11 rounded-lg border border-amber-300/35 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40">Buy booster</button>
        <button type="button" disabled={busy||(owned.get(item.item_key)||0)<1}

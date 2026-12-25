@@ -99,7 +99,7 @@ export function InstitutionalArchitecture({systemType,progress,parts=[],compact=
       <mesh><octahedronGeometry args={[.29,0]}/><meshStandardMaterial color="#9dbcfb" emissive="#91baff" emissiveIntensity={.28} metalness={.44}/></mesh>
       <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[.41,.035,7,16]}/><meshStandardMaterial color="#c0d5ff"/></mesh>
     </group>}
-    <Text position={[0,Math.max(.42,height+.79),.2]} fontSize={.11} color={theme.glow} maxWidth={2.3} anchorX="center">
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,Math.max(.42,height+.79),.2]} fontSize={.11} color={theme.glow} maxWidth={2.3} anchorX="center">
       {theme.label} · {Math.round(stage)}%
     </Text>
     {installed.map((part,index)=>{

@@ -131,7 +131,7 @@ function EquipmentBuilding({zone,index,selected,appearance,formation,onSelect,ph
       <mesh position={[side,.9,0]}><cylinderGeometry args={[.15,.22,1.65,10]}/><RadiantMaterial color={palette.structure}/></mesh>
       <mesh position={[side,1.82,0]}><sphereGeometry args={[.19,12,8]}/><meshStandardMaterial color={palette.glow} emissive={palette.glow} emissiveIntensity={.5}/></mesh>
     </group>)}
-    <Text position={[0,kind==='globe'?3.45:height+1,0]} rotation={[0,-angle,0]}
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,kind==='globe'?3.45:height+1,0]} rotation={[0,-angle,0]}
       fontSize={phoneLayout?.42:.44} color={phoneLayout?"#263b54":palette.sky} anchorX="center" anchorY="middle" maxWidth={3.6} outlineWidth={.015} outlineColor={palette.glass}>
       {FILE_FOLDER_EQUIPMENT[zone].name.toUpperCase()}
     </Text>
@@ -211,7 +211,7 @@ function CentralFolder({appearance,phoneLayout}:{appearance:FileFolderWorldAppea
     <mesh rotation={[-Math.PI/2,0,0]}><torusGeometry args={[3.45,.035,7,62]}/><meshStandardMaterial color={palette.accent} metalness={.66} roughness={.2}/></mesh>
     <mesh rotation={[.6,0,.17]}><torusGeometry args={[3.0,.025,7,62]}/><meshStandardMaterial color={palette.glow} emissive={palette.accent} emissiveIntensity={.26}/></mesh>
   </group>
-  <Text position={[0,phoneLayout?4.25:4.9,0]} fontSize={phoneLayout?.48:.64} color={phoneLayout?"#263b54":palette.sky} anchorX="center" outlineColor={palette.glass} outlineWidth={.026}>
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,phoneLayout?4.25:4.9,0]} fontSize={phoneLayout?.48:.64} color={phoneLayout?"#263b54":palette.sky} anchorX="center" outlineColor={palette.glass} outlineWidth={.026}>
     PLUS FILE FOLDER
   </Text>
  </group>

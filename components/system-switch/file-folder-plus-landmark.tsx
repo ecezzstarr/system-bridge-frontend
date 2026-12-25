@@ -48,10 +48,10 @@ export function FileFolderPlusLandmark({reducedDetail=false}:{reducedDetail?:boo
      <boxGeometry args={[3.74,.06,.1]}/>
      <meshStandardMaterial color="#e1b971" metalness={.76} roughness={.24}/>
     </mesh>
-    <Text position={[0,.16,.126]} fontSize={.4} color="#9b7847" anchorX="center" maxWidth={3.2}>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,.16,.126]} fontSize={.4} color="#9b7847" anchorX="center" maxWidth={3.2}>
       {side===-1?'WEAVE':'PLUS'}
     </Text>
-    <Text position={[0,-.45,.126]} fontSize={.13} color="#74614d" anchorX="center">
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,-.45,.126]} fontSize={.13} color="#74614d" anchorX="center">
       {side===-1?'BRIDGE OF RADIANCE':'FILE FOLDER'}
     </Text>
    </group>)}

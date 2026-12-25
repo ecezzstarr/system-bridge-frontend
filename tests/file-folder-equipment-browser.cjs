@@ -1,0 +1,86 @@
+// Loopback only: actual private File Folder UI against synthetic catalog/build records.
+// The fixture intercepts every API and all external traffic; no real payment or publication.
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const {chromium}=require('playwright')
+const origin=process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100'
+assert.equal(new URL(origin).hostname,'127.0.0.1')
+const user={id:'11111111-1111-4111-8111-111111111111',name:'Platform fixture',role:'client',file_number:'FF-FIXTURE',file_folder_tier:'standard'}
+const buildId='22222222-2222-4222-8222-222222222222'
+const parts=[
+ {item_key:'basic_interface_part',name:'Basic Interface Part',category:'accessible_part',description:'A simple human-operated interface.',price_flame_coin:3,build_effect:'component',effect_value:1},
+ {item_key:'manual_route_part',name:'Manual Route Part',category:'accessible_part',description:'A connection between compatible network functions.',price_flame_coin:5,build_effect:'route_capacity',effect_value:1},
+ {item_key:'door_foundation_frame',name:'Customer Door Foundation Frame',category:'door_part',description:'Included public entrance frame.',price_flame_coin:0,build_effect:'component',effect_value:0},
+ {item_key:'planning_kit',name:'Planning Kit',category:'formation',description:'Required material.',price_flame_coin:5,build_effect:'component'},
+ {item_key:'build_speed_15',name:'15 percent boost',category:'acceleration',description:'Optional acceleration.',price_flame_coin:25,build_effect:'speed_boost',effect_value:1.15},
+]
+const kitFields={required_item_key:'planning_kit',required_item_name:'Planning Kit',required_item_quantity:1,required_item_price_flame_coin:5,required_item_published:true}
+const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Board',system_type:'operations_board',district:'formation_yard',build_hours:4,description:'An owner operating board.'},{...kitFields,blueprint_key:'route_station',name:'Route Station',system_type:'route_station',district:'network_district',build_hours:72,description:'A routing system.'}]
+;(async()=>{
+ for(const width of (process.env.WEAVE_EQUIPMENT_WIDTHS||'360,393,1280').split(',').map(Number)){
+  const browser=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--single-process']:[]}: {})
+  try{
+   const world={items:parts,blueprints:plans,inventory:[{...parts[0],quantity:0},{...parts[1],quantity:1},{...parts[3],quantity:1}],builds:[{id:buildId,title:'My operations board',blueprint_key:'operations_board',system_type:'operations_board',status:'building',started_at:new Date(Date.now()-3600000).toISOString(),completes_at:new Date(Date.now()+10800000).toISOString(),speed_multiplier:1,applied_parts:[]}],systems:[],platformProjects:[],library:[],buildFunding:{publicDoorUnlocked:true,buildSpeedMultiplier:1},customerDoor:{formation_status:'building'}}
+   const actions=[]
+   const context=await browser.newContext({viewport:{width,height:width===1280?900:800},reducedMotion:'reduce',serviceWorkers:'block',hasTouch:width<768,isMobile:width<768})
+   await context.addInitScript(user=>{localStorage.setItem('ssb_auth_token','equipment-fixture');localStorage.setItem('ssb_auth_user',JSON.stringify(user));localStorage.setItem('weave_live_sound_user_paused','1')},user)
+   await context.route('**/*',async route=>{
+    const u=new URL(route.request().url())
+    if(u.origin!==origin)return route.abort()
+    if(u.pathname==='/api/client/file-folder-entry')return route.fulfill({json:{success:true,active:true}})
+    if(u.pathname==='/api/client/system-switch')return route.fulfill({json:{verified:true,file_folder_tier:'standard',client:user,workshop:{title:'My independent platform',purpose:'Build a service platform',type:'custom'},file_folder_world:world}})
+    if(u.pathname==='/api/client/file-folder-world'){
+     if(route.request().method()==='POST'){
+      const body=route.request().postDataJSON();actions.push(body)
+      if(body.action==='purchase_item'){assert.equal(body.item_key,parts[0].item_key);assert.equal(body.quantity,1);world.inventory[0].quantity++}
+      else if(body.action==='apply_build_item'){assert.equal(body.item_key,parts[0].item_key);assert.equal(body.build_id,buildId);assert.equal(world.inventory[0].quantity,1);world.inventory[0].quantity--;world.builds[0].applied_parts.push({id:'fixture-part',item_key:parts[0].item_key,name:parts[0].name,effect_type:'component',effect_value:1})}
+      else throw new Error('Unexpected fixture write: '+body.action)
+     }
+     return route.fulfill({json:{success:true,world}})
+    }
+    if(u.pathname==='/api/rate/trx-usd')return route.fulfill({json:{usdPerTrx:.25}})
+    if(u.pathname.startsWith('/api/'))return route.fulfill({json:{success:true,active:false,sessionValid:true,items:[],needsAcceptance:false,employment:{active:false}}})
+    return route.continue()
+   })
+   const page=await context.newPage()
+
+   await page.goto(origin+'/client/system-switch',{waitUntil:'domcontentloaded',timeout:60000})
+   await page.locator('[data-file-folder-world="persistent-territory-interface"]').waitFor({timeout:45000})
+   const phone=page.locator('nav[aria-label="File Folder destinations"]')
+   if(await phone.isVisible())await phone.getByRole('button',{name:'Parts',exact:true}).click()
+   else {
+    await page.getByRole('button',{name:/System Formation Workshop/}).filter({visible:true}).first().click()
+    await page.getByRole('button',{name:/Parts Workshop/}).filter({visible:true}).first().click()
+   }
+   const bench=page.locator('[data-ff-equipment-bench]')
+   await bench.waitFor({timeout:45000})
+   const inspector=bench.locator('[data-ff-selected-equipment]')
+   await inspector.locator('[data-equipment-mode="part"]').waitFor()
+   assert.match(await inspector.locator('[data-equipment-photo]').evaluate(el=>getComputedStyle(el).backgroundImage),/equipment-photo-atlas\.webp/)
+   assert.equal(await inspector.getByRole('button',{name:'Install on selected build'}).isEnabled(),false)
+   await bench.getByLabel('Active construction').selectOption(buildId)
+   await bench.getByRole('button',{name:/Manual Route Part/}).click()
+   assert.equal(await inspector.getByText('Not compatible',{exact:true}).count(),1)
+   assert.equal(await inspector.getByRole('button',{name:'Install on selected build'}).isEnabled(),false)
+   await bench.getByLabel('Search capability parts').fill('Basic Interface')
+   await inspector.getByRole('heading',{name:'Basic Interface Part'}).waitFor()
+   assert.equal(await inspector.getByText('3 TRX',{exact:true}).count(),1)
+   assert.equal(await inspector.getByRole('button',{name:'Install on selected build'}).isEnabled(),false)
+   await inspector.getByRole('button',{name:'Acquire · 3 TRX',exact:true}).click()
+   await page.waitForFunction(()=>{const button=[...document.querySelectorAll('[data-ff-selected-equipment] button')].find(b=>b.innerText==='Install on selected build');return button&&!button.disabled},null,{timeout:20000})
+   await inspector.getByRole('button',{name:'Install on selected build'}).click()
+   await page.waitForFunction(()=>{const button=[...document.querySelectorAll('[data-ff-selected-equipment] button')].find(b=>b.innerText==='Install on selected build');return button&&button.disabled})
+   assert.deepEqual(actions.map(a=>a.action),['purchase_item','apply_build_item'])
+   assert.equal(await inspector.getByRole('button',{name:'Install on selected build'}).isEnabled(),false)
+   assert.equal(await bench.getByText('Included · 0 TRX').count(),1)
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+   assert.equal(await bench.evaluate(el=>el.scrollWidth>el.clientWidth+1),false)
+   if(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){fs.mkdirSync(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR,{recursive:true});await inspector.locator('[data-equipment-mode="part"]').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/equipment-'+width+'.png'})}
+   await inspector.getByRole('button',{name:'Inspect assembly and fitted parts'}).click()
+   await page.locator('[data-file-folder-active-build] [data-equipment-mode="build"]').waitFor()
+   assert.ok(await page.getByText('Basic Interface Part',{exact:true}).count()>0)
+   console.log(width+'px: rendered equipment inspector, exact TRX price, compatibility, acquired inventory, applied part, inclusion and assembly passed.')
+   await context.close()
+  }finally{await browser.close()}
+ }
+})().catch(error=>{console.error(error);process.exitCode=1})
