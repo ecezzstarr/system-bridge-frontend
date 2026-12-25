@@ -32,6 +32,38 @@ const post={id:'11111111-1111-4111-8111-111111111111',title:'Synthetic clip',cre
       }))
       assert.deepEqual(manifests.map(m=>m.id),['/','/carrier','/system-switch'])
       assert.deepEqual(manifests.map(m=>m.start_url),['/','/carrier','/system-switch/app'])
+      // Independent launcher IDs with a common origin scope allow traversal on one install.
+      assert.deepEqual(manifests.map(m=>m.scope),['/','/','/'])
+      const targets=[['Weave','/'],['Carrier','/carrier'],['System Switch','/system-switch/app'],['System Store','/system-store']]
+      for(const [,start] of targets.slice(0,3)){
+        await page.goto(origin+start)
+        for(const [label,route] of targets){
+          const nav=page.getByRole('navigation',{name:'Weave ecosystem apps'})
+          const link=nav.getByRole('link',{name:label,exact:true})
+          await link.waitFor({state:'visible'})
+          assert.equal(await link.getAttribute('href'),route)
+          await link.click()
+          await page.waitForURL(u=>u.origin===origin&&u.pathname===route)
+          assert.equal(ctx.pages().length,1,'Ecosystem traversal uses the same page, no compulsory installation or new tab')
+        }
+      }
+      const listing=await ctx.request.get(origin+'/api/system-store?category=WEAVE')
+      assert.equal(listing.status(),200)
+      const apps=(await listing.json()).systems.filter(a=>['weave','carrier','system-switch'].includes(a.public_slug))
+      assert.equal(apps.length,3)
+      for(const app of apps){
+        assert.equal(app.ecosystem_id,'weave-of-presence')
+        assert.equal(app.navigation_scope,'/')
+        assert.equal(app.additional_install_required,false)
+        assert.equal(app.price,0)
+        const launch=await ctx.request.get(origin+app.launch_url,{maxRedirects:0})
+        assert.equal(launch.status(),302)
+        assert.equal(launch.headers().location,app.entry_url)
+        const install=await ctx.request.get(origin+app.download_url,{maxRedirects:0})
+        assert.equal(install.status(),302)
+        assert.equal(install.headers().location,app.public_slug==='weave'?'/download':app.entry_url)
+      }
+
       await page.goto(origin+'/carrier')
       await page.getByRole('heading',{name:'Carrier',exact:true}).waitFor()
       assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'),'/carrier/manifest.webmanifest')

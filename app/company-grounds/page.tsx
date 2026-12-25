@@ -332,6 +332,7 @@ export default function CompanyGrounds(){
         <Link href="/enterprise">Enterprise</Link>
         <Link href="/stream">Streaming</Link>
         <Link href="/carrier">Carrier · free public web</Link>
+        <Link href="/system-switch/app">System Switch · app entrance</Link>
         <Link href="/company-overview">How Weave works</Link>
         <Link href="/company">Company information</Link>
         <Link href="/terms">Terms</Link>

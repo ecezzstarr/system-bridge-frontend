@@ -132,6 +132,7 @@ export function AppHeader(_props: AppHeaderProps) {
         <a href={'/' + effectiveUser.role + '/dashboard'} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Department workspace</a>
       )}
       <a href="/" className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Company Grounds</a>
+      <Link href="/system-store" prefetch={false} onClick={()=>setAccountOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold">Apps &amp; systems</Link>
       <AmbiencePreferenceControl />
       <button
         type="button"

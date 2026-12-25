@@ -1,3 +1,4 @@
+import { WeaveAppLinks } from '@/components/weave/eco-app-links'
 import { WEAVE_ECOSYSTEM_APPS } from '@/lib/weave-ecosystem-apps'
 import { EnvironmentDownloads } from '@/components/system-store/environment-downloads'
 import { WEAVE_OFFICIAL_APPS, WEAVE_OFFICIAL_APP_ICON, WEAVE_OFFICIAL_APP_PUBLISHER, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
@@ -39,7 +40,8 @@ export default async function WeaveSystemStorePage(){
       <div className="mx-auto max-w-7xl">
         <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-cyan-300"><Boxes className="h-4 w-4"/>WEAVE System Store</p>
         <h1 className="mt-4 max-w-5xl text-4xl font-black tracking-tight sm:text-6xl">The official home for Weave apps.</h1>
-        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Install Weave, System Switch and Carrier as distinct apps in one company ecosystem. Download other tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
+        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Choose Weave, System Switch or Carrier. Installing just one is enough to open the whole ecosystem; additional installations are optional. Download other tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
+        <WeaveAppLinks current="system-store" className="mt-5"/>
         <div className="mt-7 flex flex-wrap gap-2 text-[9px] font-black uppercase tracking-wider text-slate-400">
           <span className="rounded-full border border-white/10 px-4 py-2">Official WEAVE release</span>
           <span className="rounded-full border border-white/10 px-4 py-2">Publisher identity</span>
@@ -62,7 +64,7 @@ export default async function WeaveSystemStorePage(){
       <div className="grid gap-4 sm:grid-cols-2">{WEAVE_ECOSYSTEM_APPS.map(app=><article key={app.slug} data-ecosystem-app={app.slug} className="rounded-[1.6rem] border border-cyan-300/20 bg-[#101824] p-5 md:p-6">
         <p className="text-xs font-bold uppercase tracking-wide text-cyan-300">Official app · Free to install</p><h3 className="mt-2 text-2xl font-black">{app.name}</h3>
         <p className="mt-2 text-sm leading-6 text-slate-300">{app.description}</p><p className="mt-2 text-xs text-slate-400">{app.access}</p>
-        <div className="mt-4 flex flex-wrap gap-3"><Link href={'/system-store/'+app.slug} className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 text-sm">App details</Link><a href={app.startUrl} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-[#10203a]">Open / install <ExternalLink className="h-4 w-4"/></a></div>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href={'/system-store/'+app.slug} className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 text-sm">App details</Link><Link href={app.startUrl} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-[#10203a]">Open <ArrowRight className="h-4 w-4"/></Link><a href={'/api/system-store/'+app.slug+'/download'} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm"><Download className="h-4 w-4"/>Install</a></div>
       </article>)}</div>
     </section>
 

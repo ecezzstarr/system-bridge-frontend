@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
     customer_door_slug:null,
     first_party:true,
     install_url:`/system-store/${WEAVE_FIRST_PARTY_SYSTEM.publicSlug}`,
+    manifest_url:WEAVE_FIRST_PARTY_SYSTEM.manifestUrl, download_url:'/api/system-store/weave/download', launch_url:'/api/system-store/weave/launch', ecosystem_id:'weave-of-presence', navigation_scope:'/', additional_install_required:false,
   }]:[]
 
   const firstPartyApps=WEAVE_OFFICIAL_APPS.filter(app=>
@@ -88,7 +89,7 @@ export async function GET(request: NextRequest) {
     weave_system_id:'weave-'+app.slug, public_slug:app.slug, system_name:app.name, summary:app.description,category:'WEAVE',
     icon_url:WEAVE_FIRST_PARTY_SYSTEM.iconUrl,price:0,currency:'NGN',distribution_scope:'official',package_type:'pwa',
     version_id:'official-'+app.slug,version_name:getWeaveFirstPartyVersion(),version_code:1,package_name:app.name+' PWA',
-    entry_url:app.startUrl,manifest_url:app.manifestUrl,install_url:'/system-store/'+app.slug,
+    entry_url:app.startUrl,manifest_url:app.manifestUrl,install_url:'/system-store/'+app.slug,download_url:'/api/system-store/'+app.slug+'/download',launch_url:'/api/system-store/'+app.slug+'/launch',ecosystem_id:'weave-of-presence',navigation_scope:'/',additional_install_required:false,
     publisher_name:WEAVE_FIRST_PARTY_SYSTEM.publisherName,publisher_business:'WEAVE',first_party:true,
   }))
   return NextResponse.json({ systems:[...official,...ecosystem,...firstPartyApps,...(systems??[]).filter(row=>!WEAVE_ECOSYSTEM_APPS.some(app=>app.slug===row.public_slug))], client_catalog_available:systems!==null }, {

@@ -123,7 +123,7 @@ function EcosystemAppDetail({app}:{app:WeaveEcosystemApp}){
      <h1 className="mt-2 text-4xl font-black">{app.name}</h1>
      <p className="mt-4 text-slate-300">{app.description}</p><p className="mt-2 text-slate-300">{app.access}</p>
      <a href={app.startUrl} className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-cyan-300 px-5 font-bold text-[#10203a]">Open {app.name}<ExternalLink className="h-4 w-4"/></a>
-     <p className="mt-4 text-sm text-slate-400">Open the app and use your browser's Install app or Add to Home Screen option. It has a separate launcher identity and shares Weave's current release. Existing company permissions remain unchanged.</p>
+     <p className="mt-4 text-sm text-slate-400">Open the app and use your browser's Install app or Add to Home Screen option. Its separate launcher is optional: any one of Weave, Carrier and System Switch can open the full ecosystem. Existing company permissions remain unchanged.</p>
    </section>
  </div></main>
 }

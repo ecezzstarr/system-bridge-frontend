@@ -42,6 +42,7 @@ export function companyGroundsDirectory(role?: string | null) {
     { id:'file', title:'File Folders', description:'Preview a private workspace for your business and a Customer Door where people can shop.', href:'/file-folder-preview', keywords:'business enterprise customer door preview' },
     { id:'market', title:'Customer Market', description:'Visit Customer Doors that are open for business.', href:'/market', keywords:'customer door baker shop order buyer business' },
     { id:'movies', title:'Carrier', description:'Explore the free public web, Movie Center and wider Weave ecosystem.', href:'/carrier', keywords:'carrier entertainment watch video movie tiktok youtube funny' },
+    { id:'switch', title:'System Switch', description:'Open the shared participation world from any Weave app; normal account permissions apply.', href:'/system-switch/app', keywords:'system switch bridge radiance app ecosystem' },
     { id:'events', title:'Event Ground', description:'See what’s happening in Weave.', href:department ? role==='client' ? '/client/event' : '/event' : '/flame-event', keywords:'flame event burning river country formation' },
     { id:'store', title:'System Store', description:'Find apps and systems distributed through Weave.', href:'/system-store', keywords:'install download apps systems' },
     { id:'help', title:'Support', description:'Find help for the work you’re doing.', href:'/support', keywords:'help contact' },
