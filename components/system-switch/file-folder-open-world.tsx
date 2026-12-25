@@ -4,6 +4,8 @@ import {FlameSubscriptionPanel,notifyFlameUsage} from '@/components/flame-subscr
 import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { deriveProductiveInfrastructure } from '@/lib/file-folder-productive-infrastructure'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
+import { equipmentClass,isInstallableEquipment,equipmentPrice } from '@/lib/file-folder-equipment'
+import { EquipmentRender } from './file-folder-equipment-render'
 import { isBuildPartCompatible } from '@/lib/file-folder-build-compatibility'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
 import GenerativeFormationWorkshop from './generative-formation-workshop'
@@ -58,6 +60,7 @@ type Props = {
   fileFolderTier?: string
   worldAppearance?: FileFolderWorldAppearance
   embedded?: boolean
+  mechanizedConsole?: boolean
   worldApiPath?: string
 }
 
@@ -146,6 +149,7 @@ export default function FileFolderOpenWorld({
   fileFolderTier = 'standard',
   worldAppearance,
   embedded = false,
+  mechanizedConsole = false,
   worldApiPath = '/api/client/file-folder-world',
 }: Props) {
   const { orderFor } = useEnvironmentOrganizer()
@@ -170,6 +174,9 @@ export default function FileFolderOpenWorld({
   const [premiumFocusMaterial,setPremiumFocusMaterial]=useState('')
   const [premiumShowAllMaterials,setPremiumShowAllMaterials]=useState(false)
   const [boostTargetId,setBoostTargetId]=useState('')
+  const [partTargetId,setPartTargetId]=useState('')
+  const [partSearch,setPartSearch]=useState('')
+  const [partSelection,setPartSelection]=useState('')
   const [buildDrafts,setBuildDrafts]=useState<Record<string,{title:string;purpose:string}>>({})
   const { recordOutput } = usePresenceCamera()
   const buildStateRef=useRef<Map<string,string>>(new Map())
@@ -352,16 +359,19 @@ export default function FileFolderOpenWorld({
     }
     enterDistrict(nextStep.destination)
   }
-  const availableBuildItems = (world?.inventory || []).filter((item: any) => Number(item.quantity || 0) > 0)
-  const isCapabilityPart=(item:any)=>{
-    const category=String(item?.category||'')
-    const effect=String(item?.build_effect||'component')
-    return category==='accessible_part'||category==='build_part'||category==='institution_part'||category==='health_part'||category==='civic_part'||category.endsWith('_upgrade')||
-      ['route_capacity','legion_capacity','stream_capacity','audience_capacity','ai_node','automation','verification'].includes(effect)
-  }
-  const buildPartItems = (world?.items || []).filter((item:any)=>item.build_effect!=='speed_boost'&&isCapabilityPart(item))
-  const buildMarketItems = (world?.items || []).filter((item: any) => item.build_effect !== 'speed_boost'&&!isCapabilityPart(item))
+  const catalogItems=(world?.items||[]) as any[]
+  const itemByKey=new Map(catalogItems.map(item=>[String(item.item_key),item]))
+  const availableBuildItems = (world?.inventory || []).filter((item: any) => Number(item.quantity || 0) > 0 && itemByKey.has(String(item.item_key)) && isInstallableEquipment(itemByKey.get(String(item.item_key))))
+  const buildPartItems = catalogItems.filter(item=>equipmentClass(item)==='part')
+  const includedDoorParts = catalogItems.filter(item=>equipmentClass(item)==='included')
+  const buildMarketItems = catalogItems.filter(item=>equipmentClass(item)==='kit')
     .sort((a:any,b:any)=>fileFolderTier==='premium'?Number(b.item_key===premiumFocusMaterial)-Number(a.item_key===premiumFocusMaterial):0)
+  const partTarget=activeBuilds.find((build:any)=>build.id===partTargetId)||null
+  const filteredParts=buildPartItems.filter(item=>[item.name,item.item_key,item.category,item.description].some(value=>String(value||'').toLowerCase().includes(partSearch.trim().toLowerCase())))
+  const selectedPart=filteredParts.find(item=>item.item_key===partSelection)||filteredParts[0]||null
+  const partFits=Boolean(partTarget&&selectedPart&&isBuildPartCompatible(String(selectedPart.build_effect||'component'),String(partTarget.system_type)))
+  const partCompatibleBlueprints=selectedPart?(world?.blueprints||[]).filter((blueprint:any)=>isBuildPartCompatible(String(selectedPart.build_effect||'component'),String(blueprint.system_type))):[]
+  const selectedPartPrice=equipmentPrice(selectedPart?.price_flame_coin)
   const premiumFocusRecord=(world?.blueprints||[]).find((item:any)=>item.blueprint_key===premiumFocusBlueprint)
   const boostItems = (world?.items || []).filter((item: any) => item.build_effect === 'speed_boost')
   const filteredBlueprints = (world?.blueprints || []).filter((blueprint:any)=>{
@@ -480,6 +490,14 @@ export default function FileFolderOpenWorld({
       </header>
       </details>
 
+      {fileFolderTier==='standard'&&<section data-standard-website-entry className="border-b border-stone-300/40 bg-[linear-gradient(135deg,#e0e7df,#f7f4eb)] p-4 text-stone-900 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-wider text-teal-900">Standard File Folder · Website & platform hosting</p>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Establish your presence on the web.</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-700">Design your own business, portfolio or technology website. Keep a private draft, preview it and publish at a Weave-managed public address. Build more advanced systems in App &amp; Platform as your idea develops.</p>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href="/client/website-studio" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-teal-800 px-4 py-3 text-sm font-semibold text-white">Open Website Studio <ChevronRight className="h-4 w-4"/></Link><button onClick={()=>enterDistrict('blueprint_foundry')} className="min-h-12 rounded-xl border border-teal-700/40 bg-white/70 px-4 py-3 text-sm font-semibold text-teal-900">Plan a custom platform</button></div>
+        <p className="mt-3 text-xs text-stone-600">Your existing Customer Door construction and other workshops remain available. Hosted websites depend on the Weave server connection.</p>
+      </section>}
+
       {fileFolderTier!=='pro'&&<section data-file-folder-career-journey="choose-acquire-build-parts-boost-operate-earn" className="border-b border-amber-300/25 bg-[radial-gradient(ellipse_at_top_left,rgba(183,134,65,.16),transparent_72%)] p-4 text-white sm:p-6">
         <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Build your online career · Company of Time</p>
         <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">Choose a job. Build its system. Start serving customers.</h2>
@@ -502,8 +520,8 @@ export default function FileFolderOpenWorld({
         <p className="mt-4 text-xs leading-6 text-stone-300">The company supplies buildable systems and charges only displayed fees. Actual earnings depend on verified customer jobs, agreed prices and genuine operating costs, not on purchasing a blueprint.</p>
       </section>}
 
-      <div className="min-h-[520px] sm:min-h-[650px]">
-        {fileFolderTier==='standard'
+      <div className={mechanizedConsole?"min-h-0":"min-h-[520px] sm:min-h-[650px]"}>
+        {mechanizedConsole?null:fileFolderTier==='standard'
           ? <FileFolderStandardLivingWorld appearance={worldAppearance||resolveFileFolderAppearance('standard')}
               districts={visibleDistricts} active={district} onEnter={enterDistrict}
               systems={world?.systems?.length||0} building={activeBuilds.length} builds={activeBuilds}
@@ -669,6 +687,7 @@ export default function FileFolderOpenWorld({
                   const progress = buildProgress(build,now)
                   return <div key={build.id} id={'ff-build-'+build.id} tabIndex={-1} data-file-folder-active-build={build.id} className={`rounded-2xl border p-5 ${initialBuildId===build.id?'border-amber-200/60 bg-amber-400/[0.09]':'border-amber-300/15 bg-amber-400/[0.04]'}`}>
                     <div className="flex items-start justify-between gap-4"><div>{initialBuildId===build.id&&<p className="mb-2 text-[9px] font-black uppercase tracking-wide text-amber-200">Structure selected from your world</p>}<p className="text-xs font-bold text-white">{build.title}</p><p className="mt-1 text-[10px] text-slate-500">{build.system_type.replaceAll('_',' ')}</p></div><div className="flex items-center gap-1 text-[10px] text-amber-300"><Clock3 className="h-3.5 w-3.5"/>{duration(remaining)}</div></div>
+                    <div className="mt-4"><EquipmentRender item={build} mode="build" progress={progress} installed={(build.applied_parts||[]).length}/></div>
                     <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-amber-300/80" style={{width:`${progress}%`}} /></div>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[9px]">
                       <span className="rounded-full border border-amber-300/15 bg-amber-400/5 px-2.5 py-1 font-black uppercase tracking-wider text-amber-200">Live speed ×{Number(build.speed_multiplier || 1).toFixed(2)}</span>
@@ -735,6 +754,7 @@ export default function FileFolderOpenWorld({
                       : `${effectiveMinutes}m`
                   return <div key={blueprint.blueprint_key} className="rounded-2xl border border-white/15 bg-white/[0.035] p-5">
                     <div className="flex items-start justify-between gap-3"><div><p className="text-[8px] font-black uppercase tracking-[0.14em] text-violet-300">{branchLabel(blueprint.district)}</p><h4 className="mt-1 text-lg font-bold text-white">{blueprint.name}</h4></div><span className="shrink-0 rounded-lg border border-amber-200/25 bg-amber-300/[.07] px-3 py-2 text-xs font-semibold text-amber-100">Real build: {effectiveLabel} · base {blueprint.build_hours}h</span></div>
+                    <div className="mt-3"><EquipmentRender item={blueprint} mode="blueprint"/></div>
                     <div className="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-400/[.035] p-3" data-file-folder-career-service={blueprint.blueprint_key}>
                       <p className="text-xs font-bold uppercase tracking-wide text-cyan-200">The job this system supports</p>
                       <p className="mt-2 text-sm leading-6 text-slate-200">{blueprint.description||'A digital service defined by this blueprint and its actual functions.'}</p>
@@ -743,8 +763,9 @@ export default function FileFolderOpenWorld({
                     <div data-file-folder-build-quote={blueprint.blueprint_key} className="mt-3 rounded-xl border border-violet-300/20 bg-violet-400/[.04] p-3 text-[11px] leading-6 text-slate-200">
                       <p className="font-black text-amber-100">Acquire &amp; Build Price</p>
                       <p>Materials: {quote.materialRequired} × {quote.materialName} · {quote.materialOwned} owned</p>
+                      <p>Compatible optional modules: <strong>{buildPartItems.filter(item=>isBuildPartCompatible(String(item.build_effect||'component'),String(blueprint.system_type))).length}</strong> · <button type="button" className="underline text-sky-200" onClick={()=>{setPartSearch('');enterDistrict('parts_workshop')}}>Inspect parts</button></p>
                       {quote.priceAvailable ? <>
-                        <p>Kit price: <strong><UsdValue trx={quote.unitPrice} /> each</strong> · Full requirement: <UsdValue trx={quote.requiredMaterialCost} /></p>
+                        <p>Kit price: <strong>{quote.unitPrice.toLocaleString()} TRX · <UsdValue trx={quote.unitPrice} /> each</strong> · Full requirement: <UsdValue trx={quote.requiredMaterialCost} /></p>
                         <p className="font-black text-emerald-200">Still to acquire: {quote.materialMissing} kit(s) · <UsdValue trx={quote.acquireCost} /></p>
                       </> : <p role="alert" className="font-bold text-amber-200">Kit pricing is unavailable. Administrations must publish this item before acquisition.</p>}
                       {quote.materialMissing>0&&!quote.purchaseAvailable&&<p role="alert" className="text-amber-200">Required kit is not currently published for purchase.</p>}
@@ -773,7 +794,8 @@ export default function FileFolderOpenWorld({
               </div>}
               <div className="mt-5 grid gap-3 md:grid-cols-2">
                 {buildMarketItems.filter((item:any)=>fileFolderTier!=='premium'||!premiumFocusMaterial||premiumShowAllMaterials||item.item_key===premiumFocusMaterial).map((item:any) => <div key={item.item_key} id={'ff-material-'+item.item_key} tabIndex={-1} className="rounded-2xl border border-emerald-300/10 bg-emerald-400/[0.035] p-5">
-                  <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-emerald-300">{item.category}</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[8px] text-slate-500">USD</p></div></div>
+                  <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-emerald-300">{item.category}</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[10px] text-slate-300">{Number(item.price_flame_coin).toLocaleString()} TRX</p></div></div>
+                  <div className="mt-3"><EquipmentRender item={item} compact/></div>
                   <p className="mt-3 text-xs leading-5 text-slate-400">{item.description}</p>
                   <div className="mt-3 rounded-xl border border-emerald-300/10 bg-black/20 px-3 py-2 text-[9px] leading-4 text-slate-400">
                     <span className="font-black uppercase tracking-wider text-emerald-300">Operating result · </span>
@@ -794,14 +816,47 @@ export default function FileFolderOpenWorld({
               <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-400">Parts are an open market, not a wealth gate. A Standard Client can choose inexpensive, narrower capabilities and operate them for as long as needed. More advanced parts increase capacity, automation and reach; they do not erase the value of a modest working system. Install purchased capability into a compatible active structure in Formation Yard.</p>
               {fileFolderTier==='premium'&&<p className="mt-3 text-xs text-[#ead0a5]">Premium capability parts may extend capacity or automation, but they are optional. Match each purchased part to the active system before installing it.</p>}
               {fileFolderTier!=='premium'&&<div className="mt-4 border-l border-amber-300/20 bg-amber-300/[0.025] p-4" data-standard-growth-path="time-capital-continuum"><p className="text-[8px] font-black uppercase tracking-[.16em] text-amber-200">Standard growth path</p><p className="mt-2 text-[10px] leading-5 text-slate-400">Low capital can be exchanged for longer time and smaller capability. Operate what you can afford, preserve field evidence, earn, add parts, connect systems and expand. Enterprise remains reachable through sustained movement and recognition.</p></div>}
-              <div className="mt-5 grid gap-3 md:grid-cols-2">
-                {buildPartItems.map((item:any)=><div key={item.item_key} className="border-l border-sky-300/20 bg-sky-400/[0.025] p-5">
-                  <div className="flex items-start justify-between gap-3"><div><p className="text-[8px] font-black uppercase tracking-[.15em] text-sky-300">{String(item.category||'build part').replaceAll('_',' ')}</p><h4 className="mt-1 font-bold text-white">{item.name}</h4></div><div className="text-right"><p className="text-sm font-black text-amber-200">{Number(item.price_flame_coin).toLocaleString()} FC</p>{item.category==='accessible_part'&&<p className="mt-1 text-[7px] font-black uppercase tracking-wider text-emerald-300">Accessible part</p>}</div></div>
-                  <p className="mt-3 text-xs leading-5 text-slate-400">{item.description}</p>
-                  <p className="mt-3 text-[9px] leading-4 text-slate-500"><span className="font-black uppercase text-sky-300">Installed capability · </span>{operatingEffect(item)}</p>
-                  <div className="mt-3 flex items-center justify-between text-[9px]"><span className="text-slate-500">Workshop inventory</span><span className="font-black text-white">{Number(inventory.get(item.item_key)||0)} owned</span></div>
-                  <button disabled={busy===item.item_key} onClick={()=>act({action:'purchase_item',item_key:item.item_key,quantity:1},item.item_key)} className="mt-4 border border-sky-300/20 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-sky-100 disabled:opacity-40">{busy===item.item_key?'Acquiring…':'Acquire part'}</button>
-                </div>)}
+              <div data-ff-equipment-bench style={{backgroundImage:'linear-gradient(rgba(238,243,238,.95),rgba(220,230,223,.9)), url(/weave/materials/machined-aluminum.webp)',backgroundSize:'auto, 256px 256px'}} className="mt-5 overflow-hidden rounded-xl border border-[#adbdb7] bg-[#e6ebe7] text-[#17332e] shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#a7bcb3] bg-[#d4ded8] px-4 py-3">
+                  <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#526b61]">Assembly control</p><h4 className="text-lg font-bold">Capability equipment</h4></div>
+                  <span className="rounded-md border border-[#9fb3a9] bg-white px-2 py-1.5 text-xs font-semibold">{buildPartItems.length} published modules</span>
+                </div>
+                <div className="grid gap-3 border-b border-[#a7bcb3] p-3 sm:grid-cols-2">
+                  <label className="min-w-0 text-sm font-semibold">Active construction
+                    <select value={partTarget?.id||''} onChange={e=>setPartTargetId(e.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-[#8ea49c] bg-white p-2.5 text-sm">
+                      <option value="">{activeBuilds.length?'Select a build':'No active build'}</option>
+                      {activeBuilds.map((build:any)=><option key={build.id} value={build.id}>{build.title}</option>)}
+                    </select>
+                  </label>
+                  <label className="min-w-0 text-sm font-semibold">Search every published part<input aria-label="Search capability parts" value={partSearch} onChange={e=>setPartSearch(e.target.value)} placeholder="Interface, route, ledger, automation…" className="mt-1 min-h-12 w-full rounded-lg border border-[#8ea49c] bg-white p-2.5 text-sm"/></label>
+                </div>
+                <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                  <div className="border-b border-[#a7bcb3] p-3 lg:border-b-0 lg:border-r">
+                    <p className="mb-2 text-xs font-semibold">Select a component · {filteredParts.length} results</p>
+                    <div role="group" aria-label="Published capability parts" className="flex gap-2 overflow-x-auto pb-2 lg:grid lg:max-h-[29rem] lg:grid-cols-2 lg:overflow-y-auto lg:overflow-x-hidden">
+                      {filteredParts.map(item=><button key={item.item_key} type="button" aria-pressed={selectedPart?.item_key===item.item_key} onClick={()=>setPartSelection(item.item_key)} className={'w-[136px] min-w-[136px] shrink-0 overflow-hidden rounded-lg border p-2 text-left sm:w-[158px] sm:min-w-[158px] lg:w-auto lg:min-w-0 '+(selectedPart?.item_key===item.item_key?'border-[#24736a] ring-1 ring-[#24736a] bg-[#f4fbf7]':'border-[#aebfb5] bg-[#f3f6f2]')}>
+                        <EquipmentRender item={item} compact/><p className="mt-2 text-xs font-bold leading-5">{item.name}</p><p className="text-xs font-medium text-[#416153]">{equipmentPrice(item.price_flame_coin)===null?'Price unavailable':Number(item.price_flame_coin).toLocaleString()+' TRX'} · {Number(inventory.get(item.item_key)||0)} owned</p>
+                      </button>)}
+                      {!filteredParts.length&&<p className="p-3 text-sm">No parts match your search.</p>}
+                    </div>
+                  </div>
+                  <div className="min-w-0 p-4">
+                  {selectedPart?<div data-ff-selected-equipment={selectedPart.item_key}>
+                    <EquipmentRender item={selectedPart}/><p className="mt-3 text-[10px] font-bold uppercase tracking-[.15em] text-[#49645a]">{String(selectedPart.category).replaceAll('_',' ')}</p>
+                    <h4 className="text-xl font-bold">{selectedPart.name}</h4>
+                    <p className="mt-2 text-sm leading-6 text-[#3f574d]">{selectedPart.description}</p>
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-y border-[#a7bcb3] py-3"><div><p className="text-xs font-semibold">Unit price</p><p className="text-lg font-bold">{selectedPartPrice===null?'Unavailable':selectedPartPrice.toLocaleString()+' TRX'}</p>{selectedPartPrice!==null&&<p className="text-sm"><UsdValue trx={selectedPartPrice}/></p>}</div><div><p className="text-xs font-semibold">Owned inventory</p><p className="text-lg font-bold">{Number(inventory.get(selectedPart.item_key)||0)}</p><p className="text-xs">{partTarget?(partFits?'Fits selected build':'Not compatible'):'Select an active build'}</p></div></div>
+                    <p className="mt-3 text-sm leading-6"><strong>Installed effect:</strong> {operatingEffect(selectedPart)} Installation records the capability. A new software adapter or external service still requires an operational test.</p>
+                    <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold">Compatible published blueprints ({partCompatibleBlueprints.length})</summary><div className="mt-2 flex flex-wrap gap-2">{partCompatibleBlueprints.map((b:any)=><button key={b.blueprint_key} type="button" onClick={()=>{setBlueprintSearch(b.blueprint_key);enterDistrict('blueprint_foundry')}} className="rounded border border-[#8ea49c] bg-white px-2 py-2 text-xs font-semibold">{b.name}</button>)}</div></details>
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                      <button type="button" disabled={Boolean(busy)||selectedPartPrice===null} onClick={()=>act({action:'purchase_item',item_key:selectedPart.item_key,quantity:1},selectedPart.item_key)} className="min-h-12 rounded-lg border border-[#698f80] bg-white px-3 text-sm font-bold disabled:opacity-40">{busy===selectedPart.item_key?'Acquiring…':selectedPartPrice===null?'Price unavailable':'Acquire · '+selectedPartPrice.toLocaleString()+' TRX'}</button>
+                      <button type="button" disabled={Boolean(busy)||!partFits||Number(inventory.get(selectedPart.item_key)||0)<1} onClick={()=>partTarget&&act({action:'apply_build_item',build_id:partTarget.id,item_key:selectedPart.item_key},'part:'+selectedPart.item_key)} className="min-h-12 rounded-lg bg-[#236c62] px-3 text-sm font-bold text-white disabled:opacity-40">Install on selected build</button>
+                    </div>
+                    <button type="button" onClick={()=>enterDistrict(partTarget?'formation_yard':'blueprint_foundry')} className="mt-3 min-h-11 text-sm font-semibold underline">{partTarget?'Inspect assembly and fitted parts':'Choose a blueprint to construct'}</button>
+                  </div>:<p className="text-sm">Choose a published module to inspect it.</p>}
+                  </div>
+                </div>
+                {includedDoorParts.length>0&&<div className="border-t border-[#a7bcb3] p-4"><h4 className="font-bold">Customer Door foundation · included</h4><p className="mt-1 text-sm">These required components come with Customer Door formation; they are not optional purchases.</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{includedDoorParts.map(item=><div key={item.item_key} className="min-w-0 rounded border border-[#a7bcb3] bg-white p-2"><EquipmentRender item={item} compact/><p className="mt-1 text-xs font-semibold">{item.name}</p><p className="text-xs">Included · 0 TRX</p></div>)}</div></div>}
               </div>
             </div>
           )}
@@ -824,9 +879,10 @@ export default function FileFolderOpenWorld({
               {boostItems.length===0&&<p className="mt-4 rounded-xl border border-amber-200/20 p-4 text-sm text-amber-100">No acceleration boosters are currently published for purchase. Your real-time construction continues normally.</p>}
               <div className="mt-5 grid gap-3 md:grid-cols-2">
                 {boostItems.map((item:any) => <div key={item.item_key} className="rounded-2xl border border-amber-300/12 bg-amber-400/[0.035] p-5">
-                  <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-amber-300">Live acceleration</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[8px] text-slate-500">USD</p></div></div>
+                  <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-amber-300">Live acceleration</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[10px] text-slate-300">{Number(item.price_flame_coin).toLocaleString()} TRX</p></div></div>
                   <p className="mt-3 text-xs leading-5 text-slate-400">{item.description}</p>
                   <p className="mt-3 text-sm text-slate-200">You already own: {Number(inventory.get(item.item_key) || 0)}</p>
+                  <div className="mt-3"><EquipmentRender item={item} compact/></div>
                   <p className="mt-2 inline-flex rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-sm font-bold text-amber-100">After installation · ×{Number(item.effect_value || 1).toFixed(2)} build speed effect</p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button disabled={busy===item.item_key} onClick={()=>act({action:'purchase_item',item_key:item.item_key,quantity:1},item.item_key)} className="min-h-12 rounded-xl border border-amber-300/30 bg-amber-400/10 px-4 py-2 text-sm font-bold text-amber-100 disabled:opacity-50">{busy===item.item_key?'Purchasing…':'Buy for '+usd(item.price_flame_coin)}</button>
@@ -845,6 +901,7 @@ export default function FileFolderOpenWorld({
                 {(world?.systems || []).length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-500">No system has finished construction yet.</p>}
                 {(world?.systems || []).map((system:any) => <div key={system.id} className="rounded-2xl border border-sky-300/15 bg-sky-400/[0.035] p-5">
                   <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] uppercase tracking-wider text-sky-300">{system.system_type.replaceAll('_',' ')}</p><h4 className="mt-1 font-bold text-white">{system.title}</h4></div><CheckCircle2 className="h-5 w-5 text-emerald-300"/></div>
+                  <div className="mt-3"><EquipmentRender item={system} mode="build" progress={100} installed={(system.configuration?.appliedParts||[]).length}/></div>
                   <div className="mt-4 space-y-2">{(system.entries || []).map((entry:any)=><div key={entry.id} className="flex items-start gap-3 rounded-xl border border-white/5 bg-black/20 p-3"><button aria-label={entry.status==='done'?'Reopen '+entry.title:'Complete '+entry.title} aria-pressed={entry.status==='done'} onClick={()=>act({action:'toggle_system_entry',entry_id:entry.id,status:entry.status==='done'?'open':'done'},entry.id)} className={`ff-entry-toggle mt-0.5 h-4 w-4 rounded-full border ${entry.status==='done'?'border-emerald-300 bg-emerald-300':'border-slate-600'}`}/><div><p className={`text-xs font-semibold ${entry.status==='done'?'text-slate-500 line-through':'text-slate-200'}`}>{entry.title}</p>{entry.body&&<p className="mt-1 text-[10px] leading-4 text-slate-500">{entry.body}</p>}{entry.evidence_type&&entry.evidence_type!=='internal'&&<p className="mt-1 text-[8px] font-black uppercase tracking-wider text-emerald-300/70">Field evidence · {String(entry.evidence_type).replaceAll('_',' ')}</p>}</div></div>)}</div>
                   <div className="ff-record-entry mt-4 flex gap-2"><input value={systemDrafts[system.id]||''} onChange={e=>setSystemDrafts({...systemDrafts,[system.id]:e.target.value})} placeholder="Record the next real operation…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs text-white"/><select value={systemEvidence[system.id]||'internal'} onChange={e=>setSystemEvidence({...systemEvidence,[system.id]:e.target.value})} className="rounded-xl border border-white/10 bg-black/30 px-2 text-[9px] font-black uppercase text-slate-300"><option value="internal">Internal</option><option value="customer_use">Customer use</option><option value="visitor_use">Visitor use</option><option value="fulfilment">Fulfilment</option><option value="delivery">Delivery</option><option value="service">Service</option><option value="revenue">Revenue</option></select><button disabled={!systemDrafts[system.id]?.trim() || busy===system.id} onClick={async()=>{await act({action:'add_system_entry',system_id:system.id,title:systemDrafts[system.id],evidence_type:systemEvidence[system.id]||'internal'},system.id);setSystemDrafts({...systemDrafts,[system.id]:''})}} className="rounded-xl bg-sky-500 px-3 text-slate-950 disabled:opacity-40"><Plus className="h-4 w-4"/></button></div>
                 </div>)}

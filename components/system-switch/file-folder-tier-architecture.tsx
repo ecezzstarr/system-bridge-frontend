@@ -89,7 +89,7 @@ export function FileFolderTierArchitecture({tier='legacy',reducedDetail=false}:{
         <boxGeometry args={[5.25,.48,.15]}/>
         <meshPhysicalMaterial color={theme.glass} transparent opacity={tier==='plus'?.87:.7} metalness={.22} roughness={.21} clearcoat={.62}/>
       </mesh>
-      <Text position={[0,1.72,.1]} fontSize={.2} color={tier==='plus'?'#132c39':'#ffffff'} anchorX="center" maxWidth={4.95}>
+      <Text font="/fonts/weave-manrope-latin.woff" position={[0,1.72,.1]} fontSize={.2} color={tier==='plus'?'#132c39':'#ffffff'} anchorX="center" maxWidth={4.95}>
         {theme.label} · WEAVE OF PRESENCE
       </Text>
     </group>

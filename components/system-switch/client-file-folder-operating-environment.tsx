@@ -40,6 +40,7 @@ import { ClientPremiumDJ } from '@/components/system-switch/client-premium-dj'
 import { ClientBridgeAiSupport } from '@/components/system-switch/client-bridge-ai-support'
 import FileFolderPresenceContinuity from '@/components/system-switch/file-folder-presence-continuity'
 import { FileFolderWorkshopInterior } from './file-folder-workshop-interior'
+import ClientMachineConsole,{type MachineStation} from './client-machine-console'
 import { ClientFileFolder3D } from '@/components/system-switch/client-file-folder-3d'
 import { getClientToken } from '@/lib/client-auth'
 import { useEnvironmentOrganizer } from '@/components/world/environment-organizer-provider'
@@ -401,6 +402,8 @@ function HostedSystem({
 export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const { isVisible, orderFor, ready } = useEnvironmentOrganizer()
   const [surface, setSurface] = useState<Surface>('command')
+  const [machineMode,setMachineMode]=useState(true)
+  const [machineStation,setMachineStation]=useState<MachineStation>('command')
   const [panelOpen, setPanelOpen] = useState(false)
   const [walkPlusTerritory,setWalkPlusTerritory]=useState(false)
   const tier = data.file_folder_tier
@@ -657,14 +660,38 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     rose: { selected: 'border-rose-300/30 bg-rose-400/10', icon: 'text-rose-300', badge: 'border-rose-300/15 bg-rose-400/5 text-rose-200' },
   }
 
+  const stationDistrict:Partial<Record<MachineStation,string>>={blueprints:'blueprint_foundry',materials:'build_market',parts:'parts_workshop',formation:'formation_yard',boost:'boost_bay',systems:'active_systems',library:'library_district'}
+  const stationSurface=(key:MachineStation):Surface=>stationDistrict[key]?'builds':key==='commerce'?'business':key==='enterprise'?'enterprise':key==='sound'?'sound':'command'
+  const stationVisible=(key:MachineStation)=>{
+    if(!surfaces.some(item=>item.key===stationSurface(key)))return false
+    const district=stationDistrict[key]
+    return !district||isVisible('/client/system-switch#studio:'+district)
+  }
+  const openMachineStation=(key:MachineStation)=>{
+    if(!stationVisible(key))return
+    setMachineStation(key);setInsideWorkshop(false);setSelectedBuildId('');setSelectedSystemId('')
+    const district=stationDistrict[key]
+    if(district){enterWorkshopDistrict(district);return}
+    setSurface(stationSurface(key));setPanelOpen(true)
+  }
+  const machineDoor=world?.customerDoor
+  const doorState=!machineDoor?'Not recorded':machineDoor.enabled===false?'Disabled':machineDoor.formation_status==='selling'&&machineDoor.enabled===true?'Selling enabled':machineDoor.formation_status==='funding_gate'?'Funding gate':'Not confirmed open'
+  const numericPower=Number(world?.buildFunding?.buildSpeedMultiplier||data.build_funding?.buildSpeedMultiplier||1)
+  if(machineMode&&!panelOpen)return <ClientMachineConsole name={territoryName} fileNumber={data.client.file_number} tier={workshopTier}
+    blueprints={blueprints.length} inventory={(Array.isArray(world?.inventory)?world.inventory:[]).reduce((n:number,item:any)=>n+Math.max(0,Number(item.quantity)||0),0)}
+    building={activeBuilds.length} systems={activeSystems.length} connections={(Array.isArray(world?.moduleConnections)?world.moduleConnections:[]).length}
+    doorState={doorState} buildPower={Number.isFinite(numericPower)?numericPower:1} visible={stationVisible}
+    onEnter={openMachineStation} onTerritory={()=>{setMachineMode(false);setPanelOpen(false)}}/>
+
   return (
     <section
-      className="ff-environment weave-system-depth relative h-[calc(100svh-4.5rem)] min-h-[560px] overflow-x-clip overflow-y-auto border-y border-cyan-200/10 bg-[#070b10] shadow-[0_34px_110px_rgba(0,0,0,.42)] sm:h-[calc(100dvh-5.5rem)] sm:min-h-[720px] sm:overflow-clip"
+      className={machineMode?"ff-machine-operation":"ff-environment weave-system-depth relative h-[calc(100svh-4.5rem)] min-h-[560px] overflow-x-clip overflow-y-auto border-y border-cyan-200/10 bg-[#070b10] shadow-[0_34px_110px_rgba(0,0,0,.42)] sm:h-[calc(100dvh-5.5rem)] sm:min-h-[720px] sm:overflow-clip"}
       data-file-folder-world="persistent-territory-interface"
       data-file-folder-tier={data.file_folder_tier}
       data-plus-phone-map={showPlusMap?'true':undefined}
       data-file-folder-panel={panelOpen ? 'interior-open' : 'territory'}
     >
+      {machineMode?<div className="ff-machine-operation-header"><button type="button" onClick={()=>setPanelOpen(false)}>← Control room</button><strong>{territoryName}</strong><span>Private · {data.client.file_number}</span></div>:<>
       <header className="ff-environment-header pointer-events-none absolute inset-x-0 top-0 z-30 border-b border-cyan-100/10 bg-[linear-gradient(180deg,rgba(4,10,16,.96),rgba(4,10,16,.78),transparent)] px-4 py-4 md:px-6 md:py-5">
         <div className="ff-phone-identity"><span className="ff-brand">W <b>WEAVE</b></span><div><h1>File Folder</h1><p>{territoryName}</p></div><div className="ff-file-badge"><strong>{data.client.file_number}</strong><small>Your File</small></div></div>
         <div className="flex items-start gap-3 md:gap-4">
@@ -792,9 +819,11 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
           Back to Plus File Folder
         </button>}
       </div>
+      {!panelOpen&&<button type="button" className="absolute top-40 right-4 z-30 rounded-lg border border-sky-200/40 bg-[#123940] px-3 py-2 text-white" onClick={()=>{setMachineMode(true);setPanelOpen(false)}}>Open mechanized workspace</button>}
+      </>}
 
       <div
-        className={`ff-workspace absolute z-40 transition-all duration-500 ease-out
+        className={machineMode?"ff-machine-workspace":`ff-workspace absolute z-40 transition-all duration-500 ease-out
           inset-x-2 bottom-[4.75rem] max-h-[56dvh]
           md:inset-y-[7.75rem] md:left-auto md:right-0 md:bottom-auto md:max-h-none
           ${data.file_folder_tier==='premium'?'md:w-[min(72rem,76vw)]':'md:w-[min(43rem,48vw)]'}
@@ -802,7 +831,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
         aria-hidden={!panelOpen}
         inert={!panelOpen}
       >
-        <div className="ff-workspace-frame flex h-full max-h-[56dvh] flex-col overflow-hidden border border-cyan-100/12 bg-[#040a12]/92 shadow-[0_30px_100px_rgba(0,0,0,.62)] backdrop-blur-2xl md:max-h-[calc(100dvh-9rem)] md:border-y md:border-l md:border-r-0">
+        <div className={machineMode?"ff-machine-frame":"ff-workspace-frame flex h-full max-h-[56dvh] flex-col overflow-hidden border border-cyan-100/12 bg-[#040a12]/92 shadow-[0_30px_100px_rgba(0,0,0,.62)] backdrop-blur-2xl md:max-h-[calc(100dvh-9rem)] md:border-y md:border-l md:border-r-0"}>
           <div className="ff-workspace-heading flex shrink-0 items-center justify-between gap-3 border-b border-cyan-100/10 bg-[#06101b]/92 px-4 py-3">
             <div className="min-w-0">
               <p className="ff-workspace-eyebrow text-[7px] font-black uppercase tracking-[.18em] text-amber-200">Inside the territory</p>
@@ -820,8 +849,8 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
               <X className="h-4 w-4"/>
             </button>
           </div>
-          <div className="ff-workspace-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 md:p-5">
-          {surface==='builds'&&insideWorkshop&&<FileFolderWorkshopInterior
+          <div className={machineMode?"ff-machine-tools p-3 sm:p-5":"ff-workspace-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 md:p-5"}>
+          {!machineMode&&surface==='builds'&&insideWorkshop&&<FileFolderWorkshopInterior
             key={formationDistrict} district={formationDistrict} tier={workshopTier}
             buildCount={activeBuilds.length} liveCount={activeSystems.length}
             progress={workshopBuild ? buildProgress(workshopBuild,now) : 0}
@@ -845,7 +874,8 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
 
         <div className="mt-3 min-w-0 md:mt-4">
 
-        {surface === 'command' && (
+        {surface==='command'&&machineMode&&machineStation==='flame'&&<ClientBridgeAiSupport />}
+        {surface === 'command' && !(machineMode&&machineStation==='flame') && (
           <div className="space-y-5">
             <div className="grid gap-3 lg:grid-cols-[1.4fr_.6fr]">
               <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-5 md:p-7">
@@ -1040,6 +1070,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                 </div>
                 <div ref={districtTools} tabIndex={-1} aria-label="Workshop tools" role="region">
                 <FileFolderOpenWorld
+                  mechanizedConsole={machineMode}
                   embedded={data.file_folder_tier==='premium'||plusPhone}
                   clientName={data.client.name}
                   fileNumber={data.client.file_number}
@@ -1102,7 +1133,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
         </div>
       </div>
 
-      {!panelOpen && !showPlusMap && !resolvingPlusViewport && (
+      {!machineMode && !panelOpen && !showPlusMap && !resolvingPlusViewport && (
         <div className="ff-world-hint pointer-events-none absolute inset-x-0 bottom-[4.7rem] z-30 flex justify-center px-4">
           <div className="rounded-full border border-cyan-100/10 bg-[#070b10]/72 px-4 py-2 text-center text-[8px] font-black uppercase tracking-[.14em] text-stone-300 backdrop-blur-xl">
             {travelingTo
