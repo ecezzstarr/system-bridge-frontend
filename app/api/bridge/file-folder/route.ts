@@ -9,6 +9,8 @@ export async function GET() {
     const shield=await getDivineShieldState()
     if (shield.active || !await fileFolderCheckoutReady()) return NextResponse.json({error:'Checkout is temporarily unavailable. Do not send TRX until it reopens.'},{status:503})
   } catch { return NextResponse.json({error:'Checkout is temporarily unavailable. Do not send TRX until it reopens.'},{status:503}) }
+  const policy=await import('@/lib/file-folder-usdt-quote')
+  const usdtAllowed=policy.usdtCheckoutEnabled()&&await policy.usdtCheckoutSchemaReady().catch(()=>false)
   const premiumPriceFlameCoin = FILE_FOLDER_PRICING.premiumFlameCoin
   const standardMinimumFlameCoin = FILE_FOLDER_PRICING.standardMinimumFlameCoin
   const standardMaximumFlameCoin = FILE_FOLDER_PRICING.standardMaximumFlameCoin
@@ -53,6 +55,6 @@ export async function GET() {
     standardPriceTrx: standardMaximumFlameCoin,
     minimumProspectPriceTrx: proNegotiatedMinimumFlameCoin,
     requiredTrx: premiumPriceFlameCoin,
-    depositMethods: ['TRX'],
+    depositMethods: usdtAllowed?['TRX','USDT']:['TRX'],
   })
 }

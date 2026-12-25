@@ -32,7 +32,7 @@ async function readPurchase(purchaseId: string) {
       buyer_name,
       buyer_email,
       buyer_phone,
-      amount_trx,
+      amount_trx,payment_method,
       file_folder_tier,
       status,
       created_at,
@@ -41,6 +41,7 @@ async function readPurchase(purchaseId: string) {
     WHERE id=${purchaseId}::uuid
     LIMIT 1
   `
+  if(purchase?.payment_method==='usdt'){const [payment]=await sql`SELECT amount_usdt FROM file_folder_purchases WHERE id=${purchaseId}::uuid`;return {...purchase,amount_usdt:payment?.amount_usdt}}
   return purchase || null
 }
 
@@ -57,6 +58,8 @@ function purchaseResponse(purchase: any, clientOwnsPurchase = false) {
       fileNumber: purchase.file_number || null,
       amountFlameCoin: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : amountFlameCoin,
       amountTrx: amountFlameCoin,
+      paymentAsset: purchase.payment_method==='usdt'?'USDT':'TRX',
+      amountUsdt: purchase.amount_usdt==null?null:Number(purchase.amount_usdt),
       usdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null,
       fileFolderTier,
       confirmedAt: purchase.confirmed_at || null,

@@ -984,7 +984,7 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
                 <div className="flex-1">
                   <p className="font-semibold text-white text-sm">{deposit.prospect_name} <span className="text-slate-500 font-normal">({deposit.prospect_phone})</span></p>
                   <p className="text-[10px] text-slate-400 mt-1">
-                    {deposit.payment_asset==='USDT' ? (deposit.payment_amount==null?'USDT amount not recorded':Number(deposit.payment_amount).toLocaleString()+' USDT') : Number(deposit.tier_trx).toLocaleString()+' TRX'} · {deposit.source === 'file_folder_purchase'
+                    {deposit.payment_asset==='USDT' ? (deposit.payment_amount==null?'USDT amount not recorded':Number(deposit.payment_amount).toLocaleString('en-US',{maximumFractionDigits:6})+' USDT') : Number(deposit.tier_trx).toLocaleString()+' TRX'} · {deposit.source === 'file_folder_purchase'
                       ? `Bridge of Radiance purchase${deposit.bridge_code ? ` · /bridge/${deposit.bridge_code}` : ''}`
                       : `via ${deposit.bridger_name || 'Bridger'}'s Bridge AI${deposit.bridge_code ? ` · /bridge/${deposit.bridge_code}` : ''}`}
                   </p>
@@ -994,6 +994,7 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
                 </div>
                 <span className="text-[10px] font-semibold text-yellow-400 uppercase">{deposit.status === 'pending_admin_confirmation' ? 'awaiting verification' : deposit.status}</span>
               </div>
+              {deposit.payment_asset==='USDT'&&deposit.payment_quote&&<div className="mt-2 text-xs text-amber-200 break-all">TRC-20 · recipient {deposit.payment_quote.recipient} · original quote valid {new Date(deposit.payment_quote.issuedAt).toLocaleString()} – {new Date(deposit.payment_quote.expiresAt).toLocaleString()}. Verify the exact quoted token amount; the server checks the finalized transaction receipt before issuing the File Number.</div>}
               {deposit.tx_hash && (
                 <div className="mt-2 p-2 bg-slate-900/50 rounded border border-slate-700">
                   <p className="text-[10px] text-slate-500 uppercase mb-1">Tx Hash</p>

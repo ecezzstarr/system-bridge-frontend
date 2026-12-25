@@ -116,6 +116,7 @@ export async function POST(request:NextRequest){
        checkedHash!==String(row.payment_tx_hash)||checkedWallet!==String(row.wallet_address)||
        !isTronAddress(checkedWallet)||actualAmount!==PRO_ACTIVATION_FEE_USDT)
        throw new Error('Forensics must independently verify the exact 680 USDT TRC-20 transfer and receiving wallet.')
+     await (await import('@/lib/file-folder-usdt-conflicts')).assertNoRetailUsdtClaim(db,checkedHash)
      const done=await db.query(`UPDATE pro_file_folder_activations
        SET status='active',verified_amount_usdt=$1,verified_at=now(),verified_by=$2::uuid,
            activated_at=now(),updated_at=now(),rejection_reason=NULL WHERE id=$3`,

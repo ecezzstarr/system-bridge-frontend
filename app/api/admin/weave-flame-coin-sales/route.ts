@@ -159,6 +159,7 @@ export async function POST(request:NextRequest){
         await conn.query('ROLLBACK')
         return NextResponse.json({error:'A card authorization alone is insufficient: Forensics must confirm captured, final settled funds'},{status:409})
       }
+      if(method==='usdt')await (await import('@/lib/file-folder-usdt-conflicts')).assertNoRetailUsdtClaim(conn,reference)
       result=(await conn.query(`
         UPDATE weave_flame_coin_orders SET status='payment_verified',verified_by=$2::uuid,
           verified_at=NOW(),verification_note=$3,verification_evidence=$3,updated_at=NOW()
