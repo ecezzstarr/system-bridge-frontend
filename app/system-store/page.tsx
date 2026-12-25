@@ -1,3 +1,5 @@
+import { WeaveAppLinks } from '@/components/weave/eco-app-links'
+import { WEAVE_ECOSYSTEM_APPS } from '@/lib/weave-ecosystem-apps'
 import { EnvironmentDownloads } from '@/components/system-store/environment-downloads'
 import { WEAVE_OFFICIAL_APPS, WEAVE_OFFICIAL_APP_ICON, WEAVE_OFFICIAL_APP_PUBLISHER, weaveOfficialAppEntry } from '@/lib/weave-official-apps'
 import Link from 'next/link'
@@ -38,7 +40,8 @@ export default async function WeaveSystemStorePage(){
       <div className="mx-auto max-w-7xl">
         <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-cyan-300"><Boxes className="h-4 w-4"/>WEAVE System Store</p>
         <h1 className="mt-4 max-w-5xl text-4xl font-black tracking-tight sm:text-6xl">The official home for Weave apps.</h1>
-        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Install the company app and download tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
+        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">Choose Weave, System Switch, Lifestyle or Carrier. Installing just one is enough to open the whole ecosystem; additional installations are optional. Download other tools made by Weave of Presence Ltd. Then discover systems built by Clients and reviewed by Administrations. Distributed by Weave, directly from Weave.</p>
+        <WeaveAppLinks current="system-store" className="mt-5"/>
         <div className="mt-7 flex flex-wrap gap-2 text-[9px] font-black uppercase tracking-wider text-slate-400">
           <span className="rounded-full border border-white/10 px-4 py-2">Official WEAVE release</span>
           <span className="rounded-full border border-white/10 px-4 py-2">Publisher identity</span>
@@ -55,6 +58,14 @@ export default async function WeaveSystemStorePage(){
         <div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-emerald-300/20 bg-emerald-300/[.05] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-emerald-300">Official</span><span className="text-[9px] font-black uppercase tracking-wider text-slate-500">PWA · live current release · {weaveVersion}</span></div><h3 className="mt-3 text-3xl font-black">{WEAVE_FIRST_PARTY_SYSTEM.systemName}</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">{WEAVE_FIRST_PARTY_SYSTEM.summary}</p><p className="mt-3 text-[10px] text-slate-500">Publisher · {WEAVE_FIRST_PARTY_SYSTEM.publisherName}</p></div>
         <div className="md:text-right"><p className="text-lg font-black">Free</p><span className="mt-2 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-cyan-300"><Download className="h-4 w-4"/>Install WEAVE<ArrowRight className="h-3.5 w-3.5"/></span></div>
       </Link>
+    </section>
+
+    <section className="mx-auto max-w-7xl px-5 pt-5 md:px-8" aria-label="Weave ecosystem applications">
+      <div className="grid gap-4 sm:grid-cols-2">{WEAVE_ECOSYSTEM_APPS.map(app=><article key={app.slug} data-ecosystem-app={app.slug} className="rounded-[1.6rem] border border-cyan-300/20 bg-[#101824] p-5 md:p-6">
+        <p className="text-xs font-bold uppercase tracking-wide text-cyan-300">Official app · Free to install</p><h3 className="mt-2 text-2xl font-black">{app.name}</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-300">{app.description}</p><p className="mt-2 text-xs text-slate-400">{app.access}</p>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href={'/system-store/'+app.slug} className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 text-sm">App details</Link><Link href={app.startUrl} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-[#10203a]">Open <ArrowRight className="h-4 w-4"/></Link><a href={'/api/system-store/'+app.slug+'/download'} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm"><Download className="h-4 w-4"/>Install</a></div>
+      </article>)}</div>
     </section>
 
     <section className="mx-auto max-w-7xl px-5 pt-9 md:px-8" aria-labelledby="official-apps-heading">

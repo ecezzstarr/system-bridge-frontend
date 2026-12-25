@@ -10,6 +10,7 @@ on:
       - 'public/fonts/**'
       - 'tests/weave-expression-browser.cjs'
       - 'tests/mobile-notification-browser.cjs'
+      - 'tests/carrier-movie-desk-browser.cjs'
       - 'tests/helpers/**'
       - '.github/workflows/weave-presentation-check.yml'
 permissions:
@@ -42,6 +43,7 @@ jobs:
           node tests/a-time-workspace-recovery-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
+          node tests/carrier-movie-desk-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
