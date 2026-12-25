@@ -932,6 +932,9 @@ async function main() {
           const marketLink = startingLinks.locator('a[href="/market"]')
           await marketLink.waitFor({state:'visible'})
           assert.match(await marketLink.innerText(), /Customer Market/)
+          const buyLink = entrance.locator('a[data-buy-file-folder][href="/file-folder"]')
+          await buyLink.waitFor({state:'visible'})
+          assert.match(await buyLink.innerText(), /Buy a File Folder/)
           assert.equal(await page.locator('[data-weave-open-world-home], [data-weave-native-grounds] canvas').count(),0,'The homepage defers the Company Grounds 3D scene')
           await page.goto(origin+'/company-grounds',{waitUntil:'networkidle'})
           const company = await page.evaluate(() => {

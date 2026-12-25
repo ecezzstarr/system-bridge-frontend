@@ -46,7 +46,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
         <h1>Company Grounds</h1>
         <p className={styles.intro}>Weave connects the people who build businesses, establish opportunities online, carry out work in person and coordinate company operations.{' '}
           <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
-        <Link href="/file-folder" prefetch={false} className={styles.enterWorld}><Folder aria-hidden size={19}/> Buy a File Folder <ArrowRight aria-hidden size={17}/></Link>
+        <Link data-buy-file-folder href="/file-folder" prefetch={false} className={styles.enterWorld}><Folder aria-hidden size={19}/> Buy a File Folder <ArrowRight aria-hidden size={17}/></Link>
         {isInitialized&&!user&&<section id="choose-department" className={styles.participation} aria-label="Choose your department" data-weave-participation-guide>
           <header><h2>Where do you want to participate?</h2><p>Choose the kind of work or business that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>
           <ul className={styles.roleChoices}>{WEAVE_PARTICIPATION_ROLES.map(role=><li key={role.role}>
