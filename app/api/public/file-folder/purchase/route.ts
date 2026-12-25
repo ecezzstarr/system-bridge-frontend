@@ -12,20 +12,6 @@ function tokenHash(token: string) {
   return crypto.createHash('sha256').update(token).digest('hex')
 }
 
-async function ensurePublicPurchaseAccessSchema() {
-  await sql`
-    CREATE TABLE IF NOT EXISTS public_file_folder_purchase_access (
-      purchase_id uuid PRIMARY KEY,
-      token_hash varchar(64) NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT NOW()
-    )
-  `
-  await sql`
-    CREATE INDEX IF NOT EXISTS idx_public_file_folder_purchase_access_token
-    ON public_file_folder_purchase_access(token_hash)
-  `
-}
-
 async function verifyPurchaseAccess(purchaseId: string, accessToken: string) {
   const [access] = await sql`
     SELECT purchase_id
@@ -92,53 +78,18 @@ function purchaseResponse(purchase: any, clientOwnsPurchase = false) {
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    await ensurePublicPurchaseAccessSchema()
-
-    // Keep one File Folder ledger and one Administration verification movement.
-    // This public route delegates the actual purchase record to the existing
-    // Bridge File Folder purchase endpoint, then adds only a private return key.
-    const purchaseResponseResult = await submitFileFolderPurchase(request)
-    const purchaseBody = await purchaseResponseResult.json()
-
-    if (!purchaseResponseResult.ok || !purchaseBody?.success || !purchaseBody?.purchase?.id) {
-      return NextResponse.json(purchaseBody, { status: purchaseResponseResult.status })
-    }
-
-    const accessToken = crypto.randomBytes(32).toString('base64url')
-    const accessHash = tokenHash(accessToken)
-    const purchaseId = String(purchaseBody.purchase.id)
-
-    await sql`
-      INSERT INTO public_file_folder_purchase_access (purchase_id, token_hash)
-      VALUES (${purchaseId}::uuid, ${accessHash})
-      ON CONFLICT (purchase_id) DO UPDATE SET
-        token_hash=EXCLUDED.token_hash,
-        created_at=NOW()
-    `
-
-    return NextResponse.json({
-      ...purchaseBody,
-      accessToken,
-      publicCrossing: {
-        purchaseId,
-        statusUrl: `/api/public/file-folder/purchase?purchaseId=${encodeURIComponent(purchaseId)}&accessToken=${encodeURIComponent(accessToken)}`,
-      },
-    }, { status: purchaseResponseResult.status })
-  } catch (error: any) {
-    console.error('[public file-folder purchase POST]', error)
-    return NextResponse.json({ error: error?.message || 'Unable to open public File Folder purchase' }, { status: 500 })
-  }
+  // The shared purchase transaction creates the private return key atomically.
+  // Never create a payment record and then attempt a second independent token write.
+  return submitFileFolderPurchase(request)
 }
 
 export async function GET(request: NextRequest) {
   try {
-    await ensurePublicPurchaseAccessSchema()
     const { searchParams } = new URL(request.url)
     const purchaseId = searchParams.get('purchaseId')?.trim() || ''
     const accessToken = searchParams.get('accessToken')?.trim() || ''
 
-    if (!purchaseId || !accessToken) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(purchaseId) || !/^[A-Za-z0-9_-]{43}$/.test(accessToken)) {
       return NextResponse.json({ error: 'purchaseId and accessToken are required' }, { status: 400 })
     }
 
@@ -160,18 +111,17 @@ export async function GET(request: NextRequest) {
     )
   } catch (error: any) {
     console.error('[public file-folder purchase GET]', error)
-    return NextResponse.json({ error: error?.message || 'Unable to read public File Folder purchase' }, { status: 500 })
+    return NextResponse.json({ error: 'Unable to read purchase status. Retain your original proof and do not pay again.' }, { status: 503 })
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    await ensurePublicPurchaseAccessSchema()
     const body = await request.json()
     const purchaseId = typeof body.purchaseId === 'string' ? body.purchaseId.trim() : ''
     const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : ''
 
-    if (!purchaseId || !accessToken) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(purchaseId) || !/^[A-Za-z0-9_-]{43}$/.test(accessToken)) {
       return NextResponse.json({ error: 'purchaseId and accessToken are required' }, { status: 400 })
     }
 
@@ -199,7 +149,8 @@ export async function PATCH(request: NextRequest) {
           AND client_id IS NULL
         RETURNING *
       `
-      if (claimed) purchase = claimed
+      if (!claimed) return NextResponse.json({error:"This purchase was claimed concurrently. Sign in to the original Client account."},{status:409})
+      purchase = claimed
     }
 
     if (purchase.status === 'confirmed' && purchase.file_number) {

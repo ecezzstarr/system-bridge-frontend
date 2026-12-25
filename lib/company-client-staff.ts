@@ -19,7 +19,17 @@ export function staffOfferTokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex')
 }
 
-export async function ensureCompanyClientStaffSchema() {
+export async function ensureCompanyClientStaffSchema(mode?: 'registration') {
+  // Ordinary Client registration only reads the approved-offer boundary. Do
+  // not run administrative DDL on the owner-managed table for every buyer.
+  if (mode === 'registration') {
+    const [installed] = await sql`SELECT COUNT(*)=15 AS ready FROM pg_attribute
+      WHERE attrelid=to_regclass('company_client_staff_offers') AND attnum>0 AND NOT attisdropped
+        AND attname IN ('id','file_number','token_hash','candidate_name','candidate_phone','candidate_email','status','client_id','ticket_amount_usdt','applicant_contribution_usdt','proposed_personal_loan_usdt','folder_tier','receipt_number','appointment_approved_at','registration_token_expires_at')`
+    if (installed?.ready===true) return
+    throw new Error('Client registration is temporarily unavailable. Administrations must restore the approved-offer schema.')
+  }
+
   await sql`
     CREATE TABLE IF NOT EXISTS company_client_staff_offers (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
