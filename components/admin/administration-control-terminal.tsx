@@ -1000,10 +1000,19 @@ function BridgeDepositApprovalSection({ user }: { user: any }) {
                   <p className="text-xs text-slate-300 break-all">{deposit.tx_hash}</p>
                 </div>
               )}
+              {deposit.source === 'file_folder_purchase' && (
+                <div className="mt-2 rounded-lg border border-slate-700 bg-slate-900/50 p-3 text-xs leading-5 text-slate-300">
+                  <p className="font-semibold text-amber-200">Manual Forensics review · {deposit.payment_network || 'TRON'}</p>
+                  <p>Expected company receiving wallet:</p>
+                  <p className="break-all font-mono text-white">{deposit.expected_recipient || 'Wallet not available — do not approve'}</p>
+                  <p>Expected amount: {deposit.payment_amount == null ? 'not recorded' : Number(deposit.payment_amount).toLocaleString()} {deposit.payment_asset || 'TRX'}</p>
+                  <p>Compare the submitted hash with the actual successful transfer to this wallet for this exact amount before approval. A submitted hash alone is not verified payment.</p>
+                </div>
+              )}
               <div className="flex gap-2 mt-3">
                 <Button
                   size="sm"
-                  disabled={processingId === deposit.id}
+                  disabled={processingId === deposit.id || (deposit.source === 'file_folder_purchase' && (!deposit.expected_recipient || deposit.payment_amount == null || !deposit.tx_hash))}
                   onClick={() => verifyDeposit(deposit.id, 'approved', deposit.source)}
                   className="bg-green-600 hover:bg-green-700 h-8 text-xs"
                 >

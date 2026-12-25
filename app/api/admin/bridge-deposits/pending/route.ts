@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
 import { FILE_FOLDER_PRICING, getFileFolderTier } from '@/lib/file-folder-pricing'
+import { WORLD_RULES } from '@/lib/world/constants'
 
 function bridgeSaleTier(amount: number) {
   if (amount === FILE_FOLDER_PRICING.plusTrx) return getFileFolderTier(amount, 'plus')
@@ -74,6 +75,8 @@ export async function GET(request: NextRequest) {
         tier_trx: Number(purchase.amount_trx || 0),
         payment_asset: purchase.payment_method==='usdt'?'USDT':'TRX',
         payment_amount: purchase.payment_method==='usdt'?(purchase.amount_usdt==null?null:Number(purchase.amount_usdt)):Number(purchase.amount_trx||0),
+        expected_recipient: WORLD_RULES.COMPANY_TRX_WALLET,
+        payment_network: 'TRON',
         tx_hash: purchase.payment_reference,
         status: purchase.status,
         file_number: purchase.file_number,

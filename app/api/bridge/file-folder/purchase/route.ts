@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { normalizeFileFolderTrxReference } from '@/lib/file-folder-payment-reference'
 import { fileFolderCheckoutReady } from '@/lib/file-folder-checkout-readiness'
 import { recordCompanyFormationMovement } from '@/lib/company-formation-movement'
 import { notifyAdminOrder } from '@/lib/admin-order-notifications'
@@ -77,8 +78,8 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid File Folder purchase request.' }, { status: 400 })
     if (body.paymentMethod != null && body.paymentMethod !== 'trx') return NextResponse.json({ error: 'File Folder purchases are payable in TRX only.' }, { status: 400 })
     const paymentMethod = 'trx'
-    const paymentReference = typeof body.paymentReference === 'string' ? body.paymentReference.trim().toLowerCase() : ''
-    if (!/^[a-f0-9]{64}$/.test(paymentReference)) return NextResponse.json({ error: 'Enter a valid 64-character TRX transaction hash.' }, { status: 400 })
+    const paymentReference = normalizeFileFolderTrxReference(body.paymentReference)
+    if (!paymentReference) return NextResponse.json({ error: 'Paste the 64-character TRX transaction hash (TxID), or a TRONSCAN transaction link. The hash is for manual Administrations verification.' }, { status: 400 })
     const publicCrossing = request.nextUrl?.pathname === '/api/public/file-folder/purchase'
     if (!await fileFolderCheckoutReady()) return NextResponse.json({error:'File Folder checkout is temporarily unavailable. Do not send another payment; contact Administrations if you already paid.'},{status:503})
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : null
@@ -92,7 +93,9 @@ export async function POST(request: NextRequest) {
     const user = await requireApiUser(request)
     if (user && user.role !== 'client') {
       return NextResponse.json({
-        error: "File Folder ownership and private System Switch access belong to Clients. Staff positions support Client movement without entering another Client's private File Folder.",
+        error: publicCrossing
+          ? 'This device is signed into a staff account. Open the public File Folder checkout in a separate guest browser session and submit the original transaction hash. No second payment is needed.'
+          : "File Folder ownership and private System Switch access belong to Clients. Staff positions support Client movement without entering another Client's private File Folder.",
       }, { status: 403 })
     }
     const clientId = user?.role === 'client' ? user.id : null
