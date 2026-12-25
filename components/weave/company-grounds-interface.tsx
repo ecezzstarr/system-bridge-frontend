@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowDownToLine, ArrowRight, Boxes, Building2, CircleHelp, Flame, Folder, Search, Sparkles, UserRound } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, Boxes, Building2, CircleHelp, Flame, Folder, PlayCircle, Search, Sparkles, UserRound } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useAuth } from '@/lib/auth-provider'
 import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES, type GroundsLink } from '@/lib/weave-company-grounds-directory'
 import styles from './company-grounds-interface.module.css'
 
-const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, events:Sparkles, store:Boxes, market:Boxes, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
+const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, events:Sparkles, store:Boxes, market:Boxes, movies:PlayCircle, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
 
 function DirectoryLink({ item, simple }: { item: GroundsLink; simple?: boolean }) {
   const Icon = icons[item.id as keyof typeof icons] ?? ArrowRight
@@ -26,7 +26,7 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   const resultsId=useId()
   const searching=Boolean(query.trim())
   const shown=searching?findCompanyGroundsLinks(links,query):links.slice(0,4)
-  const rail=links.filter(item=>['flame','events','market','store','help','install','world','company'].includes(item.id))
+  const rail=links.filter(item=>['flame','events','movies','market','store','help','install','world','company'].includes(item.id))
   return <main className={styles.shell} data-weave-company-home="company-grounds" data-weave-native-grounds>
     <aside className={styles.rail}>
       <Link href="/" prefetch={false} className={styles.brand} aria-label="Weave of Presence Ltd home">

@@ -193,6 +193,7 @@ export default function AceCarrierConsolePage() {
     <h1 className="mt-8 text-3xl font-bold">Carrier Door</h1>
     <p className="my-4">Your customers can order from the stock you have received. Review quantities, prices and orders before sharing your Door.</p>
     <Link className="inline-block rounded-xl bg-emerald-200 p-4 font-bold text-slate-950" href="/weave/carrier/food">Open stock and customer orders →</Link>
+    <Link className="mt-4 block underline" href="/carrier/movies">Movie Center · watch free</Link>
   </main>
   return (
     <main className="weave-operating-environment min-h-[75vh] overflow-hidden border-y border-yellow-300/15 bg-[#07101a]/82 text-white sm:rounded-[2rem] sm:border">
@@ -207,6 +208,7 @@ export default function AceCarrierConsolePage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {access?.active && <Button asChild className="bg-yellow-400 font-black text-slate-950 hover:bg-yellow-300"><Link href="/arena"><Gamepad2 className="mr-2 h-4 w-4" />ENTER ARENA</Link></Button>}
+            <Button asChild variant="outline"><Link href="/carrier/movies">MOVIE CENTER</Link></Button>
             <Button onClick={() => void load()} variant="outline" className="border-white/15 text-slate-200"><RefreshCw className="mr-2 h-4 w-4" />REFRESH</Button>
           </div>
         </div>
