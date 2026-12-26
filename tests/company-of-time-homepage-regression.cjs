@@ -4,10 +4,10 @@ const path=require('node:path')
 
 const root=fs.readFileSync(path.join(__dirname,'../app/page.tsx'),'utf8')
 const grounds=fs.readFileSync(path.join(__dirname,'../app/company-grounds/page.tsx'),'utf8')
-assert.match(root,/return <CompanyOpenWorldLaunch\s*\/>/,'The official open-world Company Grounds is the single public entrance')
-assert.match(root,/WEAVE_NATIVE_GROUNDS === '0'/,'A reversible rollout fallback preserves the former grounds')
+assert.match(root,/return <ProfessionalHomepage\s*\/>/,'The professional company homepage is the single public entrance')
+assert.doesNotMatch(root,/CompanyOpenWorldLaunch|WEAVE_NATIVE_GROUNDS|company-grounds\/3d/,'Public home never starts or links to the 3D company grounds')
 assert.doesNotMatch(root,/weave-public-home|weave-home-hero|data-home-plus-file-folder/,'The old long-form homepage must not appear underneath Company Grounds')
-assert.match(grounds,/data-weave-company-home="company-grounds"/,'The only public homepage is the approved Company Grounds')
+assert.match(grounds,/data-weave-company-home="company-grounds"/,'The former approved Company Grounds artwork remains at its explicit legacy route')
 assert.ok(grounds.includes('Company services and Reach requests') && grounds.includes('href="/register"'), 'Public services and registration survive the visual replacement')
 const source=fs.readFileSync(path.join(__dirname,'../app/company-overview/page.tsx'),'utf8')
 const required=[

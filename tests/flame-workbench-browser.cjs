@@ -1,0 +1,76 @@
+// Actual route-based mobile workbench: no production credentials or write operations.
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const {chromium}=require('playwright')
+const origin=process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100'
+assert.equal(new URL(origin).hostname,'127.0.0.1')
+const output='presentation-results/flame-workbench'
+fs.mkdirSync(output,{recursive:true})
+const account=role=>({id:'11111111-1111-4111-8111-111111111111',role,name:'Workbench fixture',username:role+'_fixture',email:'fixture@example.invalid',file_number:role==='client'?'FF-FIXTURE':undefined})
+async function test(browser,role,width,height){
+ const context=await browser.newContext({viewport:{width,height},isMobile:width<768,hasTouch:width<768,reducedMotion:'reduce',serviceWorkers:'block'})
+ try {
+ const writes=[]
+ await context.addInitScript(user=>{localStorage.setItem('ssb_auth_token','workbench-fixture');localStorage.setItem('ssb_auth_user',JSON.stringify(user));localStorage.setItem('weave_live_sound_user_paused','1')},account(role))
+ await context.route('**/*',r=>{
+  const url=new URL(r.request().url())
+  if(url.origin!==origin)return r.abort()
+  const p=url.pathname
+  if(!p.startsWith('/api/'))return r.continue()
+  if(r.request().method()!=='GET'&&r.request().method()!=='HEAD')writes.push(p)
+  if(p==='/api/eight/dev')return r.fulfill({json:{operator:true,history:[{role:'eight',content:'The release workstation is available.'}]}})
+  if(p==='/api/eight/study')return r.fulfill({json:{brief:null,runningSince:null,latestFinishedAt:null}})
+  if(p==='/api/personal-flame')return r.fulfill({json:{messages:[{role:'assistant',content:'Your working tools are ready to open.'}],capabilities:null}})
+  if(p==='/api/flame/river-board')return r.fulfill({json:{ready:true,units:0,nativeUnits:0,messages:[{role:'assistant',content:'You can use this conversation to work through a question before moving to an instrument. If you are reviewing a company operation, describe the result you want and the circumstances around it. I can explain the next steps and help you find the correct workspace. For a task that needs account access or a verified company action, open the appropriate workshop and review the request before submitting it. You can return here to continue your conversation without losing your draft.'}]}})
+  return r.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
+ })
+ const page=await context.newPage()
+ await page.goto(origin+'/'+role+'/dashboard',{waitUntil:'domcontentloaded',timeout:90000})
+ const board=page.locator('[data-flame-primary-workspace="'+role+'"]')
+ await board.waitFor({timeout:60000})
+ const selector=board.getByRole('combobox',{name:'Flame model'})
+ await selector.selectOption('river')
+ const input=board.getByRole('textbox',{name:'Message River',exact:true})
+ await input.waitFor()
+ await board.locator('[data-flame-record]').first().waitFor()
+ await page.waitForFunction(()=>!!document.querySelector('[data-flame-primary-workspace]')?.style.getPropertyValue('--flame-workbench-height'))
+ assert.equal(await board.getAttribute('data-flame-view'),'conversation')
+ assert.equal(await board.locator('[data-flame-spatial-rack],canvas').count(),0)
+ const reading=board.locator('[data-flame-reading-channel]:visible')
+ await page.evaluate(()=>window.scrollTo(0,0))
+ const readingBounds=await reading.boundingBox(), inputBounds=await input.boundingBox()
+ assert(readingBounds.height>=height*.30,'conversation reading area must have enough room: '+JSON.stringify(readingBounds))
+ assert(inputBounds.y+inputBounds.height<=height+1,'composer fits the first viewport: '+JSON.stringify(inputBounds))
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow')
+ assert.equal(await page.locator('[data-presence-camera-signal]:visible').count(),0,'No camera position HUD overlays the composer')
+ await page.screenshot({path:output+'/'+role+'-'+width+'.png'})
+ await input.fill('An ordinary draft that must survive opening a workshop.')
+ await board.getByRole('button',{name:'Flame instruments',exact:true}).click()
+ await board.locator('[data-flame-spatial-rack]').waitFor()
+ assert.equal(await input.isVisible(),false)
+ assert.equal(await board.locator('[data-flame-core-select]').count(),role==='admin'?3:2)
+ await board.getByRole('button',{name:'Back to chat',exact:true}).click()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'An ordinary draft that must survive opening a workshop.')
+ assert.equal(await board.locator('[data-flame-spatial-rack]').count(),0)
+ await board.getByRole('button',{name:role==='admin'?'Open workshop directory':'Other workshop tools',exact:true}).click()
+ await board.locator('[data-operating-bay="department"]').waitFor({timeout:60000})
+ assert.equal(await input.isVisible(),false)
+ await board.getByRole('button',{name:'Hide workshop tools'}).click()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'An ordinary draft that must survive opening a workshop.')
+ assert.equal(await board.locator('[data-operating-bay="department"]').count(),0)
+ assert.equal(writes.filter(p=>p==='/api/flame/river-board').length,0)
+ console.log('PASS',role,width,height,'reading',readingBounds.height,'composer bottom',inputBounds.y+inputBounds.height)
+ }finally{await context.close()}
+}
+;(async()=>{
+ const executablePath=process.env.WEAVE_BROWSER_EXECUTABLE
+ const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox','--disable-dev-shm-usage']})
+ try{
+  await test(browser,'admin',360,800)
+  await test(browser,'admin',393,844)
+  await test(browser,'admin',1280,900)
+  await test(browser,'bridger',360,800)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
