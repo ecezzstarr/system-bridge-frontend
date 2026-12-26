@@ -179,3 +179,7 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[ar
 .weave-notice-panel .weave-notice-control,.weave-notice-inbox .weave-notice-control {min-height:44px!important}
 .weave-notice-heading {background:linear-gradient(180deg,#f5f7f7dc,#e1e8eae8),url('/weave/materials/machined-aluminum.webp') center / 384px 384px repeat #e9eef0}
 .weave-notice-summary {display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;overflow-wrap:anywhere!important}
+
+/* The camera-position HUD is not a conversation control and must never
+   cover the desktop composer. It remains on the actual world/workshop views. */
+:is(.weave-app-shell,.weave-client-shell):has([data-flame-primary-workspace][data-flame-view="conversation"]) [data-presence-camera-signal] {display:none!important}

@@ -643,7 +643,7 @@ assert.ok(bridgerRadianceSource.includes("redirect('/bridger/bridge-ai')"),'Reti
 
 
 const publicWorldSource=read('app/company-overview/page.tsx')
-assert.match(read('app/page.tsx'), /return <CompanyGrounds\s*\/>/,'Public home is the Company Grounds alone')
+assert.match(read('app/page.tsx'), /return <ProfessionalHomepage\s*\/>/,'Public home is the professional entrance alone')
 const weaveSystemMapSource=read('lib/weave-system-map.ts')
 const dashboardWorldSource=read('components/world/weave-dashboard-world.tsx')
 assert.ok(publicWorldSource.includes('data-weave-public-entry-world="true"'),'WEAVE homepage declares the public entry world')

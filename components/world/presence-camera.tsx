@@ -179,6 +179,7 @@ export function PresenceCameraSignal() {
   return (
     <motion.div
       aria-hidden="true"
+      data-presence-camera-signal
       initial={false}
       animate={{ opacity:moving?0.9:0.48, scale:reduceMotion?1:(moving?1.02:1) }}
       transition={{ duration:reduceMotion?0:0.25 }}
