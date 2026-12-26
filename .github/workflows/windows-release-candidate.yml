@@ -77,7 +77,7 @@ jobs:
             }
             if(!$verified){throw "$flow has not passed for exact main; dispatch a new package after both checks pass"}
           }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.WEAVE_RELEASE_SHA }}
           persist-credentials: false
