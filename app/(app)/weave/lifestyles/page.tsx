@@ -121,7 +121,7 @@ export default function WeaveLifestylesPage() {
   const legionOpen = Boolean(legionAvailable && access?.active)
 
   return (
-    <main className="weave-operating-environment min-h-[70vh] overflow-hidden border-y border-yellow-300/15 bg-[#080b12]/78 px-4 py-6 sm:rounded-[2rem] sm:border sm:px-7" data-weave-lifestyle-catalog="canonical">
+    <main className="weave-operating-environment min-h-[70vh] overflow-hidden border-y border-yellow-300/15 bg-[#080b12]/78 px-4 py-6 sm:rounded-[2rem] sm:border sm:px-7" data-weave-lifestyle-catalog="canonical" data-weave-machine-surface="lifestyle">
       <header className="border-b border-white/10 pb-6">
         <p className="text-[10px] font-black uppercase tracking-[0.34em] text-yellow-300/70">WEAVE Lifestyle · Position Access</p>
         <div className="mt-2 flex items-start justify-between gap-4">
@@ -145,7 +145,7 @@ export default function WeaveLifestylesPage() {
         <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-yellow-400" /></div>
       ) : (
         <>
-          <section className="mt-6 border-y border-white/10 py-4" data-lifestyle-entitlement={staff ? 'agentic-permanent' : 'position-subscription'}>
+          <section className="mt-6 border-y border-white/10 py-4" data-weave-machine-section data-lifestyle-entitlement={staff ? 'agentic-permanent' : 'position-subscription'}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-500">{staff ? 'Agentic-Bridger · permanent access' : `${roleLabel} monthly subscription`}</p>
@@ -164,7 +164,7 @@ export default function WeaveLifestylesPage() {
 
           {staff && access?.status === 'inactive' && <p role="alert">Your account is inactive. Contact Administrations before making a purchase.</p>}
           {access && staff && access.status === 'not_purchased' && (
-            <section className="mt-5 rounded-2xl border border-emerald-300/25 bg-emerald-400/[.05] p-5 sm:p-6" data-lifestyle-agentic-purchase="self-service">
+            <section className="mt-5 rounded-2xl border border-emerald-300/25 bg-emerald-400/[.05] p-5 sm:p-6" data-weave-machine-module data-lifestyle-agentic-purchase="self-service">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">Attain Agentic-Bridger · Enable Lifestyle</p>
@@ -194,7 +194,7 @@ export default function WeaveLifestylesPage() {
             <p className="mt-2 text-sm">{agent ? 'Check received stock, set prices and share your shop with customers.' : 'Choose a game for fun, invite people and share your live session.'}</p>
           </Link>}
           {access?.active && staff && (
-            <section className="mt-6 border border-amber-300/25 bg-amber-300/[.04] p-5 sm:p-6" data-regional-manager-opportunity="true">
+            <section className="mt-6 border border-amber-300/25 bg-amber-300/[.04] p-5 sm:p-6" data-weave-machine-module data-regional-manager-opportunity="true">
               <p className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200">Regional leadership · Application open</p>
               <h2 className="mt-2 text-2xl font-black text-white">REGIONAL MANAGER</h2>
               <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-300">Bridgers and Agents may apply for the ordinary Regional Manager position. No File Folder, business plan, or Pro activation fee is included. The separate Pro Regional Manager position supports approved Bridgers, Agents, or Clients and has its own business and activation requirements.</p>
@@ -202,7 +202,7 @@ export default function WeaveLifestylesPage() {
             </section>
           )}
           {access?.active && staff && (
-            <section className="mt-6 rounded-2xl border border-sky-300/30 bg-sky-300/[.05] p-5 sm:p-6" data-pro-regional-manager-opportunity="true">
+            <section className="mt-6 rounded-2xl border border-sky-300/30 bg-sky-300/[.05] p-5 sm:p-6" data-weave-machine-module data-pro-regional-manager-opportunity="true">
               <p className="text-[10px] font-black uppercase tracking-[.22em] text-sky-200">Pro company position · Open applications</p>
               <h2 className="mt-2 text-2xl font-black text-white">PRO REGIONAL MANAGER</h2>
               <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-200">Apply from your Bridger/Hope or Agent/Stability identity. The Pro position has a separate company review, File Folder business plan, agreed employment terms, secure Pro verification and activation fee. The Pro File Folder is not granted by a Lifestyle application alone. Daily operations follow your department.</p>
@@ -399,7 +399,7 @@ function LifestyleGround({
   tone:'yellow'|'cyan'|'amber'|'violet'
 }){
   const toneClass=tone==='cyan'?'text-cyan-300 border-cyan-300/20 bg-cyan-300/[0.035]':tone==='amber'?'text-amber-300 border-amber-300/20 bg-amber-300/[0.035]':tone==='violet'?'text-violet-300 border-violet-300/20 bg-violet-300/[0.035]':'text-yellow-300 border-yellow-300/20 bg-yellow-300/[0.035]'
-  return <div className={`${nested?'ml-3 border-l-2 pl-4 sm:ml-8':'p-5 sm:p-6'} ${nested?'border-cyan-300/20':'border'} ${nested?'':'rounded-[1.5rem]'} ${nested?'':' '+toneClass.split(' ').filter(item=>item.startsWith('border-')||item.startsWith('bg-')).join(' ')}`} id={'entrance-' + href.split('/').filter(Boolean).join('-') + (title === 'ASSISTANT FOOD DISTRIBUTION MANAGER' ? '-assistant' : '')} data-lifestyle={title.toLowerCase().replaceAll(' ','_')}>
+  return <div className={`${nested?'ml-3 border-l-2 pl-4 sm:ml-8':'p-5 sm:p-6'} ${nested?'border-cyan-300/20':'border'} ${nested?'':'rounded-[1.5rem]'} ${nested?'':' '+toneClass.split(' ').filter(item=>item.startsWith('border-')||item.startsWith('bg-')).join(' ')}`} id={'entrance-' + href.split('/').filter(Boolean).join('-') + (title === 'ASSISTANT FOOD DISTRIBUTION MANAGER' ? '-assistant' : '')} data-weave-machine-module={nested?undefined:true} data-lifestyle={title.toLowerCase().replaceAll(' ','_')}>
     <div className="mb-3">
       {open ? <Link href={href} aria-label={action + ' · ' + title} className="block">
         <img alt="" loading="lazy" src={workshopArt(href)} width={312} height={312} className="lifestyle-building-front" />

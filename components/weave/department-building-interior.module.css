@@ -50,3 +50,9 @@
  .threshold a{color:LinkText}
  .threshold a:focus-visible{outline-color:Highlight}
 }
+/* Workshop enclosures continue the same alloy shell with a recessed desk. */
+.interior {background:var(--weave-industry-chassis,#e8ecec)}
+.threshold {border-block-end:2px solid var(--weave-machine-trim,#a68a55)}
+.workroom {box-shadow:var(--weave-machine-seat);background:var(--weave-machine-bed)}
+.desk {background:var(--weave-industry-panel,#fdfbf5);border:1px solid #9aaea7;box-shadow:var(--weave-machine-bevel)}
+@media(forced-colors:active) {.interior,.threshold,.workroom,.desk{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}

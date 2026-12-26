@@ -174,3 +174,33 @@
  .kicker,.frontage h1,.secondaryAction,.signalHeader strong,.dispatchTime {color:CanvasText}
  .workspace :is(button,a,textarea,select):focus-visible {outline-color:Highlight}
 }
+
+/* Keep the native Flame as one compact control machine. The model selector and
+   reading well share a brass seat, not a stack of independently styled cards. */
+.workspace,.operations {
+ border:1px solid var(--weave-machine-trim,#a68a55);
+ box-shadow:var(--weave-machine-bevel);
+}
+.workspace .frontage {color:var(--weave-industry-ink);background:var(--weave-industry-chassis)}
+.modelBar,.workspace .modelBar {background:var(--weave-machine-bed);border-color:#98ada5;box-shadow:var(--weave-machine-seat)}
+.modelBar select {background:var(--weave-machine-plate);border-color:#899f98;color:#17383f}
+.flamePanel{border-color:#8ea39c;box-shadow:var(--weave-machine-seat)}
+@media(max-width:39.99rem){.workspace .modelBar,.workspace .frontage {background:transparent;box-shadow:none}.flamePanel{border-top:1px solid #8ea39c}}
+@media(forced-colors:active){.workspace,.operations,.workspace .frontage,.workspace .modelBar,.modelBar select,.flamePanel{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+/* A real two-state instrument dock. It opens the existing workshop directory
+   without adding any new authorization, synthetic status or duplicate routes. */
+.workspaceTools .secondaryAction {
+ display:flex;align-items:center;gap:.65rem;width:100%;min-height:44px;padding:.5rem .75rem;
+ border:1px solid #9aaea6;border-block-end:3px solid var(--weave-machine-trim);
+ border-radius:.45rem;background:var(--weave-machine-control);color:#fffefa;
+ box-shadow:var(--weave-machine-button);font-size:.88rem;font-weight:700;text-decoration:none;text-align:start
+}
+.workspaceTools .secondaryAction span {flex:1;min-width:0}
+.workspaceTools .secondaryAction[aria-expanded='true']>svg:last-child {transform:rotate(180deg)}
+.workspaceTools .secondaryAction[aria-expanded='true'] {background:var(--weave-machine-plate);color:#17383f;box-shadow:var(--weave-machine-seat)}
+.workspaceTools .secondaryAction:hover {color:#fffefa;background:#245b66}
+.workspaceTools .secondaryAction[aria-expanded='true']:hover {background:#e0ebe6;color:#17383f}
+.workspace[data-weave-machine-processing='true'] .signalBar {
+ background:var(--weave-machine-signal);box-shadow:0 0 5px #1f9c9680;
+}
+@media(forced-colors:active){.workspaceTools .secondaryAction,.workspaceTools .secondaryAction[aria-expanded='true'],.workspaceTools .secondaryAction:hover{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}}
