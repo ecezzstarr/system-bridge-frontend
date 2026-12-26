@@ -65,7 +65,9 @@ const personal={}
 const teach={},presence={}
 vm.runInNewContext(compile('lib/flame-teaching.ts'),{exports:teach})
 vm.runInNewContext(compile('lib/flame-presence.ts'),{exports:presence})
-vm.runInNewContext(compile('lib/personal-flame.ts'),{exports:personal,require:name=>name==='./flame-teaching'?teach:presence})
+const personalConversation={}
+vm.runInNewContext(compile('lib/flame-personal-conversation.ts'),{exports:personalConversation})
+vm.runInNewContext(compile('lib/personal-flame.ts'),{exports:personal,require:name=>name==='./flame-teaching'?teach:name==='./flame-personal-conversation'?personalConversation:presence})
 const regionalTeam={}
 vm.runInNewContext(compile('lib/echo-regional-team.ts'),{exports:regionalTeam})
 vm.runInNewContext(compile('lib/echo-physical-jobs.ts'),{exports:physical})
@@ -165,6 +167,14 @@ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
  assert.match(greeting.body.messages.at(-1).content,/What’s on your mind/)
  assert.equal(greeting.body.mode,'native')
  assert.equal((await personalPost('Can we talk?',{allowExternal:true})).status,503)
+ assert.equal(modelInputs.length,0)
+ assert.equal(paid.length,0)
+ const personalNative=await personalPost('Rent is due and I do not have enough money')
+ assert.equal(personalNative.body.mode,'native')
+ assert.match(personalNative.body.messages.at(-1).content,/Money pressure/)
+ const follow=await personalPost('What should I do?')
+ assert.match(follow.body.messages.at(-1).content,/nearest real deadline/)
+ assert.equal(follow.body.movement,null)
  assert.equal(modelInputs.length,0)
  assert.equal(paid.length,0)
  turns.unshift({userId:'fixture-member',instruction:'work-only plan',response:'work material',mode:'model',conversation_only:false})

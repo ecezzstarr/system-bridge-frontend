@@ -4,7 +4,9 @@ const transpile=path=>ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerO
 vm.runInNewContext(transpile('lib/flame-teaching.ts'),{exports:teaching})
 const presence={}
 vm.runInNewContext(transpile('lib/flame-presence.ts'),{exports:presence})
-vm.runInNewContext(transpile('lib/personal-flame.ts'),{exports:f,require:name=>{if(name==='./flame-teaching')return teaching;if(name==='./flame-presence')return presence;throw Error('Unexpected import '+name)}})
+const personalConversation={}
+vm.runInNewContext(transpile('lib/flame-personal-conversation.ts'),{exports:personalConversation})
+vm.runInNewContext(transpile('lib/personal-flame.ts'),{exports:f,require:name=>{if(name==='./flame-teaching')return teaching;if(name==='./flame-presence')return presence;if(name==='./flame-personal-conversation')return personalConversation;throw Error('Unexpected import '+name)}})
 assert.equal(f.PERSONAL_FLAME_OWNER,'WEAVE')
 assert.match(f.personalFlameNativeReply('What is presence?',[]),/attentive/)
 assert.equal(f.personalFlameNativeReply('What is the capital of France?',[]),null)
