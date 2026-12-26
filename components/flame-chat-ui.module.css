@@ -271,3 +271,50 @@
 .chat[data-flame-chat-surface] :is(.chip,.toolsButton) {background:var(--weave-machine-plate);border-color:#97a9a4;box-shadow:var(--weave-machine-bevel)}
 .chat[data-flame-chat-surface] .chip:hover,.chat[data-flame-chat-surface] .toolsButton[aria-expanded='true']{background:#dbe7e4}
 @media(forced-colors:active){.chat[data-flame-chat-surface] :is(.identity,.mark,.mark>span,.composerDock,.send:not(:disabled),.chip,.toolsButton){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+/* The phone's actual composer remains in its initial usable viewport even
+   with the real model chamber. Short displays use the instrument selectors. */
+@media(max-width:63.99rem) and (min-height:601px) {
+ :global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary {height:clamp(16rem,calc(100dvh - 25rem),37rem);min-height:0}
+ :global(.weave-app-shell:has(.weave-header > [data-weave-inline-live-sound])) :global([data-flame-primary-workspace='admin'][data-flame-spatial-active=true]) .primary {height:clamp(16rem,calc(100dvh - 27rem),36rem)}
+}
+@media(max-width:63.99rem) and (max-height:600px) {
+ :global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary {height:clamp(16rem,calc(100dvh - 17rem),35rem);min-height:0}
+}
+
+/* The living Flame's output is a recessed instrument display: a glass reading
+   surface within the physical chassis, not floating sheets of paper. */
+:global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] [data-flame-reading-channel] {
+ background:linear-gradient(155deg,#f4faf9f5,#d8e8e8e8),var(--weave-industry-aluminum) center / 384px 384px repeat #e5eeee;
+ border:2px solid #6b9298;
+ box-shadow:inset 0 2px 9px #193e4c30,inset 0 0 0 1px #d8eded;
+}
+:global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] :is(.reply,.bubble) {
+ background:linear-gradient(125deg,#f7fdfdf5,#e2f0f0e3),var(--weave-industry-aluminum) center / 384px 384px repeat #e9f2f1;
+ border:1px solid #9bb7ba;
+ border-inline-start:3px solid #327b84;
+ border-radius:.22rem;box-shadow:inset 0 1px #fff;
+}
+:global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] .bubble {border-inline-start:1px solid #9bb7ba;border-inline-end:3px solid #b49a66}
+@media(forced-colors:active){
+ :global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] :is([data-flame-reading-channel],.reply,.bubble){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+}
+@media(min-width:64rem){
+ :global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary,
+ :global([data-flame-primary-workspace='admin'][data-flame-spatial-active=true]) .primary {
+   min-height:0;height:clamp(19rem,calc(100dvh - 17.5rem),44rem)
+ }
+}
+
+/* A compact idle chamber must never squeeze the actual work controls out of
+   its reading well. Credential-free review, tools and human contact panels
+   make the machine taller in document flow, with a separately scrollable
+   reading display. Neither the dock nor the rail can cover a confirmation. */
+:global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary:has(.toolTray,[aria-label="Confirm Echo operation"],[aria-label="Review workshop operation"],[aria-label="Approve assisted draft"]) {
+ height:auto;min-height:0;
+}
+:global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary:has(.toolTray,[aria-label="Confirm Echo operation"],[aria-label="Review workshop operation"],[aria-label="Approve assisted draft"]) .conversationPane {
+ flex:0 0 auto;
+}
+:global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary:has(.toolTray,[aria-label="Confirm Echo operation"],[aria-label="Review workshop operation"],[aria-label="Approve assisted draft"]) .scroll {
+ flex:0 1 auto;min-height:10rem;max-height:clamp(10rem,40dvh,25rem);
+}

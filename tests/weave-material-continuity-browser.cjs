@@ -158,9 +158,9 @@ module.exports=async function checkMaterialContinuity(browser,origin){
     const record=shell.locator('[data-flame-record]').first()
     await record.waitFor({state:'visible',timeout:50000})
     assert(await imageHas(shell,'machined-aluminum.webp'),name+' conversation has a machine enclosure')
-    assert(await imageHas(reading,'limestone.webp'),name+' whole reading well contains texture, including empty space')
+    assert(await imageHas(reading,'machined-aluminum.webp'),name+' glass display has real underlying alloy, including empty space')
     assert(await reading.evaluate(el=>getComputedStyle(el).boxShadow.includes('inset')),name+' reading well is recessed')
-    assert(await imageHas(record,'porcelain.webp'),name+' real turn is an enamel record strip')
+    assert(await imageHas(record,'machined-aluminum.webp'),name+' real turn is a glass instrument record')
     assert((await record.evaluate(el=>parseFloat(getComputedStyle(el).borderRadius)))<=5,name+' record is not a rounded paper bubble')
     const recordInk=await record.evaluate(el=>getComputedStyle(el).color)
     const channels=recordInk.match(/\d+/g).slice(0,3).map(Number)
@@ -169,7 +169,7 @@ module.exports=async function checkMaterialContinuity(browser,origin){
     if(name==='echo'){
      await shell.getByRole('button',{name:'Activity',exact:true}).click()
      await shell.getByRole('heading',{name:'Movement and operations'}).waitFor()
-     assert(await imageHas(shell.locator('[data-flame-reading-channel]:visible'),'limestone.webp'))
+     assert(await imageHas(shell.locator('[data-flame-reading-channel]:visible'),'machined-aluminum.webp'))
      await shell.getByRole('button',{name:'Chat',exact:true}).click()
      await record.waitFor()
     }

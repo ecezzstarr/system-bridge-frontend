@@ -501,8 +501,8 @@ async function checkEchoWorkspaces(browser) {
         return {reading:rgb(channelStyle.backgroundColor),readingText:rgb(channelStyle.color),channelMaterial:channelStyle.backgroundImage,frameMaterial:frameStyle.backgroundImage,tab:rgb(getComputedStyle(tab).backgroundColor),text:rgb(getComputedStyle(tab).color),scheme:frameStyle.colorScheme}
       })
       assert.equal(chatColors.scheme,'light')
-      assert.ok(chatColors.reading.every(value=>value>=205),'Echo preserves a light mineral reading channel')
-      assert.match(chatColors.channelMaterial,/limestone\.webp/,'Echo reading channel uses the real mineral finish')
+      assert.ok(chatColors.reading.every(value=>value>=205),'Echo preserves a light glass instrument reading channel')
+      assert.match(chatColors.channelMaterial,/machined-aluminum\.webp/,'Echo glass reading channel uses the real underlying alloy')
       assert.match(chatColors.frameMaterial,/machined-aluminum\.webp/,'Echo enclosure uses the machined metal finish')
       assert.ok(contrast(chatColors.readingText,chatColors.reading)>=4.5,'Echo reading channel remains legible')
       assert.ok(contrast(chatColors.text,chatColors.tab)>=4.5,'The selected chat tab remains readable on Plus gold')

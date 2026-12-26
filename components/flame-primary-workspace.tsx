@@ -9,6 +9,7 @@ import {EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import styles from './flame-primary-workspace.module.css'
 import {LayoutGrid,ChevronDown} from 'lucide-react'
+import {FlameMachineRack} from '@/components/flame-machine-rack'
 import {PersonalFlame} from '@/components/personal-flame'
 
 type WorkspaceRole='agent'|'bridger'|'admin'|'client'
@@ -65,7 +66,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
   return()=>window.removeEventListener(FLAME_BOARD_OPEN,focus)
  },[activeFlame])
  return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-3 pt-1 sm:px-5 sm:pt-3">
-  <div ref={root} data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-machine-processing={busy?'true':'false'} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
+  <div ref={root} data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-machine-processing={busy?'true':'false'} data-flame-spatial-active={!showTools?'true':'false'} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
    <header className={styles.frontage}>
     <span className={styles.signalBar} aria-hidden="true"/>
     <div className={styles.frontageText}><p className={styles.kicker}>{departments[role]??'Weave of Presence'}</p>
@@ -81,6 +82,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
     </select>
     <p id={modelDetail}>{FLAME_MODEL_BOARD[activeFlame].purpose}. Each model keeps its previous chats.</p>
    </div>
+   {!showTools&&<FlameMachineRack allowed={allowed} selected={activeFlame} busy={busy} onSelect={selectFlame}/>}
    <div data-flame-databoard={activeFlame} className={styles.flamePanel}>
     {selected===null?<p className="p-3 text-sm" role="status">Opening Flame…</p>:
      activeFlame==='eight'?<EightPrimaryConsole draft={eightDraft} setDraft={setEightDraft} onBusyChange={setBusy}/>:

@@ -262,3 +262,9 @@
 .roleChoices>li,.roleChoices>li:nth-child(odd){border:1px solid #a1b0aa;border-block-end:2px solid var(--weave-machine-trim);border-radius:.45rem;box-shadow:var(--weave-machine-bevel)}
 .roleAction{color:#123e46}
 @media(forced-colors:active){.room,.center,.enterWorld,.participation,.participation>header,.roleChoices>li,.roleChoices>li:nth-child(odd){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+
+.paradeNotice{display:flex;align-items:center;gap:.55rem;width:100%;min-height:44px;padding:.65rem .7rem;background:var(--weave-machine-bed,#e0e9e5);color:#17383f;border:1px solid #9eb2a6;border-inline-start:3px solid var(--weave-machine-trim,#a58c58);border-radius:.35rem;text-decoration:none;box-shadow:var(--weave-machine-seat);text-align:left}
+.paradeNotice span{display:grid;flex:1;min-width:0;gap:.18rem;overflow-wrap:anywhere}
+.paradeNotice strong{font-size:.82rem;line-height:1.35}.paradeNotice small{font-size:.72rem;line-height:1.35;color:#435968}.paradeNotice svg{flex:none}
+.paradeNotice:focus-visible{outline:2px solid #146185;outline-offset:2px}
+@media(forced-colors:active){.paradeNotice,.paradeNotice small{background:Canvas;color:LinkText;border-color:CanvasText;box-shadow:none}}

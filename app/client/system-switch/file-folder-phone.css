@@ -237,3 +237,12 @@
 .ff-machine-station-text strong{font-size:14px}.ff-machine-station-text span{font-size:12px}.ff-machine-station>svg{position:absolute;right:9px;top:10px;color:#153c44;background:#ffffffbf;padding:2px;border-radius:3px}
 @media(min-width:1320px){.ff-machine-stations{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:767px),(max-height:500px) and (max-width:1000px){.ff-machine-stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:7px 7px 14px}.ff-machine-station{min-height:205px}.ff-machine-station-text{min-height:72px}.ff-machine-station-art [data-equipment-render]{max-width:126px}.ff-machine-station>svg{display:none}}
+
+/* File Folder uses the same real 3D operating room as other departments.
+   Direct keyboard/touch entrance controls retain every commissioned action. */
+.ff-machine-direct-rail{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:4px 0}
+.ff-machine-direct-rail button{display:flex;min-width:0;flex:1 1 122px;align-items:center;justify-content:space-between;gap:5px;min-height:44px;padding:7px 10px;color:#17383f;background:var(--weave-machine-plate,#f4f8f4);border:1px solid #93a8a0;border-radius:6px;font-size:12px;line-height:1.25;font-weight:650;text-align:left;box-shadow:inset 0 1px #fff,0 2px 0 #8d9e96}
+.ff-machine-direct-rail button:focus-visible{outline:2px solid #096a75;outline-offset:3px}
+@media(forced-colors:active){.ff-machine-direct-rail button{background:Canvas;color:ButtonText;border-color:ButtonText;box-shadow:none}}
+.ff-machine-direct-rail button span{min-width:0;overflow-wrap:anywhere}
+.ff-machine-direct-rail button small{display:block;color:#435968;font-size:.7rem;line-height:1.35;margin-top:.15rem}

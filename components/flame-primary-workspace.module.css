@@ -204,3 +204,40 @@
  background:var(--weave-machine-signal);box-shadow:0 0 5px #1f9c9680;
 }
 @media(forced-colors:active){.workspaceTools .secondaryAction,.workspaceTools .secondaryAction[aria-expanded='true'],.workspaceTools .secondaryAction:hover{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}}
+
+/* An actual model-selection rack is part of the one operating console. The
+   chat and all existing action authorizations remain in the reading channel. */
+.spatialRack{min-width:0;background:var(--weave-machine-bed);border:1px solid #a1b2aa;border-radius:.6rem;padding:.45rem;box-shadow:var(--weave-machine-seat);display:grid;gap:.4rem;align-content:start}
+.rackTitle{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem;color:#17383f;font-weight:750;font-size:.76rem;letter-spacing:.025em}
+.rackTitle small{font-size:.7rem;font-weight:600;color:#435968;letter-spacing:0}
+.rackSelectors{display:flex;gap:.3rem;align-items:stretch;flex-wrap:wrap}
+.rackSelectors button{display:flex;align-items:center;justify-content:center;gap:.32rem;min-width:0;flex:1 1 55px;min-height:44px;padding:.35rem .4rem;background:var(--weave-machine-plate);color:#17383f;border:1px solid #93a99f;border-radius:.35rem;font-size:.78rem;font-weight:680;box-shadow:inset 0 1px #fff,0 2px 0 #93a39b}
+.rackSelectors button>span{width:.5rem;height:.5rem;border-radius:50%;flex:none;border:1px solid #26464b}
+.rackSelectors button[aria-pressed=true]{background:var(--weave-machine-control);color:white;border-color:var(--weave-machine-trim)}
+.rackSelectors button:disabled{opacity:.65;box-shadow:none}
+.rackSelectors button:focus-visible{outline:2px solid #146185;outline-offset:2px}
+@media(min-width:64rem){
+ .workspace[data-flame-spatial-active=true]{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:.45rem}
+ .workspace[data-flame-spatial-active=true] .frontage{grid-column:1/-1}
+ .workspace[data-flame-spatial-active=true] .modelBar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch}
+ .workspace[data-flame-spatial-active=true] .modelBar p{flex:auto}
+ .workspace[data-flame-spatial-active=true] .spatialRack{grid-column:1;grid-row:3;align-self:start}
+ .workspace[data-flame-spatial-active=true] .flamePanel{grid-column:2;grid-row:2/4;border:1px solid #8ea39c;border-radius:.5rem}
+ .workspace[data-flame-spatial-active=true] .workspaceTools{grid-column:1/-1}
+}
+@media(min-width:40rem) and (max-width:63.99rem){.spatialRack{margin:.35rem 0}}
+@media(max-width:39.99rem){
+ .workspace .spatialRack{grid-column:1/-1;padding:.3rem;gap:.25rem;margin-bottom:.3rem}
+ .rackTitle small{font-size:.68rem}
+ .rackSelectors button{min-height:44px}
+ .spatialRack :global([data-operating-scene]){height:108px}
+}
+@media(max-height:600px) and (max-width:63.99rem){
+ .spatialRack :global([data-operating-scene]),.rackTitle{display:none}
+ .workspace .spatialRack{background:transparent;border:0;box-shadow:none;padding:.1rem;margin:0}
+}
+@media(forced-colors:active){.spatialRack,.rackSelectors button,.rackSelectors button[aria-pressed=true]{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}.rackSelectors button[aria-pressed=true]{outline:2px solid Highlight}.rackTitle,.rackTitle small{color:CanvasText}}
+@media(min-width:64rem){
+ .workspace[data-flame-spatial-active=true]{grid-template-columns:minmax(0,19rem) minmax(0,1fr)}
+ .workspace[data-flame-spatial-active=true] .spatialRack :global([data-operating-scene]){height:240px}
+}

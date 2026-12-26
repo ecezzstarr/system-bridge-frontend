@@ -9,6 +9,9 @@ on:
       - 'lib/*workplace-catalog.ts'
       - 'public/fonts/**'
       - 'tests/weave-expression-browser.cjs'
+      - 'tests/spatial-operating-browser.cjs'
+      - 'tests/loop-three-opening-browser.cjs'
+      - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/file-folder-equipment-browser.cjs'
@@ -48,6 +51,8 @@ jobs:
             if curl -fsS http://127.0.0.1:3100/ > /dev/null; then break; fi
             sleep 1
           done
+          node tests/spatial-operating-browser.cjs
+          node tests/loop-three-opening-browser.cjs
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs

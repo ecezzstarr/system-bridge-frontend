@@ -38,6 +38,13 @@ for(const [question,role,expected] of officialTopics){
   }
 }
 assert.equal(officialTopics.length,WORKSHOP_DOCUMENTATION.length)
+for(const role of ['agent','bridger','client','admin'] as const){
+ const loop=echoCorpusGuidance('Explain Parade in Motion',role)
+ assert.match(loop?.guidance||'',/Millions Can Be Made in a Day \(Parade in Motion\)/)
+ assert.match(loop?.guidance||'',/not a promise of earnings/)
+ assert.ok(loop?.sources.some(source=>source.id==='docs/company-loop-three-opening'))
+}
+
 
 for(const [question,role] of [
   ['Explain Weave','agent'],['Explain Interaction in Motion','bridger'],['Explain Flame types','client'],
