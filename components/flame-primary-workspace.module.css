@@ -316,3 +316,8 @@
 .workspace[data-flame-view='conversation']:has(:global([aria-label='Conversation tools']),:global([aria-label='Confirm Echo operation']),:global([aria-label='Review workshop operation']),:global([aria-label='Approve assisted draft'])) {
  height:auto;min-height:var(--flame-workbench-height,calc(100dvh - 9rem));
 }
+
+/* The keyboard path remains continuous even when Send is disabled. This
+   compact return control is visible only when keyboard focus reaches it. */
+.keyboardReturn {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.keyboardReturn:focus {position:static;clip-path:none;width:auto;height:auto;min-height:44px;flex:none;padding:.35rem .6rem;margin:.15rem;border-radius:.4rem;background:#fff;color:#17383f;border:1px solid #72969e;outline:2px solid #146185;outline-offset:2px}

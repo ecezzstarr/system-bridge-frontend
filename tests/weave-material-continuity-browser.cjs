@@ -186,7 +186,7 @@ module.exports=async function checkMaterialContinuity(browser,origin){
     await input.focus()
     await page.keyboard.press('Tab')
     const focus=await page.evaluate(()=>{const el=document.activeElement;return {outline:getComputedStyle(el).outlineStyle,box:getComputedStyle(el).boxShadow,tag:el.tagName}})
-    assert(focus.tag!=='BODY'&&(focus.outline!=='none'||focus.box!=='none'),'keyboard focus is visibly indicated')
+    assert(focus.tag!=='BODY'&&(focus.outline!=='none'||focus.box!=='none'),name+' keyboard focus is visibly indicated at '+width+'px: '+JSON.stringify(focus))
     await page.evaluate(()=>window.scrollTo(0,0))
     await page.screenshot({path:path.join(output,`material-${name}-${width}.png`)})
    }

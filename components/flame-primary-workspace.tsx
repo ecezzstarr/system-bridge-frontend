@@ -132,6 +132,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
      <PersonalFlame primary={!standalone} onBusyChange={setBusy}
       echoSession={{talk:echoTalk,talkDraft:echoTalkDraft,setTalk:setEchoTalk,setTalkDraft:setEchoTalkDraft}}/>}
    </div>
+   {view==='conversation'&&<button type="button" className={styles.keyboardReturn} onClick={()=>document.getElementById(pickerId)?.focus()}>Return to Flame controls</button>}
    {children&&<div id={toolsId} hidden={!showTools} className={styles.manualPanel} data-flame-manual-tools={role}>{showTools&&children}</div>}
   </div>
  </div>
