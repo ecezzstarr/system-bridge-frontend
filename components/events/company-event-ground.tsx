@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, BriefcaseBusiness, Castle, Compass, Store } from 'lucide-react'
+import { ArrowUpRight, BriefcaseBusiness, Castle, Compass, Handshake, Store } from 'lucide-react'
 import styles from './company-event-ground.module.css'
 import { OperatingBay } from '@/components/world/operating-bay'
 import type { OperatingStation, MachineForm } from '@/lib/operating-machine'
@@ -49,10 +49,10 @@ export function CompanyGroundWorkspace({ role }: { role: GroundRole }) {
   </Link>
 }
 
-export function CompanyEventGround({ event, role, owner, notice, count, status, carrierCode, returnHref, onExplore, onDomains, onCustomers }: {
+export function CompanyEventGround({ event, role, owner, notice, count, status, carrierCode, returnHref, onExplore, onDomains, onCustomers, onCommunity }: {
   event:CurrentCompanyEvent; role:GroundRole; owner:boolean; notice:string; count:number;
   status:'loading'|'ready'|'unavailable'; carrierCode?:string|null; returnHref?:string;
-  onExplore:()=>void; onDomains:()=>void; onCustomers:()=>void
+  onExplore:()=>void; onDomains:()=>void; onCustomers:()=>void; onCommunity:()=>void
 }) {
   const active = loops.findIndex(loop => loop.id===event)
   const parade = event==='self-upliftment'
@@ -121,7 +121,10 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
       <button type="button" data-country-event-entrance="event" onClick={onExplore}><Compass size={17} aria-hidden="true" />Explore 3D</button>
       <button type="button" onClick={onDomains}><Castle size={17} aria-hidden="true" />Client estates</button>
       <button type="button" data-country-event-entrance="customer" onClick={onCustomers}><Store size={17} aria-hidden="true" />Customer Doors</button>
-      {owner&&role==='client'&&<Link href="/client/system-switch" prefetch={false} data-ground-private-estate>My private File Folder</Link>}
+      {owner&&role==='client'&&<>
+        <Link href="/client/system-switch" prefetch={false} data-ground-private-estate>My private File Folder</Link>
+        <button type="button" onClick={onCommunity}><Handshake size={17} aria-hidden="true" />My Client connections</button>
+      </>}
       <Link href={returnHref ?? "/"} prefetch={false}>{returnHref ? "System Switch" : "Company home"}</Link>
       {carrierCode&&<Link href={'/carrier/food/'+encodeURIComponent(carrierCode)+'?checkout=1'} prefetch={false}>Return to your Agent</Link>}
     </nav>

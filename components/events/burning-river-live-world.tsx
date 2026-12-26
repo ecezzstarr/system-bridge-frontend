@@ -31,7 +31,7 @@ class WorldGraphicsBoundary extends Component<{children:ReactNode;onUnavailable:
 type Connection={id:string;status:'pending'|'accepted'|'declined';otherDomainId:string;direction:'incoming'|'outgoing';requestNote:string}
 type JointProject={id:string;connectionId:string;kind:string;title:string;status:'proposed'|'active';createdBySelf:boolean;otherDomainId:string;ownContribution:boolean;partnerContribution:boolean}
 type OwnOperatingSystem={id:string;name:string;systemType:string}
-type OwnWorld={domainId:string;worldSlot:number;ownerName:string;ownerTier:string;collaborationOpen:boolean;connections:Connection[];projects:JointProject[];ownSystems:OwnOperatingSystem[]}
+type OwnWorld={domainId:string;worldSlot:number;ownerName:string;ownerTier:string;collaborationOpen:boolean;newFormationOpen?:boolean;connections:Connection[];projects:JointProject[];ownSystems:OwnOperatingSystem[]}
 type WorldFeed={page:number;domains:PublicWorldDomain[];links:{from:string;to:string}[];hasMore:boolean;event?:{label:string;status:string}}
 const emptyFeed:WorldFeed={page:-1,domains:[],links:[],hasMore:false}
 
@@ -101,17 +101,18 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
    if(json.success)setOwner({domainId:json.domainId,worldSlot:Number(json.worldSlot)||1,
      ownerName:String(json.ownerName||'').trim().slice(0,100),
      ownerTier:String(json.ownerTier||'unclassified'),
-     collaborationOpen:json.collaborationOpen,connections:json.connections||[],
+     collaborationOpen:json.collaborationOpen,newFormationOpen:json.newFormationOpen,connections:json.connections||[],
      projects:json.projects||[],ownSystems:json.ownSystems||[]})
  },[role])
  useEffect(()=>{
    const openCustomerDoors=()=>{
      if(window.location.hash==='#domains')setPanel('customers')
+     if(window.location.hash==='#connections'&&role==='client')setPanel('community')
    }
    openCustomerDoors()
    window.addEventListener('hashchange',openCustomerDoors)
    return ()=>window.removeEventListener('hashchange',openCustomerDoors)
- },[])
+ },[role])
  useEffect(()=>{
    let mounted=true
    const stop=visiblePoll(async signal=>{
@@ -255,7 +256,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
    {view==='map'?eventGround
      ? <CompanyEventGround event={eventGround} role={role} owner={Boolean(owner)} notice={mapNotice}
          count={feed.domains.length} status={status} carrierCode={carrierCode} returnHref={returnHref==='/system-switch'?returnHref:undefined}
-         onExplore={explore} onDomains={()=>browseDomains()} onCustomers={()=>setPanel('customers')}/>
+         onExplore={explore} onDomains={()=>browseDomains()} onCustomers={()=>setPanel('customers')} onCommunity={()=>setPanel('community')}/>
      : <WeaveWorldAtlas domains={feed.domains} status={status} eventLabel={eventLabel} staffHref={staffHref} notice={mapNotice}
      returnHref={returnHref==='/system-switch'?returnHref:eventHref} eventHref={eventHref}
      ownWorld={role==='client'&&owner?{domainId:owner.domainId,worldSlot:owner.worldSlot,ownerName:owner.ownerName,tier:owner.ownerTier}:null}
@@ -276,6 +277,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
          <MapPinned className="h-4 w-4"/> World Map
        </button>
        <button type="button" onClick={()=>browseDomains()} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">Domains</button>
+       {eventGround&&role==='client'&&owner&&<button type="button" onClick={()=>setPanel('community')} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">My Client connections</button>}
        {eventGround&&<button type="button" onClick={()=>setPanel('customers')} className="min-h-11 rounded-lg border border-amber-200/40 bg-[#081b34] px-3 text-xs font-bold text-amber-100">Customer Doors</button>}
      </nav>
      {role==='client'&&owner&&<div className="absolute right-3 top-16 z-20 flex max-w-[57%] flex-col gap-2" data-client-world-castle-relocation="owner-only">
@@ -369,18 +371,20 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
             Private workspaces require owner access. Public entry opens when a Customer Door is commissioned.
           </p>}
         {role==='client'&&owner&&owner.domainId!==selectedDomain.domainId&&
-          <button type="button" disabled={busy||!owner.collaborationOpen||!selectedDomain.collaborationAvailable}
+          <button type="button" disabled={busy||owner.newFormationOpen===false||!owner.collaborationOpen||!selectedDomain.collaborationAvailable}
             onClick={()=>void request('request_connection',{targetDomainId:selectedDomain.domainId})}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-amber-200/40 px-3 py-3 text-xs font-bold text-amber-100 disabled:opacity-40">
-            <Handshake className="h-4 w-4"/> Invite this Client to form a connection
+            <Handshake className="h-4 w-4"/> {owner.newFormationOpen===false?'New invitations are not open':'Invite this Client to form a connection'}
           </button>}
       </>:<p className="text-sm text-sky-100/80">Retrieving the verified File Folder for this area.</p>}
     </div>}
     {panel==='community'&&<div className="space-y-3">
       <p className="text-sm text-sky-100/85">Meet through the Company Loop. Client owners can opt into connections and form work together from their own File Folders.</p>
       <Link href={eventHref} className="inline-flex min-h-11 items-center text-sm font-bold text-amber-200">{eventGround?'Company Event Ground':'Enter Burning River'} <ArrowRight className="ml-2 h-4 w-4"/></Link>
+      {role==='client'&&!owner&&<p role="status" className="text-xs text-sky-100/85">Waiting for your active File Folder connection records.</p>}
       {role==='client'&&owner&&<div className="space-y-3 border-t border-white/10 pt-3" data-client-world-collaboration="opt-in">
         <h4 className="flex items-center gap-2 text-sm font-bold text-amber-100"><Handshake className="h-4 w-4"/> My Company Loop Connections</h4>
+        {owner.newFormationOpen===false&&<p role="status" className="text-xs text-sky-100/85">Existing invitations and projects can continue. New connections and project proposals are not open in this Company Loop.</p>}
         <label className="flex items-start gap-3 text-xs leading-5 text-sky-100/90">
           <input type="checkbox" checked={owner.collaborationOpen} disabled={busy}
             onChange={event=>void request('set_collaboration',{open:event.target.checked})}
@@ -400,7 +404,7 @@ export function BurningRiverLiveWorld({role='visitor',carrierCode=null,requested
           </div>
         </div>)}
         <p className="text-xs text-sky-100/75">{accepted.length} accepted connections · {owner.connections.filter(c=>c.status==='pending'&&c.direction==='outgoing').length} sent invitations.</p>
-        {accepted.length>0&&<form className="space-y-2 rounded-xl border border-amber-200/25 bg-white/[.03] p-3"
+        {accepted.length>0&&owner.newFormationOpen!==false&&<form className="space-y-2 rounded-xl border border-amber-200/25 bg-white/[.03] p-3"
           onSubmit={event=>{
             event.preventDefault()
             if(jointConnectionId&&jointTitle.trim().length>=4){
