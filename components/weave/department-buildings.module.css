@@ -151,3 +151,9 @@
 .headerIdentity h1 {font-size:clamp(1.2rem,2.7vw,1.9rem)!important;line-height:1.23!important;overflow-wrap:normal;word-break:normal;letter-spacing:-.02em}
 .headerIdentity .headerInstrument {align-self:center}
 @media(max-width:38rem){.headerIdentity h1{font-size:clamp(1.03rem,4.5vw,1.32rem)!important}.headerIdentity{align-items:center}}
+/* The working scene replaces the old row of large visual entrance cards.
+   A compact metal direct rail preserves fast navigation and accessibility. */
+.directMachineRail{display:flex;flex-wrap:wrap;gap:.4rem;min-width:0;padding:.3rem 0}
+.directMachineRail a{min-height:44px;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex:1 1 9rem;padding:.5rem .65rem;text-decoration:none;color:#17383f;background:var(--weave-machine-plate);border:1px solid #a0b1aa;border-radius:.35rem;font-size:.82rem;font-weight:650;box-shadow:inset 0 1px #fff,0 2px 0 #8d9e96}
+.directMachineRail a:hover{background:#dce9e4;text-decoration:underline}
+@media(forced-colors:active){.directMachineRail a{background:Canvas;color:LinkText;border-color:CanvasText;box-shadow:none}}

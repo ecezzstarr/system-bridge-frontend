@@ -1,6 +1,8 @@
 'use client'
 
 import {EquipmentRender} from '@/components/system-switch/file-folder-equipment-render'
+import {OperatingBay} from '@/components/world/operating-bay'
+import {workshopMachineForm} from '@/lib/operating-machine'
 import {BuildingRelief} from '@/components/world/building-relief'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -114,7 +116,13 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
   </header>
   {primary.length>0&&<nav aria-label="Start here" className={styles.route}>
    <h2>{query.trim()?'Matching workshops':'Start here'}</h2>
-   <ol>{primary.map(door=><li key={door.href}>{entrance(door,door.action)}</li>)}</ol>
+   <OperatingBay label={label+' · operating room'} stations={primary.map(door=>({
+    id:door.href,name:door.title,description:door.action??door.title,form:workshopMachineForm(door.href),href:door.href,
+    note:door.access&&door.access!=='available'?(door.access==='approval'?'Approval required':door.access):undefined,
+   }))}/>
+   <nav aria-label="Direct workshop entrances" className={styles.directMachineRail}>
+    {primary.map(door=><Link key={door.href} href={door.href} prefetch={false} data-department-building-door={door.href}>{door.title}<span aria-hidden="true">↗</span></Link>)}
+   </nav>
   </nav>}
   {studio&&<aside className={styles.studio} aria-label="Hope Social Studio" data-hope-publication-buildings="unified-social-studio">
    <h2>Publishing · available anytime</h2>
