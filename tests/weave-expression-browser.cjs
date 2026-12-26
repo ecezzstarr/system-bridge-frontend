@@ -353,7 +353,7 @@ async function checkEchoWorkspaces(browser) {
         }
         if(endpoint==='/api/eight/study'){
           assert.equal(role,'admin')
-          return route.fulfill({json:{brief:{slot:1,finishedAt:'2026-12-08T12:17:00Z',observation:'I found a release worth reviewing.',next:'Inspect the verified source.',production:'passed',security:'passed'},runningSince:null,latestFinishedAt:'2026-12-08T12:17:00Z'}})
+          return route.fulfill({json:{brief:{slot:1,finishedAt:'2026-12-08T12:17:00Z',observation:'I found a release worth reviewing.',next:'Inspect the verified source.',companyNext:'File Folder payment proofs: 2 waiting. Review the original reference.',companyHandoff:'folder-proof',production:'passed',security:'passed'},runningSince:null,latestFinishedAt:'2026-12-08T12:17:00Z'}})
         }
         if(endpoint==='/api/eight/dev'){
           assert.equal(role,'admin')
@@ -436,6 +436,9 @@ async function checkEchoWorkspaces(browser) {
         await eight.waitFor()
         const firstMessage=surface.getByRole('article',{name:'Message from Eight'})
         await firstMessage.getByText('I found a release worth reviewing.',{exact:true}).waitFor({state:'visible'})
+        assert.match(await firstMessage.innerText(),/File Folder payment proofs: 2 waiting/)
+        const handoff=firstMessage.getByRole('link',{name:'Open current queue'})
+        assert.equal(await handoff.getAttribute('href'),'/admin/control-center#bridge')
         await firstMessage.getByRole('button',{name:'Discuss with Eight'}).tap()
         assert.equal(await eight.inputValue(),'What did you learn?','Eight can start without a user turn, and follow-up is an editable draft')
         await surface.getByRole('heading',{name:'What would you like to do?'}).waitFor({state:'visible'})
