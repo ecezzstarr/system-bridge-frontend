@@ -108,6 +108,41 @@ async function check(browser,role,width,expectGpu=true){
   console.log('PASS',role,width,expectGpu?'real WebGL raycast + model selection + real route':'no-WebGL controls + real route')
  }finally{await context.close()}
 }
+async function checkPublicPreview(browser,expectGpu){
+ const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'})
+ try{
+  if(!expectGpu)await context.addInitScript(()=>{
+   const original=HTMLCanvasElement.prototype.getContext
+   HTMLCanvasElement.prototype.getContext=function(kind,...args){
+    return /^webgl|^experimental-webgl/.test(kind)?null:original.call(this,kind,...args)
+   }
+  })
+  await context.route('**/*',r=>{
+   const url=new URL(r.request().url())
+   if(url.origin!==origin)return r.abort()
+   if(!url.pathname.startsWith('/api/'))return r.continue()
+   return r.fulfill({json:{success:true,active:false,sessionValid:true,items:[],runtime:{config:{loading:{bootMinMs:2000,transitMinMs:2000,autoAdvanceMs:1500}}}}})
+  })
+  const page=await context.newPage()
+  await page.goto(origin+'/file-folder-preview',{waitUntil:'networkidle'})
+  await page.locator('[data-environment-content-state="ready"]').waitFor({state:'visible',timeout:10000})
+  await page.getByRole('button',{name:'Explore mechanized 3D'}).click()
+  if(expectGpu){
+   await page.locator('[data-file-folder-model-controls]').waitFor({state:'visible',timeout:60000})
+   assert.equal(await page.locator('[data-public-mechanized-file-folder] canvas').count(),1)
+   await page.getByRole('button',{name:'Inspect owner workshop'}).click()
+   await page.getByRole('button',{name:'Return to estate model'}).waitFor({timeout:60000})
+  }else{
+   const fallback=page.locator('[data-file-folder-preview-fallback]')
+   await fallback.getByRole('status').filter({hasText:'cannot render the 3D model'}).waitFor({state:'visible',timeout:15000})
+   await page.waitForFunction(()=>document.querySelector('[data-file-folder-preview-fallback] img')?.naturalWidth>0)
+   assert.match(await fallback.locator('img').getAttribute('src'),/standard\.webp/)
+   assert.equal(await page.locator('[data-file-folder-model-controls]').count(),0)
+  }
+  await page.screenshot({path:output+'/public-folder-'+(expectGpu?'workshop':'fallback')+'.png'})
+  console.log('PASS public File Folder',expectGpu?'real estate and workshop controls':'decoded tier artwork, no deceptive controls')
+ }finally{await context.close()}
+}
 ;(async()=>{
  const path=process.env.WEAVE_BROWSER_EXECUTABLE
  const common=['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
@@ -116,6 +151,10 @@ async function check(browser,role,width,expectGpu=true){
   const browser=await chromium.launch({headless:true,...(path?{executablePath:path}:{}),args:common})
   try{await check(browser,role,width)}finally{await browser.close()}
  }
+ const publicBrowser=await chromium.launch({headless:true,...(path?{executablePath:path}:{}),args:common})
+ try{await checkPublicPreview(publicBrowser,true)}finally{await publicBrowser.close()}
  const fallback=await chromium.launch({headless:true,...(path?{executablePath:path}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl',...(process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--single-process']:[])]})
  try{await check(fallback,'bridger',360,false)}finally{await fallback.close()}
+ const publicFallback=await chromium.launch({headless:true,...(path?{executablePath:path}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl']})
+ try{await checkPublicPreview(publicFallback,false)}finally{await publicFallback.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
