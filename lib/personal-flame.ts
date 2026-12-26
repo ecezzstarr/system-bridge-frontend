@@ -5,6 +5,7 @@ export const PERSONAL_FLAME_MAX_MESSAGE = 4000
 import type {FlameMovement} from '@/lib/flame-environment'
 import { flameTeachingReply } from './flame-teaching'
 import { presenceReflectionReply,presencePracticeReply } from './flame-presence'
+import { personalConversationReply, personalSafetyReply } from './flame-personal-conversation'
 export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement; conversationOnly?:boolean }
 
 type FlameIdentity='Echo'|'Eight'|'River'
@@ -125,9 +126,11 @@ export function personalFlameListeningReply(message:string,history:readonly Pers
    return {text:'Hi. We can talk about your day, an idea you’re working through, or something you want to learn. What’s on your mind?',guided:false}
  if(/^(?:i (?:just )?(?:want|need) to talk|can we talk|i need someone to talk to|i don['’]t know where to begin)$/.test(q))
    return {text:'We don’t have to start with a task. What’s been on your mind today?',guided:false}
+ const safety=personalSafetyReply(input)
+ if(safety!==null)return {text:safety,guided:false}
  const guided=presenceReflectionReply(input,history)??presencePracticeReply(input,history)
  if(guided!==null)return {text:guided,guided:true}
  const ordinary=flameOrdinaryReply(input,'Echo')
  if(ordinary!==null)return {text:ordinary,guided:false}
- return {text:'I can guide a reflection here. For a fuller back-and-forth, turn on conversational replies and choose what to send.',guided:false}
+ return {text:personalConversationReply(input,history),guided:false}
 }

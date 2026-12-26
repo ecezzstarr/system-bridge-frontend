@@ -96,7 +96,8 @@ jobs:
         run: |
           node tests/company-flame-regression.cjs
           node tests/personal-flame-regression.cjs
-          node --import tsx --test tests/flame-ordinary-replies.test.ts
+          node --import tsx --test tests/flame-ordinary-replies.test.ts tests/flame-personal-conversation.test.ts
+          python3 flame-model/test_personal_study_candidate.py
           node tests/flame-river-board.cjs
           node tests/eight-code-workshop-regression.cjs
           node tests/eight-source-rehearsal.cjs
