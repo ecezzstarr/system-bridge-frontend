@@ -40,7 +40,7 @@ export function ProfessionalHomepage() {
             <Link href="/market" prefetch={false}>Customer Market</Link>
             <Link href="/system-store" prefetch={false}>System Store</Link>
             <Link href="/lifestyle" prefetch={false}>Lifestyle</Link>
-            <Link href="/carrier" prefetch={false}>Carrier</Link>
+            <Link href="/weave/carrier" prefetch={false}>Carrier</Link>
             <Link href="/reach-delivery" prefetch={false}>Services</Link>
             <Link href="/support" prefetch={false}>Support</Link>
             <Link href="/download" prefetch={false}>Install Weave</Link>
@@ -115,7 +115,7 @@ export function ProfessionalHomepage() {
         <Link href="/market" prefetch={false}>Customer Market</Link>
         <Link href="/system-store" prefetch={false}>System Store</Link>
         <Link href="/lifestyle" prefetch={false}>Lifestyle</Link>
-        <Link href="/carrier" prefetch={false}>Carrier</Link>
+        <Link href="/weave/carrier" prefetch={false}>Carrier</Link>
         <Link href="/download" prefetch={false}>Install Weave</Link>
         <Link href="/support" prefetch={false}>Support</Link>
         <Link href="/terms" prefetch={false}>Terms</Link>

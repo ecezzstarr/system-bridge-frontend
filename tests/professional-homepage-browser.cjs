@@ -48,7 +48,7 @@ async function fixture(browser,viewport,role){
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await page.screenshot({path:'presentation-results/professional-home-'+width+'.png',fullPage:true})
     await home.getByText('Menu',{exact:true}).click()
-    for(const [label,href] of [['Carrier','/carrier'],['Lifestyle','/lifestyle'],['Support','/support'],['Install Weave','/download']]){
+    for(const [label,href] of [['Carrier','/weave/carrier'],['Lifestyle','/lifestyle'],['Support','/support'],['Install Weave','/download']]){
      assert.equal(await home.getByRole('navigation',{name:'More company destinations'}).getByRole('link',{name:label,exact:true}).getAttribute('href'),href)
     }
     await home.getByText('Menu',{exact:true}).click()
