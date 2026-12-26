@@ -17,7 +17,12 @@ export const ONE_NIGERIAN_LOOP = {
 export const COMPANY_LOOP_THREE_STARTS_AT = '2027-03-01T00:00:00+01:00' as const
 export const COMPANY_LOOP_THREE_TITLE = 'Self Upliftment' as const
 
-/** Self Upliftment has no invented ending or theme; only its name is now official. */
+export const COMPANY_LOOP_THREE_HOST = 'Millions Can Be Made in a Day (Parade in Motion)' as const
+export const COMPANY_LOOP_THREE_MOVEMENT = 'From a river to an individual in a parade in moving in motion of the moment' as const
+export const COMPANY_LOOP_THREE_OPENING = 'The opening of Weave of Presence in mechanized form' as const
+export const COMPANY_LOOP_THREE_PURPOSE = 'Company Loop 3 — Individual Event: Self Upliftment. Hosted by '+COMPANY_LOOP_THREE_HOST+'. '+COMPANY_LOOP_THREE_OPENING+'. '+COMPANY_LOOP_THREE_MOVEMENT+'. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
+
+/** Keep the announced opening and host distinct from any income promise or unannounced ending. */
 export function hasCompanyLoopThreeStarted(now:Date = new Date()):boolean {
   return now.getTime() >= Date.parse(COMPANY_LOOP_THREE_STARTS_AT)
 }

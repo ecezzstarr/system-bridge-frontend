@@ -3,6 +3,9 @@
 import Link from 'next/link'
 import { ArrowUpRight, BriefcaseBusiness, Castle, Compass, Store } from 'lucide-react'
 import styles from './company-event-ground.module.css'
+import { OperatingBay } from '@/components/world/operating-bay'
+import type { OperatingStation, MachineForm } from '@/lib/operating-machine'
+import { COMPANY_LOOP_THREE_TITLE, COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_OPENING, COMPANY_LOOP_THREE_MOVEMENT } from '@/lib/company-loop-two'
 
 export type CurrentCompanyEvent = 'country-formation' | 'self-upliftment'
 export type GroundRole = 'visitor' | 'admin' | 'agent' | 'bridger' | 'client'
@@ -16,8 +19,27 @@ const departments = [
 const loops = [
   { id:'burning-river', name:'Burning River' },
   { id:'country-formation', name:'Country Formation' },
-  { id:'self-upliftment', name:'Self-upliftment' },
+  { id:'self-upliftment', name:COMPANY_LOOP_THREE_TITLE },
 ] as const
+
+const paradeForms:Record<Exclude<GroundRole,'visitor'>,{form:MachineForm;description:string}> = {
+  bridger:{form:'network',description:'Open real connections, work on authorized bridging assignments and help Clients find customers.'},
+  agent:{form:'logistics',description:'Distribute company products, complete approved physical work and serve customers.'},
+  client:{form:'assembly',description:'Construct and operate your own enterprise through the private File Folder, then open public Customer Doors.'},
+  admin:{form:'console',description:'Coordinate departments, provide Flames and oversee verified company operations.'},
+}
+
+export function paradeStations(role:GroundRole):OperatingStation[] {
+  const stations=departments.map(department=>{
+    const own=department.role===role
+    const access=own||role==='visitor'
+    return {id:department.role,name:department.name,...paradeForms[department.role],
+      href:access?(own?department.href:department.guest):undefined,
+      note:access?(own?'Your department':'Sign in to this department'):'Department access only'}
+  })
+  // An authenticated participant sees their own instrument first.
+  return role==='visitor'?stations:[...stations.filter(station=>station.id===role),...stations.filter(station=>station.id!==role)]
+}
 
 export function CompanyGroundWorkspace({ role }: { role: GroundRole }) {
   const own = departments.find(department => department.role === role)
@@ -33,12 +55,20 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
   onExplore:()=>void; onDomains:()=>void; onCustomers:()=>void
 }) {
   const active = loops.findIndex(loop => loop.id===event)
+  const parade = event==='self-upliftment'
   return <div className={styles.ground} data-loop-two-event-design={event==='country-formation' || undefined} data-live-company-event-ground={event}>
     <header className={styles.header}>
-      <div><p>Weave of Presence Ltd · Loop {active+1}</p><h1>{loops[active].name}</h1></div>
+      <div><p>Weave of Presence Ltd · Loop {active+1}{parade?' · Individual Event':''}</p><h1>{loops[active].name}</h1>
+        {parade&&<p data-loop-three-host>Hosted by {COMPANY_LOOP_THREE_HOST}</p>}
+      </div>
       <CompanyGroundWorkspace role={role} />
     </header>
-    <div className={styles.map} aria-label="Company map">
+    <div className={parade?styles.parade:styles.map} aria-label="Company map">
+      {parade?<section data-loop-three-parade className={styles.paradeOpening}>
+        <header><h2>{COMPANY_LOOP_THREE_OPENING}</h2><p className={styles.paradeMovement}>{COMPANY_LOOP_THREE_MOVEMENT}.</p><p>Select a department to inspect the machinery of participation. Enter your own operating workspace to perform actual work.</p>
+          <p className={styles.paradeNote}>Your earnings depend on recorded, verified activity and its terms.</p></header>
+        <OperatingBay stations={paradeStations(role)} label="Parade in Motion" scope="company-loop"/>
+      </section>:<>
       <svg viewBox="0 0 680 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={styles.terrain}>
         <defs>
           <linearGradient id="ground-soil" x2="0" y2="1"><stop stopColor="#b8bb9d"/><stop offset="1" stopColor="#527066"/></linearGradient>
@@ -77,12 +107,16 @@ export function CompanyEventGround({ event, role, owner, notice, count, status, 
             : <span key={department.role} data-ground-building={department.role} className={styles.locked}>{department.name}<small>Department access</small></span>
         })}
       </nav>
+      </>}
       <div className={styles.sign} aria-label="Company loop timeline">
         <ol>{loops.map((loop,index)=><li key={loop.id} aria-current={index===active?'step':undefined}>
           <small>{index<active?'Before':index===active?'Now':'Next'}</small>{loop.name}
         </li>)}</ol>
       </div>
     </div>
+    {!parade&&<Link href="/company-overview#loop-3" prefetch={false} className={styles.nextOpening} data-loop-three-announcement>
+      Next: {COMPANY_LOOP_THREE_TITLE} · March 1, 2027 · Hosted by {COMPANY_LOOP_THREE_HOST} <ArrowUpRight size={15} aria-hidden="true"/>
+    </Link>}
     <nav aria-label="Open World entrances" className={styles.entrances}>
       <button type="button" data-country-event-entrance="event" onClick={onExplore}><Compass size={17} aria-hidden="true" />Explore 3D</button>
       <button type="button" onClick={onDomains}><Castle size={17} aria-hidden="true" />Client estates</button>

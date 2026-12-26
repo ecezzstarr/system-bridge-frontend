@@ -21,3 +21,17 @@
 .status{min-height:1.35rem;padding-top:.4rem;font-size:.76rem;color:#deccb0}
 .ground :is(button,a):hover{filter:brightness(1.17)}
 .ground :is(button,a):focus-visible,.workspace:focus-visible{outline:2px solid #ffdd88;outline-offset:3px}
+
+/* Loop 3 is a distinct operating environment rather than recycled national
+   artwork. Its shared engineering materials are those used by the real rooms. */
+.parade{min-width:0;display:grid;gap:.4rem;padding:clamp(.4rem,1.5vw,.9rem);border:1px solid #bba575;border-radius:.7rem;background:var(--weave-machine-bed,#dbe6e4);box-shadow:var(--weave-machine-seat);color:#17383f}
+.paradeOpening{min-width:0;display:grid;gap:.6rem}
+.paradeOpening>header{padding:.45rem .55rem;color:#17383f}
+.paradeOpening>header h2{font-size:clamp(1.05rem,3vw,1.6rem);line-height:1.25;font-weight:750}
+.paradeOpening>header p{font-size:.85rem;line-height:1.45;margin-top:.3rem}
+.paradeOpening .paradeNote{font-size:.75rem;color:#435968}
+.nextOpening{display:flex;align-items:center;justify-content:space-between;gap:.55rem;min-height:44px;margin-top:.6rem;padding:.55rem .65rem;border:1px solid #bda16d;border-radius:.45rem;background:#112c35;color:#fff4d7;font-size:.79rem;line-height:1.4;font-weight:650}
+.nextOpening svg{flex:none}
+@media(forced-colors:active){.parade,.paradeOpening>header,.paradeOpening .paradeNote,.nextOpening{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+
+.paradeOpening .paradeMovement{font-weight:650;color:#426156}

@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { ONE_NIGERIAN_LOOP, COMPANY_LOOP_THREE_STARTS_AT } from '@/lib/company-loop-two'
+import { ONE_NIGERIAN_LOOP, COMPANY_LOOP_THREE_STARTS_AT, COMPANY_LOOP_THREE_PURPOSE } from '@/lib/company-loop-two'
 
 export const COMPANY_LOOP_ROLES = ['client', 'agent', 'bridger', 'admin'] as const
 export const COMPANY_LOOP_PLAYER_ROLE = 'client' as const
@@ -96,7 +96,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
     SELECT
       3,
       'Self Upliftment',
-      'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
+      ${COMPANY_LOOP_THREE_PURPOSE},
       'Scheduled',
       'all',
       'This individual event has its own meaning and must not inherit the Country Formation scroll or green–white–green theme.',
@@ -115,7 +115,7 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
             'Company Loop 3 — Individual Event: From my God will lead me to my God is. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
             'Company Loop 3 — Individual Event: Company Loop 3. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
             ''
-          ) THEN 'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
+          ) THEN ${COMPANY_LOOP_THREE_PURPOSE}
           ELSE purpose
         END,
         boundaries = CASE
@@ -131,9 +131,13 @@ export async function ensureCompanyLoopsSchema(sql = getDb()) {
   // Reconcile only the previously generated Loop 3 purpose; preserve authored records.
   await sql`
     UPDATE company_loops
-    SET purpose = 'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.', updated_at = NOW()
+    SET purpose = ${COMPANY_LOOP_THREE_PURPOSE}, updated_at = NOW()
     WHERE loop_number = 3 AND title = 'Self Upliftment'
-      AND purpose = 'Company Loop 3 — Individual Event: Self Upliftment. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
+      AND status = 'published'
+      AND purpose IN (
+        'Company Loop 3 — Individual Event: Self Upliftment. Begins January 12, 2027 (West Africa Time); the event ending and scroll remain to be authored.',
+        'Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
+      )
   `
 
   await sql`

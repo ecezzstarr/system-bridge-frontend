@@ -31,7 +31,7 @@ export function OperatingSceneView(props:ViewProps){
 
 /** One selection maps to one authorized action, no transaction side effects
  * from selecting the 3D model. The route or callback is the existing one. */
-export function OperatingBay({stations,label,onOpen,scope='department'}:{stations:readonly OperatingStation[];label:string;onOpen?:(id:string)=>void;scope?:'department'|'file-folder'}){
+export function OperatingBay({stations,label,onOpen,scope='department'}:{stations:readonly OperatingStation[];label:string;onOpen?:(id:string)=>void;scope?:'department'|'file-folder'|'company-loop'}){
  const [chosen,setChosen]=useState('')
  const [angle,setAngle]=useState<0|1>(0)
  const [focus,setFocus]=useState(false)
