@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
+import {continuityHandoff,nextContinuityHandoff} from '@/lib/eight-continuity-policy'
 import {EIGHT_STUDY_PERIOD,type EightStudyReport} from '@/lib/eight-study-policy'
 
 type Brief={slot:number;finishedAt:string;report:EightStudyReport}
@@ -35,6 +36,7 @@ export default function EightStudyPage(){
   },[token,user?.role,refresh])
   const brief=study?.recent.find(candidate=>candidate.slot===selection)??study?.latest
   const report=brief?.report
+  const handoff=nextContinuityHandoff(report?.company.continuity??[])
   const latestMs=study?.latest?Date.parse(study.latest.finishedAt):0
   const runningMs=study?.runningSince?Date.parse(study.runningSince):0
   const overdueRun=runningMs>0&&Date.now()-runningMs>10*60*1000
@@ -89,9 +91,25 @@ export default function EightStudyPage(){
             <dt>Settlements in last 7 days</dt><dd>{displayCount(report.company.settled7d)}</dd>
           </dl>
           <p className="mt-3 text-sm leading-6"><strong>Next:</strong> {report.company.next}</p>
-          <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline" href="/flame/launch">Open launch review</Link>
+          {handoff?<Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline" href={handoff.href}>Open current queue</Link>:<Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline" href="/flame/launch">Open launch review</Link>}
         </article>
       </div>
+      {report.company.continuity&&<section className={surface} data-eight-continuity aria-label="Operational handoffs">
+        <h2 className="font-bold">Operational handoffs</h2>
+        <p className="mt-2 text-sm text-[#526a7b]">Saved queue counts at the study time, not live approvals. The 24-hour mark is a review signal, not a payment deadline.</p>
+        {report.company.continuity.some(row=>row.waiting===null)&&<Link href="/admin/recovery-cockpit" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Check unavailable sources in Recovery Cockpit</Link>}
+        <ul className="mt-3 divide-y divide-[#ded3bf]">
+          {report.company.continuity.map(row=>{
+            const queue=continuityHandoff(row.id)
+            if(!queue)return null
+            return <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+              <div className="min-w-0"><p className="font-semibold text-sm">{queue.label}</p>
+                <p className="text-xs text-[#526a7b]">{displayCount(row.waiting)} waiting · {displayCount(row.older24h)} older than 24 hours</p></div>
+              <Link href={queue.href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">Check current queue</Link>
+            </li>
+          })}
+        </ul>
+      </section>}
     </>}
   </main>
 }
