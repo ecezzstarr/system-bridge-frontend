@@ -8,6 +8,7 @@ import {FLAME_MODEL_BOARD,FLAME_BOARD_OPEN,allowedFlameModels,defaultFlameModel,
 import {EIGHT_WORKSPACE_OPEN} from '@/lib/eight-workshop-directory'
 import {ECHO_WORKSPACE_OPEN} from '@/lib/echo-workspace'
 import styles from './flame-primary-workspace.module.css'
+import {LayoutGrid,ChevronDown} from 'lucide-react'
 import {PersonalFlame} from '@/components/personal-flame'
 
 type WorkspaceRole='agent'|'bridger'|'admin'|'client'
@@ -64,7 +65,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
   return()=>window.removeEventListener(FLAME_BOARD_OPEN,focus)
  },[activeFlame])
  return <div className="mx-auto w-full min-w-0 max-w-5xl px-2 pb-3 pt-1 sm:px-5 sm:pt-3">
-  <div ref={root} data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
+  <div ref={root} data-flame-primary-workspace={role} data-active-flame={activeFlame} data-weave-machine-processing={busy?'true':'false'} data-weave-workspace-standard="department" className={styles.workspace+(isAdmin?' '+styles.operations:'')}>
    <header className={styles.frontage}>
     <span className={styles.signalBar} aria-hidden="true"/>
     <div className={styles.frontageText}><p className={styles.kicker}>{departments[role]??'Weave of Presence'}</p>
@@ -88,9 +89,9 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
       echoSession={{talk:echoTalk,talkDraft:echoTalkDraft,setTalk:setEchoTalk,setTalkDraft:setEchoTalkDraft}}/>}
    </div>
    {children&&<div className={styles.workspaceTools}>
-    <button type="button" aria-expanded={showTools} aria-controls={toolsId} onClick={()=>setShowTools(open=>!open)}
+    <button data-weave-machine-dock type="button" aria-expanded={showTools} aria-controls={toolsId} onClick={()=>setShowTools(open=>!open)}
      className={'min-h-11 focus-visible:outline-ring '+styles.secondaryAction}>
-     {showTools?'Hide workshop tools':isAdmin?'Open workshop directory':'Other workshop tools'}
+     <LayoutGrid size={17} aria-hidden="true"/><span>{showTools?'Hide workshop tools':isAdmin?'Open workshop directory':'Other workshop tools'}</span><ChevronDown size={17} aria-hidden="true"/>
     </button>
     <div id={toolsId} hidden={!showTools} className="mt-3" data-flame-manual-tools={role}>{showTools&&children}</div>
    </div>}

@@ -249,3 +249,16 @@
  .participation h2,.participation header p,.roleName,.roleName span,.rolePurpose,.roleStep,.participationNote {color:CanvasText}
  .roleAction {color:LinkText}
 }
+/* Company Grounds takes material and typography from the File Folder command
+   enclosure. The 3D world and owner artwork remain separately composed. */
+.room {background:var(--weave-industry-chassis)}
+.center {background:var(--weave-industry-panel);border:1px solid #9db0aa;border-block-end:3px solid var(--weave-machine-trim);box-shadow:var(--weave-machine-bevel)}
+.center h1 {font-family:var(--weave-font-body,system-ui,sans-serif);font-weight:750;letter-spacing:-.04em}
+.enterWorld {color:#fffefa;border-color:var(--weave-machine-trim);background:var(--weave-machine-control);box-shadow:var(--weave-machine-button)}
+.enterWorld:hover{background:#245b66}
+.participation {background:var(--weave-machine-bed);padding:.35rem;border:1px solid #9eafa8;box-shadow:var(--weave-machine-seat)}
+.participation>header {border:1px solid #a5b1aa;border-radius:.35rem}
+.roleChoices{gap:.4rem;margin:.4rem 0}
+.roleChoices>li,.roleChoices>li:nth-child(odd){border:1px solid #a1b0aa;border-block-end:2px solid var(--weave-machine-trim);border-radius:.45rem;box-shadow:var(--weave-machine-bevel)}
+.roleAction{color:#123e46}
+@media(forced-colors:active){.room,.center,.enterWorld,.participation,.participation>header,.roleChoices>li,.roleChoices>li:nth-child(odd){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}

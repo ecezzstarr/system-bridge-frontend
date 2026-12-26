@@ -253,3 +253,21 @@
  }
  .chat[data-flame-chat-surface] :is(.speaker,.speaker svg) {color:CanvasText}
 }
+
+/* The chat is an instrument with solid reading surfaces and real controls.
+   Preserve all live identity and state text (no decorative "online" lights). */
+.chat[data-flame-chat-surface] .identity {
+ border-block-end:2px solid var(--weave-machine-trim,#a68a55);
+ box-shadow:inset 0 1px #fff,0 2px 3px #17333822;
+}
+.chat[data-flame-chat-surface] .mark {
+ background:var(--weave-machine-bed);border-color:var(--weave-machine-trim);box-shadow:var(--weave-machine-bevel)
+}
+.chat[data-flame-chat-surface] .mark>span {background:var(--weave-machine-control);color:#fffefa;border-color:#6eb4b0}
+.chat[data-flame-chat-surface] .composerDock {border-block-start:2px solid var(--weave-machine-trim)}
+.chat[data-flame-chat-surface] .send:not(:disabled) {
+ background:var(--weave-machine-control);color:#fffefa;border-color:var(--weave-machine-trim);box-shadow:var(--weave-machine-button)
+}
+.chat[data-flame-chat-surface] :is(.chip,.toolsButton) {background:var(--weave-machine-plate);border-color:#97a9a4;box-shadow:var(--weave-machine-bevel)}
+.chat[data-flame-chat-surface] .chip:hover,.chat[data-flame-chat-surface] .toolsButton[aria-expanded='true']{background:#dbe7e4}
+@media(forced-colors:active){.chat[data-flame-chat-surface] :is(.identity,.mark,.mark>span,.composerDock,.send:not(:disabled),.chip,.toolsButton){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}

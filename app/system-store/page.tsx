@@ -33,7 +33,7 @@ export default async function WeaveSystemStorePage(){
   })
   const weaveVersion=getWeaveFirstPartyVersion()
 
-  return <main className="min-h-screen bg-[#030610] text-white" data-weave-system-store>
+  return <main className="min-h-screen bg-[#030610] text-white" data-weave-system-store data-weave-machine-surface="system-store">
     <section className="border-b border-white/10 bg-[radial-gradient(circle_at_20%_0%,rgba(34,211,238,.16),transparent_34%),radial-gradient(circle_at_80%_5%,rgba(168,85,247,.13),transparent_30%),linear-gradient(180deg,#071321,#030610)] px-5 py-12 md:px-8 md:py-16">
       <div className="mx-auto max-w-7xl">
         <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-cyan-300"><Boxes className="h-4 w-4"/>WEAVE System Store</p>
@@ -50,22 +50,22 @@ export default async function WeaveSystemStorePage(){
 
     <section className="mx-auto max-w-7xl px-5 pt-9 md:px-8">
       <div className="mb-4"><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">WEAVE · Official</p><h2 className="mt-2 text-3xl font-black">Current WEAVE Release</h2></div>
-      <Link href="/system-store/weave" className="group grid gap-5 rounded-[2rem] border border-cyan-300/20 bg-[radial-gradient(circle_at_15%_0%,rgba(34,211,238,.13),transparent_36%),radial-gradient(circle_at_85%_20%,rgba(251,146,60,.10),transparent_32%),rgba(255,255,255,.025)] p-5 transition hover:-translate-y-1 hover:border-cyan-200/35 md:grid-cols-[auto_1fr_auto] md:items-center md:p-7" data-weave-official-store-release>
+      <Link href="/system-store/weave" className="group grid gap-5 rounded-[2rem] border border-cyan-300/20 bg-[radial-gradient(circle_at_15%_0%,rgba(34,211,238,.13),transparent_36%),radial-gradient(circle_at_85%_20%,rgba(251,146,60,.10),transparent_32%),rgba(255,255,255,.025)] p-5 transition hover:-translate-y-1 hover:border-cyan-200/35 md:grid-cols-[auto_1fr_auto] md:items-center md:p-7" data-weave-official-store-release data-weave-machine-module>
         <img src={WEAVE_FIRST_PARTY_SYSTEM.iconUrl} alt="WEAVE" className="h-20 w-20 rounded-[1.6rem] border border-white/10 bg-black/20 object-cover"/>
         <div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-emerald-300/20 bg-emerald-300/[.05] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-emerald-300">Official</span><span className="text-[9px] font-black uppercase tracking-wider text-slate-500">PWA · live current release · {weaveVersion}</span></div><h3 className="mt-3 text-3xl font-black">{WEAVE_FIRST_PARTY_SYSTEM.systemName}</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">{WEAVE_FIRST_PARTY_SYSTEM.summary}</p><p className="mt-3 text-[10px] text-slate-500">Publisher · {WEAVE_FIRST_PARTY_SYSTEM.publisherName}</p></div>
         <div className="md:text-right"><p className="text-lg font-black">Free</p><span className="mt-2 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-cyan-300"><Download className="h-4 w-4"/>Install WEAVE<ArrowRight className="h-3.5 w-3.5"/></span></div>
       </Link>
     </section>
 
-    <section className="mx-auto max-w-7xl px-5 pt-9 md:px-8" aria-labelledby="official-apps-heading">
+    <section className="mx-auto max-w-7xl px-5 pt-9 md:px-8" aria-labelledby="official-apps-heading" data-weave-machine-section>
       <div className="mb-4"><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">Made by Weave · Free</p><h2 className="mt-2 text-3xl font-black" id="official-apps-heading">Official Weave Apps</h2></div>
       <div className="grid gap-4 sm:grid-cols-2">{WEAVE_OFFICIAL_APPS.map(app =>
-        <article key={app.slug} className="rounded-[1.6rem] border border-amber-200/25 bg-[#101824] p-5 md:p-6">
+        <article data-weave-machine-module key={app.slug} className="rounded-[1.6rem] border border-amber-200/25 bg-[#101824] p-5 md:p-6">
           <div className="flex items-center gap-3"><img src={WEAVE_OFFICIAL_APP_ICON} alt="" className="h-11 w-11 rounded-xl"/><div><h3 className="text-xl font-black">{app.name}</h3><p className="text-xs text-amber-200">{WEAVE_OFFICIAL_APP_PUBLISHER} · v{app.version}</p></div></div>
           <p className="mt-3 text-sm leading-6 text-slate-300">{app.summary} No sign-in required.</p>
           <div className="mt-4 flex flex-wrap gap-3 text-sm">
             <Link href={'/system-store/'+app.slug} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4">App details<ArrowRight className="h-4 w-4"/></Link>
-            <a href={weaveOfficialAppEntry(app)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-100 px-4 font-bold text-[#10203a]">Open / install<ExternalLink className="h-4 w-4"/></a>
+            <a data-weave-machine-cta href={weaveOfficialAppEntry(app)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-100 px-4 font-bold text-[#10203a]">Open / install<ExternalLink className="h-4 w-4"/></a>
           </div>
         </article>)}</div>
     </section>

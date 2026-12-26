@@ -1,0 +1,102 @@
+/* File Folder material standard for Weave-owned operating interfaces.
+   Physical layers: brushed alloy housing, champagne brass joint, recessed
+   reading plate, teal actuator. Decorative trims never communicate status.
+   Do not theme a client's independently branded published website, live 3D
+   scene, event/kingdom, or product-specific File Folder tier world. */
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) {
+  --background:#f5f6f3;
+  --foreground:var(--weave-industry-ink);
+  --card:#fdfefa;
+  --card-foreground:var(--weave-industry-ink);
+  --primary:#123e46;
+  --primary-foreground:#fffefa;
+  --muted-foreground:#435968;
+  --ring:#146185;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) :is(.weave-header,.weave-sidebar,.weave-client-nav,[data-weave-notification-panel],[data-weave-account-menu]):not(:where([data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)) {
+  background:var(--weave-industry-chassis)!important;
+  border-color:var(--weave-machine-trim)!important;
+  box-shadow:inset 0 1px 1px #fff,inset 0 -2px #a68a5570,0 3px 0 #85948e80,0 6px 15px #17333825!important;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) :is(.weave-company-intro,.weave-company-card,.weave-company-disclosure,.weave-environment-panel,.weave-reading-surface,[data-slot="card"]):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {
+  background:var(--weave-industry-panel)!important;
+  border-color:#aeb7b1!important;
+  border-block-end-color:#9a8967!important;
+  box-shadow:var(--weave-machine-bevel)!important;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) :is(.weave-company-action[data-kind="primary"],[data-slot="button"][data-weave-actuator="primary"]):not(:where([data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)) {
+  background:var(--weave-machine-control)!important;
+  color:#fffefa!important;
+  border:1px solid var(--weave-machine-trim)!important;
+  box-shadow:var(--weave-machine-button)!important;
+}
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) [data-weave-actuator="primary"]:disabled {
+  background:#dfe5e3!important;
+  color:#53676a!important;
+  box-shadow:none!important;
+}
+html[data-weave-shell-theme="plus-white-gold"] :is(.weave-company-action[data-kind="primary"],[data-weave-actuator="primary"]):not(:disabled):focus-visible {
+  outline:2px solid #146185;outline-offset:3px
+}
+
+/* Explicit company-owned catalogues; not customer sites or media artwork. */
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"] :is([data-weave-machine-surface="lifestyle"],[data-weave-machine-surface="carrier"],[data-weave-machine-surface="public-market"],[data-weave-machine-surface="system-store"]){
+  color:var(--weave-industry-ink);
+  background:var(--weave-industry-chassis)!important;
+  border-color:var(--weave-machine-trim)!important;
+  box-shadow:var(--weave-machine-bevel);
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-section] {
+  background:var(--weave-machine-bed)!important;
+  border:1px solid #a2b0ab;
+  border-radius:.7rem;
+  box-shadow:var(--weave-machine-seat);
+  padding:clamp(.65rem,2vw,1.2rem);
+  min-width:0;
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-module] {
+  background:var(--weave-industry-panel)!important;
+  color:var(--weave-industry-ink)!important;
+  border:1px solid #a7b4af!important;
+  border-block-end:3px solid #9a8967!important;
+  box-shadow:var(--weave-machine-bevel);
+  min-width:0;
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-module] :is(h2,h3,p) {overflow-wrap:anywhere}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-module] :is(h1,h2,h3) {font-weight:750;line-height:1.25}
+@media(forced-colors:active) {
+  html[data-weave-shell-theme="plus-white-gold"] :is([data-weave-machine-surface],[data-weave-machine-section],[data-weave-machine-module],[data-weave-actuator="primary"]) {
+    background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important;
+  }
+  html[data-weave-shell-theme="plus-white-gold"] [data-weave-actuator="primary"]:focus-visible {outline-color:Highlight}
+}
+
+/* The System Switch river remains its own world. Only the crossing's genuine
+   navigation and instructional plate get the industrial hardware finish. */
+[data-system-switch-gate] [data-weave-crossing-rail] a,
+[data-system-switch-gate] [data-system-switch-crossing] {
+ background:var(--weave-machine-control)!important;color:#fffefa!important;
+ border:1px solid var(--weave-machine-trim)!important;box-shadow:var(--weave-machine-button);
+ border-radius:.5rem;
+}
+[data-system-switch-gate] [data-system-switch-before-crossing] {
+ background:var(--weave-industry-panel)!important;color:var(--weave-industry-ink)!important;
+ border-color:var(--weave-machine-trim)!important;box-shadow:var(--weave-machine-bevel);
+}
+[data-system-switch-gate] [data-system-switch-before-crossing] :is(p,li,strong,ol) {color:var(--weave-industry-ink)!important}
+@media(forced-colors:active){[data-system-switch-gate] :is([data-weave-crossing-rail] a,[data-system-switch-crossing],[data-system-switch-before-crossing]){background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none}}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] :is(h1,h2,h3) {
+ font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:750!important
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-cta] {
+ background:var(--weave-machine-control)!important;color:#fffefa!important;
+ border:1px solid var(--weave-machine-trim)!important;box-shadow:var(--weave-machine-button)
+}
+html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-cta]:focus-visible{outline:2px solid #146185;outline-offset:3px}
+@media(forced-colors:active){html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-cta]{background:Canvas!important;color:LinkText!important;border-color:CanvasText!important;box-shadow:none}}
+/* Make forced colors authoritative even against the earlier chroming rules. */
+@media(forced-colors:active) {
+html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) :is(.weave-header,.weave-sidebar,.weave-client-nav,[data-weave-notification-panel],[data-weave-account-menu],.weave-company-intro,.weave-company-card,.weave-company-disclosure,.weave-environment-panel,.weave-reading-surface,[data-slot="card"],.weave-company-action[data-kind="primary"],[data-slot="button"][data-weave-actuator="primary"]):not(:where([data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)) {
+ background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important;
+}
+}

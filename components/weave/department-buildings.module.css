@@ -102,3 +102,52 @@
  .campus,.header,.building,.header input{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}
  .caption{color:CanvasText;border-color:CanvasText}
 }
+
+/* A department is a connected instrument bank, not a grid of loose paper cards.
+   Keep each genuine building facade and original route. No simulated jobs. */
+.campus {
+  color:var(--weave-industry-ink,#17383f);
+  border:1px solid var(--weave-machine-trim,#a68a55);
+  border-radius:.8rem;
+  background:var(--weave-industry-chassis,#e8ecec);
+  box-shadow:var(--weave-machine-bevel);
+  padding:.45rem;
+}
+.header {border:1px solid #9daaa4;border-radius:.6rem;background:var(--weave-machine-plate);box-shadow:var(--weave-machine-bevel)}
+.header h1,.route h2,.directory summary,.studio h2,.caption strong,.roomGroup h3 {
+ font-family:var(--weave-font-body,system-ui,sans-serif);font-weight:750;letter-spacing:-.015em
+}
+.route,.studio,.directory {
+ margin:.85rem 0;padding:.65rem;border:1px solid #a5b3ae;border-radius:.65rem;
+ background:var(--weave-machine-bed);box-shadow:var(--weave-machine-seat)
+}
+.route h2,.studio h2,.directory summary {
+ color:#fffefa;background:var(--weave-machine-control);border:1px solid #a68a55;border-radius:.4rem;
+ padding:.45rem .7rem;box-shadow:inset 0 1px #ffffff50;font-size:1rem
+}
+.building {border:1px solid #859b95;border-block-end:3px solid #9a8967;border-radius:.65rem;background:var(--weave-machine-plate);box-shadow:var(--weave-machine-bevel)}
+.facade {border-block-end:1px solid #8caaa3}
+.caption {background:var(--weave-industry-panel);border-block-start:0;padding:.7rem;min-width:0}
+.caption strong {color:var(--weave-industry-ink);font-size:1.1rem}
+.caption>span {color:#435968}
+@media(max-width:38rem){
+ .campus{padding:.3rem}
+ .route,.studio,.directory{padding:.45rem;margin:.65rem 0}
+ .header{padding:.65rem .7rem}
+ .building{grid-template-columns:5.5rem minmax(0,1fr)}
+ .facade {border-block-end:0;border-inline-end:1px solid #8caaa3}
+}
+@media(forced-colors:active) {
+ .campus,.header,.route,.studio,.directory,.route h2,.studio h2,.directory summary,.building,.caption {background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ .caption strong,.caption>span{color:CanvasText}
+}
+.headerIdentity {display:flex;align-items:center;gap:.75rem;min-width:0;flex:1 1 17rem}
+.headerIdentity>div {min-width:0}
+.headerInstrument {display:block;flex:0 0 4rem;padding:.2rem;border:1px solid #94a9a3;border-radius:.45rem;background:var(--weave-machine-bed);box-shadow:var(--weave-machine-seat)}
+.headerInstrument :global([data-equipment-render]){border:0}
+@media(max-width:38rem){.headerInstrument{flex-basis:3.3rem}.headerIdentity{gap:.55rem}}
+/* The long department name must remain readable beside the hardware mark. */
+.headerIdentity {align-items:flex-start}
+.headerIdentity h1 {font-size:clamp(1.2rem,2.7vw,1.9rem)!important;line-height:1.23!important;overflow-wrap:normal;word-break:normal;letter-spacing:-.02em}
+.headerIdentity .headerInstrument {align-self:center}
+@media(max-width:38rem){.headerIdentity h1{font-size:clamp(1.03rem,4.5vw,1.32rem)!important}.headerIdentity{align-items:center}}
