@@ -1,11 +1,12 @@
 import {describeSystemCapabilities} from '@/lib/file-folder-capability-graph'
 import {deriveProductiveInfrastructure,describeProductiveInfrastructure} from '@/lib/file-folder-productive-infrastructure'
-import type {NextRequest} from 'next/server'
+import {NextRequest} from 'next/server'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
 import {readContinuityEvidence} from '@/lib/flame-institutional-intelligence'
 import {GET as getDailyProspect,POST as claimDailyProspect} from '@/app/api/bridger/daily-prospect/route'
 import {GET as getDistribution} from '@/app/api/agent/distribution/route'
 import {GET as getFileFolder} from '@/app/api/client/file-folder-world/route'
+import {GET as getWebsiteStudio} from '@/app/api/client/website-studio/route'
 import {flameDirections,flameNavigate,flameOperationIntent,type FlameMovement} from '@/lib/flame-environment'
 
 /** Fixed capability adapters only. Original endpoints re-authenticate and apply their
@@ -29,12 +30,29 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
  const permitted=daily?role==='bridger':intent.kind==='check_distribution'?role==='agent':role==='client'
  const kind=intent.kind==='claim_daily_prospect'?'execution':'inspection'
  if(!permitted)return {kind,state:'blocked',summary:'This operation is not available to your current position.',directions:[]}
- const paths=daily?['/weave/market/prospects','/bridger/my-prospects']:intent.kind==='check_distribution'?['/agent/distribution']:['/client/system-switch']
+ const paths=daily?['/weave/market/prospects','/bridger/my-prospects']:intent.kind==='check_distribution'?['/agent/distribution']:intent.kind==='check_website_hosting'?['/client/website-studio']:['/client/system-switch']
  const directions=flameDirections(role,paths)
  if(!directions.length)return {kind,state:'blocked',summary:'The requested workshop is not available to your current position.',directions}
  if(previewOnly)return {kind,state:'ready',summary:'Opening the workshop before carrying out your requested movement.',directions,navigate:directions[0].href}
  try{
-  const response=intent.kind==='claim_daily_prospect'?await claimDailyProspect(request):intent.kind==='check_daily_prospect'?await getDailyProspect(request):intent.kind==='check_distribution'?await getDistribution(request):await getFileFolder(request)
+  if(intent.kind==='check_website_hosting'){
+   // Fixed local handler: retain only authorization, never accept a provided owner or URL.
+   const url=new URL('/api/client/website-studio?view=operating',request.url)
+   const token=request.headers.get('authorization')||''
+   const response=await getWebsiteStudio(new NextRequest(url,{headers:{authorization:token}}))
+   const data=await response.json(),state=data.operating
+   if(!response.ok||data.success!==true||!state||!['not_started','private_draft','published'].includes(state.state)||
+     typeof state.membersOpen!=='boolean'||!Number.isSafeInteger(state.memberCount)||state.memberCount<0)
+    return {kind,state:'blocked',summary:'Website hosting could not be verified. Open Website Studio to check your saved state; nothing was changed.',directions}
+   const label=state.state==='published'?'published':state.state==='private_draft'?'private draft':'not started'
+   const members=state.state==='published'&&state.membersOpen?'open':'closed'
+   const summary='Your website record is '+label+'. Member portal: '+members+' · '+state.memberCount+' registered. '+
+    (state.state==='published'&&state.unpublishedChanges?'Private edits are not published. ':'')+
+    'This is the saved hosting status, not proof of public uptime. No website, payment or member record was changed.'
+   // Keep the conversation open; the Client can choose the Website Studio direction.
+   return {kind,state:'verified',summary,directions}
+  }
+  const response=intent.kind==='claim_daily_prospect' ?await claimDailyProspect(request):intent.kind==='check_daily_prospect'?await getDailyProspect(request):intent.kind==='check_distribution'?await getDistribution(request):await getFileFolder(request)
   const data=await response.json()
   if(!response.ok||data.success!==true)return {kind,state:'blocked',summary:data.gate==='daily_pool_empty'?'No unused daily prospect is available.':'The original workshop did not confirm this operation. Open it to inspect the current status; do not assume it succeeded.',directions}
   let summary:string

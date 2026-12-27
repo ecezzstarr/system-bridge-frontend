@@ -32,7 +32,7 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
    {id:'draft-tiktok',title:'Draft a TikTok post',detail:'Prepare a script to review. Nothing is published.',available:true,command:'draft a TikTok post'},
  )
  if(role==='agent')actions.unshift({id:'distribution',title:'Inspect distribution',detail:'Read recorded outlets and stock.',available:true,command:'check distribution status'})
- if(role==='client')actions.unshift({id:'folder',title:'Inspect File Folder',detail:'Review recorded active systems and unfinished construction.',available:true,command:'check file folder status'},{id:'door-inspection',title:'Inspect Customer Door',detail:'Read recorded offers and orders without treating them as settled revenue.',available:true,command:'check customer door'},{id:'connection-inspection',title:'Inspect module connections',detail:'Distinguish active recorded routes and missing runtime adapters.',available:true,command:'check module connections'},{id:'work-inspection',title:'Inspect system work',detail:'Review registered functions, work records and received events.',available:true,command:'check system work queues'},{id:'folder-work',title:'File Folder systems',detail:'Open your private environment and its owner-authorized tools.',available:true,href:'/client/system-switch'})
+ if(role==='client')actions.unshift({id:'folder',title:'Inspect File Folder',detail:'Review recorded active systems and unfinished construction.',available:true,command:'check file folder status'},{id:'website-inspection',title:'Inspect Website Hosting',detail:'Read your own published/draft status and member portal count.',available:true,command:'check my website status'},{id:'door-inspection',title:'Inspect Customer Door',detail:'Read recorded offers and orders without treating them as settled revenue.',available:true,command:'check customer door'},{id:'connection-inspection',title:'Inspect module connections',detail:'Distinguish active recorded routes and missing runtime adapters.',available:true,command:'check module connections'},{id:'work-inspection',title:'Inspect system work',detail:'Review registered functions, work records and received events.',available:true,command:'check system work queues'},{id:'folder-work',title:'File Folder systems',detail:'Open your private environment and its owner-authorized tools.',available:true,href:'/client/system-switch'})
  return {modelStatus:'Weave One is in evaluation; general native language inference is not active',actions}
 }
 
@@ -44,14 +44,14 @@ export function isFlameHelpQuestion(message:string):boolean {
 const helpExamples:Readonly<Record<string,readonly string[]>>={
  bridger:['draft-outreach','draft-tiktok','prospect'],
  agent:['distribution','teach','open-tasks'],
- client:['folder','door-inspection','work-inspection'],
+ client:['folder','website-inspection','door-inspection'],
  admin:['release','teach','open-tasks'],
  legion:['open-tasks','teach','practice'],
 }
 const helpIntroductions:Readonly<Record<string,string>>={
  bridger:'In Hope, I can help you prepare outreach or check your daily prospect.',
  agent:'In Stability, I can help you check recorded stock and distribution or find work you have been tracking.',
- client:'In Dream Lovely, I can help you check your File Folder, Customer Door, and saved work.',
+ client:'In Dream Lovely, I can help you check your File Folder, website hosting, Customer Door, and saved work.',
  admin:'In A Time, I can help you find company guidance and check records you have permission to see.',
  legion:'I can help you learn your way around Weave and pick up the private tasks you chose to track.',
 }

@@ -14,6 +14,7 @@ export function flameOperationIntent(message:string){
  if(/^(?:check|show|review|inspect|tell me) (?:me )?(?:my |today's |the )?(?:daily |free |daily free )?prospect(?: status| claim| for today| today)?$/.test(q)||/^(?:have i|did i) claim(?:ed)? (?:my |the )?(?:daily )?free prospect(?: today)?$/.test(q))return {kind:'check_daily_prospect'} as const
  if(/^(?:check|show|review|inspect|tell me about) (?:me )?(?:my )?(?:distribution|stock|outlet)(?: status| records)?$/.test(q))return {kind:'check_distribution'} as const
  // Narrow inspections use the existing owner-authenticated File Folder endpoint.
+ if(/^(?:check|show|review|inspect) (?:me )?(?:my )?(?:website(?: hosting)?|hosting|member portal|member registration)(?: status| records)?$/.test(q)||/^is my (?:website published|member portal open)$/.test(q))return {kind:'check_website_hosting'} as const
  if(/^(?:check|show|review|inspect) (?:me )?(?:my )?customer door(?: status| offers| orders| records)?$/.test(q))return {kind:'check_customer_door'} as const
  if(/^(?:check|show|review|inspect) (?:me )?(?:my )?(?:system|module) connections(?: status| records)?$/.test(q))return {kind:'check_module_connections'} as const
  if(/^(?:check|show|review|inspect) (?:me )?(?:my )?(?:system work queues|work queues|system capabilities|runtime inbox)(?: status| records)?$/.test(q))return {kind:'check_system_work'} as const

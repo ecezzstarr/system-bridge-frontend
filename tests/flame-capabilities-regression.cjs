@@ -14,6 +14,7 @@ for(const role of ['admin','bridger','agent','client','legion']){
  assert.equal(a.some(x=>x.id==='claim'),role==='bridger')
  assert.equal(a.some(x=>x.id==='release'),role==='admin')
  assert.equal(a.some(x=>x.id==='folder'),role==='client')
+ assert.equal(a.some(x=>x.id==='website-inspection'),role==='client')
 }
 assert.equal(e.flameCapabilities('visitor',true,{image:true,text:true}).actions.length,0)
 assert.equal(e.flameCapabilities('agent',true,{image:true,text:false}).actions.find(x=>x.id==='creative').available,true)

@@ -126,6 +126,24 @@ async function main(){
  assert.equal((await store.websiteMemberDirectory(sql,other)).length,0)
  await members.logoutWebsiteMember(sql,site,login.token);assert.equal(await members.readWebsiteMember(sql,site,login.token),null)
  assert.match(members.websiteCookie(site,registration.token),/Secure; HttpOnly; SameSite=Lax/)
+ // Execute Flame's actual environment adapter against the same SQL-backed owner handler.
+ const phone=load('lib/weave-phone-setup.ts',{})
+ const flameDirectory=[{title:'Website Studio',href:'/client/website-studio',nextStep:'Review saved website',requirements:'Client owner'}]
+ const flameEnvironment=load('lib/flame-environment.ts',{'@/lib/weave-phone-setup':phone,'@/lib/weave-action-search':{getWeaveSearchDirectory:role=>role==='client'?flameDirectory:[],isWeaveSearchRole:()=>true,searchWeaveActions:()=>[]}})
+ for(const command of ['check my website status','Could you inspect my member portal please?','is my website published?'])assert.equal(flameEnvironment.flameOperationIntent(command).kind,'check_website_hosting')
+ assert.equal(flameEnvironment.flameOperationIntent('do not check my website'),null)
+ assert.equal(flameEnvironment.flameOperationIntent('publish my website'),null)
+ let websiteReads=0
+ const blockedAdapter=()=>{throw Error('An unrelated instrument was opened')}
+ const flameRuntime=load('lib/flame-environment-runtime.ts',{'next/server':{NextRequest:Request},'@/lib/file-folder-capability-graph':{},'@/lib/file-folder-productive-infrastructure':{},'@/lib/workshop-auth':{},'@/lib/flame-institutional-intelligence':{},'@/app/api/bridger/daily-prospect/route':{GET:blockedAdapter,POST:blockedAdapter},'@/app/api/agent/distribution/route':{GET:blockedAdapter},'@/app/api/client/file-folder-world/route':{GET:blockedAdapter},'@/app/api/client/website-studio/route':{GET:request=>{websiteReads++;assert.equal(new URL(request.url).search,'?view=operating');return route.GET(request)}},'@/lib/flame-environment':flameEnvironment})
+ const flameRequest=new Request('https://weave.invalid/api/personal-flame',{headers:{authorization:'Bearer fixture'}})
+ const preview=await flameRuntime.runFlameEnvironment(flameRequest,'client','check my website status',true)
+ assert.equal(preview.state,'ready');assert.equal(websiteReads,0)
+ assert.equal((await flameRuntime.runFlameEnvironment(flameRequest,'agent','check my website')).state,'blocked');assert.equal(websiteReads,0)
+ const inspected=await flameRuntime.runFlameEnvironment(flameRequest,'client','check my website status')
+ assert.equal(inspected.state,'verified');assert.match(inspected.summary,/published.*open.*1 registered/);assert.doesNotMatch(inspected.summary,/fixture@example|PRIVATE|Synthetic member/);assert.equal(inspected.navigate,undefined)
+ identity=b;assert.match((await flameRuntime.runFlameEnvironment(flameRequest,'client','check my website')).summary,/not started.*0 registered/)
+ identity=a;shield=true;assert.equal((await flameRuntime.runFlameEnvironment(flameRequest,'client','check my website')).state,'blocked');shield=false
  const memberRoute=load('app/web/[slug]/members/route.ts',{'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/request-origin':{trustedMutationOrigin:r=>r.headers.get('origin')==='https://weave.invalid'},'@/lib/weave-infrastructure':{getDivineShieldState:async()=>({active:false})},'@/lib/file-folder-website-members':members})
  const memberContext={params:Promise.resolve({slug:created.slug})}
  const memberUrl='https://weave.invalid/web/'+created.slug+'/members'
@@ -151,6 +169,6 @@ async function main(){
  assert.equal((await get(created.slug)).status,404)
  assert.equal(await store.resolveWebsiteOwner(sql,a),null)
  assert.equal((await readOwner('?view=operating')).status,403)
- console.log('Website Studio: restricted PostgreSQL owner boundaries, operating summary, private project brief, private draft, explicit publish, separate live snapshot, safe HTML, stale revision, unpublish, suspended owner and maintenance passed.')
+ console.log('Website Studio: restricted PostgreSQL owner boundaries, operating summary, native Flame inspection, private project brief, private draft, explicit publish, separate live snapshot, safe HTML, stale revision, unpublish, suspended owner and maintenance passed.')
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{if(db)await db.close();else if(admin)await admin.end()})

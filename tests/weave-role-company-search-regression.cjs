@@ -65,6 +65,9 @@ assert.ok(!getWeaveSearchDirectory('legion').some(v=>v.href==='/weave/reach-deli
 assert(urls('agent','Where is my money?').includes('/agent/commissions')||urls('agent','Where is my money?').includes('/wallet'),'Agent finds verified money records')
 assert(urls('bridger','How do I contact prospects?').includes('/weave/market/prospects'),'Bridger finds real Prospect tools')
 assert(urls('client','How do I build my store?').includes('/client/system-switch'),'Client finds owned File Folder')
+assert(getWeaveSearchDirectory('client').some(v=>v.href==='/client/website-studio'),'Client can reach own hosting instrument')
+for(const role of ['agent','bridger','admin','legion'])assert(!getWeaveSearchDirectory(role).some(v=>v.href==='/client/website-studio'),'Website hosting direction is Client-only')
+assert(urls('client','website hosting').includes('/client/website-studio'))
 assert(urls('admin','Approve staff applications').includes('/admin/employment-applications'),'Administration finds official approvals')
 assert(urls('admin','deploy website release').includes('/admin/release-workshop'),'Administration finds release controls')
 for(const role of ['agent','bridger','client','legion']){
