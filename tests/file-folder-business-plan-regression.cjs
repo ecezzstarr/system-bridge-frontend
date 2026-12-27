@@ -61,6 +61,6 @@ assert.match(preview, /USD estimate unavailable/)
 assert.doesNotMatch(preview, /₦|Plan costs in naira/)
 assert.doesNotMatch(planner, /₦|NGN|naira|standard-estimate/)
 assert.doesNotMatch(checkout, /Paystack/)
-assert.match(checkout, /TRX wallet/)
+assert.match(checkout, /TRON receiving address/)
 
 console.log('File Folder two-month planning, costs and break-even: OK')

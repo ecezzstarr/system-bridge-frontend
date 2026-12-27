@@ -76,10 +76,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid File Folder purchase request.' }, { status: 400 })
-    if (body.paymentMethod != null && body.paymentMethod !== 'trx') return NextResponse.json({ error: 'File Folder purchases are payable in TRX only.' }, { status: 400 })
-    const paymentMethod = 'trx'
+    if (body.paymentMethod != null && body.paymentMethod !== 'trx' && body.paymentMethod !== 'usdt') return NextResponse.json({ error: 'Choose TRX or USDT on the TRON network.' }, { status: 400 })
+    const paymentMethod = body.paymentMethod === 'usdt' ? 'usdt' : 'trx'
     const paymentReference = normalizeFileFolderTrxReference(body.paymentReference)
-    if (!paymentReference) return NextResponse.json({ error: 'Paste the 64-character TRX transaction hash (TxID), or a TRONSCAN transaction link. The hash is for manual Administrations verification.' }, { status: 400 })
+    if (!paymentReference) return NextResponse.json({ error: 'Paste a 64-character TRON transaction hash (TxID), or a TRONSCAN transaction link. The hash is for manual Administrations verification.' }, { status: 400 })
     const publicCrossing = request.nextUrl?.pathname === '/api/public/file-folder/purchase'
     if (!await fileFolderCheckoutReady()) return NextResponse.json({error:'File Folder checkout is temporarily unavailable. Do not send another payment; contact Administrations if you already paid.'},{status:503})
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : null
@@ -87,6 +87,15 @@ export async function POST(request: NextRequest) {
     const amountFlameCoin = rawAmount == null || rawAmount === '' ? FILE_FOLDER_PRICING.standardMinimumFlameCoin : Number(rawAmount)
     const requestedTier = typeof body.fileFolderTier === 'string' ? body.fileFolderTier.trim().toLowerCase() : null
     const fileFolderTier = getFileFolderTier(amountFlameCoin, requestedTier)
+    let usdtQuote:import('@/lib/file-folder-usdt-quote').FileFolderUsdtQuote|null=null
+    if(paymentMethod==='usdt'){
+      if(!publicCrossing)return NextResponse.json({error:'Use the public File Folder checkout for USDT payments.'},{status:400})
+      const quotes=await import('@/lib/file-folder-usdt-quote')
+      if(!await quotes.usdtCheckoutSchemaReady())return NextResponse.json({error:'USDT checkout is temporarily unavailable. Retain any original proof.'},{status:503})
+      usdtQuote=quotes.readFileFolderUsdtQuote(body.quoteToken)
+      if(!usdtQuote||usdtQuote.tier!==fileFolderTier||usdtQuote.amountTrx!==amountFlameCoin)return NextResponse.json({error:'A matching issued USDT quote is required. Do not pay again; contact Forensics if the original quote was lost.'},{status:400})
+    }
+
     const buyerName = typeof body.buyerName === 'string' ? body.buyerName.trim() : null
     const buyerEmail = typeof body.buyerEmail === 'string' ? body.buyerEmail.trim() : null
     const buyerPhone = typeof body.buyerPhone === 'string' ? body.buyerPhone.trim() : null
@@ -111,16 +120,17 @@ export async function POST(request: NextRequest) {
     }
     if(publicCrossing&&body.bridgeCode!=null&&(typeof body.bridgeCode!=='string'||!/^[A-Za-z0-9_-]{8,32}$/.test(body.bridgeCode)))return NextResponse.json({error:'The original referral is invalid. Keep your payment hash and do not pay again.'},{status:400})
     const bridgeCode = typeof body.bridgeCode === 'string' ? body.bridgeCode.trim().slice(0,32) : null
+    if(usdtQuote&&(usdtQuote.bridgeCode||null)!==bridgeCode)return NextResponse.json({error:'The original USDT quote belongs to a different referral. Keep your original proof.'},{status:400})
     // A previously committed public checkout can be recovered even if its short-
     // lived referral later expires. Only the exact original hash, return key,
     // amount, tier and crossing match. No new proof is admitted by this read.
     if(publicCrossing&&bridgeCode&&fileFolderTier&&typeof body.returnToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(body.returnToken)){
-      const {rows:[prior]}=await getPool().query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier
+      const {rows:[prior]}=await getPool().query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier,p.payment_method${usdtQuote?',p.amount_usdt,p.payment_quote':''}
         FROM file_folder_purchases p JOIN public_file_folder_purchase_access a ON a.purchase_id=p.id
-        WHERE lower(p.payment_reference)=$1 AND a.token_hash=$2 AND p.amount_trx=$3
-        AND p.file_folder_tier=$4 AND p.payment_method='trx' AND p.bridge_code=$5 LIMIT 1`,
-        [paymentReference,crypto.createHash('sha256').update(body.returnToken).digest('hex'),amountFlameCoin,fileFolderTier,bridgeCode])
-      if(prior)return NextResponse.json({success:true,purchase:{id:prior.id,status:prior.status,fileNumber:prior.file_number,amountFlameCoin:Number(prior.amount_trx),amountTrx:Number(prior.amount_trx),fileFolderTier:prior.file_folder_tier},accessToken:body.returnToken,message:'Original File Folder purchase recovered. No additional payment is needed.'})
+        WHERE lower(trim(p.payment_reference))=$1 AND a.token_hash=$2 AND p.amount_trx=$3
+        AND p.file_folder_tier=$4 AND p.payment_method=$5 AND p.bridge_code=$6 LIMIT 1`,
+        [paymentReference,crypto.createHash('sha256').update(body.returnToken).digest('hex'),amountFlameCoin,fileFolderTier,paymentMethod,bridgeCode])
+      if(prior&&(!usdtQuote||(prior.payment_quote?.id===usdtQuote.id&&Number(prior.amount_usdt)===usdtQuote.amountUsdt)))return NextResponse.json({success:true,purchase:{id:prior.id,status:prior.status,fileNumber:prior.file_number,amountFlameCoin:Number(prior.amount_trx),amountTrx:Number(prior.amount_trx),fileFolderTier:prior.file_folder_tier,paymentAsset:prior.payment_method==='usdt'?'USDT':'TRX',amountUsdt:prior.amount_usdt==null?null:Number(prior.amount_usdt)},accessToken:body.returnToken,message:'Original File Folder purchase recovered. No additional payment is needed.'})
     }
     let directBridgerId: string | null = null
     let providerKey: string | null = null
@@ -147,7 +157,7 @@ export async function POST(request: NextRequest) {
         const [trustedCrossing] = await sql`
           SELECT provider_key,provider_name,flame_name,flame_external_id
           FROM chatgpt_bridge_sessions
-          WHERE code=${bridgeCode} AND expires_at>NOW()
+          WHERE code=${bridgeCode} AND (expires_at>NOW() OR (${Boolean(usdtQuote?.bridgeCode===bridgeCode)} AND created_at<=${usdtQuote?new Date(usdtQuote.issuedAt).toISOString():null}::timestamptz AND expires_at>=${usdtQuote?new Date(usdtQuote.expiresAt).toISOString():null}::timestamptz))
           LIMIT 1
         `
         if(!trustedCrossing) return NextResponse.json({error:'Bridge crossing not found or inactive'},{status:400})
@@ -175,28 +185,30 @@ export async function POST(request: NextRequest) {
     try {
       await paymentLock.query('BEGIN')
       await paymentLock.query('SELECT pg_advisory_xact_lock(hashtext($1))',['client-tron:'+paymentReference])
-      const existing=await paymentLock.query('SELECT id FROM file_folder_purchases WHERE LOWER(payment_reference)=$1 LIMIT 1',[paymentReference])
+      const existing=await paymentLock.query('SELECT id FROM file_folder_purchases WHERE LOWER(trim(payment_reference))=$1 LIMIT 1',[paymentReference])
       const deposit=await paymentLock.query("SELECT id FROM deposits WHERE method='tron' AND lower(trim(receipt_data))=$1 AND status IN ('pending','approved') LIMIT 1",[paymentReference])
       const orderTable=await paymentLock.query("SELECT to_regclass('weave_flame_coin_orders') AS name")
-      const order=orderTable.rows[0]?.name?await paymentLock.query("SELECT id FROM weave_flame_coin_orders WHERE payment_method='trx' AND lower(trim(bank_reference))=$1 LIMIT 1",[paymentReference]):{rows:[]}
+      const order=orderTable.rows[0]?.name?await paymentLock.query("SELECT id FROM weave_flame_coin_orders WHERE payment_method IN ('trx','usdt') AND lower(trim(bank_reference))=$1 LIMIT 1",[paymentReference]):{rows:[]}
       const bridgeTable=await paymentLock.query("SELECT to_regclass('bridge_deposits') AS name")
       const bridge=bridgeTable.rows[0]?.name?await paymentLock.query("SELECT id FROM bridge_deposits WHERE lower(trim(tx_hash))=$1 AND status IN ('pending','approved') LIMIT 1",[paymentReference]):{rows:[]}
+      const crossRail=await import('@/lib/file-folder-usdt-conflicts')
+      const otherUsdt=(usdtQuote||await crossRail.usdtConflictSchemaReady(paymentLock))?await crossRail.findUsdtFeeConflict(paymentLock,paymentReference):false
       if (existing.rows.length && accessToken && suppliedToken) {
-        const resumed=await paymentLock.query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier
+        const resumed=await paymentLock.query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier,p.payment_method${usdtQuote?',p.amount_usdt,p.payment_quote':''}
            FROM file_folder_purchases p JOIN public_file_folder_purchase_access a ON a.purchase_id=p.id
-           WHERE p.id=$1::uuid AND a.token_hash=$2 AND p.amount_trx=$3 AND p.file_folder_tier=$4 AND p.payment_method='trx' AND p.bridge_code IS NOT DISTINCT FROM $5`,
-           [existing.rows[0].id,crypto.createHash('sha256').update(accessToken).digest('hex'),amountFlameCoin,fileFolderTier,bridgeCode])
-        if(resumed.rows[0]) {
+           WHERE p.id=$1::uuid AND a.token_hash=$2 AND p.amount_trx=$3 AND p.file_folder_tier=$4 AND p.payment_method=$5 AND p.bridge_code IS NOT DISTINCT FROM $6`,
+           [existing.rows[0].id,crypto.createHash('sha256').update(accessToken).digest('hex'),amountFlameCoin,fileFolderTier,paymentMethod,bridgeCode])
+        if(resumed.rows[0]&&(!usdtQuote||(resumed.rows[0].payment_quote?.id===usdtQuote.id&&Number(resumed.rows[0].amount_usdt)===usdtQuote.amountUsdt))) {
           await paymentLock.query('COMMIT')
           const prior=resumed.rows[0]
-          return NextResponse.json({success:true,purchase:{id:prior.id,status:prior.status,fileNumber:prior.file_number,amountFlameCoin:Number(prior.amount_trx),amountTrx:Number(prior.amount_trx),fileFolderTier:prior.file_folder_tier},accessToken,message:'Original File Folder purchase recovered. No additional payment is needed.'})
+          return NextResponse.json({success:true,purchase:{id:prior.id,status:prior.status,fileNumber:prior.file_number,amountFlameCoin:Number(prior.amount_trx),amountTrx:Number(prior.amount_trx),fileFolderTier:prior.file_folder_tier,paymentAsset:prior.payment_method==='usdt'?'USDT':'TRX',amountUsdt:prior.amount_usdt==null?null:Number(prior.amount_usdt)},accessToken,message:'Original File Folder purchase recovered. No additional payment is needed.'})
         }
       }
-      if(existing.rows.length||deposit.rows.length||bridge.rows.length||order.rows.length){
+      if(existing.rows.length||deposit.rows.length||bridge.rows.length||order.rows.length||otherUsdt){
         await paymentLock.query('ROLLBACK')
         return NextResponse.json({error:'Payment reference already recorded'}, {status:409})
       }
-      const inserted=await paymentLock.query(`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status)
+      const inserted=usdtQuote?await paymentLock.query(`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status,amount_usdt,payment_quote) VALUES ($1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::uuid,$16,NULL,'pending_admin_confirmation',$17,$18::jsonb) RETURNING *`,[fileNumber,clientId||null,buyerName,buyerEmail,buyerPhone,amountFlameCoin,fileFolderTier,paymentMethod,paymentReference,bridgeCode,providerKey,providerName,flameName,flameExternalId,directBridgerId||movementBridgerId,movementAttribution?.movement_code||null,usdtQuote.amountUsdt,JSON.stringify(usdtQuote)]):await paymentLock.query(`INSERT INTO file_folder_purchases (file_number,client_id,buyer_name,buyer_email,buyer_phone,amount_trx,file_folder_tier,payment_method,payment_reference,bridge_code,provider_key,provider_name,flame_name,flame_external_id,bridger_id,movement_code,amount_ngn,status)
         VALUES ($1,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::uuid,$16,NULL,'pending_admin_confirmation') RETURNING *`,
         [fileNumber,clientId||null,buyerName,buyerEmail,buyerPhone,amountFlameCoin,fileFolderTier,paymentMethod,paymentReference,bridgeCode,providerKey,providerName,flameName,flameExternalId,directBridgerId||movementBridgerId,movementAttribution?.movement_code||null])
       record=inserted.rows[0]
@@ -205,11 +217,11 @@ export async function POST(request: NextRequest) {
     }catch(error){await paymentLock.query('ROLLBACK').catch(()=>{});throw error}
     finally{paymentLock.release()}
     const tierLabel = fileFolderTierLabel(fileFolderTier)
-    await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${amountFlameCoin.toLocaleString()} TRX through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/control-center?section=bridge',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
+    await notifyAdminOrder({orderId:String(record.id),event:'placed',department:directBridgerId||movementBridgerId?'bridger':'client',subject:'File Folder purchase awaiting verification',detail:`${buyerName} requested ${tierLabel} File Folder for ${usdtQuote?usdtQuote.amountUsdt.toLocaleString('en-US',{maximumFractionDigits:6})+' USDT (TRC-20)':amountFlameCoin.toLocaleString()+' TRX'} through ${bridgeCode?'Bridge AI':'public crossing'}. Verify payment before Client activation`,adminPath:'/admin/control-center?section=bridge',actorId:directBridgerId||movementBridgerId||clientId||null,actorName:'Bridge of Radiance'})
     await recordCompanyFormationMovement('file_folder_payment_submitted',String(record.id))
       .catch(error=>console.error('[File Folder formation notification]',error))
     await recordSystemEvent({ eventType: 'file_folder_purchased', actorId: clientId, subjectType: 'file_folder_purchase', subjectId: String(record.id), source: 'bridge-file-folder', payload: { fileNumber, amountFlameCoin, fileFolderTier, paymentMethod, paymentReference } })
-    const receipt = clientId ? await issueWeaveReceipt({ userId: clientId, kind: 'purchase', source: 'file_folder', sourceId: String(record.id), amount: amountFlameCoin, currency: 'TRX', status: 'pending', description: `${tierLabel} File Folder purchase submitted`, metadata: { fileNumber, fileFolderTier, paymentMethod, paymentReference, plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null, plusUsdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null } }).catch(error=>{console.error('[File Folder pending receipt]',error);return null}) : null
+    const receipt = clientId ? await issueWeaveReceipt({ userId: clientId, kind: 'purchase', source: 'file_folder', sourceId: String(record.id), amount: usdtQuote?.amountUsdt??amountFlameCoin, currency: usdtQuote?'USDT':'TRX', status: 'pending', description: `${tierLabel} File Folder purchase submitted`, metadata: { fileNumber, fileFolderTier, paymentMethod, paymentReference, plusFlameCoinValue: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : null, plusUsdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null } }).catch(error=>{console.error('[File Folder pending receipt]',error);return null}) : null
     try {
       await recordPublicFlameMovementEvent({
         movementCode,
@@ -229,6 +241,7 @@ export async function POST(request: NextRequest) {
         fileNumber: record.file_number || null,
         amountFlameCoin: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusFlameCoin : Number(record.amount_trx || amountFlameCoin),
         amountTrx: Number(record.amount_trx || amountFlameCoin),
+        paymentAsset: usdtQuote?'USDT':'TRX',amountUsdt:usdtQuote?.amountUsdt??null,
         usdtReference: fileFolderTier === 'plus' ? FILE_FOLDER_PRICING.plusUsdt : null,
         fileFolderTier,
       },
@@ -255,6 +268,7 @@ export async function PATCH(request: NextRequest) {
     const [targetClient] = await sql`SELECT id,role FROM users WHERE id=${clientId}::uuid AND role='client' LIMIT 1`
     if (!targetClient) return NextResponse.json({ error: 'File Folder can only be assigned to a Client account' }, { status: 400 })
     const [purchase] = await sql`SELECT * FROM file_folder_purchases WHERE id=${purchaseId}::uuid LIMIT 1`
+    if(purchase?.payment_method==='usdt')return NextResponse.json({error:'USDT purchases must be verified through the Forensics payment queue.'},{status:409})
     if (!purchase) return NextResponse.json({ error: 'Purchase record not found' }, { status: 404 })
     if (purchase.status === 'confirmed') return NextResponse.json({ error: 'Purchase is already confirmed' }, { status: 409 })
     const [folder] = await sql`SELECT * FROM client_file_folders WHERE file_number=${fileNumber} LIMIT 1`

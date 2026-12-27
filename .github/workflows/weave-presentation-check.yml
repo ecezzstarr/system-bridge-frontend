@@ -17,6 +17,7 @@ on:
       - 'tests/eight-continuity-browser.cjs'
       - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
+      - 'tests/file-folder-usdt-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/file-folder-equipment-browser.cjs'
       - 'tests/file-folder-design-tour-browser.cjs'
@@ -65,6 +66,7 @@ jobs:
           node tests/a-time-workspace-recovery-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
+          node tests/file-folder-usdt-browser.cjs
           node tests/standard-website-studio-browser.cjs
           WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs

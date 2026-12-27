@@ -15,6 +15,8 @@ export async function GET(request?:NextRequest) {
     const query=request?new URL(request.url).searchParams:null
     if(query?.has('bridgeCode')){const code=normalizeFileFolderReferral(query.get('bridgeCode'));referralExpiresAt=code?await readFileFolderReferralExpiry(getPool(),code):null;if(!referralExpiresAt)return NextResponse.json({error:'This referral is no longer available. Do not send payment. If you already paid, keep the original transaction hash and private return key.'},{status:409,headers:{'Cache-Control':'private, no-store'}})}
   } catch { return NextResponse.json({error:'Checkout is temporarily unavailable. Do not send TRX until it reopens.'},{status:503}) }
+  const policy=await import('@/lib/file-folder-usdt-quote')
+  const usdtAllowed=policy.usdtCheckoutEnabled()&&await policy.usdtCheckoutSchemaReady().catch(()=>false)
   const premiumPriceFlameCoin = FILE_FOLDER_PRICING.premiumFlameCoin
   const standardMinimumFlameCoin = FILE_FOLDER_PRICING.standardMinimumFlameCoin
   const standardMaximumFlameCoin = FILE_FOLDER_PRICING.standardMaximumFlameCoin
@@ -59,7 +61,7 @@ export async function GET(request?:NextRequest) {
     standardPriceTrx: standardMaximumFlameCoin,
     minimumProspectPriceTrx: proNegotiatedMinimumFlameCoin,
     requiredTrx: premiumPriceFlameCoin,
-    depositMethods: ['TRX'],
+    depositMethods: usdtAllowed?['TRX','USDT']:['TRX'],
     ...(referralExpiresAt?{referralExpiresAt}:{}),
   },{headers:{'Cache-Control':'private, no-store'}})
 }

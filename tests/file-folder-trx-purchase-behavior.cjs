@@ -30,6 +30,7 @@ const handlers = {
   'node:crypto':require('node:crypto'),
   '@/lib/file-folder-payment-reference':normalize,
   '@/lib/file-folder-checkout-readiness':{fileFolderCheckoutReady:async()=>true},
+  '@/lib/file-folder-usdt-conflicts':{usdtConflictSchemaReady:async()=>false,findUsdtFeeConflict:async()=>{throw Error('Unavailable extra conflict catalog must not block legacy TRX')}},
   '@/lib/db':{getPool:()=>({connect:async()=>({
     release(){},
     async query(query,values=[]){

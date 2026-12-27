@@ -127,6 +127,7 @@ export async function POST(request:NextRequest){
        ||hash!==String(row.payment_tx_hash).trim()||wallet!==row.payment_wallet
        ||!isTronAddress(wallet)||amount!==PRO_ACTIVATION_FEE_USDT)
       throw new Error('Forensics must independently confirm exactly 680 USDT TRC-20 to the recorded destination.')
+     await (await import('@/lib/file-folder-usdt-conflicts')).assertNoRetailUsdtClaim(db,hash)
      await ensureProActivationSchema()
      // The same independently verified blockchain payment must never activate
      // both an external Client Pro File Folder and an Agent/Bridger Pro Folder.
