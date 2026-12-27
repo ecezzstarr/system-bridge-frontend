@@ -84,6 +84,7 @@ export default function ReachDeliveryWorkspace() {
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Forensics calculates the quote and Company profit. Mandate issues the approval ticket, records funding and assigns an Agent. Regional Managers can offer pay-later terms to remove an obstacle. Agents perform the physical job; Forensics verifies the evidence separately from payment settlement.</p>
     </header>
     <div className="mt-5 flex flex-wrap gap-2">
+      <Link href="/weave/stability-outreach" className="inline-flex min-h-10 items-center rounded border border-emerald-200/25 px-4 py-2 text-xs font-bold">Company prospect visits · Stability</Link>
       {REACH_JOB_VIEWS.map(key=><button key={key} disabled={Boolean(busy)} onClick={()=>{if(view!==key){setRows([]);setMarket([]);setView(key)}}} className={`min-h-10 rounded border px-4 py-2 text-xs font-black capitalize ${view===key?'border-sky-200 bg-sky-100 text-slate-950':'border-white/15 text-slate-200'}`}>{views[key]}</button>)}
       <button onClick={()=>void load()} disabled={busy==='load'} className="inline-flex min-h-10 items-center gap-2 rounded border border-white/15 px-4 py-2 text-xs font-bold"><RefreshCw className="h-3 w-3"/>Refresh</button>
     </div>
