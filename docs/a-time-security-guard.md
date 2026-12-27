@@ -1,5 +1,5 @@
 # A Time Security Guard
-Security observations are verified independently. A Time opens Security Guard from its workplace directory or `/admin/security-guard`. The service revalidates the caller's current Administrations role and sends no cached report.
+Security observations are verified independently. A Time opens Security Guard from its workplace directory or `/admin/security-guard`. The service revalidates the caller's current Administrations role and sends no cached report. Appointed Code Workshop operators can also ask Eight “Check security guard” to run the same native read-only report without an external model.
 
 ## Operating signal and limits
 * Runtime privilege posture: tests five PostgreSQL role attributes only. It is not a full permission or membership audit.

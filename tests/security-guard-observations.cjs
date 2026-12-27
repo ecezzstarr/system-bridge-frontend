@@ -6,7 +6,7 @@ const ts=require('typescript')
 const {Pool}=require('pg')
 function load(path,bindings={}){
  const exports={}
- vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>bindings[name]})
+ vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>bindings[name]??{},process:{env:{}},console})
  return exports
 }
 const lib=load('lib/security-guard.ts')
@@ -22,14 +22,17 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
  let actor=null
  const seen=[]
  let releases=0
- const route=load('app/api/admin/security-guard/route.ts',{
-  'next/server':{NextResponse:Response},
-  '@/lib/auth-api':{getAuthUser:async()=>actor},
+ const server=load('lib/security-guard-server.ts',{
   '@/lib/db':{getPool:()=>({connect:async()=>({
    query:arg=>{const text=typeof arg==='string'?arg:arg.text;seen.push(text);return db.query(text)},
    release:()=>{releases++},
   })})},
   '@/lib/security-guard':lib,
+ })
+ const route=load('app/api/admin/security-guard/route.ts',{
+  'next/server':{NextResponse:Response},
+  '@/lib/auth-api':{getAuthUser:async()=>actor},
+  '@/lib/security-guard-server':server,
  })
  try{
   await exec(`
@@ -76,6 +79,26 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   assert.match(report.checks[2].detail,/^1 /)
   assert(!JSON.stringify(report).includes('synthetic'))
   assert(!JSON.stringify(report).includes('00000000'))
+  let workshop=false
+  const eight=load('app/api/eight/dev/route.ts',{
+   'next/server':{NextResponse:Response},
+   '@google-cloud/vertexai':{VertexAI:class{getGenerativeModel(){throw Error('Must stay native')}}},
+   '@/lib/auth-api':{getAuthUser:async()=>actor},
+   '@/lib/eight-workshop-directory':{eightWorkshopGuide:()=>null},
+   '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:workshop,session:{user:{id:'admin-fixture'}}})},
+   '@/lib/security-guard-server':server,
+  })
+  const ask=()=>eight.POST({json:async()=>({command:'Check security guard'})})
+  actor={role:'agent',id:'admin-fixture'}
+  assert.equal((await ask()).status,403)
+  actor={role:'admin',id:'admin-fixture'}
+  assert.equal((await ask()).status,403)
+  workshop=true
+  const reply=await (await ask()).json()
+  assert.equal(reply.mode,'native')
+  assert.match(reply.message,/review needed/)
+  assert.match(reply.message,/not clearance/)
+  assert(!reply.message.includes('synthetic'))
   await exec(`RESET ROLE; ALTER TABLE sessions ENABLE ROW LEVEL SECURITY; REVOKE SELECT ON weave_auth_attempts FROM ${name}; SET ROLE ${name};`)
   const unavailable=await (await route.GET(req)).json()
   assert.equal(status(unavailable,'session-residue'),'unverified')
