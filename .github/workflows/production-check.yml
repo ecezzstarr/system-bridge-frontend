@@ -248,6 +248,11 @@ jobs:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
         run: node tests/file-folder-public-checkout-postgres.cjs
 
+      - name: Standard File Folder entry with restricted owner-provisioned schema
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/standard-file-folder-entry-owner-postgres.cjs
+
       - name: File Folder authenticated decision notifications PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getFileFolderDb, ensureClientFileFolderSchema, ensureCjDoradoFolder, CJ_DORADO_FILE_NUMBER } from '@/lib/client-file-folder'
+import { getFileFolderDb, ensureClientFileFolderSchema, CJ_DORADO_FILE_NUMBER } from '@/lib/client-file-folder'
 import { resolveClientToken, ensureClientVaultSchema } from '@/lib/client-vault'
 import { ensureClientWorkshopSchema,ensureCjDoradoWorkshop } from '@/lib/client-system-workshop'
 import { ensureClientBusinessStore } from '@/lib/client-business-store'
@@ -22,9 +22,7 @@ export async function GET(request: NextRequest) {
     await ensureClientFileFolderSchema(sql)
     await ensureClientVaultSchema(sql)
     await ensureClientWorkshopSchema(sql)
-    await ensureClientVaultLedgerSchema(sql)
     await ensureEnterpriseDreamSchema(sql)
-    await ensureCjDoradoFolder(sql)
 
     const [client] = await sql`
       SELECT
@@ -42,7 +40,6 @@ export async function GET(request: NextRequest) {
 
     if (!client) return NextResponse.json({ error: 'Client record not found' }, { status: 404 })
 
-    const money = await ensureClientMoneyEnvironment(sql, client.id)
     const proGate=client.file_number
       ? await getProActivationState(String(client.id),String(client.file_number)) : null
     // A pending Pro application may not close a previously verified Premium or
@@ -117,6 +114,11 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Only an owner with the exact active folder and workshop can initialize
+    // their own workspace. The entrance never changes another Client's folder.
+    await ensureClientVaultLedgerSchema(sql)
+    const money = await ensureClientMoneyEnvironment(sql, client.id)
+
     const [bridge] = await sql`
       SELECT u.id,u.name,u.username
       FROM users u
@@ -168,7 +170,7 @@ export async function GET(request: NextRequest) {
       ORDER BY COALESCE(p.enabled,false) DESC,s.activated_at DESC
     `:[]
     const internationalPayments=await ensureClientInternationalPaymentProfile(sql,client.id)
-    const withdrawals=await sql`SELECT id,amount,currency,destination,status,created_at FROM client_vault_withdrawals WHERE client_id=${client.id}::uuid ORDER BY created_at DESC LIMIT 20`
+    const withdrawals=await sql`SELECT id,amount,currency,destination,status,COALESCE(created_at,requested_at) AS created_at FROM client_vault_withdrawals WHERE client_id=${client.id}::uuid ORDER BY COALESCE(created_at,requested_at) DESC LIMIT 20`
     const enterpriseState=await getEnterpriseDream(sql,client.id)
     const fileFolderWorld=await getFileFolderWorldSnapshot(sql,client.id,client.file_number)
 
@@ -236,6 +238,9 @@ export async function GET(request: NextRequest) {
     }, {headers:{'Cache-Control':'private, no-store'}})
   } catch(error){
     console.error('[client/system-switch] error:',error instanceof Error?error.message:'unknown error')
-    return NextResponse.json({error:'Unable to open System Switch'},{status:500})
+    const code=typeof error==='object'&&error!==null&&'code' in error?String(error.code):''
+    if(['42501','42P01','42703'].includes(code)||error instanceof Error&&/schema requires Administrations review/.test(error.message))
+      return NextResponse.json({error:'The File Folder workspace is temporarily unavailable while Administrations restores its system access. Your recorded ownership remains; do not purchase another File Folder.',code:'FILE_FOLDER_WORKSPACE_UNAVAILABLE'},{status:503,headers:{'Cache-Control':'private, no-store'}})
+    return NextResponse.json({error:'Unable to open System Switch'},{status:500,headers:{'Cache-Control':'private, no-store'}})
   }
 }

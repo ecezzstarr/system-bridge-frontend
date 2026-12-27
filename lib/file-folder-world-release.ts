@@ -79,7 +79,10 @@ export async function ensureFileFolderGlobalReleases(){
   `
 }
 export async function getPublishedFileFolderRelease(){
-  await ensureFileFolderGlobalReleases()
+  // An existing Client opening their world only reads the published appearance.
+  // The owner-managed release table is provisioned outside this request.
+  const [installed]=await sql`SELECT to_regclass('file_folder_global_releases') AS name`
+  if(!installed?.name)return {version:0,config:DEFAULT_FILE_FOLDER_WORLD_CONFIG,published_at:null}
   const [row]=await sql`SELECT id,version,config,published_at FROM file_folder_global_releases
     WHERE state='published' ORDER BY version DESC LIMIT 1`
   return row||{version:0,config:DEFAULT_FILE_FOLDER_WORLD_CONFIG,published_at:null}

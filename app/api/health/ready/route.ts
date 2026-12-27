@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server'
 import {access,stat} from 'node:fs/promises'
 import {constants} from 'node:fs'
 import {getPool} from '@/lib/db'
+import {inspectFileFolderEntranceReadiness} from '@/lib/recovery-cockpit'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -11,15 +12,19 @@ export const dynamic='force-dynamic'
  * this verifies the database path and the persistent media mount.
  * Does not disclose DB addresses, secrets, environment variables, or user data.
  */
-let lastCheck:Promise<{checks:{database:boolean;accounts:boolean;media:boolean};ready:boolean}>|null=null
+let lastCheck:Promise<{checks:{database:boolean;accounts:boolean;media:boolean;fileFolders:boolean};ready:boolean}>|null=null
 let lastAt=0
 async function actualReadiness(){
- const checks={database:false,accounts:false,media:false}
+ const checks={database:false,accounts:false,media:false,fileFolders:false}
  try{
   const result=await getPool().query('SELECT 1 AS ready')
   checks.database=result.rows[0]?.ready===1
   const accounts=await getPool().query('SELECT EXISTS(SELECT 1 FROM users) AS accounts')
   checks.accounts=accounts.rows[0]?.accounts===true
+  checks.fileFolders=await inspectFileFolderEntranceReadiness((text,values)=>{
+   const config={text,values,query_timeout:2500}
+   return getPool().query(config)
+  })
  }catch(error){console.error('[weave readiness] DB unavailable',error instanceof Error?error.message:'unavailable')}
  try{
   const root=process.env.WEAVE_MEDIA_ROOT||'/var/lib/weave/media'
@@ -29,7 +34,7 @@ async function actualReadiness(){
    checks.media=true
   }
  }catch{ /* Not mounted or not writable; do not invent healthy storage. */ }
- const ready=checks.database&&checks.accounts&&checks.media
+ const ready=checks.database&&checks.accounts&&checks.media&&checks.fileFolders
  return {checks,ready}
 }
 export async function GET(){
