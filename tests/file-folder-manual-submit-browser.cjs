@@ -16,7 +16,7 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
    if(u.pathname==='/api/bridge/file-folder'){
     catalogRequests.push(u.searchParams.get('bridgeCode'))
     if(referral&&expired)return route.fulfill({status:409,json:{error:'This referral is no longer available. Do not send payment.'}})
-    return route.fulfill({json:{success:true,companyTrxWallet:'fixture-wallet',fundingAsset:'TRX',standard:{minimumTrx:180,maximumTrx:3000},...(referral?{referralExpiresAt:new Date(Date.now()+600000).toISOString()}: {})}})
+    return route.fulfill({json:{success:true,companyTrxWallet:'T'+'A'.repeat(33),fundingAsset:'TRX',depositMethods:['TRX'],standard:{minimumTrx:180,maximumTrx:3000},...(referral?{referralExpiresAt:new Date(Date.now()+600000).toISOString()}: {})}})
    }
    if(u.pathname==='/api/public/file-folder/purchase'){
     if(route.request().method()==='POST'){
@@ -39,11 +39,10 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
   }else await page.goto(origin+'/file-folder',{waitUntil:'domcontentloaded'})
   const submit=page.getByRole('button',{name:'Submit File Folder purchase'})
   await submit.waitFor({timeout:20000})
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent.includes('Submit File Folder purchase')&&!b.disabled))
+  await page.getByText('T'+'A'.repeat(33),{exact:true}).waitFor()
   assert.ok(catalogRequests.includes(referral?code:null))
   if(referral)await page.getByText('Your original Weave referral is connected to this checkout.').waitFor()
   await page.locator('input[type=number]').fill('250')
-
   await page.getByPlaceholder('Your name').fill('Synthetic prospect')
   await page.getByPlaceholder('International phone number').fill('00000000000')
   await page.getByPlaceholder('Paste TxID or TRONSCAN link').fill('https://tronscan.org/#/transaction/'+hash.toUpperCase())

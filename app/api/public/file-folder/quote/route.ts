@@ -11,7 +11,9 @@ export async function GET(request:NextRequest){
   const headers={'Cache-Control':'private, no-store'}
   try{
     if((await getDivineShieldState()).active||!await fileFolderCheckoutReady())throw Error('Checkout unavailable')
-    const amount=Number(request.nextUrl.searchParams.get('amountTrx')),requested=request.nextUrl.searchParams.get('tier')
+    const rawAmount=request.nextUrl.searchParams.get('amountTrx'),requested=request.nextUrl.searchParams.get('tier')
+    if(!rawAmount||!/^\d+(?:\.\d{1,6})?$/.test(rawAmount))return NextResponse.json({error:'Choose an exact TRX amount with at most six decimal places.'},{status:400,headers})
+    const amount=Number(rawAmount)
     const tier=getFileFolderTier(amount,requested)
     if(!tier||tier!==requested)return NextResponse.json({error:'Choose a valid File Folder amount and tier.'},{status:400,headers})
     const params=request.nextUrl.searchParams

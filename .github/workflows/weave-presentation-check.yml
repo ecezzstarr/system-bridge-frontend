@@ -27,6 +27,7 @@ on:
       - 'lib/file-folder-website-*.ts'
       - 'lib/file-folder-hosted-website.ts'
       - 'tests/file-folder-manual-submit-browser.cjs'
+      - 'tests/file-folder-transfer-browser.cjs'
       - 'lib/file-folder-*.ts'
       - 'tests/helpers/**'
       - '.github/workflows/weave-presentation-check.yml'
@@ -69,6 +70,7 @@ jobs:
           node tests/file-folder-usdt-browser.cjs
           node tests/standard-website-studio-browser.cjs
           WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
+          node tests/file-folder-transfer-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs
           node tests/file-folder-design-tour-browser.cjs
       - uses: actions/upload-artifact@v4

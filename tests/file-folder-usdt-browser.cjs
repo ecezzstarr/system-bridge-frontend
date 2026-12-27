@@ -11,12 +11,12 @@ assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname),'
   const context=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
   const page=await context.newPage()
-  const wallet='T_SYNTHETIC_TRON_FIXTURE_ADDRESS',id='71900000-0000-4000-8000-000000000001',key='Q'.repeat(43)
+  const wallet='T'+'A'.repeat(33),id='71900000-0000-4000-8000-000000000001',key='Q'.repeat(43)
   let submitted=false, walletRequests=0, quoteRequests=0, firstReturnToken=null, attempts=0
   // CI has no company database: explicitly model an open maintenance boundary.
   // Never disable the real Divine Shield or bypass it on the production origin.
   await context.route(url=>url.origin===origin&&url.pathname==='/api/divine-shield/status',r=>r.fulfill({json:{success:true,active:false,administrationBypass:false,sessionValid:true}}))
-  await context.route(url=>url.origin===origin&&url.pathname==='/api/bridge/file-folder',r=>{walletRequests++;assert.equal(new URL(r.request().url()).searchParams.get('bridgeCode'),referral?code:null);if(referral&&expired)return r.fulfill({status:409,json:{error:'This referral is no longer available. Do not send payment.'}});return r.fulfill({json:{companyTrxWallet:wallet,depositMethods:['TRX','USDT'],...(referral?{referralExpiresAt:new Date(Date.now()+3600000).toISOString()}:{})}})})
+  await context.route(url=>url.origin===origin&&url.pathname==='/api/bridge/file-folder',r=>{walletRequests++;assert.equal(new URL(r.request().url()).searchParams.get('bridgeCode'),referral?code:null);if(referral&&expired)return r.fulfill({status:409,json:{error:'This referral is no longer available. Do not send payment.'}});return r.fulfill({json:{success:true,fundingAsset:'TRX',standard:{minimumTrx:180,maximumTrx:3000},companyTrxWallet:wallet,depositMethods:['TRX','USDT'],...(referral?{referralExpiresAt:new Date(Date.now()+3600000).toISOString()}:{})}})})
   await context.route(url=>url.origin===origin&&url.pathname==='/api/public/file-folder/quote',r=>{quoteRequests++;const url=new URL(r.request().url());assert.equal(url.searchParams.get('tier'),'standard');assert.equal(url.searchParams.get('amountTrx'),'180');assert.equal(url.searchParams.get('bridgeCode'),referral?code:null);return r.fulfill({json:{quote:{id:'synthetic',tier:'standard',amountTrx:180,amountUsdt:54,recipient:wallet,expiresAt:Date.now()+600000,...(referral?{bridgeCode:code,referralExpiresAt:Date.now()+3600000}:{})},quoteToken:'synthetic-signed-quote'}})})
   await context.route(url=>url.origin===origin&&url.pathname==='/api/public/file-folder/purchase',async r=>{
     if(r.request().method()==='POST'){
@@ -33,6 +33,12 @@ assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname),'
   await page.getByText(wallet,{exact:true}).waitFor({state:'visible'})
   assert.equal(walletRequests,1,'wallet capability fixture intercepted')
   await page.getByRole('button',{name:'USDT · TRC-20'}).click()
+  const amount=page.locator('input[type=number]').first()
+  await amount.fill('180.0000001')
+  assert.ok(await page.getByRole('button',{name:'Get exact USDT quote'}).isDisabled())
+  assert.equal(quoteRequests,0)
+  await amount.fill('180')
+
   assert.equal(await page.getByText(wallet,{exact:true}).count(),0,'USDT address withheld until quote')
   await page.getByRole('button',{name:'Get exact USDT quote'}).click()
   await page.getByText(wallet,{exact:true}).waitFor({state:'visible'})
@@ -42,6 +48,15 @@ assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname),'
   await page.getByText('54 USDT (TRC-20)',{exact:true}).waitFor({state:'visible'})
   await page.getByText(wallet,{exact:true}).waitFor({state:'visible'})
   assert.equal(quoteRequests,1,'no replacement quote after refresh')
+  // A previously issued quote may still carry paid evidence after its payment
+  // window. Never re-display its receiving address or a fresh instruction.
+  await page.evaluate(()=>{const k='weave:file-folder-usdt-quote-v1';const old=JSON.parse(localStorage.getItem(k));old.quote.expiresAt=Date.now()-1000;localStorage.setItem(k,JSON.stringify(old))})
+  await page.reload()
+  await page.getByText(/Original quote for verification/).waitFor({state:'visible'})
+  assert.equal(await page.getByText(wallet,{exact:true}).count(),0)
+  assert.ok(await page.getByRole('button',{name:/^Copy$/}).isDisabled())
+  assert.equal(quoteRequests,1)
+
   await page.getByPlaceholder('Your name').fill('Synthetic buyer')
   await page.getByPlaceholder('International phone number').fill('0000000000')
   await page.getByPlaceholder('Paste TxID or TRONSCAN link').fill('https://tronscan.org/#/transaction/'+'A'.repeat(64))

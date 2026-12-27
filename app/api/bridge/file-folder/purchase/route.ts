@@ -84,8 +84,17 @@ export async function POST(request: NextRequest) {
     if (!await fileFolderCheckoutReady()) return NextResponse.json({error:'File Folder checkout is temporarily unavailable. Do not send another payment; contact Administrations if you already paid.'},{status:503})
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : null
     const rawAmount = body.amountFlameCoin ?? body.amountTrx
-    const amountFlameCoin = rawAmount == null || rawAmount === '' ? FILE_FOLDER_PRICING.standardMinimumFlameCoin : Number(rawAmount)
+    // Do not infer a payment amount from an absent/empty field or accept a
+    // value that cannot be transferred exactly at native TRX precision.
+    if ((typeof rawAmount !== 'number' && typeof rawAmount !== 'string') ||
+        !/^\d+(?:\.\d{1,6})?$/.test(String(rawAmount)) ||
+        (body.amountFlameCoin != null && body.amountTrx != null && Number(body.amountFlameCoin) !== Number(body.amountTrx))) {
+      return NextResponse.json({error:'Enter the exact original TRX amount, with at most six decimal places. Do not send another payment.'},{status:400})
+    }
+    const amountFlameCoin = Number(rawAmount)
     const requestedTier = typeof body.fileFolderTier === 'string' ? body.fileFolderTier.trim().toLowerCase() : null
+    if(body.fileFolderTier != null && !['standard','pro','premium','plus'].includes(requestedTier || ''))
+      return NextResponse.json({error:'Choose a valid File Folder tier before submitting the original payment proof.'},{status:400})
     const fileFolderTier = getFileFolderTier(amountFlameCoin, requestedTier)
     let usdtQuote:import('@/lib/file-folder-usdt-quote').FileFolderUsdtQuote|null=null
     if(paymentMethod==='usdt'){

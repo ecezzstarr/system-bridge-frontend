@@ -123,6 +123,7 @@ async function main(){
  const quoteCode='QuoteReferral12'
  await db.query("INSERT INTO chatgpt_bridge_sessions(code,source,provider_key) VALUES($1,'chatgpt-plugin','openai')",[quoteCode])
  const requestQuote=(ref)=>quoteRoute.GET({nextUrl:new URL('https://fixture.invalid/api/public/file-folder/quote?amountTrx=180&tier=standard'+(ref?'&bridgeCode='+ref:''))})
+ for(const amount of ['', '180.0000001','1e3','179']){const invalid=await quoteRoute.GET({nextUrl:new URL('https://fixture.invalid/api/public/file-folder/quote?amountTrx='+amount+'&tier=standard')});assert.equal(invalid.status,400)}
  try{
    global.fetch=async()=>({ok:true,json:async()=>({tron:{usd:0.3,last_updated_at:Math.floor(Date.now()/1000)},tether:{usd:1,last_updated_at:Math.floor(Date.now()/1000)}})})
    const linkedQuote=await requestQuote(quoteCode);assert.equal(linkedQuote.status,200);assert.equal(quoteLib.readFileFolderUsdtQuote(linkedQuote.body.quoteToken).bridgeCode,quoteCode)
