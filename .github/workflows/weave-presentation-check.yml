@@ -20,11 +20,14 @@ on:
       - 'tests/mobile-notification-browser.cjs'
       - 'tests/security-guard-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
+      - 'tests/public-file-folder-phone-browser.cjs'
       - 'tests/file-folder-equipment-browser.cjs'
       - 'tests/file-folder-design-tour-browser.cjs'
       - 'public/weave/file-folder-preview/mechanized/**'
       - 'lib/file-folder-equipment.ts'
       - 'public/weave/file-folder/assets/equipment-photo-atlas.webp'
+      - 'public/weave/file-folder/assets/*instrument*.webp'
+      - 'public/weave/file-folder/assets/public-directory-gateway.webp'
       - 'lib/file-folder-website-*.ts'
       - 'lib/file-folder-hosted-website.ts'
       - 'tests/file-folder-manual-submit-browser.cjs'
@@ -71,6 +74,7 @@ jobs:
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
           node tests/standard-website-studio-browser.cjs
+          node tests/public-file-folder-phone-browser.cjs
           WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
           node tests/file-folder-transfer-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs

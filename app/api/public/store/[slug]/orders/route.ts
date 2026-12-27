@@ -4,6 +4,7 @@ import { getBusinessDb, ensureClientBusinessStoreSchema } from '@/lib/client-bus
 import { ensureEnterpriseDreamSchema } from '@/lib/enterprise-dream'
 import { ensureLegionCommerceSchema } from '@/lib/legion-commerce'
 import { dispatchFileFolderOrderEvent } from '@/lib/file-folder-module-runtime'
+import { servicePreferenceNote } from '@/lib/customer-door-service-preference'
 
 function carrierCodeFromRequest(request: NextRequest) {
   const direct = new URL(request.url).searchParams.get('legion')?.trim()
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const [item] = await sql`
-    SELECT id,price,currency
+    SELECT id,price,currency,offer_type
     FROM client_store_items
     WHERE id=${itemId}::uuid
       AND store_id=${store.id}::uuid
@@ -58,6 +59,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     LIMIT 1
   `
   if (!item) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+  const preference=servicePreferenceNote(item.offer_type,{
+    date:String(form.get('service_preferred_date')||'').trim(),
+    time:String(form.get('service_preferred_time')||'').trim(),
+    zone:String(form.get('service_time_zone')||'').trim(),
+    note:customerNote,
+  })
+  if(!preference.ok)return NextResponse.json({error:preference.error},{status:400})
 
   const carrierCode = carrierCodeFromRequest(request)
   const [legion] = carrierCode
@@ -86,7 +94,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ${customerContact},
       ${customerWallet || null},
       ${paymentReference || null},
-      ${customerNote || null},
+      ${preference.note || null},
       ${item.price || 0},
       ${item.currency},
       'requested',

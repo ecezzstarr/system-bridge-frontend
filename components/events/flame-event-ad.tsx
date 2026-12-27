@@ -69,10 +69,10 @@ export function FlameEventAd() {
   const startLabel = new Date(event.startsAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
   return (
-    <div className="border-b border-sky-300/10 bg-[#03101d]/88 px-3 py-2.5 text-white backdrop-blur-2xl">
+    <div data-weave-company-loop-banner className="border-b border-sky-300/10 bg-[#03101d]/88 px-3 py-2.5 text-white backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-300/15 bg-sky-400/[0.06]">
+          <div data-loop-banner-aux className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-300/15 bg-sky-400/[0.06]">
             <Flame className="h-4 w-4 text-red-300" />
           </div>
           <div className="min-w-0">
@@ -80,17 +80,17 @@ export function FlameEventAd() {
               <span className={effectiveStatus === 'active' ? 'text-emerald-300' : 'text-amber-300'}>
                 <Radio className="mr-1 inline h-3 w-3" />{statusText}
               </span>
-              <span className="text-white/20">•</span>
-              <span className="text-sky-300">{copy.label}</span>
-              <span className="text-white/20">•</span>
-              <span className="text-slate-500">WEAVE SYSTEM STATE</span>
+              <span data-loop-banner-aux className="text-white/20">•</span>
+              <span data-loop-banner-aux className="text-sky-300">{copy.label}</span>
+              <span data-loop-banner-aux className="text-white/20">•</span>
+              <span data-loop-banner-aux className="text-slate-500">WEAVE SYSTEM STATE</span>
             </div>
             <p className="mt-0.5 truncate text-xs font-bold text-slate-200">Company Loop {banner.number} · {banner.title}</p>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-          <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+          <div data-loop-banner-aux className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
             <CalendarDays className="h-3.5 w-3.5 text-sky-300" />
             {effectiveStatus === 'active' ? 'Operating now' : `Starts ${startLabel}`}
           </div>

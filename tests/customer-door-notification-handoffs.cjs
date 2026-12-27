@@ -39,7 +39,7 @@ async function run(){
   }
   const settlement=load('lib/customer-door-settlement.ts',{'@/lib/db':{getPool:()=>({query:(...a)=>db.query(...a),connect:async()=>db.connect?db.connect():({query:(...a)=>db.query(...a),release(){}})})},'@/lib/weave-receipts':{ensureWeaveReceiptSchema:async()=>{}}})
   const adminAlerts=[]
-  const deps={'next/server':{NextResponse:{json:(body,opt)=>Response.json(body,opt),redirect:(url,status)=>Response.redirect(url,status)}},'@/lib/admin-order-notifications':{notifyAdminOrder:async e=>adminAlerts.push(e.event)},'@/lib/client-business-store':{ensureClientBusinessStoreSchema:async()=>{},getBusinessDb:()=>sql},'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/client-vault':{resolveClientToken:async t=>t==='owner'?seller:t==='other'?other:null},'@/lib/pro-regional-manager-activation':{getActiveProRegionalManager:async()=>null},'@/lib/enterprise-dream':{ensureEnterpriseDreamSchema:async()=>{}},'@/lib/legion-commerce':{ensureLegionCommerceSchema:async()=>{}},'@/lib/file-folder-module-runtime':{dispatchFileFolderOrderEvent:async()=>{}},'@/lib/customer-door-settlement':settlement,'@/lib/auth-api':{getAuthUser:async request=>{const who=request.headers.get('authorization');return who?{id:who,role:'agent'}:null}}}
+  const deps={'next/server':{NextResponse:{json:(body,opt)=>Response.json(body,opt),redirect:(url,status)=>Response.redirect(url,status)}},'@/lib/admin-order-notifications':{notifyAdminOrder:async e=>adminAlerts.push(e.event)},'@/lib/client-business-store':{ensureClientBusinessStoreSchema:async()=>{},getBusinessDb:()=>sql},'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/client-vault':{resolveClientToken:async t=>t==='owner'?seller:t==='other'?other:null},'@/lib/pro-regional-manager-activation':{getActiveProRegionalManager:async()=>null},'@/lib/enterprise-dream':{ensureEnterpriseDreamSchema:async()=>{}},'@/lib/legion-commerce':{ensureLegionCommerceSchema:async()=>{}},'@/lib/file-folder-module-runtime':{dispatchFileFolderOrderEvent:async()=>{}},'@/lib/customer-door-settlement':settlement,'@/lib/customer-door-service-preference':load('lib/customer-door-service-preference.ts',{}),'@/lib/auth-api':{getAuthUser:async request=>{const who=request.headers.get('authorization');return who?{id:who,role:'agent'}:null}}}
   const place=load('app/api/public/store/[slug]/orders/route.ts',deps).POST
   const pay=load('app/api/public/store/orders/[id]/pay/route.ts',deps).POST
   const status=load('app/api/client/business-store/orders/[id]/status/route.ts',deps).POST
@@ -79,6 +79,20 @@ async function run(){
   assert.deepEqual(adminAlerts,['placed','paid','fulfilled','placed','payment_submitted','fulfilled'],'Existing Admin route alerts remain')
   const newPayload=JSON.stringify((await db.query("SELECT * FROM notifications WHERE type IN ('customer_door_order','customer_door_fulfilled')")).rows)
   assert(!/PRIVATE CUSTOMER|private_contact|fixture-payment-proof/.test(newPayload))
+  // A real service request records the customer's preferences only; no payment, available slot or booking is confirmed.
+  const service=uid(7)
+  await db.query("INSERT INTO client_store_items VALUES($1,$2,true,30,'FC','service')",[service,store])
+  const serviceForm=new FormData()
+  Object.entries({item_id:service,customer_name:'Synthetic booking',customer_contact:'booking@example.test',service_preferred_date:'2027-01-15',service_preferred_time:'14:00',service_time_zone:'WAT',customer_note:'Studio request'}).forEach(([k,v])=>serviceForm.set(k,v))
+  const serviceResponse=await place(new Request('https://example.test/api/public/store/test-door/orders',{method:'POST',body:serviceForm}),{params:Promise.resolve({slug:'test-door'})})
+  assert.equal(serviceResponse.status,303)
+  const serviceId=new URL(serviceResponse.headers.get('location')).searchParams.get('order')
+  const [booking]=(await db.query('SELECT status,payment_status,customer_note FROM client_store_orders WHERE id=$1',[serviceId])).rows
+  assert.equal(booking.status,'requested');assert.equal(booking.payment_status,'awaiting_payment')
+  assert.match(booking.customer_note,/requested, not confirmed.*2027-01-15 14:00 \(WAT\)/)
+  serviceForm.set('service_preferred_date','2027-02-30')
+  assert.equal((await place(new Request('https://example.test/api/public/store/test-door/orders',{method:'POST',body:serviceForm}),{params:Promise.resolve({slug:'test-door'})})).status,400)
+  assert.equal((await db.query("SELECT COUNT(*)::int n FROM client_store_orders WHERE item_id=$1",[service])).rows[0].n,1)
   console.log('Customer Door routes: owner placement, actual balanced settlement, replay privacy, buyer fulfillment, treasury exclusion, and Admin handoffs passed')
  }finally{await db.end();if(owner)await owner.end()}
 }

@@ -514,6 +514,10 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   }, [libraryAvailable])
 
   const travelToStudio = (district: string) => {
+    if(machineMode){
+      const station:Partial<Record<string,MachineStation>>={workshop_core:'blueprints',blueprint_foundry:'blueprints',build_market:'materials',parts_workshop:'parts',formation_yard:'formation',boost_bay:'boost',active_systems:'systems',library_district:'library'}
+      setMachineStation(station[district]||'blueprints')
+    }
     setInsideWorkshop(true)
     setSelectedBuildId('')
     setSurface('builds')
@@ -651,6 +655,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
 
   const current = surfaces.find(item => item.key === surface) || surfaces[0] || { key:'command' as Surface,label:'Command Citadel',icon:Home,detail:'',tone:'sky',step:'01' }
   const CurrentIcon = current.icon
+  const selectedMachineLabel:Record<MachineStation,string>={command:'Control room',blueprints:'Blueprint Foundry',materials:'Materials Depot',parts:'Build Parts',formation:'Formation Yard',boost:workshopTier==='standard'?'Boost Bay':'Acceleration Bay',systems:'Part Systems',connections:'System connections',flame:'Flame workspace',commerce:'Orders and earnings',enterprise:'Enterprise and Legion',library:'Formation intelligence',sound:'Sound Room'}
 
   const surfaceTone: Record<string, { selected: string; icon: string; badge: string }> = {
     sky: { selected: 'border-sky-300/30 bg-sky-400/10', icon: 'text-sky-300', badge: 'border-sky-300/15 bg-sky-400/5 text-sky-200' },
@@ -669,7 +674,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   }
   const openMachineStation=(key:MachineStation)=>{
     if(!stationVisible(key))return
-    setMachineStation(key);setInsideWorkshop(false);setSelectedBuildId('');setSelectedSystemId('')
+    setMachineStation(key);setInsideWorkshop(false);setSelectedBuildId('');setSelectedSystemId('');setFormationOpen(false)
     const district=stationDistrict[key]
     if(district){enterWorkshopDistrict(district);return}
     setSurface(stationSurface(key));setPanelOpen(true)
@@ -677,7 +682,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const machineDoor=world?.customerDoor
   const doorState=!machineDoor?'Not recorded':machineDoor.enabled===false?'Disabled':machineDoor.formation_status==='selling'&&machineDoor.enabled===true?'Selling enabled':machineDoor.formation_status==='funding_gate'?'Funding gate':'Not confirmed open'
   const numericPower=Number(world?.buildFunding?.buildSpeedMultiplier||data.build_funding?.buildSpeedMultiplier||1)
-  if(machineMode&&!panelOpen)return <ClientMachineConsole name={territoryName} fileNumber={data.client.file_number} tier={workshopTier}
+  if(machineMode&&!panelOpen)return <ClientMachineConsole name={territoryName} ownerName={data.client.name || "File Folder owner"} fileNumber={data.client.file_number} tier={workshopTier}
     blueprints={blueprints.length} inventory={(Array.isArray(world?.inventory)?world.inventory:[]).reduce((n:number,item:any)=>n+Math.max(0,Number(item.quantity)||0),0)}
     building={activeBuilds.length} systems={activeSystems.length} connections={(Array.isArray(world?.moduleConnections)?world.moduleConnections:[]).length}
     doorState={doorState} buildPower={Number.isFinite(numericPower)?numericPower:1} visible={stationVisible}
@@ -691,7 +696,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
       data-plus-phone-map={showPlusMap?'true':undefined}
       data-file-folder-panel={panelOpen ? 'interior-open' : 'territory'}
     >
-      {machineMode?<div className="ff-machine-operation-header"><button type="button" onClick={()=>setPanelOpen(false)}>← Control room</button><strong>{territoryName}</strong><span>Private · {data.client.file_number}</span></div>:<>
+      {machineMode?<div className="ff-machine-operation-header"><button type="button" onClick={()=>setPanelOpen(false)}>← Control room</button><div className="ff-machine-operation-identity"><strong>{surface==='builds'?'Construction instruments':selectedMachineLabel[machineStation]}</strong><span>{territoryName} · Private</span></div>{workshopTier==='standard'&&surface!=='builds'&&<label className="ff-machine-switch"><span>Switch instrument</span><select aria-label="Switch File Folder instrument" value={machineStation} onChange={event=>openMachineStation(event.target.value as MachineStation)}>{(Object.keys(selectedMachineLabel) as MachineStation[]).filter(stationVisible).map(key=><option key={key} value={key}>{selectedMachineLabel[key]}</option>)}</select></label>}</div>:<>
       <header className="ff-environment-header pointer-events-none absolute inset-x-0 top-0 z-30 border-b border-cyan-100/10 bg-[linear-gradient(180deg,rgba(4,10,16,.96),rgba(4,10,16,.78),transparent)] px-4 py-4 md:px-6 md:py-5">
         <div className="ff-phone-identity"><span className="ff-brand">W <b>WEAVE</b></span><div><h1>File Folder</h1><p>{territoryName}</p></div><div className="ff-file-badge"><strong>{data.client.file_number}</strong><small>Your File</small></div></div>
         <div className="flex items-start gap-3 md:gap-4">
@@ -876,7 +881,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
 
         {surface==='command'&&machineMode&&machineStation==='flame'&&<ClientBridgeAiSupport />}
         {surface === 'command' && !(machineMode&&machineStation==='flame') && (
-          <div className="space-y-5">
+          <div className="space-y-5" data-file-folder-command-station={machineMode?machineStation:undefined}>
             <div className="grid gap-3 lg:grid-cols-[1.4fr_.6fr]">
               <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-5 md:p-7">
                 <p className="text-[9px] font-black uppercase tracking-[0.22em] text-sky-300">Current movement</p>
@@ -977,6 +982,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                 <p className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-200">System Weaves · Module Connections</p>
                 <h3 className="mt-1 text-lg font-black text-white">Connect existing systems inside this File Folder</h3>
                 <p className="mt-2 text-xs leading-5 text-slate-400">Only active systems in this Client File Folder can be connected. WEAVE validates the source output against the destination input and records the route. A saved contract is not yet live data transfer.</p>
+                {machineMode&&machineStation==='connections'&&systems.filter((system:any)=>system.status==='active').length<2&&<div className="ff-connection-empty mt-4" role="status"><strong>Connect two commissioned systems</strong><p>You need two active systems before recording a connection. Build or inspect your existing systems first.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>openMachineStation('blueprints')} className="min-h-11 rounded-md border border-cyan-200/50 px-3">Blueprint Foundry</button><button type="button" onClick={()=>openMachineStation('systems')} className="min-h-11 rounded-md border border-cyan-200/50 px-3">Part Systems</button></div></div>}
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Source system
                     <select aria-label="Source system" value={connectionSourceId} onChange={event=>setConnectionSourceId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#061111] p-3 text-sm normal-case text-white">
@@ -1040,7 +1046,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                   <p className="mt-2 text-[10px] leading-5 text-slate-400">{item.description}</p>
                   <p className="mt-3 text-[9px] text-slate-500">{item.presentSystems.length}/{item.requiredSystems.length} required systems present · {item.requiredConnection?(item.connectionPresent?'authorized weave present':'authorized weave required'):'no weave required'}</p>
                   {item.missingSystems?.length>0&&<p className="mt-2 text-[9px] leading-4 text-amber-100">Missing: {item.missingSystems.map((type:string)=>type.replaceAll('_',' ')).join(' · ')}</p>}
-                  <button onClick={()=>item.nextMovement==='connect'?enterSurface('enterprise'):travelToStudio('blueprint_foundry')} className="mt-3 inline-flex items-center gap-2 border-b border-cyan-300/30 pb-1 text-[8px] font-black uppercase tracking-[.14em] text-cyan-200">{item.nextMovement==='build'?'Move to Blueprint Foundry':item.nextMovement==='connect'?'Move to System Weaves':'Operate recognized capability'} <ArrowRight className="h-3 w-3"/></button>
+                  <button onClick={()=>item.nextMovement==='connect'?(machineMode?openMachineStation('connections'):setSurface('command')):travelToStudio('blueprint_foundry')} className="mt-3 inline-flex items-center gap-2 border-b border-cyan-300/30 pb-1 text-[8px] font-black uppercase tracking-[.14em] text-cyan-200">{item.nextMovement==='build'?'Move to Blueprint Foundry':item.nextMovement==='connect'?'Move to System Weaves':'Operate recognized capability'} <ArrowRight className="h-3 w-3"/></button>
                 </div>)}
                 {!(world?.growth?.compositions||[]).length&&<p className="text-xs text-slate-500">Build complementary systems and authorize their movement. Formation Intelligence will recognize larger capabilities from real territory state.</p>}
               </div>

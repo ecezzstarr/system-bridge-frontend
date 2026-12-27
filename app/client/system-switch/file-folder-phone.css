@@ -246,3 +246,142 @@
 @media(forced-colors:active){.ff-machine-direct-rail button{background:Canvas;color:ButtonText;border-color:ButtonText;box-shadow:none}}
 .ff-machine-direct-rail button span{min-width:0;overflow-wrap:anywhere}
 .ff-machine-direct-rail button small{display:block;color:#435968;font-size:.7rem;line-height:1.35;margin-top:.15rem}
+
+/* Standard is a Client-owned operating instrument, not a clipped second app.
+   Its construction line is a set of actual existing instrument entrances.
+   The original territory and all higher-tier environments keep their layouts. */
+.ff-standard-line{min-width:0;margin:14px 0;padding:12px;border:1px solid #8c9d94;border-bottom:4px solid #a48a5d;border-radius:12px;background:linear-gradient(150deg,#dce5dfd9,#b0bdb7d9),url('/weave/materials/machined-aluminum.webp');box-shadow:inset 0 1px 2px white,0 4px 0 #7f9289,0 8px 15px #143d3830}
+.ff-standard-line .ff-machine-section-title h2{font-family:var(--weave-font-body,system-ui,sans-serif)!important;color:#143c43;font-size:18px!important;font-weight:750}
+.ff-standard-line .ff-operation-title{margin:14px 0 6px;padding-top:12px;border-top:1px solid #889e96}
+.ff-standard-line .ff-machine-direct-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px 7px 11px;background:linear-gradient(0deg,#83958c33,#f3f5ee66),repeating-linear-gradient(90deg,transparent 0,transparent 15px,#83958c45 16px,#e8ede8 17px);border:1px solid #83958c;border-radius:7px;box-shadow:inset 0 2px 5px #183a3e26}
+.ff-standard-line .ff-machine-instrument-control{position:relative;min-width:0;min-height:96px;display:grid;grid-template-columns:48px minmax(0,1fr) 14px;align-items:center;gap:7px;padding:6px 7px 9px;background:linear-gradient(120deg,#fefff9,#d9e3dc);border:1px solid #8eaaa0;border-bottom:3px solid #a48a5d;border-radius:7px;box-shadow:inset 0 1px 1px white,0 2px 0 #718b80;color:#123c41;text-align:left;font-size:13px;line-height:1.3}
+.ff-machine-instrument-control:after{content:"";height:3px;width:26%;position:absolute;bottom:2px;left:37%;border-radius:2px;background:#487c76;pointer-events:none}
+.ff-machine-face{display:block;width:48px;aspect-ratio:307/400;flex:none;background-image:url('/weave/file-folder/assets/equipment-photo-atlas.webp');background-size:500% auto;background-repeat:no-repeat;border:1px solid #9aaca0;border-radius:5px;box-shadow:inset 0 1px 4px #30494444}
+.ff-machine-owner{font-size:12px!important;letter-spacing:0!important;overflow-wrap:anywhere}
+.ff-machine-operation-identity{min-width:0;flex:1 1 150px;display:flex;flex-direction:column}
+.ff-machine-switch{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
+.ff-machine-switch span{font-weight:650}
+.ff-machine-switch select{flex:1;min-width:0;min-height:44px;padding:7px;border-radius:7px;border:1px solid #79978c;background:#f9fbf8;color:#163c43;font-weight:650}
+[data-file-folder-command-station="connections"]>:not([data-file-folder-module-connections]){display:none}
+.ff-connection-empty{padding:12px;border:1px solid #8caea4;border-radius:8px;background:#f5f9f6;color:#163c43}
+.ff-connection-empty p{font-size:13px;line-height:1.45}
+.ff-connection-empty button{background:#16484b;color:#fff}
+
+@media(max-width:767px),(max-height:500px) and (max-width:1000px){
+ body:has(.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)){overflow:auto;overscroll-behavior:auto}
+ main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation){position:relative;inset:auto;height:auto;min-height:calc(100dvh - 110px);overflow:visible;z-index:20;padding:8px 8px calc(18px + env(safe-area-inset-bottom,0px));background:transparent;color:#17383f}
+ main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation) > [data-client-return-weave-open-world]{position:relative;inset:auto;max-width:calc(100% - 58px);margin:0 0 8px;padding:8px 11px;border-radius:8px;background:#173e46!important;color:white!important;line-height:1.3}
+ main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation) > .ff-page-actions{display:block;position:absolute;inset:8px 8px auto auto;z-index:35}
+ main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation) > .ff-page-actions nav{max-height:min(60dvh,360px)}
+ .ff-machine-console[data-machine-tier="standard"],.ff-machine-operation[data-file-folder-tier="standard"]{height:auto;overflow:visible;overscroll-behavior:auto;padding:10px 9px 22px;border-radius:12px;border:1px solid #9da9a0;background:linear-gradient(135deg,#e6ece7ed,#f6f7f0f1),url('/weave/materials/machined-aluminum.webp')}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-top{gap:8px;padding:4px 0 10px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-top img{width:40px;height:40px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-top h1{font-size:19px;line-height:1.2}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-top>div{flex:1}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-lock{font-size:11px;padding:6px;gap:3px;flex:0 0 auto}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-lock svg{width:13px;height:13px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:8px;background:#3c5758;border:1px solid #253f42;box-shadow:inset 0 2px 4px #112d3655}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics>div{padding:6px 8px;background:#f5faf5;border-radius:5px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics b{font-size:15px;line-height:1.4}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics span{font-size:12px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-host,.ff-machine-console[data-machine-tier="standard"] .ff-machine-bed{padding:9px;margin:12px 0;border-radius:10px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-host [data-website-operating-instrument]{background:linear-gradient(145deg,#f9fcf6,#dce8df);padding:9px;border-radius:8px}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-host [data-website-operating-instrument]>p{font-size:12px;line-height:1.45}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-links{display:grid;grid-template-columns:1fr 1fr}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-links a{padding:8px;min-width:0;line-height:1.3;font-size:12px}
+ .ff-standard-line{padding:8px}
+ .ff-standard-line .ff-machine-direct-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}
+ .ff-standard-line .ff-machine-instrument-control{grid-template-columns:44px minmax(0,1fr);gap:6px;font-size:12px;min-height:89px;padding:6px 5px 10px}
+ .ff-standard-line .ff-machine-instrument-control>svg{display:none}
+ .ff-standard-line .ff-machine-face{width:44px}
+ .ff-standard-line .ff-machine-instrument-control small{font-size:11px;line-height:1.3}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-operation-header{position:sticky;top:0;z-index:32;margin-bottom:8px;gap:7px;padding:7px;box-shadow:0 3px 10px #1336383a}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-operation-header>button{padding:8px;flex:0 0 auto}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-operation-identity{flex:1 1 120px;min-width:0}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-operation-identity strong{font-size:14px;line-height:1.3}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-operation-identity span{font-size:11px;line-height:1.3}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-tools{padding:6px!important}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-frame{border:1px solid #8eaaa0;border-radius:8px}
+ .ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-frame>.ff-workspace-heading{display:none}
+ .ff-machine-operation[data-file-folder-tier="standard"] [data-build-site-awareness="compact-sticky-rail"]{position:relative;top:auto;z-index:1}
+ .ff-machine-operation[data-file-folder-tier="standard"] [data-ff-equipment-bench] [data-ff-selected-equipment] [data-equipment-photo]{max-width:150px!important}
+ .ff-machine-operation[data-file-folder-tier="standard"] [data-ff-equipment-bench] [data-ff-selected-equipment]>div[data-equipment-render]{background:#e0e6dd}
+ .ff-machine-operation[data-file-folder-tier="standard"] :where([data-ff-equipment-bench], [data-client-parts-workshop]){scroll-margin-top:90px}
+}
+@media(max-width:340px){.ff-standard-line .ff-machine-instrument-control{grid-template-columns:34px minmax(0,1fr);gap:4px;font-size:12px}.ff-standard-line .ff-machine-face{width:34px}}
+@media(forced-colors:active){.ff-standard-line,.ff-standard-line .ff-machine-instrument-control,.ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics,.ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics>div{background:Canvas!important;color:CanvasText!important;box-shadow:none;border-color:CanvasText}}
+
+/* Brushed metal, champagne-brass joints and a recessed glass bus connect
+   the functional Standard instruments. The accent is decorative, not
+   an assertion that a system is commissioned or money is available. */
+.ff-machine-console[data-machine-tier="standard"] .ff-standard-line{
+ border:2px solid #b19a70;border-block-end:5px solid #9b8256;
+ background:linear-gradient(145deg,#f3f5eedb,#bdc9c0d9),url('/weave/materials/machined-aluminum.webp');
+ box-shadow:inset 0 1px 2px white,0 3px 0 #8a7c60,0 10px 20px #143d3833;
+}
+.ff-machine-console[data-machine-tier="standard"] .ff-standard-line .ff-machine-direct-rail{
+ background:linear-gradient(90deg,#102d36d9,#355557d9),url('/weave/materials/machined-aluminum.webp');
+ border:2px solid #ac9467;box-shadow:inset 0 3px 12px #081e2580;
+}
+.ff-machine-console[data-machine-tier="standard"] .ff-standard-line .ff-machine-instrument-control{
+ border:1px solid #c5ab78;border-bottom:3px solid #8b754e;
+ background:linear-gradient(130deg,#fffff6,#d8e1d7 70%,#f4f2e6);
+ box-shadow:inset 0 1px 1px white,0 2px 0 #967c50,0 4px 7px #061e2355;
+}
+.ff-machine-console[data-machine-tier="standard"] .ff-standard-line .ff-machine-instrument-control:after{background:linear-gradient(90deg,#23645d,#63e1d2,#23645d);box-shadow:0 0 5px #35a49977}
+.ff-machine-console[data-machine-tier="standard"] .ff-machine-host{
+ border:2px solid #b69b6c;border-bottom:4px solid #8f7850;
+ background:linear-gradient(135deg,#f7f6eed9,#b3c3bbd9),url('/weave/materials/machined-aluminum.webp');
+}
+@media(forced-colors:active){.ff-machine-console[data-machine-tier="standard"] :is(.ff-standard-line,.ff-machine-direct-rail,.ff-machine-instrument-control,.ff-machine-host){background:Canvas!important;color:CanvasText!important;box-shadow:none;border-color:CanvasText}}
+
+.ff-machine-console[data-machine-tier="standard"] .ff-machine-top h1{font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:750!important;letter-spacing:-.025em}
+.ff-machine-echo-link{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;padding:8px 12px;color:white!important;font-size:13px;font-weight:700;text-decoration:none;background:linear-gradient(145deg,#24636a,#113c43);border:1px solid #bb9f69;border-radius:7px;box-shadow:inset 0 -2px #45b2a5}
+@media(max-width:767px),(max-height:500px) and (max-width:1000px){
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) [data-weave-company-loop-banner]{padding:4px 10px!important;border:0;background:#183d45!important;color:white}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) [data-weave-company-loop-banner]>div{flex-direction:row;align-items:center;justify-content:space-between;gap:5px}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) [data-weave-company-loop-banner] [data-loop-banner-aux]{display:none!important}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) [data-weave-company-loop-banner] p{font-size:11px!important;line-height:1.3;white-space:normal}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) [data-weave-company-loop-banner] a{min-height:44px!important;white-space:nowrap;font-size:11px!important}
+ /* The Flame control in the global header and the File Folder's own Echo
+    entrance open the same inline chat. Never conceal an opened conversation. */
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] .ff-machine-console):has([data-weave-flame-entry]) [data-weave-echo-workspace="inline"]:not(:has(button[aria-expanded="true"])){display:none}
+}
+@media(max-width:479px){
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])){
+  grid-template-columns:30px minmax(44px,1fr) repeat(4,42px)!important;grid-template-rows:auto!important;border-radius:11px!important;padding-inline:5px!important;min-height:52px!important;
+ }
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) > .weave-company-home{grid-column:1;grid-row:1}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="presence"]{grid-column:2;grid-row:1}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="interaction"]{grid-column:3;grid-row:1}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="value"]{grid-column:4;grid-row:1}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-weave-flame-entry]{grid-column:5;grid-row:1}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="signal"]{grid-column:6;grid-row:1}
+ body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-weave-account-department]{display:none}
+}
+
+.ff-standard-primary-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0;margin:8px 0;padding:6px;border:2px solid #bda26e;border-radius:9px;background:linear-gradient(135deg,#304b50,#142e38);box-shadow:inset 0 2px 8px #071c2580,0 3px 0 #8b754b}
+.ff-standard-primary-rail :is(button,a){min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 3px;border:1px solid #bda26e;border-radius:6px;background:linear-gradient(160deg,#fffff5,#cadad0)!important;color:#164248!important;font-size:12px;font-weight:750;text-decoration:none;box-shadow:inset 0 1px white,inset 0 -3px #56b4a6}
+.ff-standard-primary-rail :is(button,a):focus-visible{outline:3px solid #0f8d85;outline-offset:2px}
+
+@media(max-width:767px),(max-height:500px) and (max-width:1000px){
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics{border:2px solid #ad9669;background:linear-gradient(140deg,#4f716e,#173b42);box-shadow:inset 0 2px 4px #102b32aa}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics>div{background:linear-gradient(145deg,#254c51,#13313d);border:1px solid #76968f;box-shadow:inset 0 2px 6px #10242d66}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics b{color:#cbfff1!important;font-variant-numeric:tabular-nums}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics span{color:#edf5ed!important}
+ .ff-machine-console[data-machine-tier="standard"] .ff-machine-metrics [data-door-observed="not-confirmed"] b{color:#f4dfb1!important}
+ .ff-standard-line .ff-machine-instrument-control>span:not(.ff-machine-face){overflow-wrap:normal;word-break:normal}
+ .ff-standard-line .ff-machine-instrument-control small{overflow-wrap:normal;word-break:normal}
+}
+
+/* Original, individual instrument photography for the Standard construction line. */
+.ff-machine-console[data-machine-tier="standard"] .ff-machine-face{
+ aspect-ratio:1;background-image:url('/weave/file-folder/assets/standard-instrument-photo-atlas.webp');
+ background-size:400% 300%;background-repeat:no-repeat;background-color:#c9c3b9;
+ border:1px solid #ad9970;border-radius:5px;box-shadow:0 2px 3px #18393a35;
+}
+.ff-hosting-photo-frame{display:flex;align-items:center;gap:10px;margin:9px 0;padding:7px;border-radius:7px;background:linear-gradient(140deg,#e8e6dc,#b7c8bd);border:1px solid #a99874;color:#173d42;box-shadow:inset 0 1px white}
+.ff-hosting-photo-frame img{width:104px;max-width:36%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:5px;border:1px solid #b29c76;flex:none}
+.ff-hosting-photo-frame strong{font-size:13px;line-height:1.3;display:block}
+.ff-hosting-photo-frame p{font-size:12px;line-height:1.35;margin-top:4px}
+@media(max-width:340px){.ff-hosting-photo-frame img{width:86px}}
