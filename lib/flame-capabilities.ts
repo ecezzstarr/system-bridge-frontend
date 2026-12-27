@@ -31,7 +31,7 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
    {id:'draft-outreach',title:'Draft a first message',detail:'Prepare private text to review. No contact is made.',available:true,command:'draft my first message'},
    {id:'draft-tiktok',title:'Draft a TikTok post',detail:'Prepare a script to review. Nothing is published.',available:true,command:'draft a TikTok post'},
  )
- if(role==='agent')actions.unshift({id:'distribution',title:'Inspect distribution',detail:'Read recorded outlets and stock.',available:true,command:'check distribution status'})
+ if(role==='agent')actions.unshift({id:'business-visits',title:'Check physical outreach',detail:'Read real regional company visits and verified payout status without claiming or paying.',available:true,command:'check my business visits'},{id:'distribution',title:'Inspect distribution',detail:'Read recorded outlets and stock.',available:true,command:'check distribution status'})
  if(role==='client')actions.unshift({id:'folder',title:'Inspect File Folder',detail:'Review recorded active systems and unfinished construction.',available:true,command:'check file folder status'},{id:'door-inspection',title:'Inspect Customer Door',detail:'Read recorded offers and orders without treating them as settled revenue.',available:true,command:'check customer door'},{id:'connection-inspection',title:'Inspect module connections',detail:'Distinguish active recorded routes and missing runtime adapters.',available:true,command:'check module connections'},{id:'work-inspection',title:'Inspect system work',detail:'Review registered functions, work records and received events.',available:true,command:'check system work queues'},{id:'folder-work',title:'File Folder systems',detail:'Open your private environment and its owner-authorized tools.',available:true,href:'/client/system-switch'})
  return {modelStatus:'Weave One is in evaluation; general native language inference is not active',actions}
 }
@@ -43,7 +43,7 @@ export function isFlameHelpQuestion(message:string):boolean {
 }
 const helpExamples:Readonly<Record<string,readonly string[]>>={
  bridger:['draft-outreach','draft-tiktok','prospect'],
- agent:['distribution','teach','open-tasks'],
+ agent:['business-visits','distribution','open-tasks'],
  client:['folder','door-inspection','work-inspection'],
  admin:['release','teach','open-tasks'],
  legion:['open-tasks','teach','practice'],

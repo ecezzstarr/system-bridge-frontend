@@ -10,3 +10,5 @@ This instrument is separate from Reach and Delivery's Client-funded errands, obs
 6. The same transaction records state, event and scoped user/administrative notifications. No private evidence appears in the notification.
 
 Owner-only additive schema; rehearse on the restored database as the real application role, verify SELECT on the existing regional and Legion relations, appropriate insert/update privileges on the two new relations and notification INSERT. Do not execute a real job, reserve company funds or pay an Agent during testing/release preparation.
+
+Eight can prepare the exact reviewed unfunded company visit through native chat (say “Prepare company visit”). The signed review is operator-specific and expires; repeating the same confirmed review recovers its original draft, not a duplicate. Eight reports funding, Mandate and payout backlogs as verified counts or unavailable. Echo can check the Agent’s actual accessible business visits from chat (“check my business visits”) without claiming or moving funds.

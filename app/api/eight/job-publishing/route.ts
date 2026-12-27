@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import {createHash} from 'node:crypto'
+import {readStabilityOutreach,normalizeStabilityOutreachDraft,mutateStabilityOutreach,OutreachError} from '@/lib/stability-company-outreach'
 import { getAuthUser } from '@/lib/auth-api'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
 import { BridgingError, mutateBridging, normalizeBridgingPublication } from '@/lib/hope-bridging'
@@ -35,7 +37,9 @@ function reachReview(queue:ReachQueue,draft:ReachDraft){
   return {reference:job.public_reference,manager:manager.name,fee:job.agent_compensation_ngn,travel:job.travel_cost_ngn}
 }
 export async function GET(request:NextRequest){
-  if(!await operator(request))return fail('An appointed Eight Workshop Administrator is required.',403)
+  const actor=await operator(request)
+  if(!actor)return fail('An appointed Eight Workshop Administrator is required.',403)
+  if(request.nextUrl.searchParams.get('kind')==='outreach'){try{const result=await readStabilityOutreach(actor,[]);return reply({success:true,jobs:[],managers:result.managers})}catch{return fail('Company visit records are unavailable.',503)}}
   return loadReachJobs(reachRequest(request))
 }
 export async function POST(request:NextRequest){
@@ -47,6 +51,12 @@ export async function POST(request:NextRequest){
     const body=await request.json().catch(()=>null)
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('Enter a valid job draft.',400)
     if(body.action==='prepare'){
+      if(body.kind==='outreach'){
+        const publication=normalizeStabilityOutreachDraft(body)
+        const queue=await readStabilityOutreach(actor,[]),manager=queue.managers.find(m=>m.id===publication.managerId)
+        if(!manager)return fail('Choose an active Regional Manager.',409)
+        return reply({details:{...publication,manager:manager.name},review:issueJobReview(actor.id,{kind:'outreach',publication,manager:manager.name},secret)})
+      }
       if(body.kind==='bridger'){
         const publication=normalizeBridgingPublication(body)
         return reply({details:publication,review:issueJobReview(actor.id,{kind:'bridger',publication},secret)})
@@ -68,8 +78,15 @@ export async function POST(request:NextRequest){
     const reviewed=recoverJobReview(actor.id,body.review,secret) as
       | {kind:'bridger';publication:ReturnType<typeof normalizeBridgingPublication>}
       | {kind:'agent';publication:ReachDraft;summary:NonNullable<ReturnType<typeof reachReview>>}
+      | {kind:'outreach';publication:ReturnType<typeof normalizeStabilityOutreachDraft>;manager:string}
       | null
     if(!reviewed)return fail('The review is invalid or expired. Prepare and review the job again.',409)
+    if(reviewed.kind==='outreach'){
+      const queue=await readStabilityOutreach(actor,[])
+      if(!queue.managers.some(m=>m.id===reviewed.publication.managerId&&m.name===reviewed.manager))return fail('Regional Manager changed; prepare a new review.',409)
+      const result=await mutateStabilityOutreach(actor,[],{...reviewed.publication,action:'create',draftKey:createHash('sha256').update(body.review).digest('hex')})
+      return reply({message:result.replayed?'Original reviewed company visit recovered. No second draft created.':'Eight prepared the company visit draft. No funds were committed; independent Forensics must verify provision before publication.',...result})
+    }
     if(reviewed.kind==='bridger'){
       const result=await mutateBridging(actor,{...reviewed.publication,action:'publish'})
       return reply({message:'Hope job posted to Prospect Market.',...result})
@@ -80,7 +97,7 @@ export async function POST(request:NextRequest){
     if(!current||JSON.stringify(current)!==JSON.stringify(reviewed.summary))return fail('The job terms or Regional Manager changed. Prepare and review the current details again.',409)
     return postReachJob(reachRequest(request,{...reviewed.publication,action:'publish_job'}))
   }catch(error){
-    if(error instanceof BridgingError)return fail(error.message,error.status)
+    if(error instanceof BridgingError||error instanceof OutreachError)return fail(error.message,error.status)
     if((error as {code?:string}).code==='23505')return fail('A matching job is already published.',409)
     console.error('[Eight job publishing]',error)
     return fail('Eight could not verify that the job was posted.',503)

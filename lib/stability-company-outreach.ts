@@ -30,6 +30,12 @@ export async function readStabilityOutreach(actor:Actor,positions:Position[]){
 }
 type Check=(value:unknown,message:string,status?:number)=>asserts value
 const check:Check=requireThat
+export function normalizeStabilityOutreachDraft(body:Record<string,unknown>){
+ const companyName=reachText(body.companyName,2,160),serviceArea=reachText(body.serviceArea,2,120),publicAddress=reachText(body.publicAddress,3,300),assignment=reachText(body.assignment,12,700)
+ const reward=reachKobo(body.rewardNgn),transport=reachKobo(body.transportNgn),managerId=String(body.managerId||'')
+ check(companyName&&serviceArea&&publicAddress&&assignment&&reward&&transport!==null&&REACH_UUID.test(managerId),'Enter a business, public visit location, assignment, region and positive reward.')
+ return {companyName,serviceArea,publicAddress,assignment,rewardNgn:reward/100,transportNgn:transport/100,managerId}
+}
 export async function mutateStabilityOutreach(actor:Actor,positions:Position[],body:Record<string,unknown>){
  const pool=getPool(),action=String(body.action||'')
  requireThat(actor.role==='admin'||actor.role==='agent'||positions.includes('mandate')||positions.includes('forensic'),'Stability or appointed Administrations access required.',403)
@@ -41,12 +47,12 @@ export async function mutateStabilityOutreach(actor:Actor,positions:Position[],b
   let job:any
   if(action==='create'){
    check(actor.role==='admin','Only Administrations prepares company prospect visits.',403)
-   const company=reachText(body.companyName,2,160),area=reachText(body.serviceArea,2,120),address=reachText(body.publicAddress,3,300),assignment=reachText(body.assignment,12,700)
-   const reward=reachKobo(body.rewardNgn),transport=reachKobo(body.transportNgn),manager=String(body.managerId||'')
-   check(company&&area&&address&&assignment&&reward&&transport!==null&&REACH_UUID.test(manager),'Enter a business, public visit location, assignment, region and positive reward.')
-   const inserted=await db.query(`INSERT INTO weave_stability_outreach_jobs(company_name,service_area,public_address,assignment,reward_ngn,transport_ngn,regional_manager_id,published_by)
-    SELECT $2,$3,$4,$5,$6,$7,u.id,$1::uuid FROM users u JOIN weave_regional_manager_appointments a ON a.user_id=u.id AND a.status='active' WHERE u.id=$8::uuid AND u.is_active LIMIT 1 RETURNING *`,[actor.id,company,area,address,assignment,reward/100,transport/100,manager])
-   check(inserted.rows.length===1,'Regional Manager is not active.',409);job=inserted.rows[0]
+   const draft=normalizeStabilityOutreachDraft(body)
+   const key=typeof body.draftKey==='string'&&/^[0-9a-f]{64}$/.test(body.draftKey)?body.draftKey:null
+   const inserted=await db.query(`INSERT INTO weave_stability_outreach_jobs(company_name,service_area,public_address,assignment,reward_ngn,transport_ngn,regional_manager_id,published_by,draft_key)
+    SELECT $2,$3,$4,$5,$6,$7,u.id,$1::uuid,$9 FROM users u JOIN weave_regional_manager_appointments a ON a.user_id=u.id AND a.status='active' WHERE u.id=$8::uuid AND u.is_active LIMIT 1 ON CONFLICT(draft_key) DO NOTHING RETURNING *`,[actor.id,draft.companyName,draft.serviceArea,draft.publicAddress,draft.assignment,draft.rewardNgn,draft.transportNgn,draft.managerId,key])
+   if(!inserted.rows.length&&key){const existing=await db.query('SELECT id,status FROM weave_stability_outreach_jobs WHERE draft_key=$1 AND published_by=$2::uuid',[key,actor.id]);if(existing.rows.length){await db.query('COMMIT');return {id:existing.rows[0].id,status:existing.rows[0].status,replayed:true}}}
+   check(inserted.rows.length===1,'Regional Manager is not active or draft already exists.',409);job=inserted.rows[0]
   }else{
    const id=String(body.jobId||'');check(REACH_UUID.test(id),'Choose a job.')
    const locked=await db.query('SELECT * FROM weave_stability_outreach_jobs WHERE id=$1::uuid FOR UPDATE',[id])

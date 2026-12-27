@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS weave_stability_outreach_jobs (
  reward_ngn numeric(14,2) NOT NULL CHECK(reward_ngn>0),
  transport_ngn numeric(14,2) NOT NULL DEFAULT 0 CHECK(transport_ngn>=0),
  regional_manager_id uuid NOT NULL, published_by uuid NOT NULL,
+ draft_key varchar(64) UNIQUE,
  status varchar(20) NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','available','claimed','review','verified','paid','cancelled')),
  funding_reference varchar(160), funded_by uuid, funded_at timestamptz,
  agent_id uuid, claimed_at timestamptz,

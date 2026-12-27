@@ -38,7 +38,8 @@ async function main(){
  const run=(a,p,body)=>service.mutateStabilityOutreach(a,p,body),read=(a,p=[])=>service.readStabilityOutreach(a,p)
  const input={action:'create',companyName:'Synthetic hotel',serviceArea:'Fixture Town',publicAddress:'Artificial address only',assignment:'Introduce Weave to a willing manager and ask permission for Mandate followup.',rewardNgn:'6000.00',transportNgn:'500.00',managerId:manager.id}
  await assert.rejects(run(agent,[],input))
- const draft=await run(adminActor,[],input),jobId=draft.id
+ const draft=await run(adminActor,[],{...input,draftKey:'a'.repeat(64)}),jobId=draft.id
+ const replay=await run(adminActor,[],{...input,draftKey:'a'.repeat(64)});assert.equal(replay.id,jobId);assert.equal(replay.replayed,true)
  assert.equal(draft.status,'draft');assert.equal((await read(agent)).jobs.length,0)
  await assert.rejects(run(adminActor,[],{action:'fund',jobId,amountNgn:6500,fundingReference:'fixture-availability'}))
  await assert.rejects(run(forensic,['forensic'],{action:'fund',jobId,amountNgn:6000,fundingReference:'fixture-availability'}))

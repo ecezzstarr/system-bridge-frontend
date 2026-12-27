@@ -6,6 +6,9 @@ export const EIGHT_CONTINUITY_HANDOFFS=[
  {id:'stability-pay',label:'Verified physical jobs awaiting Agent payment',href:'/weave/reach-delivery?view=forensic',next:'Forensics: review verified job completion, agreed compensation and the external payment evidence. Do not confuse Client debt with Agent payment.'},
  {id:'hope-review',label:'Hope connections awaiting Mandate review',href:'/admin/bridging',next:'Mandate: review the submitted connection evidence. A File Folder sale is not required to earn a verified bridging reward.'},
  {id:'stability-proof',label:'Stability job evidence awaiting review',href:'/weave/reach-delivery?view=forensic',next:'Forensics: review the original receipt or handoff evidence through Reach and Delivery.'},
+ {id:'outreach-fund',label:'Company visits awaiting verified provision',href:'/weave/stability-outreach',next:'Forensics: verify actual reserved reward and transport before opening the visit to Agents.'},
+ {id:'outreach-review',label:'Business visits awaiting Mandate review',href:'/weave/stability-outreach',next:'Mandate: independently confirm the willing conversation and consented handoff.'},
+ {id:'outreach-pay',label:'Verified business visits awaiting payout record',href:'/weave/stability-outreach',next:'Forensics: inspect actual payout evidence and exact amount. This is not a File Folder sale.'},
  {id:'launch-review',label:'Client launch reviews waiting',href:'/flame/launch',next:'Review the Client launch evidence and current offer through the authorized workshop.'},
 ] as const
 export type EightContinuityId=typeof EIGHT_CONTINUITY_HANDOFFS[number]['id']

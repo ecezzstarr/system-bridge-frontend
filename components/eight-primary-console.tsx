@@ -28,7 +28,7 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
  const [assisted,setAssisted]=useState(false)
  const [approval,setApproval]=useState<string|null>(null)
  const [tools,setTools]=useState(false)
- const [publishing,setPublishing]=useState<'bridger'|'agent'|null>(null)
+ const [publishing,setPublishing]=useState<'bridger'|'agent'|'outreach'|null>(null)
  const [turns,setTurns]=useState<Turn[]>([])
  const [operator,setOperator]=useState<boolean|null>(null)
  const refreshOperator=useCallback((data:{operator?:boolean}|null)=>setOperator(data?.operator===true),[])
@@ -67,7 +67,7 @@ export function EightPrimaryConsole({active=true,draft,setDraft,onBusyChange}:{a
    if(!response.ok||typeof result.message!=='string')throw Error(result.error||'Eight did not confirm a result.')
    if(controller.signal.aborted)return
    setTurns(previous=>[...previous,{role:'user',content:command},{role:'eight',content:result.message,codeBlocks:Array.isArray(result.codeBlocks)?result.codeBlocks:undefined}])
-   if(result.jobPublishing==='bridger'||result.jobPublishing==='agent')setPublishing(result.jobPublishing)
+   if(result.jobPublishing==='bridger'||result.jobPublishing==='agent'||result.jobPublishing==='outreach')setPublishing(result.jobPublishing)
    setInput('');setAssisted(false)
    const destination=EIGHT_WORKSHOPS.find(w=>w.href===result.navigate)
    if(activeRef.current&&destination)router.push(destination.href)
