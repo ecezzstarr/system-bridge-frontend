@@ -63,6 +63,36 @@ export const RECOVERY_CATALOG=[
    INSERT:'receipt_number user_id kind source source_id amount currency status description metadata',
   }),
  ]},
+ {id:'file-folder-entry',label:'Private File Folder entrance (all tiers)',requires:[
+  ...spec('users',{SELECT:'id name email whatsapp_number business_name file_number referred_by referred_by_bridger_id role is_active username departmental_code'}),
+  ...spec('sessions',{SELECT:'user_id token expires_at'}),
+  ...spec('client_file_folders',{SELECT:'id client_id file_number status workshop_type'}),
+  ...spec('client_system_workshops',{SELECT:'id client_id file_number workshop_type title description'}),
+  ...spec('client_workshop_agents',{SELECT:'workshop_id agent_id active'}),
+  ...spec('bridge_ai_reports',{SELECT:'id client_id summary insights recommended_actions source_message_count created_at'}),
+  ...spec('client_vaults',{SELECT:'client_id balance currency',INSERT:'client_id balance currency',UPDATE:'currency updated_at'}),
+  ...spec('client_sibling_funds_wallets',{SELECT:'client_id balance_flame_coin balance_trx balance_usdt updated_at',INSERT:'client_id balance_flame_coin balance_trx balance_usdt',UPDATE:'updated_at'}),
+  ...spec('wallets',{SELECT:'user_id is_primary balance_trx balance_usdt created_at',INSERT:'id user_id balance_trx balance_usdt is_primary is_eight_engine_controlled created_at updated_at'}),
+  ...spec('client_vault_withdrawals',{SELECT:'id client_id amount currency destination status requested_at created_at'}),
+  ...spec('client_folder_upgrades',{SELECT:'id client_id file_number tier status loan_principal_usdt loan_agreed_at loan_funded_at repayment_verified_usdt construction_note'}),
+  ...spec('file_folder_global_releases',{SELECT:'id version config published_at state'}),
+  ...spec('client_international_payment_profiles',{SELECT:'id client_id provider enabled account_name receiving_identifier payment_link supported_currencies service_fee_percent instructions created_at updated_at',INSERT:'client_id',UPDATE:'updated_at'}),
+  ...spec('pro_file_folder_activations',{SELECT:'id client_id file_number status signed_agreement_reference signed_agreement_verified_at business_plan business_plan_submitted_at wallet_address payment_tx_hash payment_submitted_at rejection_reason verified_at activated_at client_signature_name client_signature_at client_terms_version'}),
+  ...spec('file_folders',{SELECT:'file_number created_at identity_data'}),
+  ...spec('deposits',{SELECT:'user_id status amount_trx created_at'}),
+  ...spec('file_folder_purchases',{SELECT:'client_id file_number status file_folder_tier amount_trx amount_usdt payment_method confirmed_at created_at'}),
+  ...spec('bridge_deposits',{SELECT:'file_number status tier_trx verified_at created_at'}),
+  ...spec('company_client_staff_offers',{SELECT:'client_id file_number status folder_tier'}),
+  ...spec('weave_open_world_domains',{SELECT:'client_id file_number tier'}),
+  ...spec('weave_file_folder_items',{SELECT:'item_key published name category price_flame_coin build_effect effect_value'}),
+  ...spec('weave_file_folder_blueprints',{SELECT:'blueprint_key published name build_hours required_item_key'}),
+  ...spec('client_file_folder_builds',{SELECT:'id client_id file_number status blueprint_key title system_type'}),
+  ...spec('client_built_systems',{SELECT:'id client_id file_number status system_type title'}),
+  ...spec('client_business_stores',{SELECT:'id client_id file_number public_slug enabled'}),
+  ...spec('client_store_items',{SELECT:'id store_id name price currency offer_type enabled'}),
+  ...spec('client_store_orders',{SELECT:'id store_id item_id amount currency status payment_status created_at'}),
+  ...spec('client_customer_door_systems',{SELECT:'system_id store_id public_label public_summary enabled published_at'}),
+ ]},
  {id:'customer-door',label:'Customer Door orders and settlement records',requires:[
   ...spec('client_store_orders',{
    SELECT:'id store_id item_id customer_name customer_contact customer_wallet payment_reference customer_note amount currency status payment_status created_at updated_at legion_id legion_sales_code legion_attributed_at',
@@ -172,4 +202,25 @@ export async function inspectRecoveryDatabase(query:Query):Promise<RecoveryCheck
  }catch{
   return [database,...unresolved('unknown','The database responded, but the application could not verify its catalog and effective privileges.')]
  }
+}
+
+/** Fast fixed-catalog gate for the paid private entrance, not a business-data probe.
+ * When owner-managed relations are shadowed, do not mistake another table's
+ * privileges for access to the authoritative records. */
+export async function inspectFileFolderEntranceReadiness(query:Query):Promise<boolean>{
+ try{
+  const group=requirements.filter(rule=>rule.group_id==='file-folder-entry')
+  const probe=await query(PROBE_SQL,[JSON.stringify(group)])
+  if(probe.rows.length!==1)return false
+  const row=probe.rows[0] as CatalogRow
+  if(row.group_id!=='file-folder-entry'||row.missing!==false||row.denied!==false||row.row_security!==false)return false
+  const guards=await query(`SELECT bool_and(pg_catalog.to_regclass('public.'||n) IS NOT NULL
+    AND pg_catalog.to_regclass(n)=pg_catalog.to_regclass('public.'||n))
+    AND (SELECT count(*)=7 FROM pg_catalog.pg_attribute
+          WHERE attrelid=to_regclass('public.client_vault_withdrawals')
+          AND attnum>0 AND NOT attisdropped
+          AND attname IN ('approved_by','approved_at','sent_by','sent_at','settlement_reference','settlement_note','created_at')) AS owner_relations
+    FROM unnest(ARRAY['client_vault_withdrawals','client_folder_upgrades','file_folder_global_releases','client_international_payment_profiles']) AS names(n)`)
+  return guards.rows.length===1&&(guards.rows[0] as {owner_relations?:unknown}).owner_relations===true
+ }catch{return false}
 }

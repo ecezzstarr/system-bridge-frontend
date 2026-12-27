@@ -11,6 +11,7 @@ export const RECOVERY_EXPECTED_CHECKS=[
   ['wallet-checkout','Paystack checkout records'],
   ['withdrawals','Withdrawal request records'],
   ['receipts','Weave receipts'],
+  ['file-folder-entry','Private File Folder entrance (all tiers)'],
   ['customer-door','Customer Door orders and settlements'],
   ['legion-lifecycle','Legion applications and employment'],
   ['training','Private training worker (optional)'],

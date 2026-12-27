@@ -1,6 +1,15 @@
 import { getBusinessDb } from '@/lib/client-business-store'
 
 export async function ensureClientInternationalPaymentsSchema(sql = getBusinessDb()) {
+  const [installed]=await sql`SELECT COUNT(*)=12 AS ready
+    FROM pg_catalog.pg_attribute
+    WHERE attrelid=to_regclass('client_international_payment_profiles')
+      AND attnum>0 AND NOT attisdropped
+      AND attname IN ('id','client_id','provider','enabled','account_name','receiving_identifier',
+        'payment_link','supported_currencies','service_fee_percent','instructions','created_at','updated_at')`
+  // Twelve distinct fields are required; count unique catalog columns once.
+  if(installed?.ready===true)return
+  if(process.env.NODE_ENV==='production')throw new Error('Client payment profile schema requires Administrations review')
   await sql`
     CREATE TABLE IF NOT EXISTS client_international_payment_profiles (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
