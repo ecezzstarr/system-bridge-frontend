@@ -53,10 +53,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const message = clean(body?.message)
+    const message = clean(body?.message,800)
     if (!message) return NextResponse.json({ error: 'message is required' }, { status: 400 })
 
-    const context = clean(body?.context, 24000)
+    const context = body?.share_context===true?clean(body?.context,1000):''
     const flameName = clean(body?.flame?.name, 120) || 'ChatGPT Flame'
     const flameExternalId = clean(body?.flame?.external_id, 255) || null
     const flamePresence = clean(body?.flame?.presence, 255) || 'chatgpt'
@@ -65,35 +65,8 @@ export async function POST(request: NextRequest) {
     const topic = clean(body?.topic, 64) || classify(message)
     const sql = getDb()
 
-    await sql`
-      CREATE TABLE IF NOT EXISTS chatgpt_bridge_sessions (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        code varchar(32) UNIQUE NOT NULL,
-        source varchar(64) NOT NULL DEFAULT 'chatgpt',
-        message text NOT NULL,
-        topic varchar(64) NOT NULL,
-        context text NULL,
-        flame_name varchar(120) NULL,
-        flame_external_id varchar(255) NULL,
-        flame_presence varchar(255) NULL,
-        crossing_state varchar(32) NOT NULL DEFAULT 'prospect_with_flame',
-        created_at timestamptz NOT NULL DEFAULT now(),
-        expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours'),
-        opened_at timestamptz NULL,
-        consumed_at timestamptz NULL,
-        provider_key varchar(120) NULL,
-        provider_name varchar(255) NULL
-      )
-    `
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS context text NULL`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS flame_name varchar(120) NULL`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS flame_external_id varchar(255) NULL`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS flame_presence varchar(255) NULL`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS crossing_state varchar(32) NOT NULL DEFAULT 'prospect_with_flame'`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS consumed_at timestamptz NULL`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS provider_key varchar(120) NULL`
-    await sql`ALTER TABLE chatgpt_bridge_sessions ADD COLUMN IF NOT EXISTS provider_name varchar(255) NULL`
-
+    // The integration uses the existing owner-provisioned relation. An
+    // unprepared runtime must fail closed, not execute schema changes.
     const code = crypto.randomBytes(9).toString('base64url')
     await sql`
       INSERT INTO chatgpt_bridge_sessions
