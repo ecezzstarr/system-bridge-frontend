@@ -24,11 +24,15 @@ async function main(){
  CREATE TABLE client_vaults(client_id uuid,balance numeric,currency text,updated_at timestamptz);
  CREATE TABLE client_sibling_funds_wallets(client_id uuid,balance_flame_coin numeric,balance_trx numeric,balance_usdt numeric,updated_at timestamptz);
  CREATE TABLE company_client_staff_offers(id uuid,file_number text,token_hash text,candidate_name text,candidate_phone text,candidate_email text,status text,client_id uuid,ticket_amount_usdt numeric,applicant_contribution_usdt numeric,proposed_personal_loan_usdt numeric,folder_tier text,receipt_number text,appointment_approved_at timestamptz,registration_token_expires_at timestamptz);
+ CREATE TABLE users(id uuid,role text,is_active boolean);
+ CREATE TABLE bridge_ais(bridge_code text,bridger_id uuid,status text);
+ CREATE TABLE chatgpt_bridge_sessions(code text PRIMARY KEY,source text NOT NULL DEFAULT 'chatgpt',provider_key text,provider_name text,flame_name text,flame_external_id text,flame_presence text,message text,context text,topic text,created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',opened_at timestamptz,crossing_state text);
  CREATE ROLE weave_folder_checkout_fixture_app LOGIN;
  GRANT USAGE ON SCHEMA public TO weave_folder_checkout_fixture_app;
  GRANT SELECT,INSERT,UPDATE ON file_folder_purchases,client_file_folders,file_folders,client_system_workshops,client_vaults,client_sibling_funds_wallets TO weave_folder_checkout_fixture_app;
  GRANT SELECT,INSERT ON public_file_folder_purchase_access,weave_receipts,notifications TO weave_folder_checkout_fixture_app;
- GRANT SELECT ON deposits,company_client_staff_offers TO weave_folder_checkout_fixture_app;
+ GRANT SELECT,INSERT,UPDATE ON chatgpt_bridge_sessions TO weave_folder_checkout_fixture_app;
+ GRANT SELECT ON users,bridge_ais,deposits,company_client_staff_offers TO weave_folder_checkout_fixture_app;
  SET ROLE weave_folder_checkout_fixture_app;`)
  const pool={query:(...args)=>db.query(...args),connect:async()=>({query:(...args)=>db.query(...args),release(){}})}
  const ready=load('lib/file-folder-checkout-readiness.ts',{'@/lib/db':{getPool:()=>pool}}).fileFolderCheckoutReady
@@ -50,6 +54,53 @@ async function main(){
  await db.exec("RESET ROLE; ALTER TABLE public_file_folder_purchase_access ADD CONSTRAINT fail_one CHECK (token_hash<>'"+crypto.createHash('sha256').update('C'.repeat(43)).digest('hex')+"') NOT VALID; SET ROLE weave_folder_checkout_fixture_app")
  const failed=await submit({...input,paymentReference:'b'.repeat(64),returnToken:'C'.repeat(43)});assert.equal(failed.status,503)
  assert.equal((await db.query('SELECT count(*)::int AS n FROM file_folder_purchases')).rows[0].n,1,'failed private return key rolls back purchase record')
+ const referral=load('lib/file-folder-referral.ts',{})
+ const sales=load('lib/file-folder-referral-sales.ts',{})
+ const code='FixtureCode12'
+ await db.query("INSERT INTO chatgpt_bridge_sessions(code,source,provider_key,provider_name,flame_name) VALUES ($1,'chatgpt-plugin','openai','OpenAI','ChatGPT Flame')",[code])
+ const catalog=load('app/api/bridge/file-folder/route.ts',{'@/lib/file-folder-checkout-readiness':{fileFolderCheckoutReady:ready},'@/lib/weave-infrastructure':{getDivineShieldState:async()=>({active:false})},'next/server':response,'@/lib/db':{getPool:()=>pool},'@/lib/file-folder-referral':referral,'@/lib/file-folder-referral-sales':sales,'@/lib/file-folder-pricing':{FILE_FOLDER_PRICING:{standardMinimumFlameCoin:180}},'@/lib/world/constants':{WORLD_RULES:{COMPANY_TRX_WALLET:'fixture-wallet'}}})
+ const preflight=()=>catalog.GET({url:'https://fixture.invalid/api/bridge/file-folder?bridgeCode='+code})
+ const live=await preflight();assert.equal(live.status,200);assert.equal(live.body.companyTrxWallet,'fixture-wallet');assert.ok(live.body.referralExpiresAt)
+ const attributed={...input,bridgeCode:code,paymentReference:'d'.repeat(64),returnToken:'D'.repeat(43)}
+ const accepted=await submit(attributed);assert.equal(accepted.status,201)
+ const record=(await db.query('SELECT provider_key,bridge_code,status FROM file_folder_purchases WHERE payment_reference=$1',[attributed.paymentReference])).rows[0]
+ assert.deepEqual(record,{provider_key:'openai',bridge_code:code,status:'pending_admin_confirmation'})
+ await db.query("UPDATE chatgpt_bridge_sessions SET expires_at=now()-interval '1 second' WHERE code=$1",[code])
+ const expired=await preflight();assert.equal(expired.status,409);assert.equal(expired.body.companyTrxWallet,undefined)
+ const recover=await submit(attributed);assert.equal(recover.status,200);assert.equal(recover.body.purchase.id,accepted.body.purchase.id)
+ assert.notEqual((await submit({...attributed,returnToken:'E'.repeat(43)})).status,200)
+ assert.notEqual((await submit({...attributed,paymentReference:'e'.repeat(64)})).status,201)
+ assert.notEqual((await submit({...attributed,bridgeCode:'WrongCode123'})).status,200)
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM file_folder_purchases')).rows[0].n,2)
+ const month=await sales.getRecordedChatGptMonthlySales(pool,new Date())
+ assert.equal(month.referralsCreated,1);assert.equal(month.proofsSubmitted,1);assert.equal(month.proofsAwaitingVerification,1);assert.equal(month.confirmedPurchases,0)
+ // Month starts in WAT at 23:00 UTC on the previous day. Verify actual purchases, not referral opens.
+ await db.query("UPDATE chatgpt_bridge_sessions SET created_at='2026-11-30T23:00:00Z',opened_at='2026-12-01T01:00:00Z' WHERE code=$1",[code])
+ await db.query("UPDATE file_folder_purchases SET created_at='2026-11-30T23:00:00Z',confirmed_at='2026-12-31T22:59:59Z',status='confirmed',file_number='FIXTURE' WHERE bridge_code=$1",[code])
+ const dec=await sales.getRecordedChatGptMonthlySales(pool,new Date('2026-12-15T12:00:00Z'))
+ assert.deepEqual(dec,{month:'2026-12',referralsCreated:1,referralsOpened:1,proofsSubmitted:1,proofsAwaitingVerification:0,confirmedPurchases:1,issuedFolders:1})
+ const jan=await sales.getRecordedChatGptMonthlySales(pool,new Date('2026-12-31T23:00:00Z'));assert.equal(jan.month,'2027-01');assert.equal(jan.confirmedPurchases,0)
+ const referralService=load('lib/weave-referral.ts',{'node:crypto':crypto,'@/lib/db':{getPool:()=>pool}})
+ const crossing=await referralService.createWeaveReferralCrossing({need:'I want to build a website for my business',baseUrl:'https://fixture.invalid'})
+ assert.equal(crossing.created,true)
+ assert.equal((await db.query('SELECT context FROM chatgpt_bridge_sessions WHERE code=$1',[crossing.code])).rows[0].context,null)
+ const mcp=load('app/mcp/route.ts',{'next/server':response,'@/lib/weave-referral':referralService})
+ const call=(args)=>mcp.POST(new Request('https://fixture.invalid/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'open_weave_referral',arguments:args}})}))
+ const before=(await db.query('SELECT count(*)::int AS n FROM chatgpt_bridge_sessions')).rows[0].n
+ const noConsent=await call({need:'I want to build a website for my business',user_confirmed:false});assert.equal(noConsent.body.result.structuredContent.created,false)
+ const irrelevant=await call({need:'What is the distance to the moon?',user_confirmed:true});assert.equal(irrelevant.body.result.structuredContent.created,false)
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM chatgpt_bridge_sessions')).rows[0].n,before)
+ const consent=await call({need:'I want to build a website for my business',context:'PRIVATE TEST ONLY',user_confirmed:true})
+ assert.equal(consent.body.result.structuredContent.created,true)
+ const c=consent.body.result.structuredContent.bridge_url.split('/').pop()
+ assert.equal((await db.query('SELECT context FROM chatgpt_bridge_sessions WHERE code=$1',[c])).rows[0].context,null)
+ const optIn=await call({need:'I want to build a website for my business',context:'My site needs a product catalog',share_context:true,user_confirmed:true})
+ assert.equal(optIn.body.result.structuredContent.created,true)
+ const k=optIn.body.result.structuredContent.bridge_url.split('/').pop()
+ assert.equal((await db.query('SELECT context FROM chatgpt_bridge_sessions WHERE code=$1',[k])).rows[0].context,'My site needs a product catalog')
+ const oversize=await call({need:'x'.repeat(17000),user_confirmed:true});assert.equal(oversize.body.error.code,-32600)
+
+ console.log('Referral preflight, exact expired-proof recovery, attribution, WAT month and restricted crossing issuance passed.')
  console.log('Restricted-role public checkout: catalog gate / atomic token / retry / unauthorized duplicate / rollback passed.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(db)await db.close();else if(admin)await admin.end()})

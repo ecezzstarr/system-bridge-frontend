@@ -81,6 +81,50 @@ async function checkOpening(browser,role,webgl){
   console.log('PASS Loop 3',role,webgl?'mechanized scene':'accessible controls', 'and exact department access')
  }finally{await ctx.close()}
 }
+// Preserve the real Client work panel, not only the event's entrance.
+async function checkClientWork(browser){
+ const ctx=await fixture(browser,'client',false)
+ const owner='fixture-owner',partner='fixture-partner'
+ const record={id:'existing-invitation',status:'pending',direction:'incoming',otherDomainId:partner,requestNote:'Fixture invitation'}
+ const project={id:'existing-project',connectionId:'accepted-connection',kind:'system_integration',title:'Existing joint work',status:'active',createdBySelf:true,otherDomainId:partner,ownContribution:false,partnerContribution:true}
+ const accepted={id:'accepted-connection',status:'accepted',direction:'outgoing',otherDomainId:partner,requestNote:''}
+ const system={id:'system-a',name:'My operating system',systemType:'customer_door'}
+ const writes=[]
+ try{
+  await ctx.route('**/api/client/company-loop-connections',async r=>{
+   if(r.request().method()==='POST'){
+    const body=r.request().postDataJSON();writes.push(body)
+    if(body.action==='respond_connection')record.status='accepted'
+    else if(body.action==='contribute_system')project.ownContribution=true
+    else throw Error('Unexpected write '+body.action)
+    return r.fulfill({json:{success:true}})
+   }
+   return r.fulfill({json:{success:true,domainId:owner,worldSlot:1,ownerName:'Fixture owner',ownerTier:'standard',collaborationOpen:true,newFormationOpen:false,connections:[record,accepted],projects:[project],ownSystems:[system]}})
+  })
+  const page=await ctx.newPage()
+  await page.clock.setFixedTime(start)
+  await page.goto(origin+'/system-switch/world#connections')
+  const panel=page.getByRole('dialog',{name:'Community'})
+  await panel.getByRole('heading',{name:'My Company Loop Connections'}).waitFor()
+  await panel.getByText('Existing invitations and projects can continue.',{exact:false}).waitFor()
+  assert.equal(await panel.locator('[data-joint-system-proposal]').count(),0)
+  assert.equal(writes.length,0,'Opening the notification destination is read-only')
+  await panel.getByRole('button',{name:'Accept',exact:true}).tap()
+  await panel.getByText('Client response recorded.',{exact:true}).waitFor()
+  assert.deepEqual(writes[0],{action:'respond_connection',connectionId:record.id,response:'accept'})
+  await panel.getByLabel('My system for Existing joint work').selectOption(system.id)
+  await panel.getByRole('button',{name:'Connect this real active system'}).tap()
+  await panel.getByText('My system: contributed',{exact:false}).waitFor()
+  assert.deepEqual(writes[1],{action:'contribute_system',projectId:project.id,systemId:system.id})
+  assert.equal(writes.length,2)
+  await panel.getByRole('button',{name:/Close/}).tap()
+  const ground=page.locator('[data-live-company-event-ground="self-upliftment"]')
+  await ground.getByRole('button',{name:'My Client connections'}).tap()
+  await panel.getByText('My system: contributed',{exact:false}).waitFor()
+  assert.equal(writes.length,2)
+  console.log('PASS Loop 3 Client notification and owner instrument retain authorized pending and active work; no new formation control')
+ }finally{await ctx.close()}
+}
 ;(async()=>{
  const path=process.env.WEAVE_BROWSER_EXECUTABLE
  const args=['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
@@ -90,5 +134,6 @@ async function checkOpening(browser,role,webgl){
   await checkOpening(browser,'visitor',true)
   await checkOpening(browser,'visitor',false)
   for(const role of Object.keys(routes))await checkOpening(browser,role,false)
+  await checkClientWork(browser)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

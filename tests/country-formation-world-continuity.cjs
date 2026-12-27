@@ -17,6 +17,7 @@ assert.equal(periods.getWorldCollaborationPeriod(now('2026-12-01T00:00:00+01:00'
 assert.equal(periods.getWorldCollaborationPeriod(now('2027-01-15T10:00:00+01:00'),false).key,'flame-event-02')
 assert.equal(periods.getWorldCollaborationPeriod(now('2027-02-28T23:59:59.999+01:00'),false).key,'flame-event-02')
 assert.equal(periods.getWorldCollaborationPeriod(now('2027-03-01T00:00:00+01:00'),false),null)
+assert.equal(periods.getWorldCollaborationPeriod(now('2027-03-01T00:00:00+01:00'),true),null,'Stale Burning River status cannot reopen new formation at Loop 3')
 const id=n=>'81000000-0000-4000-8000-'+String(n).padStart(12,'0')
 const owner=id(1),partner=id(2),ownerDomain=id(3),partnerDomain=id(4),connection=id(5)
 const captures=[]

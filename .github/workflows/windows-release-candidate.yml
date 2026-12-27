@@ -10,6 +10,9 @@ on:
       - '.github/workflows/windows-release-candidate.yml'
       - 'selfhost/windows-candidate*.cjs'
       - 'tests/windows-candidate.cjs'
+      - 'selfhost/verify-windows-backup-vault.ps1'
+      - 'tests/windows-backup-vault-guard.ps1'
+      - 'docs/windows-backup-vault-guard.md'
       - 'selfhost/weave-recovery-status.cjs'
       - 'tests/weave-recovery-status.cjs'
       - 'instrumentation.ts'
@@ -86,6 +89,9 @@ jobs:
           node-version: '22'
           cache: npm
       - run: node --test tests/windows-candidate.cjs tests/weave-recovery-status.cjs
+      - name: Rehearse protected backup-vault ACLs using synthetic files
+        shell: pwsh
+        run: ./tests/windows-backup-vault-guard.ps1
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: node selfhost/windows-candidate-package.cjs

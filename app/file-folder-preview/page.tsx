@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
+import {normalizeFileFolderReferral,fileFolderReferralHref} from '@/lib/file-folder-referral'
 
 const FileFolderMechanizedPreview=dynamic(
  () => import('@/components/public/file-folder-mechanized-preview'),
@@ -114,6 +115,12 @@ const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-stone-400 px-4 py-2 text-sm font-bold hover:bg-white'
 
 export default function FileFolderPreviewPage() {
+  const [referralCode,setReferralCode]=useState<string|null>(null)
+  const [referralReady,setReferralReady]=useState(false)
+  const [invalidReferral,setInvalidReferral]=useState(false)
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const code=normalizeFileFolderReferral(params.get('bridgeCode'));setReferralCode(code);setInvalidReferral(params.has('bridgeCode')&&!code);setReferralReady(true)},[])
+  const tierCheckout=(id:FileFolderTier)=>!referralReady?'#before-you-buy':invalidReferral?'/file-folder?bridgeCode=invalid':id==='pro'?(referralCode?'/bridge/'+encodeURIComponent(referralCode)+'?negotiated=1':'/support'):fileFolderReferralHref(referralCode,id)
+
   const [selected, setSelected] = useState<FileFolderTier>('standard')
   const [mechanizedTier, setMechanizedTier] = useState<FileFolderTier | null>(null)
   const [selectedOpportunity, setSelectedOpportunity] = useState<(typeof opportunities)[number]['id']>('make')
@@ -206,7 +213,7 @@ export default function FileFolderPreviewPage() {
                     {mechanizedTier===tier.id ? 'View tier artwork' : 'Explore mechanized 3D'}
                   </button>
                   {tier.id === 'standard' ? <a href="#plan" className={secondary}>Plan costs in USD</a>
-                    : <Link href={pro ? '/support' : `/file-folder?tier=${tier.id}`} className={secondary}>{tier.action}</Link>}
+                    : <Link href={tierCheckout(tier.id)} className={secondary}>{tier.action}</Link>}
                 </div>
                 <p className="mt-2 text-xs leading-5 text-stone-600">{mechanizedTier===tier.id
                   ? 'The 3D model is a public concept. Inspect the owner workshop to see the equipment at rest.'
@@ -279,7 +286,7 @@ export default function FileFolderPreviewPage() {
             <Link href="/support" className="py-3 underline">Support</Link>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <Link href="/file-folder?tier=standard" className={primary}>Continue to Standard checkout <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href={tierCheckout('standard')} className={primary}>Continue to Standard checkout <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <p className="text-sm text-stone-700">Pay in TRX. Administrations verifies the transaction before issuing the File Number.</p>
           </div>
         </section>

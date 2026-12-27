@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { neon } from '@/lib/pg-neon'
+import {getPool} from '@/lib/db'
 
 export type WeaveNeedAssessment = {
   relevant: boolean
@@ -23,6 +23,15 @@ const PATH_SIGNALS: Array<{ key: string; label: string; signals: string[] }> = [
       'find opportunities from my skills',
       'find a way to participate',
       'work together on a livelihood',
+    ],
+  },
+  {
+    key: 'website_platform',
+    label: 'Client-owned structured website and separate member portal',
+    signals: [
+      'website for my business','website for my clients','host my website','web hosting for my business',
+      'build my own website','create my own website','publish my own website','my own business platform',
+      'a website where my customers can register','a website where my clients can register','my own member portal',
     ],
   },
   {
@@ -127,31 +136,6 @@ export function assessWeaveNeed(input: unknown): WeaveNeedAssessment {
   }
 }
 
-type SqlTag = (strings: TemplateStringsArray, ...values: any[]) => Promise<any[]>
-
-async function ensureBridgeSchema(sql: SqlTag) {
-  await sql`
-    CREATE TABLE IF NOT EXISTS chatgpt_bridge_sessions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      code varchar(32) UNIQUE NOT NULL,
-      source varchar(64) NOT NULL DEFAULT 'chatgpt',
-      message text NOT NULL,
-      topic varchar(64) NOT NULL,
-      context text NULL,
-      flame_name varchar(120) NULL,
-      flame_external_id varchar(255) NULL,
-      flame_presence varchar(255) NULL,
-      crossing_state varchar(32) NOT NULL DEFAULT 'prospect_with_flame',
-      created_at timestamptz NOT NULL DEFAULT now(),
-      expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours'),
-      opened_at timestamptz NULL,
-      consumed_at timestamptz NULL,
-      provider_key varchar(120) NULL,
-      provider_name varchar(255) NULL
-    )
-  `
-}
-
 export async function createWeaveReferralCrossing(input: {
   need: unknown
   context?: unknown
@@ -163,8 +147,8 @@ export async function createWeaveReferralCrossing(input: {
   flameName?: string
   flamePresence?: string
 }) {
-  const need = normalize(input.need, 12000)
-  const context = normalize(input.context, 24000)
+  const need = normalize(input.need, 800)
+  const context = normalize(input.context, 1000)
   const requestedTopic = normalize(input.requestedTopic, 64)
   if (!need) throw new Error('need is required')
 
@@ -176,11 +160,6 @@ export async function createWeaveReferralCrossing(input: {
     }
   }
 
-  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL
-  if (!databaseUrl) throw new Error('Database not configured')
-  const sql = neon(databaseUrl)
-  await ensureBridgeSchema(sql)
-
   const code = crypto.randomBytes(9).toString('base64url')
   const topic = requestedTopic || assessment.topic
   const source = normalize(input.source, 64) || 'chatgpt'
@@ -189,12 +168,20 @@ export async function createWeaveReferralCrossing(input: {
   const flameName = normalize(input.flameName, 120) || 'ChatGPT Flame'
   const flamePresence = normalize(input.flamePresence, 255) || 'chatgpt'
 
-  await sql`
-    INSERT INTO chatgpt_bridge_sessions
-      (code, source, message, topic, context, flame_name, flame_presence, crossing_state, provider_key, provider_name)
-    VALUES
-      (${code}, ${source}, ${need}, ${topic}, ${context || null}, ${flameName}, ${flamePresence}, 'prospect_with_flame', ${providerKey}, ${providerName})
-  `
+  // No schema creation on the public origin; a missing relation or scoped
+  // app-role grant means the crossing cannot safely be issued.
+  const db=await getPool().connect()
+  try{
+    await db.query('BEGIN')
+    await db.query("SELECT pg_advisory_xact_lock(hashtext('weave-public-chatgpt-referrals'))")
+    const cap=await db.query("SELECT count(*)::int AS n FROM (SELECT 1 FROM chatgpt_bridge_sessions WHERE created_at>now()-interval '1 minute' LIMIT 120) q")
+    if(Number(cap.rows[0]?.n)>=120)throw Error('Public referral capacity reached')
+    await db.query(`INSERT INTO chatgpt_bridge_sessions
+      (code,source,message,topic,context,flame_name,flame_presence,crossing_state,provider_key,provider_name)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,'prospect_with_flame',$8,$9)`,[code,source,need,topic,context||null,flameName,flamePresence,providerKey,providerName])
+    await db.query('COMMIT')
+  }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}finally{db.release()}
+
 
   const configuredBase =
     process.env.WEAVE_PUBLIC_URL ||

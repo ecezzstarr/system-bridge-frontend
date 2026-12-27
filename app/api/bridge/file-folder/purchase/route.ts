@@ -84,8 +84,17 @@ export async function POST(request: NextRequest) {
     if (!await fileFolderCheckoutReady()) return NextResponse.json({error:'File Folder checkout is temporarily unavailable. Do not send another payment; contact Administrations if you already paid.'},{status:503})
     const fileNumber = typeof body.fileNumber === 'string' && body.fileNumber.trim() ? body.fileNumber.trim().toUpperCase() : null
     const rawAmount = body.amountFlameCoin ?? body.amountTrx
-    const amountFlameCoin = rawAmount == null || rawAmount === '' ? FILE_FOLDER_PRICING.standardMinimumFlameCoin : Number(rawAmount)
+    // Do not infer a payment amount from an absent/empty field or accept a
+    // value that cannot be transferred exactly at native TRX precision.
+    if ((typeof rawAmount !== 'number' && typeof rawAmount !== 'string') ||
+        !/^\d+(?:\.\d{1,6})?$/.test(String(rawAmount)) ||
+        (body.amountFlameCoin != null && body.amountTrx != null && Number(body.amountFlameCoin) !== Number(body.amountTrx))) {
+      return NextResponse.json({error:'Enter the exact original TRX amount, with at most six decimal places. Do not send another payment.'},{status:400})
+    }
+    const amountFlameCoin = Number(rawAmount)
     const requestedTier = typeof body.fileFolderTier === 'string' ? body.fileFolderTier.trim().toLowerCase() : null
+    if(body.fileFolderTier != null && !['standard','pro','premium','plus'].includes(requestedTier || ''))
+      return NextResponse.json({error:'Choose a valid File Folder tier before submitting the original payment proof.'},{status:400})
     const fileFolderTier = getFileFolderTier(amountFlameCoin, requestedTier)
     const buyerName = typeof body.buyerName === 'string' ? body.buyerName.trim() : null
     const buyerEmail = typeof body.buyerEmail === 'string' ? body.buyerEmail.trim() : null
@@ -109,7 +118,19 @@ export async function POST(request: NextRequest) {
         error: 'Prospect name and phone are required so Administrations can issue the File Number after payment verification.',
       }, { status: 400 })
     }
+    if(publicCrossing&&body.bridgeCode!=null&&(typeof body.bridgeCode!=='string'||!/^[A-Za-z0-9_-]{8,32}$/.test(body.bridgeCode)))return NextResponse.json({error:'The original referral is invalid. Keep your payment hash and do not pay again.'},{status:400})
     const bridgeCode = typeof body.bridgeCode === 'string' ? body.bridgeCode.trim().slice(0,32) : null
+    // A previously committed public checkout can be recovered even if its short-
+    // lived referral later expires. Only the exact original hash, return key,
+    // amount, tier and crossing match. No new proof is admitted by this read.
+    if(publicCrossing&&bridgeCode&&fileFolderTier&&typeof body.returnToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(body.returnToken)){
+      const {rows:[prior]}=await getPool().query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier
+        FROM file_folder_purchases p JOIN public_file_folder_purchase_access a ON a.purchase_id=p.id
+        WHERE lower(p.payment_reference)=$1 AND a.token_hash=$2 AND p.amount_trx=$3
+        AND p.file_folder_tier=$4 AND p.payment_method='trx' AND p.bridge_code=$5 LIMIT 1`,
+        [paymentReference,crypto.createHash('sha256').update(body.returnToken).digest('hex'),amountFlameCoin,fileFolderTier,bridgeCode])
+      if(prior)return NextResponse.json({success:true,purchase:{id:prior.id,status:prior.status,fileNumber:prior.file_number,amountFlameCoin:Number(prior.amount_trx),amountTrx:Number(prior.amount_trx),fileFolderTier:prior.file_folder_tier},accessToken:body.returnToken,message:'Original File Folder purchase recovered. No additional payment is needed.'})
+    }
     let directBridgerId: string | null = null
     let providerKey: string | null = null
     let providerName: string | null = null
@@ -172,8 +193,8 @@ export async function POST(request: NextRequest) {
       if (existing.rows.length && accessToken && suppliedToken) {
         const resumed=await paymentLock.query(`SELECT p.id,p.status,p.file_number,p.amount_trx,p.file_folder_tier
            FROM file_folder_purchases p JOIN public_file_folder_purchase_access a ON a.purchase_id=p.id
-           WHERE p.id=$1::uuid AND a.token_hash=$2 AND p.amount_trx=$3 AND p.file_folder_tier=$4`,
-           [existing.rows[0].id,crypto.createHash('sha256').update(accessToken).digest('hex'),amountFlameCoin,fileFolderTier])
+           WHERE p.id=$1::uuid AND a.token_hash=$2 AND p.amount_trx=$3 AND p.file_folder_tier=$4 AND p.payment_method='trx' AND p.bridge_code IS NOT DISTINCT FROM $5`,
+           [existing.rows[0].id,crypto.createHash('sha256').update(accessToken).digest('hex'),amountFlameCoin,fileFolderTier,bridgeCode])
         if(resumed.rows[0]) {
           await paymentLock.query('COMMIT')
           const prior=resumed.rows[0]

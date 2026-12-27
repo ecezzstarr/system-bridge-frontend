@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import {ArrowRight, Globe2, LockKeyhole, Workflow} from 'lucide-react'
+import WebsiteOperatingInstrument from './website-operating-instrument'
 import {OperatingBay} from '@/components/world/operating-bay'
 import {equipmentForm} from '@/lib/file-folder-equipment'
 import type {MachineForm} from '@/lib/operating-machine'
@@ -36,8 +37,8 @@ export default function ClientMachineConsole(p:Props){
    <OperatingBay scope="file-folder" label="File Folder operating chamber" stations={visibleStations.map(s=>({id:s.key,name:s.label,form:forms[equipmentForm(s.equipment)],description:s.description,note:s.metric}))} onOpen={id=>p.onEnter(id as MachineStation)}/>
    <nav className="ff-machine-direct-rail" aria-label="Direct File Folder instruments">{visibleStations.map(s=><button key={s.key} type="button" data-machine-station={s.key} onClick={()=>p.onEnter(s.key)}><span>{s.label}{s.metric&&<small>{s.metric}</small>}</span><ArrowRight className="size-4 shrink-0"/></button>)}</nav>
   </div>
-  <div className="ff-machine-host"><div className="ff-machine-section-title"><Globe2 className="size-5"/><div><h2>Publish and host</h2><p>Make authorized systems public without exposing your operating records.</p></div></div><div className="ff-machine-links">
-   <Link href="/client/website-studio">Website Studio <ArrowRight className="size-4"/></Link><Link href="/client/system-store">System Store release <ArrowRight className="size-4"/></Link><Link href="/market">Public Customer Market <ArrowRight className="size-4"/></Link>
+  <div className="ff-machine-host"><div className="ff-machine-section-title"><Globe2 className="size-5"/><div><h2>Publish and host</h2><p>Make authorized systems public without exposing your operating records.</p></div></div><WebsiteOperatingInstrument fileNumber={p.fileNumber}/><div className="ff-machine-links mt-3">
+   <Link href="/client/system-store">System Store release <ArrowRight className="size-4"/></Link><Link href="/market">Public Customer Market <ArrowRight className="size-4"/></Link>
   </div></div>
   <button type="button" className="ff-machine-secondary" onClick={p.onTerritory}>Explore original territory view</button>
  </section>

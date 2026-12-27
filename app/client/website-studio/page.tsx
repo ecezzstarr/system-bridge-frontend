@@ -13,6 +13,7 @@ const field='mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-3 t
 
 export default function WebsiteStudio(){
   const [website,setWebsite]=useState<Website|null>(null)
+  const [project,setProject]=useState<{title:string;purpose:string}|null>(null)
   const [members,setMembers]=useState<Array<{display_name:string;email:string;created_at:string}>>([])
   const [draft,setDraft]=useState<HostedWebsiteDraft>(initial)
   const [loading,setLoading]=useState(true)
@@ -26,7 +27,8 @@ export default function WebsiteStudio(){
   async function request(action?:'save'|'publish'|'unpublish'|'membership',enabled?:boolean){
     const token=getClientToken()
     if(!token)throw new Error('Sign in as your File Folder Client to open Website Studio.')
-    const response=await fetch('/api/client/website-studio',{
+    const projectId=action?null:new URLSearchParams(window.location.search).get('project')
+    const response=await fetch('/api/client/website-studio'+(projectId?'?project='+encodeURIComponent(projectId):''),{
       method:action?'POST':'GET',cache:'no-store',redirect:'error',
       headers:{Authorization:'Bearer '+token,...(action?{'Content-Type':'application/json'}:{})},
       ...(action?{body:JSON.stringify({action,revision:website?.revision||0,...(action==='save'?{draft}:{confirm:true,...(action==='membership'?{enabled}:{})})})}:{}),
@@ -34,6 +36,7 @@ export default function WebsiteStudio(){
     const data=await response.json().catch(()=>null)
     if(!response.ok||data?.success!==true)throw new Error(data?.error||'Hosting connection unavailable. Reload the saved state before retrying.')
     setMembers(Array.isArray(data.members)?data.members:[])
+    if(!action)setProject(data.project&&typeof data.project.title==='string'?data.project:null)
     return data.website as Website|null
   }
   async function load(){
@@ -85,6 +88,7 @@ export default function WebsiteStudio(){
     {available&&<section className="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <div className="min-w-0 rounded-3xl border border-stone-300 bg-[#fbfaf7] p-5 sm:p-6">
         <div className="flex items-start justify-between gap-2"><h2 className="text-xl font-semibold">01 · Design site</h2><span className="rounded-full bg-stone-200 px-3 py-1 text-xs">{unsaved?'Unsaved draft':website?'Draft saved':'New draft'}</span></div>
+        {project&&<div className="mt-4 rounded-xl border border-teal-700/30 bg-white p-3" data-hosting-project-brief><p className="text-sm font-semibold">Private project brief: {project.title}</p><p className="mt-1 text-xs text-stone-600">Bring the name and purpose into this draft. Review before publishing; this does not make project records public.</p><button type="button" disabled={busy} onClick={()=>{if((website||unsaved)&&!window.confirm('Replace the website name and description with this project brief? Other design fields are kept.'))return;setDraft(d=>({...d,name:project.title,description:project.purpose,headline:d.headline||project.title}));setMessage('Project brief copied into your private draft. Review and save before publishing.')}} className="mt-2 min-h-11 rounded-lg border border-teal-800 px-3 py-2 text-sm font-semibold text-teal-900">Use project brief</button></div>}
         <label className="mt-4 block text-sm font-semibold">Website name<input className={field} maxLength={100} value={draft.name} onChange={e=>update('name',e.target.value)} placeholder="Your own brand or platform"/></label>
         <label className="mt-3 block text-sm font-semibold">Website type<select className={field} value={draft.theme} onChange={e=>update('theme',e.target.value as HostedWebsiteTheme)}>{HOSTED_WEBSITE_THEMES.map(t=><option key={t} value={t}>{themeLabels[t]}</option>)}</select></label>
         <label className="mt-3 block text-sm font-semibold">Headline<input className={field} maxLength={180} value={draft.headline} onChange={e=>update('headline',e.target.value)} placeholder="Give visitors a reason to explore"/></label>

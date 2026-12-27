@@ -1,13 +1,19 @@
 import { fileFolderCheckoutReady } from '@/lib/file-folder-checkout-readiness'
 import { getDivineShieldState } from '@/lib/weave-infrastructure'
-import { NextResponse } from 'next/server'
+import { NextRequest,NextResponse } from 'next/server'
+import {getPool} from '@/lib/db'
+import {normalizeFileFolderReferral} from '@/lib/file-folder-referral'
+import {readFileFolderReferralExpiry} from '@/lib/file-folder-referral-sales'
 import { FILE_FOLDER_PRICING } from '@/lib/file-folder-pricing'
 import { WORLD_RULES } from '@/lib/world/constants'
 
-export async function GET() {
+export async function GET(request?:NextRequest) {
+  let referralExpiresAt:string|null=null
   try {
     const shield=await getDivineShieldState()
     if (shield.active || !await fileFolderCheckoutReady()) return NextResponse.json({error:'Checkout is temporarily unavailable. Do not send TRX until it reopens.'},{status:503})
+    const query=request?new URL(request.url).searchParams:null
+    if(query?.has('bridgeCode')){const code=normalizeFileFolderReferral(query.get('bridgeCode'));referralExpiresAt=code?await readFileFolderReferralExpiry(getPool(),code):null;if(!referralExpiresAt)return NextResponse.json({error:'This referral is no longer available. Do not send payment. If you already paid, keep the original transaction hash and private return key.'},{status:409,headers:{'Cache-Control':'private, no-store'}})}
   } catch { return NextResponse.json({error:'Checkout is temporarily unavailable. Do not send TRX until it reopens.'},{status:503}) }
   const premiumPriceFlameCoin = FILE_FOLDER_PRICING.premiumFlameCoin
   const standardMinimumFlameCoin = FILE_FOLDER_PRICING.standardMinimumFlameCoin
@@ -54,5 +60,6 @@ export async function GET() {
     minimumProspectPriceTrx: proNegotiatedMinimumFlameCoin,
     requiredTrx: premiumPriceFlameCoin,
     depositMethods: ['TRX'],
-  })
+    ...(referralExpiresAt?{referralExpiresAt}:{}),
+  },{headers:{'Cache-Control':'private, no-store'}})
 }

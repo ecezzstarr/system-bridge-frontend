@@ -11,11 +11,14 @@ on:
       - 'tests/weave-expression-browser.cjs'
       - 'tests/professional-homepage-browser.cjs'
       - 'tests/flame-workbench-browser.cjs'
+      - 'tests/flame-website-browser.cjs'
+      - 'tests/flame-provider-income-browser.cjs'
       - 'tests/spatial-operating-browser.cjs'
       - 'tests/loop-three-opening-browser.cjs'
       - 'tests/eight-continuity-browser.cjs'
       - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
+      - 'tests/security-guard-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/file-folder-equipment-browser.cjs'
       - 'tests/file-folder-design-tour-browser.cjs'
@@ -25,6 +28,7 @@ on:
       - 'lib/file-folder-website-*.ts'
       - 'lib/file-folder-hosted-website.ts'
       - 'tests/file-folder-manual-submit-browser.cjs'
+      - 'tests/file-folder-transfer-browser.cjs'
       - 'lib/file-folder-*.ts'
       - 'tests/helpers/**'
       - '.github/workflows/weave-presentation-check.yml'
@@ -56,15 +60,19 @@ jobs:
           done
           node tests/professional-homepage-browser.cjs
           node tests/flame-workbench-browser.cjs
+          node tests/flame-website-browser.cjs
+          node tests/flame-provider-income-browser.cjs
           node tests/spatial-operating-browser.cjs
           node tests/loop-three-opening-browser.cjs
           node tests/eight-continuity-browser.cjs
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
+          node tests/security-guard-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
           node tests/standard-website-studio-browser.cjs
           WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
+          node tests/file-folder-transfer-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs
           node tests/file-folder-design-tour-browser.cjs
       - uses: actions/upload-artifact@v4

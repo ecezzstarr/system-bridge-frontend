@@ -31,6 +31,28 @@ export async function getWebsiteDraft(sql:WebsiteSql,owner:WebsiteOwner){
   return publicRow(row)
 }
 
+/** Owner-only runtime instrument: no drafts, member identities, or credentials. */
+export async function getWebsiteOperatingStatus(sql:WebsiteSql,owner:WebsiteOwner){
+  const [row]=await sql`SELECT public_slug,published_content IS NOT NULL AS published,
+    published_at,members_enabled,published_content IS DISTINCT FROM draft_content AS unpublished_changes,
+    (SELECT COUNT(*)::int FROM client_website_members m WHERE m.website_id=w.id) AS member_count
+    FROM client_hosted_websites w WHERE client_id=${owner.clientId}::uuid AND file_number=${owner.fileNumber} LIMIT 1`
+  if(!row)return {state:'not_started' as const,publicPath:null,membersOpen:false,memberCount:0,unpublishedChanges:false}
+  const published=row.published===true&&validHostedWebsiteSlug(row.public_slug)
+  return {state:published?'published' as const:'private_draft' as const,
+    publicPath:published?'/web/'+row.public_slug:null,membersOpen:published&&row.members_enabled===true,
+    memberCount:Number(row.member_count)||0,unpublishedChanges:row.unpublished_changes===true}
+}
+
+/** A Client may deliberately use a saved project as a private website brief.
+ * The project is scoped to the authenticated File Folder; not a deployment binding. */
+export async function getWebsiteProjectBrief(sql:WebsiteSql,owner:WebsiteOwner,id:string){
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return null
+  const [row]=await sql`SELECT title,purpose FROM client_file_folder_platform_projects
+    WHERE id=${id}::uuid AND client_id=${owner.clientId}::uuid AND file_number=${owner.fileNumber} LIMIT 1`
+  return row?{title:String(row.title).slice(0,100),purpose:String(row.purpose||'').slice(0,1800)}:null
+}
+
 export async function saveWebsiteDraft(sql:WebsiteSql,owner:WebsiteOwner,draft:HostedWebsiteDraft,revision:number){
   const checked=validateHostedWebsite(draft)
   if(!checked.ok)throw new Error(checked.error)

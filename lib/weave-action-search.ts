@@ -131,6 +131,11 @@ const TASKS:Record<string,{keywords:string;requirements:string;nextStep:string}>
     requirements:'Verified Client File Folder ownership. Actual construction and payment conditions still apply.',
     nextStep:'Open your File Folder, inspect the unfinished build, then publish a real offer through Customer Door.',
   },
+  '/client/website-studio':{
+    keywords:'website hosting publish private draft member portal member registration web platform',
+    requirements:'Active verified Client-owned File Folder. Public publication and membership changes require explicit confirmation.',
+    nextStep:'Inspect your saved website and member portal; review a private draft before publishing.',
+  },
   '/client/system-store':{
     keywords:'publish technology sell system software distribute application platform product',
     requirements:'An authorized, active and independently verified system release.',
@@ -290,6 +295,7 @@ function entriesFor(role:WeaveSearchRole,includeAlternateNames=false):SearchEntr
   }
   entries.push(...sharedPaths)
   if(role==='client')entries.push(
+    {title:'Website Studio',href:'/client/website-studio',description:'Operate your own hosted website, review the private design and control member access.',department:'Dream Lovely · Website hosting'},
     {title:'My Company Position',href:'/client/staff-workspace',description:'Review an independently approved Client staff appointment and salary terms.',department:'Dream Lovely · Client employment',access:'approval'},
     {title:'Pro File Folder Activation',href:'/client/pro-activation',description:'Verify Pro appointment, agreement and payment under Administrations controls.',department:'Dream Lovely · Pro activation',access:'approval'},
     {title:'Customer Market',href:'/market',description:'See published Client businesses and Customer Doors.',department:'Dream Lovely · Commerce'},
