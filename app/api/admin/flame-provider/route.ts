@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {getPool} from '@/lib/db'
+import {readFlameProviderRevenue,readFlameProviderActivities} from '@/lib/flame-provider-report'
 
 export const dynamic='force-dynamic'
 const headers={'Cache-Control':'private, no-store','Vary':'Authorization'}
@@ -18,7 +19,8 @@ export async function GET(request:NextRequest){
     try{return (await pool.query(query,args)).rows[0]??null}
     catch(error){console.error('[Flame Provider overview]',name,(error as {code?:string})?.code??'unavailable');return null}
   }
-  const [usage,prepaid,inbox]=await Promise.all([
+  const observed=new Date()
+  const [usage,prepaid,inbox,revenue,activities]=await Promise.all([
     aggregate('usage',`SELECT COUNT(*) FILTER (WHERE status='used' AND completed_at BETWEEN ${recent} AND NOW())::text AS completed,
       COALESCE(SUM(units) FILTER (WHERE status='used' AND completed_at BETWEEN ${recent} AND NOW()),0)::text AS used_units,
       COALESCE(SUM(units) FILTER (WHERE status='released' AND completed_at BETWEEN ${recent} AND NOW()),0)::text AS released_units,
@@ -28,6 +30,8 @@ export async function GET(request:NextRequest){
       COALESCE(SUM(units),0)::text AS purchased_units FROM weave_flame_usage_purchases
       WHERE created_at BETWEEN ${recent} AND NOW()`,[days]),
     aggregate('inbox',`SELECT COUNT(*)::text AS unread FROM notifications WHERE user_id=$1::uuid AND is_read=false`,[user.id]),
+    readFlameProviderRevenue(pool,days,observed).catch(()=>null),
+    readFlameProviderActivities(pool,days,observed).catch(()=>null),
   ])
-  return NextResponse.json({days,usage,prepaid,inbox},{headers})
+  return NextResponse.json({days,usage,prepaid,inbox,revenue,activities},{headers})
 }

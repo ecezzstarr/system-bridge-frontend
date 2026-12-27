@@ -13,19 +13,32 @@ async function run(){
   let queries=0, unavailable=false
   try{
     await c.query('BEGIN')
-    await c.query('CREATE TEMP TABLE weave_flame_usage_movements(status text,completed_at timestamptz,units int)')
-    await c.query('CREATE TEMP TABLE weave_flame_usage_purchases(created_at timestamptz,units int)')
+    await c.query('CREATE TEMP TABLE weave_flame_usage_movements(status text,completed_at timestamptz,units int,kind text)')
+    await c.query('CREATE TEMP TABLE weave_flame_usage_purchases(created_at timestamptz,units int,id uuid,user_id uuid,usd_cents int,amount_trx numeric,plan_id text)')
+    await c.query('CREATE TEMP TABLE ledger_entries(user_id uuid,entry_type text,currency text,amount numeric,balance_before numeric,balance_after numeric,metadata jsonb)')
     await c.query('CREATE TEMP TABLE notifications(user_id uuid,is_read boolean,private_text text)')
     await c.query(`INSERT INTO weave_flame_usage_movements VALUES
-      ('used',NOW(),5),('used',NOW()-INTERVAL '14 day',1),('used',NOW()-INTERVAL '15 day',7),
-      ('used',NOW()+INTERVAL '5 minute',100),('released',NOW()-INTERVAL '1 day',3),('reserved',NULL,2)`)
-    await c.query(`INSERT INTO weave_flame_usage_purchases VALUES(NOW(),300),(NOW()-INTERVAL '1 day',1200),(NOW()-INTERVAL '15 day',6000)`)
+      ('used',NOW(),5,'model_reply'),('used',NOW()-INTERVAL '13 day',1,'native_reply'),('used',NOW()-INTERVAL '15 day',7,'unknown'),
+      ('used',NOW()+INTERVAL '5 minute',100,'model_reply'),('released',NOW()-INTERVAL '1 day',3,'workshop_operation'),('reserved',NULL,2,'workshop_operation')`)
+    const p1='80000000-0000-4000-8000-000000000003',p2='80000000-0000-4000-8000-000000000004',p3='80000000-0000-4000-8000-000000000005',treasury='be4f0618-d666-4e13-ae8f-13c986784ff7'
+    await c.query(`INSERT INTO weave_flame_usage_purchases VALUES(NOW(),300,$1,$4,300,20,'go'),(NOW()-INTERVAL '1 day',1200,$2,$4,900,60,'plus'),(NOW()-INTERVAL '15 day',6000,$3,$4,3900,260,'pro')`,[p1,p2,p3,one])
+    const meta=JSON.stringify({source:'flame_usage_purchase',purchaseId:p1})
+    await c.query("INSERT INTO ledger_entries VALUES($1,'fee','Flame Coin',20,100,80,$3::jsonb),($2,'earning','Flame Coin',20,100,120,$3::jsonb)",[one,treasury,meta])
+    const helper={exports:{}};const hs=ts.transpileModule(fs.readFileSync('lib/flame-provider-report.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('module','exports','require',hs)(helper,helper.exports,require)
+    const check=await helper.exports.readFlameProviderRevenue(c,14,new Date((await c.query('SELECT NOW() AS at')).rows[0].at))
+    assert.equal(check.reconciled_purchases,'1');assert.equal(check.unmatched_purchases,'1');assert.equal(check.usd_cents,'300');assert.equal(check.amount_trx,'20')
+    assert.deepEqual(check.plans,[{plan:'go',packs:'1',units:'300',usd_cents:'300',amount_trx:'20'}])
+    // A duplicated ledger credit never inflates verified revenue.
+    await c.query("INSERT INTO ledger_entries VALUES($1,'earning','Flame Coin',20,120,140,$2::jsonb)",[treasury,meta])
+    const blocked=await helper.exports.readFlameProviderRevenue(c,14,new Date((await c.query('SELECT NOW() AS at')).rows[0].at))
+    assert.equal(blocked.reconciled_purchases,'0');assert.equal(blocked.unmatched_purchases,'2')
+    await c.query("DELETE FROM ledger_entries WHERE balance_before=120 AND entry_type='earning'")
     await c.query("INSERT INTO notifications VALUES($1,false,'PRIVATE THIS INBOX'),($1,true,'READ'),($2,false,'PRIVATE OTHER INBOX')",[one,two])
     const m={exports:{}}
     const src=ts.transpileModule(fs.readFileSync('app/api/admin/flame-provider/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
     new Function('module','exports','require',src)(m,m.exports,k=>({
-      'next/server':{NextResponse},'@/lib/auth-api':{getAuthUser:r=>r.user},
-      '@/lib/db':{getPool:()=>({query:(...args)=>{queries++;assert.match(args[0],/^SELECT /);if(unavailable&&args[0].includes('weave_flame_usage_purchases'))throw Object.assign(Error('fixture'),{code:'42P01'});return c.query(...args)}})},
+      'next/server':{NextResponse},'@/lib/auth-api':{getAuthUser:r=>r.user},'@/lib/flame-provider-report':helper.exports,
+      '@/lib/db':{getPool:()=>({query:(...args)=>{queries++;assert.match(args[0],/^(?:SELECT |WITH dates AS)/);if(unavailable&&args[0].includes('weave_flame_usage_purchases'))throw Object.assign(Error('fixture'),{code:'42P01'});return c.query(...args)}})},
     })[k])
     const call=async user=>m.exports.GET({user})
     assert.equal((await call(null)).status,401)
@@ -35,12 +48,13 @@ async function run(){
     assert.equal(response.status,200)
     assert.match(response.headers.get('cache-control'),/no-store/)
     const first=await response.json()
-    assert.deepEqual(first,{days:14,usage:{completed:'2',used_units:'6',released_units:'3',reserved_units:'2'},prepaid:{purchases:'2',purchased_units:'1500'},inbox:{unread:'1'}})
+    assert.deepEqual({days:first.days,usage:first.usage,prepaid:first.prepaid,inbox:first.inbox},{days:14,usage:{completed:'2',used_units:'6',released_units:'3',reserved_units:'2'},prepaid:{purchases:'2',purchased_units:'1500'},inbox:{unread:'1'}})
+    assert.equal(first.revenue.usd_cents,'300');assert.equal(first.revenue.unmatched_purchases,'1');assert.ok(first.activities.some(a=>a.activity==='model_reply'&&a.units_used==='5'));assert.ok(!JSON.stringify(first).includes(one))
     await c.query('UPDATE notifications SET is_read=true WHERE user_id=$1',[two])
     assert.equal((await (await call({role:'admin',id:two})).json()).inbox.unread,'0')
     unavailable=true
     const partial=await (await call({role:'admin',id:two})).json()
-    assert.equal(partial.prepaid,null)
+    assert.equal(partial.prepaid,null);assert.equal(partial.revenue,null);assert.ok(partial.activities)
     assert.equal(partial.usage.completed,'2')
     assert.equal(partial.inbox.unread,'0')
     const work=fs.readFileSync('lib/admin-workplace-catalog.ts','utf8')

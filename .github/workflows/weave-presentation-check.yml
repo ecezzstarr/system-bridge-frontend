@@ -11,6 +11,7 @@ on:
       - 'tests/weave-expression-browser.cjs'
       - 'tests/professional-homepage-browser.cjs'
       - 'tests/flame-workbench-browser.cjs'
+      - 'tests/flame-provider-income-browser.cjs'
       - 'tests/spatial-operating-browser.cjs'
       - 'tests/loop-three-opening-browser.cjs'
       - 'tests/eight-continuity-browser.cjs'
@@ -56,6 +57,7 @@ jobs:
           done
           node tests/professional-homepage-browser.cjs
           node tests/flame-workbench-browser.cjs
+          node tests/flame-provider-income-browser.cjs
           node tests/spatial-operating-browser.cjs
           node tests/loop-three-opening-browser.cjs
           node tests/eight-continuity-browser.cjs
