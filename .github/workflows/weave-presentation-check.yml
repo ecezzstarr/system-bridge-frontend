@@ -16,6 +16,7 @@ on:
       - 'tests/eight-continuity-browser.cjs'
       - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
+      - 'tests/security-guard-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/file-folder-equipment-browser.cjs'
       - 'tests/file-folder-design-tour-browser.cjs'
@@ -61,6 +62,7 @@ jobs:
           node tests/eight-continuity-browser.cjs
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
+          node tests/security-guard-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
           node tests/standard-website-studio-browser.cjs
