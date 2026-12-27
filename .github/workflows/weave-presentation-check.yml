@@ -26,6 +26,8 @@ on:
       - 'public/weave/file-folder-preview/mechanized/**'
       - 'lib/file-folder-equipment.ts'
       - 'public/weave/file-folder/assets/equipment-photo-atlas.webp'
+      - 'public/weave/file-folder/assets/*instrument*.webp'
+      - 'public/weave/file-folder/assets/public-directory-gateway.webp'
       - 'lib/file-folder-website-*.ts'
       - 'lib/file-folder-hosted-website.ts'
       - 'tests/file-folder-manual-submit-browser.cjs'

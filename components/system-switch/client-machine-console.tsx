@@ -32,17 +32,19 @@ export default function ClientMachineConsole(p:Props){
  const visibleStations=stations.filter(s=>p.visible(s.key))
  const standard=p.tier==='standard'
  const construction:MachineStation[]=['blueprints','materials','parts','formation','boost','systems','connections']
- const photoPositions={gateway:[0,0],interface:[1,0],data:[2,0],network:[3,0],power:[4,0],precision:[0,1],media:[1,1],automation:[2,1],facility:[3,1],material:[4,1]} as const
+ // Each cell is independent, original illustrative equipment artwork. A
+ // station image represents its instrument, not an inventory or runtime claim.
+ const photoPositions:Record<MachineStation,[number,number]>={command:[0,0],blueprints:[1,0],materials:[2,0],parts:[3,0],formation:[0,1],boost:[1,1],systems:[2,1],connections:[3,1],flame:[0,2],commerce:[1,2],enterprise:[2,2],library:[3,2],sound:[0,2]}
  const stationControl=(s:Station)=>{
-  const [column,row]=photoPositions[equipmentForm(s.equipment)]
+  const [column,row]=photoPositions[s.key]
   return <button key={s.key} type="button" data-machine-station={s.key} onClick={()=>p.onEnter(s.key)} className={standard?'ff-machine-instrument-control':undefined}>
-   {standard&&<span aria-hidden="true" className="ff-machine-face" style={{backgroundPosition:(column*25)+'% '+(row?'91%':'9%')}}/>}
+   {standard&&<span aria-hidden="true" className="ff-machine-face" data-standard-instrument-photo={s.key} style={{backgroundPosition:(column*100/3)+'% '+(row*50)+'%'}}/>}
    <span>{s.label}{s.metric&&<small>{s.metric}</small>}</span><ArrowRight className="size-4 shrink-0"/>
   </button>
  }
 
  const forms:Record<ReturnType<typeof equipmentForm>,MachineForm>={gateway:'gateway',interface:'console',data:'records',network:'network',power:'cycle',precision:'console',media:'media',automation:'flame',facility:'assembly',material:'logistics'}
- const hostingInstrument=<div className="ff-machine-host"><div className="ff-machine-section-title"><Globe2 className="size-5"/><div><h2>Publish and host</h2><p>Make authorized systems public without exposing your operating records.</p></div></div><WebsiteOperatingInstrument fileNumber={p.fileNumber}/><div className="ff-machine-links mt-3">
+ const hostingInstrument=<div className="ff-machine-host"><div className="ff-machine-section-title"><Globe2 className="size-5"/><div><h2>Publish and host</h2><p>Make authorized systems public without exposing your operating records.</p></div></div><WebsiteOperatingInstrument fileNumber={p.fileNumber} showHardware={standard}/><div className="ff-machine-links mt-3">
    <Link href="/client/system-store">System Store release <ArrowRight className="size-4"/></Link><Link href="/market">Public Customer Market <ArrowRight className="size-4"/></Link>
   </div></div>
  return <section className="ff-machine-console" aria-label="Your private mechanized File Folder" data-mechanized-owner-console data-machine-tier={p.tier}>

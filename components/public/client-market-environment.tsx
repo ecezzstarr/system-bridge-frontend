@@ -177,7 +177,7 @@ export function ClientMarketEnvironment({
               {enterpriseUrl&&<Link href={enterpriseUrl} className={`inline-flex items-center gap-2 rounded-full border px-4 py-3 text-[10px] font-black uppercase tracking-wider ${style.glass}`}><Crown className="h-4 w-4"/>Enterprise Door</Link>}
             </div>
           </div>
-          {serviceProfile?<div className="service-directory-console"><p>Service booking · request a preference</p><h2>Choose from {offers.length} published {offers.length===1?'service':'services'}</h2><div className="service-directory-list">{offers.map(offer=><a key={offer.id} href={'#offer-'+offer.id}><span>{offer.name}</span><ArrowRight size={16}/></a>)}</div><p>Availability is confirmed by the business after your request.</p></div>:<Architecture level={level} preset={config.preset}/>}
+          {serviceProfile?<div className="service-directory-console"><div className="service-instrument-heading"><img src="/weave/file-folder/assets/service-request-instrument.webp" width={560} height={560} alt="" loading="lazy" decoding="async"/><p>Service booking · request a preference</p></div><h2>Choose from {offers.length} published {offers.length===1?'service':'services'}</h2><div className="service-directory-list">{offers.map(offer=><a key={offer.id} href={'#offer-'+offer.id}><span>{offer.name}</span><ArrowRight size={16}/></a>)}</div><p>Availability is confirmed by the business after your request.</p></div>:<Architecture level={level} preset={config.preset}/>}
         </div>
       </div>
       {!serviceProfile&&<div className={`h-16 bg-gradient-to-b ${style.ground}`}/>}

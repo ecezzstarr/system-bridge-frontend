@@ -18,3 +18,8 @@ A synthetic verified Standard owner at 360px and 393px had layered fixed navigat
 ## Validation
 
 Use the existing isolated browser fixtures, including 320px, 360px, 393px, landscape and desktop viewports, and the public directory/service request synthetic fixture. No actual Client credentials, payments, published sites or real booking transactions are required. Physical Android hardware and a real owner's account require that owner's confirmation; the tests are browser emulation, not a claim of an actual device test.
+
+## Original realistic artwork and Client photos
+- Replaced repeated generic station portraits with the original twelve-cell Standard instrument atlas, with distinct control, blueprint, materials, assembly, boost, system, networking, Flame, commerce, enterprise and research machinery. The public directory gateway, website hosting instrument and service-request terminal now use original optimized WebP artwork. These are visual instrument concepts, not photographs of actual owned hardware or verified capacity.
+- A Client can optionally prepare one of their own photos in Website Studio. The browser re-encodes the pixels as a small opaque WebP; the server accepts only a bounded single VP8 image chunk with checked dimensions and a descriptive alt text. No remote image fetch, script, SVG, animation, or general upload is allowed. Metadata-bearing extra chunks are rejected.
+- A photo remains private until the owner saves and explicitly publishes the reviewed website. The public directory receives only a published photo-presence flag and lazy-loads a bounded image from the published snapshot endpoint. An unpublished or inactive website returns 404 for the image. No placeholder photo is presented as the work of a real hosted business.

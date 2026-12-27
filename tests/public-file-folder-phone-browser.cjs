@@ -9,7 +9,7 @@ const link=({href,children,prefetch,...props})=>React.createElement('a',{href,..
 const load=(file,deps={})=>{const m={exports:{}};const compiled=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:1,target:9,jsx:4,esModuleInterop:true}}).outputText;new Function('module','exports','require',compiled)(m,m.exports,n=>Object.hasOwn(deps,n)?deps[n]:n.endsWith('.css')?{}:n==='next/link'?link:require(n));return m.exports}
 const config={platformName:'Fixture Riverside',logoUrl:'',marketSection:'Services',tagline:'Independent studio services',featuredMessage:'Choose a service and tell us when you prefer to visit.',sign:'Studio',preset:'radiant_arcade',story:null}
 const catalog=[{public_slug:'fixture-riverside',name:'Fixture Riverside',description:'Photo and creative studio services.',environment_config:config,offer_count:2,has_storefront:false,has_market_hall:false,has_products:false,has_services:true}]
-const websites=[{slug:'fixture-lumen',name:'Fixture Lumen',headline:'Handcrafted ceramics for daily living',theme:'commerce',membersEnabled:false},{slug:'fixture-inner',name:'Fixture Inner Circle',headline:'Independent learning platform',theme:'platform',membersEnabled:true}]
+const websites=[{slug:'fixture-lumen',name:'Fixture Lumen',headline:'Handcrafted ceramics for daily living',theme:'commerce',membersEnabled:false,hasHeroImage:true},{slug:'fixture-inner',name:'Fixture Inner Circle',headline:'Independent learning platform',theme:'platform',membersEnabled:true}]
 const sql=async(strings)=>strings.join('').includes('GROUP BY s.public_slug')?[]:catalog
 const helper=load('lib/public-file-folder-directory.ts')
 const market=load('app/market/page.tsx',{'@/lib/client-business-store':{getBusinessDb:()=>sql,ensureClientBusinessStoreSchema:async()=>{},normalizeStoreEnvironmentConfig:c=>c},'@/lib/file-folder-website-store':{listPublishedWebsiteDirectory:async()=>websites},'@/lib/public-file-folder-directory':helper}).default
@@ -35,11 +35,12 @@ const html=(markup,route)=>'<!doctype html><html lang="en" class="overflow-x-hid
   const b=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process']:[]}: {})
   try{
    const context=await b.newContext({viewport:{width,height:800},reducedMotion:'reduce',serviceWorkers:'block',isMobile:true,hasTouch:true})
-   await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname===fixturePath)return r.fulfill({contentType:'text/html',body:html(u.searchParams.has('service')?booking:u.searchParams.has('filtered')?filtered:directory,u.searchParams.has('service')?'market/[slug]':'market')});if(u.pathname.startsWith('/api/'))return r.abort();return r.continue()})
+   await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname===fixturePath)return r.fulfill({contentType:'text/html',body:html(u.searchParams.has('service')?booking:u.searchParams.has('filtered')?filtered:directory,u.searchParams.has('service')?'market/[slug]':'market')});if(u.pathname==='/web/fixture-lumen/image')return r.fulfill({contentType:'image/webp',body:fs.readFileSync('public/weave/file-folder/assets/website-hosting-instrument.webp')});if(u.pathname.startsWith('/api/'))return r.abort();return r.continue()})
    const page=await context.newPage()
    await page.goto(origin+fixturePath);await page.getByRole('heading',{name:'Discover Client enterprises'}).waitFor()
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
    assert.equal(await page.getByRole('link',{name:/Fixture Lumen/}).count(),1)
+   assert.equal(await page.locator('img.public-directory-site-photo').count(),1)
    if(process.env.WEAVE_PUBLIC_PHONE_SCREENSHOT_DIR){fs.mkdirSync(process.env.WEAVE_PUBLIC_PHONE_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.WEAVE_PUBLIC_PHONE_SCREENSHOT_DIR+'/public-directory-'+width+'.png'});await page.locator('#hosted-sites').screenshot({path:process.env.WEAVE_PUBLIC_PHONE_SCREENSHOT_DIR+'/public-listings-'+width+'.png'})}
    await page.goto(origin+fixturePath+'?filtered=1')
    assert.equal(await page.getByRole('link',{name:'Services',exact:true}).getAttribute('aria-current'),'page')

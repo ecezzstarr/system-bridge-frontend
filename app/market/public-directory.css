@@ -26,3 +26,10 @@
 .public-directory-chassis>p{font-weight:500!important;line-height:1.55;color:#35535a}
 .public-directory-chassis .public-directory-filters a{font-weight:650!important}
 .public-directory-screen h3{font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:700!important}
+
+.public-directory-port.public-directory-photo{display:block;max-width:560px;border:1px solid #af9666;border-radius:9px;background:#d4d3ca;padding:0;overflow:hidden;box-shadow:inset 0 1px white,0 4px 12px #19423f30}
+.public-directory-port.public-directory-photo:before{display:none}
+.public-directory-photo img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}
+@media(max-width:767px){.public-directory-photo img{max-height:175px;object-fit:cover;object-position:center 62%}}
+
+.public-directory-site-photo{display:block;width:100%;height:125px;object-fit:cover;border-radius:4px;border:1px solid #8ca39a;margin:0 0 10px}

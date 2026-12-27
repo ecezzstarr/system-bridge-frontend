@@ -41,3 +41,7 @@
 [data-public-service-profile=true] [data-customer-door-offers-layout]>aside>section :is(p,span){color:#244b4d!important}
 [data-public-service-profile=true] [data-customer-door-offers-layout]>aside>section .bg-black\/20{background:#e1e9de!important}
 [data-public-service-profile=true] [data-customer-door-offers-layout]>aside>section a{min-height:44px}
+
+.service-instrument-heading{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.service-instrument-heading img{width:92px;height:auto;aspect-ratio:1;object-fit:cover;border:1px solid #b49b69;border-radius:7px;flex:none}
+.service-instrument-heading p{font-size:13px;font-weight:650;line-height:1.4}

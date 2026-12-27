@@ -57,6 +57,11 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    assert.ok(await ownerConsole.getByText('2 pieces in inventory',{exact:true}).count()>0)
    assert.equal(await ownerConsole.getByText('Owner: Platform fixture',{exact:true}).count(),1)
    assert.equal(await ownerConsole.locator('[data-standard-operating-line] [data-machine-station]').count(),12)
+   const photos=ownerConsole.locator('[data-standard-instrument-photo]')
+   assert.equal(await photos.count(),12,'Each Standard control has a distinct instrument photo')
+   assert.equal(new Set(await photos.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).backgroundPosition))).size,12)
+   assert.match(await photos.first().evaluate(n=>getComputedStyle(n).backgroundImage),/standard-instrument-photo-atlas\.webp/)
+
    if(phone){
      await page.evaluate(()=>window.scrollTo(0,0))
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
