@@ -12,7 +12,10 @@ for(const source of [signedIn, publicPage, canonical]){
 }
 assert.ok(ground.indexOf('<CompanyGroundWorkspace role={role}')<ground.indexOf('<svg'))
 assert.match(ground,/allowed = own \|\| role==='visitor'/)
-assert.match(ground,/owner&&role==='client'.*data-ground-private-estate/)
+const ownerEntrances=ground.match(/\{owner&&role==='client'&&<>([\s\S]*?)<\/>\}/)?.[1]
+assert.ok(ownerEntrances,'private entrances require the Client owner')
+assert.match(ownerEntrances,/<Link[^>]*data-ground-private-estate/)
+assert.match(ownerEntrances,/<button[^>]*onClick=\{onCommunity\}[^>]*>/)
 assert.match(ground,/aria-current=\{index===active/)
 assert.doesNotMatch(ground,/<canvas|<img|<video/)
 for (const path of ['/admin/dashboard','/agent/dashboard','/bridger/dashboard','/client/dashboard']) assert.ok(ground.includes(path))

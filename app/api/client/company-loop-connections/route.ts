@@ -5,7 +5,7 @@ import {resolveClientToken} from '@/lib/client-vault'
 import {ensureWeaveOpenWorldSchema} from '@/lib/weave-open-world-store'
 import {resolveEventStatus} from '@/lib/weave-event'
 import {getFlameEvent} from '@/lib/weave-event-store'
-import {BURNING_RIVER_LOOP,getCountryFormationCollaborationPeriod,getWorldCollaborationPeriod,WORLD_COLLABORATION_LOOPS} from '@/lib/weave-world-collaboration-period'
+import {BURNING_RIVER_LOOP,getCountryFormationCollaborationPeriod,getSelfUpliftmentWorldPeriod,getWorldCollaborationPeriod,WORLD_COLLABORATION_LOOPS} from '@/lib/weave-world-collaboration-period'
 import {notifyUser} from '@/lib/deposit-notifications'
 
 export const dynamic='force-dynamic'
@@ -91,6 +91,8 @@ export async function GET(request:NextRequest){
           WHERE id=${domain.id}::uuid)
       ORDER BY b.activated_at DESC LIMIT 40
     `
+    const now=new Date()
+    const selfUpliftment=getSelfUpliftmentWorldPeriod(now)
     return NextResponse.json({
       success:true,domainId:String(domain.id),worldSlot:Number(domain.world_slot),
       // Owner identity is returned only by this authenticated Client endpoint.
@@ -114,7 +116,8 @@ export async function GET(request:NextRequest){
         requestNote:String(c.request_note||'').slice(0,240),
         createdAt:c.created_at,respondedAt:c.responded_at,
       })),
-      loop:getCountryFormationCollaborationPeriod()?.key??BURNING_RIVER_LOOP,
+      loop:selfUpliftment?.key??getCountryFormationCollaborationPeriod(now)?.key??BURNING_RIVER_LOOP,
+      ...(selfUpliftment?{newFormationOpen:false}:{}),
       loops:WORLD_COLLABORATION_LOOPS,
     },{headers:{'Cache-Control':'private, no-store'}})
   }catch(error){
@@ -144,13 +147,19 @@ export async function POST(request:NextRequest){
         {headers:{'Cache-Control':'private, no-store'}})
     }
     const now=new Date()
+    const selfUpliftment=getSelfUpliftmentWorldPeriod(now)
     const countryPeriod=getCountryFormationCollaborationPeriod(now)
-    const legacyEvent=countryPeriod?null:await getFlameEvent()
+    const legacyEvent=countryPeriod||selfUpliftment?null:await getFlameEvent()
     const period=countryPeriod??getWorldCollaborationPeriod(now,Boolean(legacyEvent&&
       (legacyEvent.effectiveStatus||resolveEventStatus(legacyEvent))==='active'))
-    if(!period)
-      return NextResponse.json({error:'Business collaboration is not open in the current Company Loop.'},{status:409})
+    // Previously initiated work keeps its original loop key. Loop 3 has not
+    // authorized creating new invitations or proposals. Existing actions
+    // still pass the participant, consent, state and ownership predicates below.
+    const continuing=selfUpliftment&&['respond_connection','accept_project','contribute_system'].includes(action)
+    if(!period&&!continuing)
+      return NextResponse.json({error:'Business collaboration is not open for new formation in the current Company Loop.'},{status:409})
     if(action==='request_connection'){
+      if(!period)return NextResponse.json({error:'New invitations are not open in the current Company Loop.'},{status:409})
       const targetId=String(payload.targetDomainId||'')
       if(!uuid.test(targetId)||targetId===String(domain.id))
         return NextResponse.json({error:'Select another real File Folder world'},{status:400})
@@ -195,7 +204,7 @@ export async function POST(request:NextRequest){
         content:'Another Client domain has invited you to form a business and systems connection. Open your shared world to accept or decline.',
         fromUserId:String(domain.client_id),
         fromUserName:'WEAVE Company Loop',
-        link:'/flame-event/world#domains',
+        link:'/system-switch/world#connections',
       }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,status:'pending',connectionId:String(inserted.id)},
         {status:201,headers:{'Cache-Control':'private, no-store'}})
@@ -235,7 +244,7 @@ export async function POST(request:NextRequest){
         content:'A connected Client proposed a joint business or systems project. Your approval is required before either world can contribute an operating system.',
         fromUserId:String(domain.client_id),
         fromUserName:'WEAVE Company Loop',
-        link:'/flame-event/world#domains',
+        link:'/system-switch/world#connections',
       }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,projectId:String(project.id),status:'proposed'},
         {status:201,headers:{'Cache-Control':'private, no-store'}})
@@ -262,7 +271,7 @@ export async function POST(request:NextRequest){
         title:'System Switch · Joint project approved',
         content:'A connected Client accepted your joint system plan. Both worlds can now contribute actual commissioned systems.',
         fromUserId:String(domain.client_id),fromUserName:'WEAVE Company Loop',
-        link:'/flame-event/world#domains',
+        link:'/system-switch/world#connections',
       }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,projectId:String(project.id),status:'active'},
         {headers:{'Cache-Control':'private, no-store'}})
@@ -328,7 +337,7 @@ export async function POST(request:NextRequest){
           :'Your Company Loop invitation was declined. No connection or shared work was created.',
         fromUserId:String(domain.client_id),
         fromUserName:'WEAVE Company Loop',
-        link:'/flame-event/world#domains',
+        link:'/system-switch/world#connections',
       }).catch((error)=>console.error('[Company Loop notification delivery]',error))
       return NextResponse.json({success:true,status:updated.status},
         {headers:{'Cache-Control':'private, no-store'}})

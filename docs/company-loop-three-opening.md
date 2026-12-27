@@ -28,3 +28,18 @@ Doors, shared estates, client-private access, and route authorization remain.
 The same instrument controls remain accessible on devices without WebGL.
 Individual progress is real verified participation, not an animated
 representation of earnings or an invented account balance.
+
+## Client work at the handoff
+
+Existing Loop 1 and 2 records retain their originating keys. Pending
+invitations and existing project proposals can be answered by the authorized
+recipient; actual active systems may be contributed only by their owners to
+an accepted project. New invitations and project proposals remain closed
+until separately authorized for Loop 3. A stale or unavailable Burning River
+status cannot reopen or interrupt the handoff. No new financial or commercial
+permissions, payouts, ownership changes or schema migrations are introduced.
+
+The shared Company Event Ground exposes the existing Client connections
+panel to the authenticated owner, and new collaboration notices open that
+panel on the canonical System Switch world route. Other positions cannot
+open private Client records through this entrance.
