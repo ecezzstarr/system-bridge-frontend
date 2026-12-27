@@ -16,6 +16,7 @@ import {
   Wallet,
   Waves,
 } from 'lucide-react'
+import { type CheckoutCatalog, exactTrx, formatTransfer, receivingAddress, transferWarning } from '@/lib/file-folder-transfer'
 import { FILE_FOLDER_PRICING, getFileFolderTier } from '@/lib/file-folder-pricing'
 import { normalizeFileFolderTrxReference } from '@/lib/file-folder-payment-reference'
 import { readFileFolderCheckoutResponse } from '@/lib/file-folder-checkout-response'
@@ -59,13 +60,13 @@ export default function FileFolderPurchase({
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [reference, setReference] = useState('')
-  const [wallet, setWallet] = useState('')
+  const [catalog, setCatalog] = useState<CheckoutCatalog | null>(null)
   useEffect(() => {
     let active = true
-    fetch('/api/bridge/file-folder', { cache: 'no-store' })
+    fetch('/api/bridge/file-folder', { cache: 'no-store', redirect: 'error' })
       .then(r => r.ok ? r.json() : null)
-      .then(data => { if (active) setWallet(data?.companyTrxWallet || '') })
-      .catch(() => { if (active) setWallet('') })
+      .then(data => { if (active) setCatalog(data) })
+      .catch(() => { if (active) setCatalog(null) })
     return () => { active = false }
   }, [])
 
@@ -77,7 +78,9 @@ export default function FileFolderPurchase({
 
   const selectedPrice = selectedTier === 'premium' ? PREMIUM_PRICE : Number(proPrice)
   const resolvedTier = getFileFolderTier(selectedPrice, selectedTier)
-  const validPrice = resolvedTier === selectedTier
+  const validPrice = resolvedTier === selectedTier && (selectedTier !== 'pro' || exactTrx(proPrice))
+  const wallet = validPrice && !purchase ? receivingAddress(catalog, selectedTier, selectedPrice) : ''
+  const showTransfer = Boolean(wallet) && !busy && !reference.trim()
 
   const crossingStage = useMemo(() => {
     if (purchase?.status === 'confirmed' && purchase.fileNumber) return 5
@@ -374,13 +377,13 @@ export default function FileFolderPurchase({
               <p className="text-[8px] font-black uppercase tracking-[.22em] text-sky-200">TRX checkout</p>
             </div>
             <p className="mt-4 text-xs leading-6 text-stone-400">
-              Send the exact amount in TRX on the TRON network to the company wallet, then submit the transaction hash.
+              {transferWarning}
             </p>
             <div className="mt-6 border-y border-white/8 py-4">
               <p className="text-[8px] uppercase tracking-[.15em] text-stone-500">File Folder value</p>
               <p className="mt-1 text-2xl font-black text-white"><UsdValue trx={Number.isFinite(selectedPrice) ? selectedPrice : '—'} /></p>
-              <p className="mt-2 break-all font-mono text-sm text-stone-200">{wallet || 'Company TRX wallet unavailable. Do not send payment.'}</p>
-              <p className="mt-1 text-[9px] text-stone-500">Send {Number.isFinite(selectedPrice) ? selectedPrice.toLocaleString() : '—'} TRX</p>
+              <p className="mt-2 break-all font-mono text-sm text-stone-200">{showTransfer ? wallet : 'Do not send payment. Check your tier and amount or retain your original proof.'}</p>
+              <p className="mt-1 text-[9px] text-stone-500">{showTransfer && <>Send exactly {formatTransfer(selectedPrice)} TRX on TRON.</>}</p>
             </div>
           </div>
 
@@ -395,7 +398,7 @@ export default function FileFolderPurchase({
                 <label className="mt-4 block text-xs text-stone-200">TRX transaction hash<input className="mt-2 block w-full rounded-xl border border-white/15 bg-black/30 p-3" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="TxID or TRONSCAN link" /></label>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !wallet || !normalizeFileFolderTrxReference(reference)}
                   onClick={submitTrxPurchase}
                   className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full border border-orange-200/25 bg-orange-300/10 px-5 py-3 text-[10px] font-black uppercase tracking-[.16em] text-orange-50 transition hover:bg-orange-300/15 disabled:opacity-30"
                 >
