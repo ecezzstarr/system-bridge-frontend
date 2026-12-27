@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
         `
         // Only a valid signed USDT quote from within this original referral's
         // lifetime may submit delayed proof; Forensics still checks the chain.
-        if(!trustedCrossing&&usdtQuote?.bridgeCode===bridgeCode){
+        if(!trustedCrossing&&usdtQuote&&usdtQuote.bridgeCode===bridgeCode){
           const [quotedCrossing]=await sql`SELECT provider_key,provider_name,flame_name,flame_external_id
             FROM chatgpt_bridge_sessions WHERE code=${bridgeCode}
               AND created_at<=${new Date(usdtQuote.issuedAt).toISOString()}::timestamptz
