@@ -118,3 +118,41 @@ for(const row of approved){
 }
 assert(read('components/flame-training-workshop.tsx').includes('approvedOperationalCurriculum(curriculumReviewed)'))
 assert(read('flame-model/evaluate.py').includes('configured_connection'))
+
+const naturalQuestions=[
+ ['Can you help me build a website for my customers?','website_setup'],
+ ['Echo, how do I make a business website?','website_setup'],
+ ['I want to create a platform where people can register','website_setup'],
+ ['Could you see whether my website is live?','check_website_hosting'],
+ ['Echo, can you tell me if my website is published?','check_website_hosting'],
+ ['Is my website live?','check_website_hosting'],
+ ['Has my website been published?','check_website_hosting'],
+ ['What is my website hosting status?','check_website_hosting'],
+ ['How many customer door orders are recorded?','check_customer_door'],
+ ['What is the status of my customer door?','check_customer_door'],
+ ['Which modules are connected?','check_module_connections'],
+ ['How many module connections are active?','check_module_connections'],
+ ['What are my system connections?','check_module_connections'],
+ ['Could you tell me if I already collected my free prospect?','check_daily_prospect'],
+ ['Have I already claimed my daily free prospect?','check_daily_prospect'],
+ ['Check my website status','check_website_hosting'],
+ ['Check my Customer Door orders','check_customer_door'],
+ ['Review my system connections','check_module_connections'],
+ ['Help me host my own website','website_setup'],
+ ['What orders have my customers placed today?','check_customer_orders_day'],
+ ['Which parts are installed in my business system?','check_installed_parts'],
+]
+const boundary=[
+ 'publish my website','check my website and publish it','do not check my website','can you buy a domain for my website?',
+ 'save my private website draft and publish','pay supplier','send payment','claim my free prospect and notify clients',
+ 'show me someone else’s orders','how much money did my customers pay today?',
+ 'can you tell me whether another client’s website is published?','do not claim my free prospect',
+ 'I want my customers to pay their fees automatically','Could you save this website draft and charge my wallet?',
+ 'open it','do it','I want to publish a website and buy parts','is my website live and can you publish it?',
+ 'Could you check the release and restart the laptop?','Tell me my customer door orders for December 27',
+ 'How do I claim a free prospect?', 'Do not save my private website draft: A | B | C | platform'
+]
+
+for(const [phrase,kind] of naturalQuestions)assert.equal(e.flameOperationIntent(phrase)?.kind,kind,phrase)
+for(const phrase of boundary)assert(!['claim_daily_prospect','save_website_draft','check_customer_orders_day','check_installed_parts'].includes(e.flameOperationIntent(phrase)?.kind),phrase)
+console.log('Natural-language read-only phrases and mutation boundaries passed')

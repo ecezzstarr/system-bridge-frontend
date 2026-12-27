@@ -65,8 +65,8 @@ const riverCalls=fs.readFileSync(path.join(root,'app/api/bridger/river-calls/rou
 assert.ok(riverCalls.includes('fee=0')&&!riverCalls.includes('UPDATE wallets'),
   'New Bridger River calls must be free and leave wallet balances alone')
 const ownerEarnings=fs.readFileSync(path.join(root,'lib/client-owner-earnings.ts'),'utf8')
-assert.ok(ownerEarnings.includes("OWNER_COST_CURRENCIES = ['FLAME COIN','NGN'"),
-  'File Folder expense validation must match its current SQL check and stored values')
+assert.ok(ownerEarnings.includes("OWNER_COST_CURRENCIES = ['TRX','FLAME COIN','NGN'")&&ownerEarnings.includes("const accountingCurrency=input.currency==='TRX'?'FLAME COIN':input.currency")&&ownerEarnings.includes("accountingCurrency,input.description.trim()"),
+  'Native TRX input must use the established stored accounting code without conversion or historical rewrite')
 const customerDoor=fs.readFileSync(path.join(root,'lib/customer-door-settlement.ts'),'utf8')
 assert.ok(customerDoor.includes("'FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'"),
   'Existing Customer Door offers must remain purchasable through verified wallet settlement')
@@ -78,8 +78,8 @@ assert.ok(checkout.includes("'FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'"),
 assert.ok(checkout.includes('displayCurrencyName(currency)'),
   'Customer Door checkout should display the public currency name')
 const ownerPanel=fs.readFileSync(path.join(root,'components/system-switch/client-owner-earnings-panel.tsx'),'utf8')
-assert.ok(ownerPanel.includes("const currencies=['FLAME COIN','NGN'"),
-  'Owner cost options must match the financial database constraint')
+assert.ok(ownerPanel.includes("const currencies=['TRX','NGN'")&&ownerEarnings.includes("currency='FLAME COIN'"),
+  'Owner cost display uses native TRX while the existing ledger accounting code is retained')
 assert.ok(ownerPanel.includes("useState('USD')") && ownerPanel.includes("'NGN','USD','EUR'"),
   'Owner cost form must not default to a value rejected by its SQL constraint')
 assert.ok(!ownerPanel.includes("row.currency!=='SYSTEM SWITCH'"),

@@ -19,6 +19,25 @@ export function flameOperationIntent(message:string){
  const websiteQuestion=q.replace(/^echo[, ]+/,'')
  if(/^(?:(?:help(?: me)?|guide me(?: through)?|how (?:do|can|should) i) (?:to )?(?:set up|setup|create|build|start|host|publish) (?:my own |my |a |the )?(?:website|web site|business website|platform)|(?:website|hosting) setup|help me with (?:my )?(?:website hosting|website setup)|i want to (?:host|build|start|create) (?:my own |my |a )?(?:website|business website|platform))$/.test(websiteQuestion))
   return {kind:'website_setup'} as const
+
+ // Natural questions remain bounded inspections; time-specific/individual
+ // order questions use a separate verified evidence adapter.
+ const readQuestion=q.replace(/^echo[, ]+/,'').replace(/^(?:please\s+|could you\s+|can you\s+|would you\s+)*/,'')
+ if(/^(?:help me (?:to )?(?:build|create|start|host) (?:a|my own|my) (?:business )?website(?: for my customers)?|how (?:do|can) i (?:make|create|build) (?:a|my) (?:business )?website|i want to create a platform where (?:my customers|people) can register)$/.test(readQuestion))
+  return {kind:'website_setup'} as const
+ if(/^(?:(?:see|check|tell me) (?:whether|if) my website is (?:live|published)|is my website live|has my website been published|what is my website(?: hosting)? status)$/.test(readQuestion))
+  return {kind:'check_website_hosting'} as const
+ const orderDay=/^(?:what orders have my customers placed|how many (?:customer door|customer) orders (?:were placed|are recorded)|(?:show|check|list) (?:my )?(?:customer door|customer) orders) (?:on )?(today|yesterday|\d{4}-\d{2}-\d{2})$/.exec(readQuestion)
+ if(orderDay)return {kind:'check_customer_orders_day',day:orderDay[1]} as const
+ if(/^(?:which|what) parts (?:are installed|have been installed) in my (?:business system|systems?|file folder)$/.test(readQuestion)||/^(?:show|check|list) (?:my )?installed (?:build )?parts$/.test(readQuestion))
+  return {kind:'check_installed_parts'} as const
+ if(/^(?:how many (?:customer door|customer) orders (?:are recorded|do i have)|what is my customer door status|what is the status of my customer door)$/.test(readQuestion))
+  return {kind:'check_customer_door'} as const
+ if(/^(?:which (?:modules|systems) are connected|how many (?:system|module) connections are active|what are my system connections)$/.test(readQuestion))
+  return {kind:'check_module_connections'} as const
+ if(/^(?:(?:tell me|check|see) (?:if|whether) i (?:already )?(?:collected|claimed) my (?:daily )?free prospect|have i (?:already )?(?:collected|claimed) my (?:daily )?free prospect)$/.test(readQuestion))
+  return {kind:'check_daily_prospect'} as const
+
  if(phoneFlameStep(q)==='prepare'&&/\b(?:phone|setup)\b/.test(q))return {kind:'navigate',query:PHONE_SETUP_ROUTE,auto:true} as const
  // Imperative, bounded grammar. Questions about how to perform a task
  // must not be treated as authorization to execute it.

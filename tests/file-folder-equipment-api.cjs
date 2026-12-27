@@ -12,8 +12,8 @@ const parts={
  route:{item_key:'manual_route_part',name:'Manual Route',category:'accessible_part',build_effect:'route_capacity',effect_value:1,price_flame_coin:5},
 }
 const code=ts.transpileModule(fs.readFileSync('app/api/client/file-folder-world/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
-async function run(action,item,{token='fixture',active=true,owned=true}={}){
- const mutations=[],reads=[]
+async function run(action,item,{token='fixture',active=true,owned=true,snapshotFailure=false,checkOnly=false}={}){
+ const mutations=[],reads=[];let meter=0
  const sql=async(strings,...values)=>{
   const query=strings.join('?').replace(/\s+/g,' ').trim()
   reads.push(query)
@@ -28,23 +28,27 @@ async function run(action,item,{token='fixture',active=true,owned=true}={}){
  const nop=async()=>{}
  const deps={
   '@/lib/file-folder-equipment':equipment,'@/lib/file-folder-build-compatibility':compatibility,
-  '@/lib/flame-enterprise-plan':{},'@/lib/flame-usage':{withFlameUsage:async(_id,_role,_op,callback)=>callback()},
+  '@/lib/flame-enterprise-plan':{},'@/lib/flame-usage':{withFlameUsage:async(_id,_role,_op,callback)=>{meter++;return callback()}},
   '@/lib/company-flame':{resolveFileFolderFlameAction:v=>v,fileFolderFlameExecution:()=>({execution:'native'})},
   '@/lib/file-folder-platform-projects':{},'@/lib/pro-file-folder-activation':{getProActivationState:async()=>null},
   '@/lib/client-file-folder-tier':{},'@/lib/pro-regional-manager-activation':{},
   'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}},
-  '@/lib/weave-receipts':{issueWeaveReceipt:async()=>({id:'receipt'})},
+  '@/lib/file-folder-equipment-purchase':{purchaseFileFolderEquipment:async input=>{
+    assert.equal(input.clientId,client);assert.equal(input.fileNumber,folder);assert.equal(input.quantity,1);assert.equal(input.ownerRole,'client')
+    if(!item||equipment.equipmentClass(item)==='included'||equipment.equipmentPrice(item.price_flame_coin)===null||!owned)return {ok:false,status:409,purchaseState:'not_committed'}
+    mutations.push({query:'atomic purchase',values:[Number(input.quotedPrice)]});return {ok:true,requestId:input.requestId,orderId:'order',receiptNumber:'receipt',balanceAfter:'4'}
+   },readFileFolderPurchase:async input=>{assert.equal(input.clientId,client);assert.equal(input.fileNumber,folder);return {state:'committed',requestId:input.requestId,orderId:'order',receiptNumber:'receipt',balanceAfter:'4'}}},
   '@/lib/client-file-folder':{getFileFolderDb:()=>sql,ensureClientFileFolderSchema:nop},
   '@/lib/client-vault':{resolveClientToken:async token=>token?client:null},'@/lib/client-money-environment':{ensureClientMoneyEnvironment:nop},
-  '@/lib/client-file-folder-world':{ensureFileFolderWorldSchema:nop,getFileFolderWorldSnapshot:async()=>({inventory:[]})},
+  '@/lib/client-file-folder-world':{ensureFileFolderWorldSchema:nop,getFileFolderWorldSnapshot:async()=>{if(snapshotFailure)throw Error('Synthetic snapshot failure after confirmed purchase');return {inventory:[]}}},
   '@/lib/client-build-economy':{CLIENT_BUILD_SPEED_MAX:5},'@/lib/weave-interaction-motion':{fileFolderMotion:()=>({kind:'river'})},
   '@/lib/system-events':{},'@/lib/client-business-store':{},'@/lib/file-folder-module-connections':{},'@/lib/file-folder-module-runtime':{ensureFileFolderModuleRuntimeSchema:nop}
  }
  const exports={}
  vm.runInNewContext(code,{exports,require:id=>{assert.ok(id in deps,id);return deps[id]},console})
- const req={nextUrl:{pathname:'/api/client/file-folder-world'},headers:{get:()=>token?'Bearer '+token:null},json:async()=>({action,item_key:item?.item_key||'unknown',build_id:build,quantity:1})}
- const response=await exports.POST(req)
- return {...response,mutations,reads}
+ const req={nextUrl:{pathname:'/api/client/file-folder-world',searchParams:new URLSearchParams(checkOnly?'purchaseRequestId=33333333-3333-4333-8333-333333333333':'')},headers:{get:()=>token?'Bearer '+token:null},json:async()=>({action,item_key:item?.item_key||'unknown',build_id:build,quantity:1,quoted_price:String(item?.price_flame_coin??''),request_id:'33333333-3333-4333-8333-333333333333'})}
+ const response=checkOnly?await exports.GET(req):await exports.POST(req)
+ return {...response,mutations,reads,meter}
 }
 ;(async()=>{
  for(const item of [parts.door,parts.kit]){
@@ -56,7 +60,10 @@ async function run(action,item,{token='fixture',active=true,owned=true}={}){
  const unauth=await run('purchase_item',parts.part,{token:''});assert.equal(unauth.status,401);assert.equal(unauth.mutations.length,0)
  const wrong=await run('apply_build_item',parts.route);assert.equal(wrong.status,409);assert.equal(wrong.mutations.length,0);assert.equal(wrong.body.gate,'module_compatibility')
  const inactive=await run('apply_build_item',parts.part,{active:false});assert.equal(inactive.status,409);assert.equal(inactive.mutations.length,0)
- const purchased=await run('purchase_item',parts.part);assert.equal(purchased.status,200);assert.equal(purchased.mutations.length,1);assert.match(purchased.mutations[0].query,/balance_trx=balance_trx-\?/);assert.equal(purchased.mutations[0].values[0],3)
+ const purchased=await run('purchase_item',parts.part);assert.equal(purchased.status,200);assert.equal(purchased.mutations.length,1);assert.equal(purchased.mutations[0].query,'atomic purchase');assert.equal(purchased.meter,0);assert.equal(purchased.body.purchase.state,'committed');assert.equal(purchased.mutations[0].values[0],3)
+ const afterSnapshot=await run('purchase_item',parts.part,{snapshotFailure:true});assert.equal(afterSnapshot.status,200);assert.equal(afterSnapshot.body.world,null);assert.equal(afterSnapshot.body.purchase.state,'committed');assert.equal(afterSnapshot.meter,0)
+ const receipt=await run('purchase_item',parts.part,{checkOnly:true});assert.equal(receipt.body.purchase.receiptNumber,'receipt');assert.equal(receipt.meter,0);assert.equal(receipt.mutations.length,0)
+ const anonStatus=await run('purchase_item',parts.part,{checkOnly:true,token:''});assert.equal(anonStatus.status,401)
  const empty=await run('apply_build_item',parts.part,{owned:false});assert.equal(empty.status,409)
  const applied=await run('apply_build_item',parts.part);assert.equal(applied.status,200);assert.equal(applied.mutations.length,1);assert.match(applied.mutations[0].query,/quantity=quantity-1/);assert.match(applied.mutations[0].query,/client_id=\?::uuid AND file_number=\?/);assert.ok(applied.mutations[0].values.includes(build))
  console.log('Actual File Folder route with synthetic SQL: no unauthorized purchase, negative price, kit/Door misuse or incompatible installation; correct TRX debit and owned scoped installation.')
