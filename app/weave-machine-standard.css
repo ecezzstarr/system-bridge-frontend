@@ -100,3 +100,36 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
  background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important;
 }
 }
+
+/* A private kingdom retains its palette; its shared company account chrome
+   remains the same Weave instrument as the other departments. Do not recolor
+   the Client territory, published websites or the Flame Event. */
+html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header[data-weave-account-header="true"] {
+ --background:#f5f6f3;
+ --foreground:var(--weave-industry-ink);
+ --primary:#123e46;
+ --muted:#e2e9e4;
+ --muted-foreground:#435968;
+ --border:#aeb7b1;
+ --ring:#146185;
+ color:var(--weave-industry-ink)!important;
+ background:var(--weave-industry-chassis)!important;
+ border-color:var(--weave-machine-trim)!important;
+ box-shadow:inset 0 1px 1px #fff,inset 0 -2px #a68a5570,0 3px 0 #85948e80,0 6px 15px #17333825!important;
+ border-radius:var(--weave-work-radius,.875rem);
+}
+html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header :is([data-weave-account-owner],[data-weave-account-department],[data-phone-chrome="interaction"],[data-phone-chrome="value"],[data-weave-flame-entry],[data-weave-live-word]) {
+ color:var(--weave-industry-ink)!important;text-shadow:none;
+}
+html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header svg {color:#23535c}
+html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header [data-weave-account-menu]{
+ background:var(--weave-industry-panel,#f7f8f5)!important;
+ color:#17383f!important;border-color:var(--weave-machine-trim)!important;
+}
+html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header [data-weave-account-menu] :is(a,button,p,span){color:#17383f!important}
+@media(forced-colors:active){
+ html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header[data-weave-account-header="true"]{
+  background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important;
+ }
+ html[data-weave-shell-theme="plus-white-gold"] .weave-client-shell .weave-header :is([data-weave-account-owner],[data-weave-account-department],[data-phone-chrome="interaction"],[data-phone-chrome="value"],[data-weave-flame-entry],[data-weave-live-word],svg,[data-weave-account-menu] :is(a,button,p,span)){color:CanvasText!important}
+}

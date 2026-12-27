@@ -270,9 +270,6 @@
 @media(max-width:767px),(max-height:500px) and (max-width:1000px){
  body:has(.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)){overflow:auto;overscroll-behavior:auto}
  main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation){position:relative;inset:auto;height:auto;min-height:calc(100dvh - 110px);overflow:visible;z-index:20;padding:8px 8px calc(18px + env(safe-area-inset-bottom,0px));background:transparent;color:#17383f}
- main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation) > [data-client-return-weave-open-world]{position:relative;inset:auto;max-width:calc(100% - 58px);margin:0 0 8px;padding:8px 11px;border-radius:8px;background:#173e46!important;color:white!important;line-height:1.3}
- main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation) > .ff-page-actions{display:block;position:absolute;inset:8px 8px auto auto;z-index:35}
- main.weave-file-folder-page[data-client-private-tier="standard"]:has(.ff-machine-console,.ff-machine-operation) > .ff-page-actions nav{max-height:min(60dvh,360px)}
  .ff-machine-console[data-machine-tier="standard"],.ff-machine-operation[data-file-folder-tier="standard"]{height:auto;overflow:visible;overscroll-behavior:auto;padding:10px 9px 22px;border-radius:12px;border:1px solid #9da9a0;background:linear-gradient(135deg,#e6ece7ed,#f6f7f0f1),url('/weave/materials/machined-aluminum.webp')}
  .ff-machine-console[data-machine-tier="standard"] .ff-machine-top{gap:8px;padding:4px 0 10px}
  .ff-machine-console[data-machine-tier="standard"] .ff-machine-top img{width:40px;height:40px}
@@ -347,18 +344,7 @@
     entrance open the same inline chat. Never conceal an opened conversation. */
  body:has(main.weave-file-folder-page[data-client-private-tier="standard"] .ff-machine-console):has([data-weave-flame-entry]) [data-weave-echo-workspace="inline"]:not(:has(button[aria-expanded="true"])){display:none}
 }
-@media(max-width:479px){
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])){
-  grid-template-columns:30px minmax(44px,1fr) repeat(4,42px)!important;grid-template-rows:auto!important;border-radius:11px!important;padding-inline:5px!important;min-height:52px!important;
- }
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) > .weave-company-home{grid-column:1;grid-row:1}
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="presence"]{grid-column:2;grid-row:1}
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="interaction"]{grid-column:3;grid-row:1}
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="value"]{grid-column:4;grid-row:1}
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-weave-flame-entry]{grid-column:5;grid-row:1}
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-phone-chrome="signal"]{grid-column:6;grid-row:1}
- body:has(main.weave-file-folder-page[data-client-private-tier="standard"] :is(.ff-machine-console,.ff-machine-operation)) .weave-header[data-weave-account-header="true"]:not(:has(>[data-weave-inline-live-sound])) [data-weave-account-department]{display:none}
-}
+
 
 .ff-standard-primary-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0;margin:8px 0;padding:6px;border:2px solid #bda26e;border-radius:9px;background:linear-gradient(135deg,#304b50,#142e38);box-shadow:inset 0 2px 8px #071c2580,0 3px 0 #8b754b}
 .ff-standard-primary-rail :is(button,a){min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 3px;border:1px solid #bda26e;border-radius:6px;background:linear-gradient(160deg,#fffff5,#cadad0)!important;color:#164248!important;font-size:12px;font-weight:750;text-decoration:none;box-shadow:inset 0 1px white,inset 0 -3px #56b4a6}
@@ -385,3 +371,48 @@
 .ff-hosting-photo-frame strong{font-size:13px;line-height:1.3;display:block}
 .ff-hosting-photo-frame p{font-size:12px;line-height:1.35;margin-top:4px}
 @media(max-width:340px){.ff-hosting-photo-frame img{width:86px}}
+
+/* The Client entrance belongs to the company chrome. Route controls must
+   follow the shared account header, never sit at a guessed viewport offset. */
+.ff-page-chrome {
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ position:relative;z-index:35;min-width:0;margin:8px 12px 12px;padding:6px 8px;
+ border:1px solid var(--weave-machine-trim,#a68a55);border-radius:.7rem;
+ background:var(--weave-industry-chassis,#e8ecec);
+ box-shadow:var(--weave-machine-bevel,inset 0 1px #fff);
+ color:#17383f;
+}
+.ff-page-chrome .ff-page-back,.ff-page-chrome .ff-page-actions>summary {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+ padding:8px 10px;min-width:0;color:#fffefa!important;text-decoration:none;
+ font-size:12px;font-weight:700;line-height:1.3;
+ background:var(--weave-machine-control,#16484b)!important;
+ border:1px solid var(--weave-machine-trim,#a68a55);border-radius:.5rem;
+ box-shadow:var(--weave-machine-button);
+}
+.ff-page-chrome .ff-page-actions{position:relative;inset:auto;flex:none;z-index:auto}
+.ff-page-chrome .ff-page-actions nav {
+ position:absolute;inset:calc(100% + 6px) 0 auto auto;width:min(290px,calc(100vw - 32px));
+ min-width:0;max-height:min(65dvh,440px);overflow:auto;
+ border-color:var(--weave-machine-trim,#a68a55);background:#f7faf5;color:#17383f!important;
+}
+.ff-page-chrome .ff-page-actions nav p{color:#435968}
+.ff-page-chrome .ff-page-actions nav :is(button,a){color:#17383f!important}
+.ff-page-chrome .ff-page-actions nav :is(button,a):hover{background:#dce8df}
+.ff-page-chrome .ff-page-actions nav button:disabled{opacity:.55}
+@media(max-width:767px),(max-height:500px) and (max-width:1000px) {
+ body:has(.weave-file-folder-page){overflow:auto;overscroll-behavior:auto}
+ main.weave-file-folder-page{
+  position:relative;inset:auto;height:auto;min-height:0;overflow:visible;
+  padding:8px 8px calc(18px + env(safe-area-inset-bottom,0px));background:transparent;
+ }
+ .ff-page-chrome{margin:0 0 8px}
+ .ff-page-chrome .ff-page-back{flex:1;justify-content:flex-start;white-space:normal}
+ .weave-file-folder-page .ff-environment{height:max(440px,calc(100dvh - 180px));min-height:0}
+ .weave-file-folder-page :is(.ff-machine-console,.ff-machine-operation){height:auto;overflow:visible}
+}
+@media(forced-colors:active){
+ .ff-page-chrome,.ff-page-chrome :is(.ff-page-back,.ff-page-actions>summary,.ff-page-actions nav){
+  color:CanvasText!important;background:Canvas!important;border-color:CanvasText!important;box-shadow:none
+ }
+}

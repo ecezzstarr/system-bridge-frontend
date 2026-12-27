@@ -29,7 +29,7 @@ assert(workspace.includes('Number(inventory.get(item.item_key)||0)<1'),'Cannot i
 assert(workspace.includes("isBuildPartCompatible("),'Cannot install an incompatible part')
 assert(workspace.includes('Install on selected build'),'After purchase the user can attach the boost to a build')
 assert(api.includes("action === 'apply_build_item'")&&api.includes("action === 'purchase_item'"),'Backend verifies each action')
-assert(api.includes('balance_trx >= ')&&api.includes('client_file_folder_item_orders'),'Company purchase is verified and recorded')
+const purchase=read('lib/file-folder-equipment-purchase.ts');assert(api.includes('purchaseFileFolderEquipment')&&purchase.includes('balance_trx-COALESCE')&&purchase.includes('client_file_folder_item_orders')&&purchase.includes('weave_receipts'),'Company purchase is verified and recorded')
 assert(api.includes("effectType === 'speed_boost'")&&api.includes('completes_at=CASE'),'Speed boost actually alters persisted completion time')
 assert(api.includes('CLIENT_BUILD_SPEED_MAX'),'Boost has an enforced maximum')
 assert(runtime.includes('export function buildFormationProgress')&&runtime.includes('completes_at'),'Displayed progress derives from persisted dates')

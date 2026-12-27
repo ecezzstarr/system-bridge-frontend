@@ -22,7 +22,7 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
   const browser=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--single-process']:[]}: {})
   try{
    const world={items:parts,blueprints:plans,inventory:[{...parts[0],quantity:0},{...parts[1],quantity:1},{...parts[3],quantity:1}],builds:[{id:buildId,title:'My operations board',blueprint_key:'operations_board',system_type:'operations_board',status:'building',started_at:new Date(Date.now()-3600000).toISOString(),completes_at:new Date(Date.now()+10800000).toISOString(),speed_multiplier:1,applied_parts:[]}],systems:[],platformProjects:[{id:projectId,kind:'hosted_business_platform',title:'Fixture platform',purpose:'A private project brief',completed:0,total:1,technicalLaunchVerified:false,stages:[{blueprintKey:'operations_board',label:'Operations Board',status:'building',buildId,systemId:null}]}],library:[],buildFunding:{publicDoorUnlocked:true,buildSpeedMultiplier:1},customerDoor:{formation_status:'building'}}
-   const actions=[]
+   const actions=[];const purchases=new Map();let discardResponse=width===360||width===393
    let hostingState='not_started'
    const height=width===1280?900:width===844?390:800
    const phone=width<768||height<=500
@@ -35,9 +35,16 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
     if(u.pathname==='/api/client/file-folder-entry')return route.fulfill({json:{success:true,active:true}})
     if(u.pathname==='/api/client/system-switch')return route.fulfill({json:{verified:true,file_folder_tier:'standard',client:user,workshop:{title:'My independent platform',purpose:'Build a service platform',type:'custom'},file_folder_world:world}})
     if(u.pathname==='/api/client/file-folder-world'){
+     if(u.searchParams.has('purchaseRequestId'))return route.fulfill({json:{success:true,purchase:purchases.get(u.searchParams.get('purchaseRequestId'))||{state:'not_confirmed'}}})
      if(route.request().method()==='POST'){
       const body=route.request().postDataJSON();actions.push(body)
-      if(body.action==='purchase_item'){assert.equal(body.item_key,parts[0].item_key);assert.equal(body.quantity,1);world.inventory[0].quantity++}
+      if(body.action==='purchase_item'){
+       assert.equal(body.item_key,parts[0].item_key);assert.equal(body.quantity,1);assert.equal(body.quoted_price,'3');assert.match(body.request_id,/^[a-f0-9-]{36}$/i)
+       let purchase=purchases.get(body.request_id)
+       if(!purchase){world.inventory[0].quantity++;purchase={state:'committed',requestId:body.request_id,orderId:'fixture-order',receiptNumber:'WEAVE-PUR-FIXTURE'};purchases.set(body.request_id,purchase)}
+       if(discardResponse){discardResponse=false;return route.abort()}
+       return route.fulfill({json:{success:true,world,purchase}})
+      }
       else if(body.action==='apply_build_item'){assert.equal(body.item_key,parts[0].item_key);assert.equal(body.build_id,buildId);assert.equal(world.inventory[0].quantity,1);world.inventory[0].quantity--;world.builds[0].applied_parts.push({id:'fixture-part',item_key:parts[0].item_key,name:parts[0].name,effect_type:'component',effect_value:1})}
       else throw new Error('Unexpected fixture write: '+body.action)
      }
@@ -129,10 +136,39 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    assert.equal(await inspector.getByText('3 TRX',{exact:true}).count(),1)
    assert.equal(await inspector.getByRole('button',{name:'Install on selected build'}).isEnabled(),false)
    await inspector.getByRole('button',{name:'Acquire · 3 TRX',exact:true}).click()
+   const review=page.getByRole('region',{name:'Review equipment purchase'});await review.waitFor()
+   assert.match(await review.innerText(),/3 TRX each.*2 Flame units/)
+   assert.equal(actions.length,0)
+   await review.getByRole('button',{name:'Confirm purchase'}).click()
+   if(width===360||width===393){
+     const pending=page.getByRole('region',{name:'Pending equipment purchase'})
+     await pending.waitFor()
+     await page.getByText('Connection interrupted. Your original purchase reference is saved.',{exact:false}).waitFor()
+     assert.equal(actions.length,1);assert.equal(purchases.size,1)
+     // Same browser storage survives missing response and can recover
+     const persisted=await page.evaluate(()=>Object.entries(localStorage).find(([k])=>k.startsWith('weave:equipment-pending:v1:'))?.[1])
+     assert.equal(JSON.parse(persisted).request_id,actions[0].request_id)
+     if(width===360){
+       await pending.getByRole('button',{name:'Retry original purchase'}).click()
+       await pending.waitFor({state:'hidden'})
+       assert.equal(actions.length,2);assert.equal(actions[0].request_id,actions[1].request_id)
+     }else{
+       await page.reload({waitUntil:'domcontentloaded'})
+       await ownerConsole.waitFor({timeout:45000})
+       await ownerConsole.locator('[data-machine-station="parts"]').click()
+       await bench.waitFor({timeout:45000})
+       await pending.waitFor()
+       await pending.getByRole('button',{name:'Check receipt'}).click()
+       await pending.waitFor({state:'hidden'})
+       assert.equal(actions.length,1,'Reload receipt recovery is read only')
+       await bench.getByLabel('Active construction').selectOption(buildId)
+       await bench.getByLabel('Search capability parts').fill('Basic Interface')
+     }
+   }
    await page.waitForFunction(()=>{const button=[...document.querySelectorAll('[data-ff-selected-equipment] button')].find(b=>b.innerText==='Install on selected build');return button&&!button.disabled},null,{timeout:20000})
    await inspector.getByRole('button',{name:'Install on selected build'}).click()
    await page.waitForFunction(()=>{const button=[...document.querySelectorAll('[data-ff-selected-equipment] button')].find(b=>b.innerText==='Install on selected build');return button&&button.disabled})
-   assert.deepEqual(actions.map(a=>a.action),['purchase_item','apply_build_item'])
+   assert.deepEqual(actions.map(a=>a.action),[...(width===360?['purchase_item','purchase_item']:['purchase_item']),'apply_build_item'])
    assert.equal(await inspector.getByRole('button',{name:'Install on selected build'}).isEnabled(),false)
    assert.equal(await bench.getByText('Included · 0 TRX').count(),1)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
@@ -156,7 +192,7 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
     await page.getByRole('button',{name:'Use project brief'}).click()
     assert.equal(await page.getByLabel('Website name').inputValue(),'Fixture platform')
     assert.equal(await page.getByLabel('About your website').inputValue(),'A private project brief')
-    assert.deepEqual(actions.map(a=>a.action),['purchase_item','apply_build_item'],'hosting and project handoff perform no hidden writes')
+    assert.deepEqual(actions.map(a=>a.action),[...(width===360?['purchase_item','purchase_item']:['purchase_item']),'apply_build_item'],'hosting and project handoff perform no hidden writes')
    }
    console.log(width+'px: rendered equipment inspector, exact TRX price, compatibility, acquired inventory, applied part, inclusion and assembly passed.')
    await context.close()

@@ -5,6 +5,7 @@ import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { deriveProductiveInfrastructure } from '@/lib/file-folder-productive-infrastructure'
 import { UsdValue, useUsdValue } from '@/components/usd-value'
 import { equipmentClass,isInstallableEquipment,equipmentPrice } from '@/lib/file-folder-equipment'
+import { equipmentPurchaseQuote,equipmentPurchaseTotal,exactCommittedPurchase,pendingEquipmentPurchaseKey,readPendingEquipmentPurchase,type EquipmentPurchaseRequest } from '@/lib/file-folder-purchase-continuity'
 import { EquipmentRender } from './file-folder-equipment-render'
 import { isBuildPartCompatible } from '@/lib/file-folder-build-compatibility'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
@@ -160,6 +161,29 @@ export default function FileFolderOpenWorld({
   const [district, setDistrict] = useState(initialDistrict)
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
+  const [purchaseReview,setPurchaseReview]=useState<EquipmentPurchaseRequest|null>(null)
+  const [pendingPurchase,setPendingPurchase]=useState<EquipmentPurchaseRequest|null>(null)
+  const [purchaseStorageError,setPurchaseStorageError]=useState(false)
+  const purchaseBusy=useRef(false)
+  const purchaseReviewRef=useRef<HTMLDivElement>(null)
+  const pendingPurchaseRef=useRef<HTMLDivElement>(null)
+  const purchaseStorageKey=pendingEquipmentPurchaseKey(fileNumber,worldApiPath)
+  useEffect(()=>{
+    setPurchaseReview(null);setPendingPurchase(null);setPurchaseStorageError(false)
+    try{setPendingPurchase(readPendingEquipmentPurchase(window.localStorage,purchaseStorageKey))}
+    catch{setPurchaseStorageError(true)}
+  },[purchaseStorageKey])
+  useEffect(()=>{
+    const sync=(event:StorageEvent)=>{if(event.key===purchaseStorageKey)try{setPendingPurchase(readPendingEquipmentPurchase(window.localStorage,purchaseStorageKey));setPurchaseReview(null)}catch{setPurchaseStorageError(true)}}
+    window.addEventListener('storage',sync)
+    return ()=>window.removeEventListener('storage',sync)
+  },[purchaseStorageKey])
+  useEffect(()=>{
+    if(purchaseReview){purchaseReviewRef.current?.scrollIntoView({block:'center',behavior:'auto'});purchaseReviewRef.current?.querySelector('button')?.focus({preventScroll:true})}
+    else if(pendingPurchase&&!busy)pendingPurchaseRef.current?.scrollIntoView({block:'center',behavior:'auto'})
+  },[purchaseReview,pendingPurchase,busy])
+
+
   const [now, setNow] = useState(Date.now())
   const [systemDrafts, setSystemDrafts] = useState<Record<string, string>>({})
   const [systemEvidence, setSystemEvidence] = useState<Record<string, string>>({})
@@ -275,7 +299,69 @@ export default function FileFolderOpenWorld({
     return map
   },[world?.blueprints])
 
+  const recoverPurchase=async(request:EquipmentPurchaseRequest,checkOnly:boolean)=>{
+    if(purchaseBusy.current)return false
+    purchaseBusy.current=true;setBusy(request.item_key);setMessage('')
+    try{
+      const token=getClientToken()
+      if(!token)throw new Error('Client login required. The saved purchase has not been removed.')
+      const response=await fetch(checkOnly?worldApiPath+'?purchaseRequestId='+encodeURIComponent(request.request_id):worldApiPath,{
+        method:checkOnly?'GET':'POST',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        ...(checkOnly?{cache:'no-store'}:{body:JSON.stringify(request)}),
+      })
+      const body=await response.json()
+      if(response.ok&&exactCommittedPurchase(body.purchase,request)){
+        // Clear only this exact acknowledged purchase. A different tab may
+        // have replaced the stored operation; never remove its reference.
+        const current=readPendingEquipmentPurchase(window.localStorage,purchaseStorageKey)
+        if(current?.request_id===request.request_id)window.localStorage.removeItem(purchaseStorageKey)
+        setPendingPurchase(null)
+        setMessage('Equipment purchase recorded. Receipt '+body.purchase.receiptNumber+'. No repeat charge.')
+        if(body.world){setWorld(body.world);onWorldChange?.(body.world)}
+        else{
+          try{const r=await fetch(worldApiPath,{headers:{Authorization:'Bearer '+token},cache:'no-store'});const b=await r.json();if(r.ok&&b.world){setWorld(b.world);onWorldChange?.(b.world)}}catch{}
+        }
+        return true
+      }
+      if(!checkOnly&&body.purchaseState==='not_committed'){
+        const current=readPendingEquipmentPurchase(window.localStorage,purchaseStorageKey)
+        if(current?.request_id===request.request_id)window.localStorage.removeItem(purchaseStorageKey)
+        setPendingPurchase(null)
+        setMessage(body.error||'Purchase did not commit. Review before buying again.')
+      }else setMessage(body.error||'Purchase not yet confirmed. Check the original receipt or retry this exact request; do not buy again.')
+      return false
+    }catch{
+      setMessage('Connection interrupted. Your original purchase reference is saved. Check its status or retry the same request.')
+      return false
+    }finally{purchaseBusy.current=false;setBusy('');notifyFlameUsage()}
+  }
+  const confirmEquipmentPurchase=async()=>{
+    if(!purchaseReview||purchaseBusy.current||purchaseStorageError)return
+    const persist=async()=>{try{
+      const existing=readPendingEquipmentPurchase(window.localStorage,purchaseStorageKey)
+      if(existing){setPendingPurchase(existing);setPurchaseReview(null);setMessage('An earlier purchase is awaiting confirmation.');return}
+      window.localStorage.setItem(purchaseStorageKey,JSON.stringify(purchaseReview))
+      setPendingPurchase(purchaseReview);setPurchaseReview(null)
+    }catch{setPurchaseStorageError(true);setMessage('Cannot safely save the purchase reference. No payment was sent.');return}
+    await recoverPurchase(purchaseReview,false)}
+    // Where available, serialize confirmation across tabs for this File Folder.
+    if(navigator.locks)await navigator.locks.request(purchaseStorageKey,persist);else await persist()
+  }
   const act = async (payload: any, key: string, reportError?:(message:string)=>void) => {
+    if(payload.action==='purchase_item'){
+      if(purchaseBusy.current||purchaseStorageError)return false
+      try{
+        const previous=readPendingEquipmentPurchase(window.localStorage,purchaseStorageKey)
+        if(previous){setPendingPurchase(previous);setMessage('Resolve the original purchase before starting a new one.');return false}
+      }catch{setPurchaseStorageError(true);return false}
+      const item=(world?.items||[]).find((row:any)=>row.item_key===payload.item_key)
+      const quote=equipmentPurchaseQuote(item?.price_flame_coin)
+      if(quote===null||!Number.isInteger(payload.quantity)||payload.quantity<1||payload.quantity>25){setMessage('Review a valid equipment price and quantity.');return false}
+      setPurchaseReview({action:'purchase_item',item_key:payload.item_key,quantity:payload.quantity,quoted_price:quote,request_id:crypto.randomUUID()})
+      return false
+    }
+
     setBusy(key)
     setMessage('')
     try {
@@ -614,6 +700,18 @@ export default function FileFolderOpenWorld({
               <span>Chosen blueprint: <strong>{premiumFocusRecord.name}</strong></span>
               <button type="button" onClick={()=>enterDistrict('blueprint_foundry')} className="rounded-lg border border-[#d6ab67]/50 px-3 py-2 font-bold">Return to chosen blueprint →</button>
             </div>}
+          </div>}
+          {purchaseStorageError&&<div role="alert" className="mb-3 rounded-xl border border-amber-400/50 p-3 text-sm text-amber-100">Purchase reference storage is unavailable. Do not start another equipment purchase until this is resolved.</div>}
+          {purchaseReview&&!pendingPurchase&&<div ref={purchaseReviewRef} role="region" aria-label="Review equipment purchase" className="mb-3 rounded-xl border border-emerald-300/40 bg-[#132820] p-3 text-sm text-white">
+            <p className="font-bold">Review equipment purchase</p>
+            <p className="mt-1 break-words">{purchaseReview.quantity} × {catalogItems.find(item=>item.item_key===purchaseReview.item_key)?.name||purchaseReview.item_key}</p>
+            <p className="mt-1">{purchaseReview.quoted_price} TRX each · {equipmentPurchaseTotal(purchaseReview.quoted_price,purchaseReview.quantity)} TRX total · 2 Flame units</p>
+            <div className="mt-2 flex flex-wrap gap-2"><button type="button" disabled={Boolean(busy)} onClick={()=>void confirmEquipmentPurchase()} className="min-h-11 rounded-lg bg-emerald-200 px-3 font-bold text-slate-950">Confirm purchase</button><button type="button" onClick={()=>setPurchaseReview(null)} className="min-h-11 rounded-lg border border-white/30 px-3">Cancel</button></div>
+          </div>}
+          {pendingPurchase&&<div ref={pendingPurchaseRef} role="region" aria-label="Pending equipment purchase" className="mb-3 rounded-xl border border-amber-300/40 bg-[#342718] p-3 text-sm text-white">
+            <p className="font-bold">Original purchase awaiting confirmation</p>
+            <p className="mt-1 break-words">{pendingPurchase.quantity} × {pendingPurchase.item_key} · {pendingPurchase.quoted_price} TRX each. Do not start a second payment.</p>
+            <div className="mt-2 flex flex-wrap gap-2"><button type="button" disabled={Boolean(busy)} onClick={()=>void recoverPurchase(pendingPurchase,true)} className="min-h-11 rounded-lg border border-white/40 px-3">Check receipt</button><button type="button" disabled={Boolean(busy)} onClick={()=>void recoverPurchase(pendingPurchase,false)} className="min-h-11 rounded-lg bg-amber-200 px-3 font-bold text-slate-950">Retry original purchase</button></div>
           </div>}
           {message && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-slate-300">{message}</div>}
 

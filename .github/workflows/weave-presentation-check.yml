@@ -22,6 +22,8 @@ on:
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/public-file-folder-phone-browser.cjs'
       - 'tests/file-folder-equipment-browser.cjs'
+      - 'tests/client-company-header-browser.cjs'
+      - 'tests/file-folder-owner-earnings-panel-browser.cjs'
       - 'tests/file-folder-design-tour-browser.cjs'
       - 'public/weave/file-folder-preview/mechanized/**'
       - 'lib/file-folder-equipment.ts'
@@ -75,6 +77,8 @@ jobs:
           node tests/mobile-notification-browser.cjs
           node tests/standard-website-studio-browser.cjs
           node tests/public-file-folder-phone-browser.cjs
+          node tests/client-company-header-browser.cjs
+          node tests/file-folder-owner-earnings-panel-browser.cjs
           WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
           node tests/file-folder-transfer-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs

@@ -241,7 +241,9 @@ jobs:
       - name: Standard Website Studio owner, draft and publication PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/standard-website-hosting.cjs
+        run: |
+          node tests/standard-website-hosting.cjs
+          node tests/flame-client-records.cjs
       - name: Public File Folder directory and service preference boundaries
         run: node tests/public-file-folder-directory.cjs
 
@@ -272,6 +274,16 @@ jobs:
           node tests/file-folder-equipment-api.cjs
           node tests/pro-file-folder-textured-world-regression.cjs
           node tests/pro-file-folder-building-plan-parts-speed-bay-regression.cjs
+
+      - name: File Folder owner expense integrity PostgreSQL regression
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/file-folder-owner-earnings-postgres.cjs
+
+      - name: File Folder equipment atomic purchase, replay and usage PostgreSQL regression
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/file-folder-equipment-atomic-postgres.cjs
 
       - name: Hope Bridging restricted runtime regression
         run: node tests/hope-bridging-restricted-runtime.cjs

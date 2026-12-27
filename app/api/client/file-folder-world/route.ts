@@ -5,10 +5,10 @@ import { isFileFolderPlatformKind } from '@/lib/file-folder-platform-projects'
 import {getProActivationState} from '@/lib/pro-file-folder-activation'
 import {resolveVerifiedClientFileFolderTier} from '@/lib/client-file-folder-tier'
 import {getActiveProRegionalManager} from '@/lib/pro-regional-manager-activation'
-import { equipmentClass,isInstallableEquipment,equipmentPrice } from '@/lib/file-folder-equipment'
+import { isInstallableEquipment } from '@/lib/file-folder-equipment'
+import { purchaseFileFolderEquipment, readFileFolderPurchase } from '@/lib/file-folder-equipment-purchase'
 import { allowedBuildPartSystems } from '@/lib/file-folder-build-compatibility'
 import { NextRequest, NextResponse } from 'next/server'
-import { issueWeaveReceipt } from '@/lib/weave-receipts'
 import { getFileFolderDb, ensureClientFileFolderSchema } from '@/lib/client-file-folder'
 import { resolveClientToken } from '@/lib/client-vault'
 import { ensureClientMoneyEnvironment } from '@/lib/client-money-environment'
@@ -102,6 +102,13 @@ export async function GET(request: NextRequest) {
     const ctx = await resolveClientWorld(request)
     if (ctx.error) return ctx.error
 
+    const purchaseRequestId=request.nextUrl.searchParams.get('purchaseRequestId')
+    if(purchaseRequestId!==null){
+      if(!isUuid(purchaseRequestId))return NextResponse.json({error:'Valid purchase request required'},{status:400,headers:{'Cache-Control':'private, no-store'}})
+      const purchase=await readFileFolderPurchase({clientId:String(ctx.client.id),fileNumber:String(ctx.client.file_number),requestId:purchaseRequestId})
+      return NextResponse.json({success:true,purchase},{headers:{'Cache-Control':'private, no-store'}})
+    }
+
     const world = await getFileFolderWorldSnapshot(
       ctx.sql,
       String(ctx.client.id),
@@ -152,9 +159,24 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const action = resolveFileFolderFlameAction(clean(body.action, 80))
     if (!action) return NextResponse.json({ error: 'Unknown File Folder Flame action' }, { status: 400 })
+    // Equipment repair must not use the separate generic Flame reservation:
+    // its two usage units and all purchase writes are one atomic operation.
+    if (action === 'purchase_item') {
+      const result=await purchaseFileFolderEquipment({
+        clientId:String(ctx.client.id),fileNumber:String(ctx.client.file_number),
+        itemKey:clean(body.item_key,80),quantity:body.quantity,quotedPrice:body.quoted_price,
+        requestId:body.request_id,ownerRole:ctx.proRole||'client',
+      })
+      if(!result.ok)return NextResponse.json(result,{status:result.status,headers:{'Cache-Control':'private, no-store'}})
+      // Once purchase is committed, a subsequent snapshot failure cannot
+      // change its outcome or trigger another debit.
+      let world=null
+      try{world=await getFileFolderWorldSnapshot(ctx.sql,String(ctx.client.id),String(ctx.client.file_number),ctx.proBusinessName)}catch{}
+      return NextResponse.json({success:true,purchase:{...result,state:'committed'},world,
+        motion:fileFolderMotion(action),flame:fileFolderFlameExecution(action)},{headers:{'Cache-Control':'private, no-store'}})
+    }
     return await withFlameUsage(String(ctx.client.id),'client','workshop_operation',async()=>{
     const flame = fileFolderFlameExecution(action)
-    let receipt = null as Awaited<ReturnType<typeof issueWeaveReceipt>> | null
 
     if (action === 'connect_modules') {
       const sourceSystemId=clean(body.source_system_id,80)
@@ -299,94 +321,6 @@ export async function POST(request: NextRequest) {
           sector: sector || null,
           operatingModel: operatingModel || null,
         },
-      })
-    } else if (action === 'purchase_item') {
-      const itemKey = clean(body.item_key, 80)
-      const quantity = Math.max(1, Math.min(25, Number(body.quantity) || 1))
-
-      const [item] = await ctx.sql`
-        SELECT item_key,name,category,build_effect,price_flame_coin
-        FROM weave_file_folder_items
-        WHERE item_key=${itemKey}
-          AND published=true
-        LIMIT 1
-      `
-      if (!item) return NextResponse.json({ error: 'Build item not found' }, { status: 404 })
-
-      if(equipmentClass(item)==='included')return NextResponse.json({error:'This Customer Door component is supplied with formation and is not sold separately.'},{status:409})
-      const unitPrice = equipmentPrice(item.price_flame_coin)
-      if(unitPrice===null)return NextResponse.json({error:'This equipment has no valid published price.'},{status:409})
-      const total = unitPrice * quantity
-
-      const rows = await ctx.sql`
-        WITH debited AS (
-          UPDATE wallets
-          SET
-            balance_trx=balance_trx-${total},
-            updated_at=NOW()
-          WHERE user_id=${ctx.client.id}::uuid
-            AND is_primary=true
-            AND balance_trx >= ${total}
-          RETURNING balance_trx
-        ),
-        inventory AS (
-          INSERT INTO client_file_folder_inventory (
-            client_id,file_number,item_key,quantity,updated_at
-          )
-          SELECT
-            ${ctx.client.id}::uuid,
-            ${ctx.client.file_number},
-            ${itemKey},
-            ${quantity},
-            NOW()
-          FROM debited
-          ON CONFLICT (client_id,item_key)
-          DO UPDATE SET
-            quantity=client_file_folder_inventory.quantity+${quantity},
-            file_number=EXCLUDED.file_number,
-            updated_at=NOW()
-          RETURNING quantity
-        ),
-        purchase AS (
-          INSERT INTO client_file_folder_item_orders (
-            client_id,file_number,item_key,quantity,
-            unit_price_flame_coin,total_price_flame_coin,
-            wallet_balance_after,status
-          )
-          SELECT
-            ${ctx.client.id}::uuid,
-            ${ctx.client.file_number},
-            ${itemKey},
-            ${quantity},
-            ${unitPrice},
-            ${total},
-            balance_trx,
-            'completed'
-          FROM debited
-          RETURNING id
-        )
-        SELECT
-          (SELECT balance_trx FROM debited LIMIT 1) AS balance_after,
-          (SELECT quantity FROM inventory LIMIT 1) AS inventory_quantity,
-          (SELECT id FROM purchase LIMIT 1) AS order_id
-      `
-
-      if (!rows[0]?.order_id) {
-        return NextResponse.json({
-          error: `Insufficient Main Client Wallet balance for ${item.name}`,
-        }, { status: 409 })
-      }
-      receipt = await issueWeaveReceipt({
-        userId: String(ctx.client.id),
-        kind: 'purchase',
-        source: 'file_folder_build_market',
-        sourceId: String(rows[0].order_id),
-        amount: total,
-        currency: 'Flame Coin',
-        status: 'completed',
-        description: `${quantity} × ${item.name}`,
-        metadata: { itemKey, quantity, unitPrice, balanceAfter: Number(rows[0].balance_after || 0), fileNumber: ctx.client.file_number },
-        sql: ctx.sql,
       })
     } else if (action === 'start_build') {
       const blueprintKey = clean(body.blueprint_key, 80)

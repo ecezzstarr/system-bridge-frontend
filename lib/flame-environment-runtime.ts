@@ -1,3 +1,4 @@
+import {readFlameClientRecords} from '@/lib/flame-client-records'
 import {describeSystemCapabilities} from '@/lib/file-folder-capability-graph'
 import {deriveProductiveInfrastructure,describeProductiveInfrastructure} from '@/lib/file-folder-productive-infrastructure'
 import {NextRequest} from 'next/server'
@@ -70,6 +71,10 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
    // Keep the conversation open; the Client can choose the Website Studio direction.
    return {kind,state:'verified',summary,directions}
   }
+  if(intent.kind==='check_customer_door'||intent.kind==='check_customer_orders_day'||intent.kind==='check_installed_parts'||intent.kind==='check_module_connections'){
+   const summary=await readFlameClientRecords(request,intent.kind,intent.kind==='check_customer_orders_day'?intent.day:undefined)
+   return summary?{kind,state:'verified',summary,directions}:{kind,state:'blocked',summary:'The authorized workshop records are unavailable. Check File Folder or request a valid UTC date (YYYY-MM-DD).',directions}
+  }
   const response=intent.kind==='claim_daily_prospect' ?await claimDailyProspect(request):intent.kind==='check_daily_prospect'?await getDailyProspect(request):intent.kind==='check_distribution'?await getDistribution(request):await getFileFolder(request)
   const data=await response.json()
   if(!response.ok||data.success!==true)return {kind,state:'blocked',summary:data.gate==='daily_pool_empty'?'No unused daily prospect is available.':'The original workshop did not confirm this operation. Open it to inspect the current status; do not assume it succeeded.',directions}
@@ -87,12 +92,7 @@ export async function runFlameEnvironment(request:NextRequest,role:string,messag
    if(!world||!Array.isArray(world.builds)||!Array.isArray(world.systems))return {kind,state:'blocked',summary:'The File Folder did not return a usable snapshot.',directions}
    const infrastructure=deriveProductiveInfrastructure(world)
    if(!infrastructure)return {kind,state:'blocked',summary:'The File Folder did not return a usable infrastructure snapshot.',directions}
-   const show=(n:number|null)=>n===null?'not retrieved':String(n)
-   if(intent.kind==='check_customer_door'){
-    summary='Customer Door: '+infrastructure.doorState+'. Active offers: '+show(infrastructure.activeOffers)+'. Recorded orders: '+show(infrastructure.recordedOrders)+'. Orders do not establish payment, fulfillment or profit. Inspect the original Customer Door to manage them.'
-   }else if(intent.kind==='check_module_connections'){
-    summary='Module connections in this snapshot: '+show(infrastructure.activeConnections)+' recorded active, '+show(infrastructure.pendingConnections)+' awaiting a runtime adapter. Recent inbox events: '+show(infrastructure.recentRuntimeEvents)+'. An active route is not proof of successful processing. Review the original system connections.'
-   }else if(intent.kind==='check_system_work'){
+   if(intent.kind==='check_system_work'){
     summary=describeSystemCapabilities(world.systems,world.moduleConnections,world.moduleRuntimeEvents)
    }else summary=describeProductiveInfrastructure(infrastructure)+' '+describeSystemCapabilities(world.systems,world.moduleConnections,world.moduleRuntimeEvents)
   }

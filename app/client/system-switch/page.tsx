@@ -151,9 +151,9 @@ export default function ClientSystemSwitchPage() {
   }
 
   return (
-    <main className="weave-file-folder-page min-h-dvh bg-transparent pt-16 text-white sm:pt-0" data-client-file-folder-entry="crossing-to-open-world" data-system-switch-gate="crossed" data-system-switch-flame-event="burning-river" data-weave-world="file-folder" data-client-private-file-folder={privateWorkshop?'owned-world':'shared-world'} data-client-private-tier={privateWorkshop?String(data.file_folder_tier):undefined}>
-      <Link href="/system-switch/world" data-client-return-weave-open-world="true"
-        className="fixed left-3 top-[max(4.25rem,env(safe-area-inset-top))] z-[90] inline-flex min-h-11 max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-sky-200/35 bg-[#06182a]/95 px-3 py-2 text-[11px] font-bold text-sky-100 shadow-xl backdrop-blur-xl sm:left-5">
+    <main className="weave-file-folder-page min-h-dvh bg-transparent text-white" data-client-file-folder-entry="crossing-to-open-world" data-system-switch-gate="crossed" data-system-switch-flame-event="burning-river" data-weave-world="file-folder" data-client-private-file-folder={privateWorkshop?'owned-world':'shared-world'} data-client-private-tier={privateWorkshop?String(data.file_folder_tier):undefined}>
+      <div className="ff-page-chrome" aria-label="File Folder navigation">
+      <Link href="/system-switch/world" data-client-return-weave-open-world="true" className="ff-page-back">
         <ArrowLeft className="h-4 w-4 shrink-0"/> Return to Weave Open World
       </Link>
       <details className="ff-page-actions">
@@ -170,6 +170,7 @@ export default function ClientSystemSwitchPage() {
           <button type="button" disabled={!soundAvailable} onClick={()=>window.dispatchEvent(new Event('weave:toggle-live-sound'))}><Volume2 className="h-4 w-4"/>{!soundAvailable?'Live sound is offline':soundPlaying?'Pause live sound':'Play live sound'}</button>
         </nav>
       </details>
+      </div>
       {privateWorkshop&&data?.file_folder_world_release?.config&&<section
         className="mx-3 mb-3 rounded-xl border border-cyan-200/20 bg-[#071927]/85 p-3 text-white sm:mx-5"
         data-global-file-folder-release={String(data.file_folder_world_release.version)}>

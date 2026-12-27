@@ -11,33 +11,22 @@ export const OWNER_COST_CATEGORIES = [
   'production','fulfilment','staff_compensation','marketing','equipment','operations','other',
 ] as const
 export type OwnerCostCategory = typeof OWNER_COST_CATEGORIES[number]
-export const OWNER_COST_CURRENCIES = ['FLAME COIN','NGN','USD','EUR','GBP','USDT'] as const
+export const OWNER_COST_CURRENCIES = ['TRX','FLAME COIN','NGN','USD','EUR','GBP','USDT'] as const
 
 let ready:Promise<void>|null=null
 export function ensureOwnerEarningsSchema(){
   if(!ready)ready=(async()=>{
     const pool=getPool()
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS client_file_folder_operating_costs (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        client_id uuid NOT NULL REFERENCES users(id),
-        file_number varchar(120) NOT NULL,
-        store_id uuid NOT NULL REFERENCES client_business_stores(id),
-        category varchar(48) NOT NULL CHECK (category IN
-          ('production','fulfilment','staff_compensation','marketing','equipment','operations','other')),
-        amount numeric(30,8) NOT NULL CHECK (amount>0),
-        currency varchar(20) NOT NULL CHECK (currency IN ('FLAME COIN','NGN','USD','EUR','GBP','USDT')),
-        description varchar(300) NOT NULL,
-        order_id uuid REFERENCES client_store_orders(id),
-        system_id uuid REFERENCES client_built_systems(id),
-        client_request_id varchar(80) NOT NULL,
-        evidence_reference varchar(160),
-        recorded_by uuid NOT NULL REFERENCES users(id),
-        recorded_at timestamptz NOT NULL DEFAULT NOW(),
-        UNIQUE (client_id,client_request_id)
-      )
-    `)
-    await pool.query('CREATE INDEX IF NOT EXISTS idx_folder_costs_owner ON client_file_folder_operating_costs(client_id,file_number,recorded_at DESC)')
+    // Owner-installed migration 20261107 owns table/index creation.
+    // Validate required columns through zero-row reads, not runtime DDL.
+    await pool.query(`SELECT id, client_id, file_number, store_id, category, amount,
+      currency, description, order_id, system_id, client_request_id,
+      evidence_reference, recorded_by, recorded_at
+      FROM client_file_folder_operating_costs WHERE false`)
+    const capability=await pool.query(`SELECT
+      has_table_privilege(current_user,'client_file_folder_operating_costs','INSERT') AS can_insert`)
+    if(capability.rows[0]?.can_insert!==true)throw new Error('Owner earnings migration or application grant required')
+    // Migration guarantees UNIQUE (client_id,client_request_id).
   })().catch(error=>{ready=null;throw error})
   return ready
 }
@@ -61,6 +50,10 @@ export function validOwnerCost(input:{
 export async function getOwnerEarnings(clientId:string,fileNumber:string,storeId:string){
   await ensureOwnerEarningsSchema()
   const pool=getPool()
+  const owner=await pool.query(
+    'SELECT id FROM client_business_stores WHERE id=$1::uuid AND client_id=$2::uuid AND file_number=$3 LIMIT 1',
+    [storeId,clientId,fileNumber])
+  if(!owner.rows[0])throw new Error('Not your File Folder')
   // Revenue derives exclusively from actual funded settlements, not order status,
   // submitted payment references, personal exchange journals or sales claims.
   const [revenue,costs,orders,summary]=await Promise.all([
@@ -125,7 +118,7 @@ export async function getOwnerEarnings(clientId:string,fileNumber:string,storeId
     revenue:revenue.rows,
     costs:costs.rows,
     costTotals:costTotals.rows,
-    accountingNote:'Verified receipts are funded Customer Door settlements, not gross order requests. Costs are owner-reported and do not debit any wallet. The provisional remainder subtracts only reported System Switch costs; other currencies have separate totals and are never silently converted. Refunds, taxes, provider fees, actual payroll and external trading require independent reconciliation. No profitability or withdrawal guarantee.',
+    accountingNote:'Verified receipts are funded Customer Door settlements, not gross order requests. Costs are owner-reported and do not debit any wallet. The provisional remainder subtracts only owner-reported TRX costs (including the legacy native-unit label); other currencies have separate totals and are never silently converted. Refunds, taxes, provider fees, actual payroll and external trading require independent reconciliation. No profitability or withdrawal guarantee.',
   }
 }
 
@@ -134,12 +127,20 @@ export async function recordOwnerCost(input:{
  amount:number;currency:string;description:string;requestId:string;
  evidenceReference?:string;orderId?:string;systemId?:string
 }){
+  if(!validOwnerCost(input)) return {ok:false,error:'Valid cost fields required'} as const
+  // Legacy schema stores native TRX units under FLAME COIN; preserve original
+  // coding and values. This is a label mapping, not a currency conversion.
+  const accountingCurrency=input.currency==='TRX'?'FLAME COIN':input.currency
   await ensureOwnerEarningsSchema()
   const pool=getPool()
   const db=await pool.connect()
   let committed=false
   try{
     await db.query('BEGIN')
+    const requestId=input.requestId.toLowerCase()
+    // Serialize canonical request aliases within this owner. No row locks on
+    // owner-managed reference tables or broader schema permissions required.
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[input.clientId.toLowerCase()+':'+requestId])
     const owner=await db.query(
       'SELECT id FROM client_business_stores WHERE id=$1::uuid AND client_id=$2::uuid AND file_number=$3 LIMIT 1',
       [input.storeId,input.clientId,input.fileNumber])
@@ -152,24 +153,33 @@ export async function recordOwnerCost(input:{
       const sys=await db.query('SELECT id FROM client_built_systems WHERE id=$1::uuid AND client_id=$2::uuid AND file_number=$3',[input.systemId,input.clientId,input.fileNumber])
       if(!sys.rows[0]){await db.query('ROLLBACK');return {ok:false,error:'System does not belong to this File Folder'} as const}
     }
-    await db.query(`
+    const prior=await db.query(
+      'SELECT id FROM client_file_folder_operating_costs WHERE client_id=$1::uuid AND lower(client_request_id)=$2',
+      [input.clientId,requestId])
+    if(prior.rows.length===0)await db.query(`
       INSERT INTO client_file_folder_operating_costs
         (client_id,file_number,store_id,category,amount,currency,description,
          order_id,system_id,client_request_id,evidence_reference,recorded_by)
       VALUES ($1::uuid,$2,$3::uuid,$4,$5,$6,$7,$8::uuid,$9::uuid,$10,$11,$1::uuid)
       ON CONFLICT(client_id,client_request_id) DO NOTHING
     `,[input.clientId,input.fileNumber,input.storeId,input.category,input.amount,
-      input.currency,input.description.trim(),input.orderId||null,input.systemId||null,
-      input.requestId,input.evidenceReference?.trim()||null])
+      accountingCurrency,input.description.trim(),input.orderId||null,input.systemId||null,
+      requestId,input.evidenceReference?.trim()||null])
     const result=await db.query(`
-      SELECT id,category,amount,currency,description,recorded_at,client_request_id
-      FROM client_file_folder_operating_costs WHERE client_id=$1::uuid AND client_request_id=$2
-    `,[input.clientId,input.requestId])
+      SELECT id,category,amount,currency,description,recorded_at,client_request_id,
+        file_number,store_id,order_id,system_id,evidence_reference
+      FROM client_file_folder_operating_costs WHERE client_id=$1::uuid AND lower(client_request_id)=$2
+    `,[input.clientId,requestId])
     const saved=result.rows[0]
-    if(!saved||String(saved.category)!==input.category||
-      String(saved.currency)!==input.currency||
+    if(result.rows.length!==1||!saved||String(saved.category)!==input.category||
+      String(saved.currency)!==accountingCurrency||
       Number(saved.amount)!==input.amount||
-      String(saved.description)!==input.description.trim()){
+      String(saved.description)!==input.description.trim()||
+      String(saved.file_number)!==input.fileNumber||
+      String(saved.store_id).toLowerCase()!==input.storeId.toLowerCase()||
+      (saved.order_id===null?null:String(saved.order_id).toLowerCase())!==(input.orderId?.toLowerCase()||null)||
+      (saved.system_id===null?null:String(saved.system_id).toLowerCase())!==(input.systemId?.toLowerCase()||null)||
+      (saved.evidence_reference??null)!==(input.evidenceReference?.trim()||null)){
       await db.query('ROLLBACK')
       return {ok:false,error:'This cost request was already used with different details. Start a new record.'} as const
     }

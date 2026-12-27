@@ -270,7 +270,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       const nativeKind=flameOperationIntent(value)?.kind
       const inlineRead=(user?.role==='bridger'&&nativeKind==='check_daily_prospect')||
         (user?.role==='agent'&&nativeKind==='check_distribution')||
-        (user?.role==='client'&&(nativeKind==='check_file_folder'||nativeKind==='check_website_hosting'||nativeKind==='website_setup'))
+        (user?.role==='client'&&(nativeKind==='check_file_folder'||nativeKind==='check_website_hosting'||nativeKind==='website_setup'||nativeKind==='check_installed_parts'||nativeKind==='check_customer_orders_day'||nativeKind==='check_customer_door'||nativeKind==='check_module_connections'))
       if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&!inlineRead&&b.movement.navigate&&b.movement.navigate!==pathname))){
         setPreview({message:value,movement:b.movement});setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;return
       }
