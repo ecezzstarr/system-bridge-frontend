@@ -1,14 +1,12 @@
 import type { Metadata } from 'next'
-import CompanyGrounds from './company-grounds/page'
-import { CompanyOpenWorldLaunch } from '@/components/weave/company-open-world-launch'
+import { ProfessionalHomepage } from '@/components/weave/professional-homepage'
 
 export const metadata: Metadata = {
-  title: 'Weave of Presence Ltd | Company Grounds',
-  description: 'Build a business as a Client, work online as a Bridger or sell and distribute company products or complete approved physical jobs and services in person as an Agent. See how people work together at Weave of Presence Ltd.',
+  title: 'Weave of Presence Ltd | Business, work and digital infrastructure',
+  description: 'Build a business with a File Folder, work online as a Bridger, or provide products and services in person as an Agent.',
 }
 
-/** Company Grounds is the public address. Keep a reversible fallback for release recovery. */
+/** A focused public company entrance. Mechanized workspaces use their own routes. */
 export default function Home() {
-  if (process.env.WEAVE_NATIVE_GROUNDS === '0') return <CompanyGrounds />
-  return <CompanyOpenWorldLaunch />
+  return <ProfessionalHomepage />
 }
