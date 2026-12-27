@@ -98,6 +98,7 @@ export default function JobPublishing(){
         <ATimeEmblemChamber />
       </div>
     </header>
+    <section className={styles.lane+" p-4 sm:p-5"}><h2 className="text-lg font-bold">Stability · company-funded business visits</h2><p className="my-2 text-sm">Prepare in-person outreach separately from Client-funded errands. Forensics verifies the provision; Mandate confirms the willing connection before payout.</p><Link href="/weave/stability-outreach" className={button}>Open physical outreach machine</Link></section>
     <div className="grid items-start gap-4 md:grid-cols-[2fr_3fr]">
       <section className={styles.lane+" p-4 sm:p-5"}>
         <p className="text-sm font-semibold text-[#76531d]">HOPE · ONLINE WORK</p>

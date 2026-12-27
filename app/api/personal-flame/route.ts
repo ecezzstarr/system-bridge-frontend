@@ -25,6 +25,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { getPool, sql } from '@/lib/db'
 import {echoPhysicalJobsIntent,readEchoPhysicalJobs} from '@/lib/echo-physical-jobs'
+import {readStabilityOutreach} from '@/lib/stability-company-outreach'
 import { chatWithRiver } from '@/lib/river-assistant'
 import { withFlameUsage } from '@/lib/flame-usage'
 import { flameDirections, flameOperationIntent, flameFollowupDirection } from '@/lib/flame-environment'
@@ -208,6 +209,18 @@ export async function POST(request:NextRequest){
       return reply({messages:await history(user.id,user.role==='agent'?'agent':'bridger'),mode:'native',movement})
     }
 
+    if(/^(?:echo[, ]+)?(?:please )?(?:check|show|list) (?:my )?(?:stability )?(?:business visits|physical outreach)[.?!]?$/i.test(message)){
+      if(body?.previewOnly===true)return reply({movement:null})
+      if(user.role!=='agent')return reply({error:'An active Agent position is required to inspect company visits.'},403)
+      const snapshot=await readStabilityOutreach(user,[]).catch(()=>null)
+      if(!snapshot)return reply({error:'Company visit records are unavailable. Nothing was changed.'},503)
+      const claimable=snapshot.jobs.filter(j=>j.can_claim),assigned=snapshot.jobs.filter(j=>j.agent_id===user.id&&j.status==='claimed'),review=snapshot.jobs.filter(j=>j.agent_id===user.id&&j.status==='review'),due=snapshot.jobs.filter(j=>j.agent_id===user.id&&j.status==='verified')
+      const response=['From your latest '+snapshot.jobs.length+' accessible visit records: '+claimable.length+' available to claim, '+assigned.length+' assigned, '+review.length+' waiting for Mandate, '+due.length+' verified payout due.',...claimable.slice(0,3).map(j=>'• '+j.company_name+' · '+j.service_area+' · ₦'+Number(j.reward_ngn).toLocaleString('en-NG')+' reward, ₦'+Number(j.transport_ngn).toLocaleString('en-NG')+' transport.'),'Nothing was claimed, submitted or paid.'].join('\n')
+      await ensureSchema()
+      const movement:FlameMovement={kind:'inspection',state:'verified',summary:response,directions:[{href:'/weave/stability-outreach',title:'Open my business visits',detail:'Review the exact visit before claiming; submit willing interaction evidence to Mandate.',requirements:'Active regional Agent and verified company provision required.'}]}
+      await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement,private_work,department_work_role) VALUES(${user.id}::uuid,${message},${response},'native',${JSON.stringify(movement)}::jsonb,true,'agent')`
+      return reply({messages:await history(user.id,'agent'),mode:'native',movement})
+    }
     if(echoPhysicalJobsIntent(message)){
       if(body?.previewOnly===true)return reply({movement:null})
       if(user.role!=='agent')return reply({error:'An active Agent position is required to check physical jobs.'},403)

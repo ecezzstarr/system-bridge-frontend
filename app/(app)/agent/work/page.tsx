@@ -5,6 +5,7 @@ import { DAISY_PASTRIES_IMAGE_SRC } from '@/lib/daisy-pastries-image'
 import { CakeSlice,CircleDollarSign,PackagePlus,Salad,ShoppingBag,Truck,ImagePlus } from 'lucide-react'
 
 const functions=[
+  {name:'Physical Outreach',href:'/weave/stability-outreach',detail:'Visit a willing business in your region, introduce Weave and hand an interested connection to Mandate. Verified visits earn the published reward independently of a Client sale.',accent:'border-emerald-300/25 bg-emerald-300/[.04] text-emerald-200',icon:Truck},
   {name:'Physical Jobs',href:'/weave/reach-delivery?view=agent',detail:'Pick up released in-person errands in your region. Review the Agent fee and transport before pickup, then submit an original receipt or handoff record.',accent:'border-emerald-300/25 bg-emerald-300/[.04] text-emerald-200',icon:Truck},
   {name:'Creative Studio',href:'/agent/creative',detail:'Design clear customer images for free, then produce video advertisements at Agent fees capped at 1.5 System Switch.',accent:'border-fuchsia-300/25 bg-fuchsia-300/[.04] text-fuchsia-200',icon:ImagePlus},
   {name:'Agility',href:'/agility',detail:'Order and restock Agility, receive company stock and move it through customers and outlets.',accent:'border-orange-300/25 bg-orange-300/[.04] text-orange-200',icon:PackagePlus},

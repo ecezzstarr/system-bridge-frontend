@@ -95,6 +95,8 @@ async function run(){
       (3,now()-interval '10 hours',NULL,NULL),
       (4,now()-interval '10 hours',NULL,NULL),
       (5,now()-interval '48 hours',now()-interval '26 hours',NULL)`)
+    await db.query("CREATE TABLE weave_stability_outreach_jobs(status text,created_at timestamptz,submitted_at timestamptz,verified_at timestamptz,paid_at timestamptz)")
+    await db.query("INSERT INTO weave_stability_outreach_jobs VALUES ('draft',now()-interval '26 hours',NULL,NULL,NULL),('review',now(),now()-interval '2 hours',NULL,NULL),('verified',now(),now(),now()-interval '25 hours',NULL),('paid',now(),now(),now(),now())")
     const paidBefore=(await db.query('SELECT * FROM hope_bridging_jobs ORDER BY id')).rows
     const physicalBefore=(await db.query('SELECT * FROM weave_reach_physical_job_records ORDER BY request_id')).rows
     const expectedInput=await db.query('SELECT * FROM weave_flame_launch_cases ORDER BY state')
@@ -115,7 +117,7 @@ async function run(){
     assert.deepEqual([report.company.launchWaiting,report.company.launchOlder48h,report.company.settled7d],[2,1,1])
     assert.deepEqual(report.company.continuity.map(x=>[x.id,x.waiting,x.older24h]),[
       ['folder-proof',2,1],['hope-credit',1,1],['stability-pay',1,1],
-      ['hope-review',1,1],['stability-proof',1,0],['launch-review',2,1]])
+      ['hope-review',1,1],['stability-proof',1,0],['outreach-fund',1,1],['outreach-review',1,0],['outreach-pay',1,1],['launch-review',2,1]])
     assert.match(report.company.next,/File Folder payment proofs: 2 waiting/)
     assert.doesNotMatch(JSON.stringify(report),/PRIVATE_HASH|UNPAID|COMPLETED/)
     assert.deepEqual((await db.query('SELECT * FROM hope_bridging_jobs ORDER BY id')).rows,paidBefore)
@@ -134,7 +136,7 @@ async function run(){
     const revised=(await study.readEightStudy()).latest.report
     assert.equal(revised.company.settled7d,null)
     assert.deepEqual(revised.company.continuity.map(x=>[x.id,x.waiting]),[
-      ['folder-proof',0],['hope-credit',null],['stability-pay',1],['hope-review',null],['stability-proof',1],['launch-review',2]])
+      ['folder-proof',0],['hope-credit',null],['stability-pay',1],['hope-review',null],['stability-proof',1],['outreach-fund',1],['outreach-review',1],['outreach-pay',1],['launch-review',2]])
     assert.match(revised.company.next,/Verified physical jobs awaiting Agent payment/)
     assert.match(revised.company.next,/2 other queues are unverified/)
     assert.ok(policy.compareEightStudies(report,revised).some(x=>x.includes('current evidence unavailable')))

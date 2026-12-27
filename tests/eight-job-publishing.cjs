@@ -23,7 +23,9 @@ const hope=load('lib/hope-bridging.ts',{
   '@/lib/hope-bridging-policy':hopePolicy,
   ...Object.fromEntries(['db','deposit-notifications','trx-payment','hope-bridging-credit','weave-guidance-departments','regional-manager-commission','hope-bridging-schema'].map(name=>['@/lib/'+name,{}]))
 })
+const outreach=load('lib/stability-company-outreach.ts',{'@/lib/db':{},'@/lib/reach-physical-jobs':reach})
 const api=load(file,{
+  '@/lib/stability-company-outreach':{...outreach,readStabilityOutreach:async()=>({managers:[manager]}),mutateStabilityOutreach:async(actor,positions,body)=>{calls.push([actor.id,body]);return {id:'synthetic-visit',status:'draft'}}},
   '@/lib/eight-job-review':signature,
   '@/lib/reach-physical-jobs':reach,
   '@/lib/auth-api':{getAuthUser:req=>{
@@ -79,6 +81,11 @@ async function run(){
   job.agent_compensation_ngn='1500.00'
   assert.equal((await invoke('admin',{action:'publish',review:agent.data.review,confirm:true,serviceArea:'Different town'})).status,200)
   assert.deepEqual(JSON.parse(JSON.stringify(calls[1][1])),{requestId:job.id,managerId:manager.id,jobLabel:'Document pickup or delivery',serviceArea:'Warri',action:'publish_job'})
+  const visit={action:'prepare',kind:'outreach',companyName:'Fixture hotel',serviceArea:'Fixture district',publicAddress:'Fixture Public Address',assignment:'Introduce Weave to a willing business manager.',rewardNgn:6000,transportNgn:500,managerId:manager.id}
+  const prepared=await invoke('admin',visit);assert.equal(prepared.status,200);assert.equal(calls.length,2)
+  assert.equal((await invoke('secondAdmin',{action:'publish',review:prepared.data.review,confirm:true})).status,409)
+  assert.equal((await invoke('admin',{action:'publish',review:prepared.data.review,confirm:true,rewardNgn:9999})).status,200)
+  assert.equal(calls[2][1].rewardNgn,6000);assert.equal(calls[2][1].action,'create');assert.match(calls[2][1].draftKey,/^[0-9a-f]{64}$/)
   const expiring=signature.issueJobReview('admin',{},'secret',0)
   assert.equal(signature.recoverJobReview('admin',expiring,'secret',300001),null)
   console.log('PASS: Eight authorizations, exact signed review, changed-terms rejection, and both existing publishers')

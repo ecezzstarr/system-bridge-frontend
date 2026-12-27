@@ -27,6 +27,9 @@ const queues:Record<EightContinuityId,string>={
    count(*) FILTER (WHERE j.evidence_submitted_at < now()-interval '24 hours')::int AS older
    FROM public.weave_reach_physical_job_records j JOIN public.weave_reach_delivery_requests r ON r.id=j.request_id
    WHERE r.status='in_movement' AND j.evidence_submitted_at IS NOT NULL AND j.evidence_verified_at IS NULL`,
+ 'outreach-fund':`SELECT count(*)::int AS waiting,count(*) FILTER (WHERE created_at < now()-interval '24 hours')::int AS older FROM weave_stability_outreach_jobs WHERE status='draft'`,
+ 'outreach-review':`SELECT count(*)::int AS waiting,count(*) FILTER (WHERE submitted_at < now()-interval '24 hours')::int AS older FROM weave_stability_outreach_jobs WHERE status='review' AND submitted_at IS NOT NULL`,
+ 'outreach-pay':`SELECT count(*)::int AS waiting,count(*) FILTER (WHERE verified_at < now()-interval '24 hours')::int AS older FROM weave_stability_outreach_jobs WHERE status='verified' AND verified_at IS NOT NULL AND paid_at IS NULL`,
  'launch-review':`SELECT count(*)::int AS waiting,
    count(*) FILTER (WHERE submitted_at < now()-interval '24 hours')::int AS older
    FROM public.weave_flame_launch_cases WHERE state IN ('submitted','reviewing')`,
