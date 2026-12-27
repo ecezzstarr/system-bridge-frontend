@@ -47,8 +47,19 @@ const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0')
  GRANT SELECT,INSERT,UPDATE ON client_file_folder_inventory TO weave_app;
  GRANT SELECT,INSERT ON client_file_folder_item_orders,weave_receipts TO weave_app;
  `)
+ // Mirror the observed Windows topology, without copying any real records.
+ await db.exec(`CREATE SCHEMA weave_runtime AUTHORIZATION weave_app;
+ CREATE TABLE weave_runtime.client_file_folder_item_orders (LIKE public.client_file_folder_item_orders INCLUDING ALL);
+ ALTER TABLE weave_runtime.client_file_folder_item_orders OWNER TO weave_app;
+ SET search_path=weave_runtime,public;
+ INSERT INTO public.client_file_folder_item_orders(id,client_id,file_number,item_key,quantity,unit_price_flame_coin,total_price_flame_coin,wallet_balance_after,status) VALUES ('${id(41)}','${id(1)}','FF-A','legacy-public-fixture',1,2,2,98,'completed')`)
+ const migration=fs.readFileSync(path.join(root,'db/migrations/20261227_file_folder_atomic_equipment_purchase.sql'),'utf8')
+ await assert.rejects(()=>db.exec(migration),/Legacy equipment orders require reconciliation/)
+ await db.exec('ROLLBACK')
+ await db.query('DELETE FROM public.client_file_folder_item_orders WHERE id=$1',[id(41)]) // synthetic fixture only
  await db.exec(`INSERT INTO client_file_folder_item_orders(id,client_id,file_number,item_key,quantity,unit_price_flame_coin,total_price_flame_coin,wallet_balance_after,status) VALUES ('${id(40)}','${id(1)}','FF-A','legacy',5,2,10,90,'completed')`)
- await db.exec(fs.readFileSync(path.join(root,'db/migrations/20261227_file_folder_atomic_equipment_purchase.sql'),'utf8'))
+ await db.exec(migration)
+ assert.equal((await db.query("SELECT count(*)::int AS count FROM information_schema.columns WHERE table_schema='public' AND table_name='client_file_folder_item_orders' AND column_name IN ('purchase_request_id','flame_usage_movement_id')")).rows[0].count,0)
  const old=(await db.query("SELECT * FROM client_file_folder_item_orders WHERE id=$1",[id(40)])).rows[0]
  assert.equal(old.quantity,5);assert.equal(Number(old.total_price_flame_coin),10);assert.equal(old.purchase_request_id,null);assert.equal(old.flame_usage_movement_id,null)
  await db.query('DELETE FROM client_file_folder_item_orders WHERE id=$1',[id(40)]) // synthetic fixture only
@@ -64,7 +75,7 @@ const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0')
  const pool={query,connect:async()=>{
   if(!realPool)return {query,release(){}}
   const client=await realPool.connect()
-  await client.query('SET ROLE weave_app')
+  await client.query('SET ROLE weave_app');await client.query('SET search_path=weave_runtime,public')
   return {query:(q,p)=>client.query(q,p),release(){client.release(true)}}
  }}
  const lib={};vm.runInNewContext(source,{exports:lib,require:n=>n==='@/lib/db'?{getPool:()=>pool}:n==='@/lib/file-folder-equipment'?load('lib/file-folder-equipment.ts'):n==='@/lib/flame-usage-policy'?load('lib/flame-usage-policy.ts'):n==='node:crypto'?crypto:assert.fail(n)})
