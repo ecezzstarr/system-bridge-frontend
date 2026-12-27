@@ -21,8 +21,10 @@ async function actualReadiness(){
   checks.database=result.rows[0]?.ready===1
   const accounts=await getPool().query('SELECT EXISTS(SELECT 1 FROM users) AS accounts')
   checks.accounts=accounts.rows[0]?.accounts===true
-  checks.fileFolders=await inspectFileFolderEntranceReadiness((text,values)=>
-   getPool().query({text,values,query_timeout:2500}))
+  checks.fileFolders=await inspectFileFolderEntranceReadiness((text,values)=>{
+   const config={text,values,query_timeout:2500}
+   return getPool().query(config)
+  })
  }catch(error){console.error('[weave readiness] DB unavailable',error instanceof Error?error.message:'unavailable')}
  try{
   const root=process.env.WEAVE_MEDIA_ROOT||'/var/lib/weave/media'
