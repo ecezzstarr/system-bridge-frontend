@@ -7,6 +7,18 @@ export type FlameMovement={kind:'navigation'|'inspection'|'execution';state:'rea
 const normalize=(v:string)=>v.trim().toLowerCase().replace(/[.!?]+$/,'')
 export function flameOperationIntent(message:string){
  const q=normalize(message).replace(/^(?:flame[, ]+)?(?:please\s+|could you\s+|can you\s+|would you\s+|i want you to\s+|i need you to\s+)*/,'').replace(/\s+please$/,'').trim()
+ // A question opens an inspection, never a mutation. Actual draft fields
+ // preserve the owner's original case and must be explicitly supplied.
+ const draftCommand=/^(?:echo[, ]+)?(?:please\s+)?save (?:my |a )?(?:private )?website draft(?:\s*:\s*([\s\S]+))?$/i.exec(message.trim())
+ if(draftCommand){
+  const fields=(draftCommand[1]||'').split('|').map(v=>v.trim())
+  const [name,headline,description,theme]=fields
+  const valid=fields.length===4&&name.length>=2&&name.length<=100&&headline.length>0&&headline.length<=180&&description.length>0&&description.length<=1800&&['studio','commerce','portfolio','platform'].includes(theme.toLowerCase())&&!fields.some(v=>/[\x00-\x1f\x7f]/.test(v))
+  return {kind:'save_website_draft',draft:valid?{name,headline,description,theme:theme.toLowerCase(),features:[],ctaLabel:'',ctaUrl:''}:null} as const
+ }
+ const websiteQuestion=q.replace(/^echo[, ]+/,'')
+ if(/^(?:(?:help(?: me)?|guide me(?: through)?|how (?:do|can|should) i) (?:to )?(?:set up|setup|create|build|start|host|publish) (?:my own |my |a |the )?(?:website|web site|business website|platform)|(?:website|hosting) setup|help me with (?:my )?(?:website hosting|website setup)|i want to (?:host|build|start|create) (?:my own |my |a )?(?:website|business website|platform))$/.test(websiteQuestion))
+  return {kind:'website_setup'} as const
  if(phoneFlameStep(q)==='prepare'&&/\b(?:phone|setup)\b/.test(q))return {kind:'navigate',query:PHONE_SETUP_ROUTE,auto:true} as const
  // Imperative, bounded grammar. Questions about how to perform a task
  // must not be treated as authorization to execute it.

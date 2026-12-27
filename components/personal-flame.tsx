@@ -29,10 +29,11 @@ import {fallbackWeaveActionNotes} from '@/lib/weave-action-search'
 import type { PersonalFlameMessage } from '@/lib/personal-flame'
 import type {EchoWorkReceipt,EchoWorkReview} from '@/lib/echo-work-receipt'
 
-// Only the existing authenticated free-claim adapter may execute a write
-// directly here. All other mutations still go through the original workshop.
+// Fixed, explicitly reviewed adapters only; the original endpoint rechecks
+// the owner and rejects an existing website revision.
 function canConfirmInline(role:string|undefined,message:string){
-  return role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect'
+  return (role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect')||
+    (role==='client'&&flameOperationIntent(message)?.kind==='save_website_draft')
 }
 
 function headers():Record<string,string>{
@@ -269,7 +270,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       const nativeKind=flameOperationIntent(value)?.kind
       const inlineRead=(user?.role==='bridger'&&nativeKind==='check_daily_prospect')||
         (user?.role==='agent'&&nativeKind==='check_distribution')||
-        (user?.role==='client'&&(nativeKind==='check_file_folder'||nativeKind==='check_website_hosting'))
+        (user?.role==='client'&&(nativeKind==='check_file_folder'||nativeKind==='check_website_hosting'||nativeKind==='website_setup'))
       if(b.movement?.state==='ready'&&(b.movement.kind==='execution'||(b.movement.kind==='inspection'&&!inlineRead&&b.movement.navigate&&b.movement.navigate!==pathname))){
         setPreview({message:value,movement:b.movement});setBusy(false);setStage('');setPendingMessage('');executionRef.current=false;return
       }
@@ -348,7 +349,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
     user?.role==='admin'?{start:'Show release status',startLabel:'Check release status',resume:'Resume my release review',resumeLabel:'Resume release review'}:null
   const starterCopy=user?.role==='bridger'?'Ask Echo what to do first, where to find prospects, or how to prepare an outreach draft.':
     user?.role==='agent'?'Ask Echo about your outlets, distribution work, or what to do next.':
-    user?.role==='client'?'Ask Echo about your File Folder, a build, or the next step for your Customer Door.':
+    user?.role==='client'?'Ask Echo to set up your website, review your File Folder builds, or work on your Customer Door.':
     'Ask Echo about your work or name the workshop you want to open.'
   function prepareStarter(prompt:string){
     updateInput(prompt)
@@ -361,7 +362,8 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
     if(action.href)navigate(action.href)
     else if(action.command)prepareStarter(action.command)
   }
-  const inlineClaim=Boolean(preview&&canConfirmInline(user?.role,preview.message)&&preview.movement.kind==='execution')
+  const inlineClaim=Boolean(preview&&user?.role==='bridger'&&canConfirmInline(user.role,preview.message)&&preview.movement.kind==='execution')
+  const inlineWebsiteDraft=Boolean(preview&&user?.role==='client'&&canConfirmInline(user.role,preview.message)&&preview.movement.kind==='execution')
   function switchConversation(personalMode:boolean){
     if(busy||executionRef.current||personalMode===talk)return
     setError('');setMovement(null);setPreview(null);setOperationReview(null);setOperationNotice('');setUsageRequired(false);setWalletTool(null);setComposerTools(false)
@@ -384,6 +386,11 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       {!talk&&connected&&pathname?.startsWith('/weave/lifestyles/sunshine')&&['agent','bridger'].includes(user?.role||'')&&<div className="flex shrink-0 flex-wrap gap-2 border-b border-border px-3 py-2" data-sunshine-echo-actions>
         <button type="button" disabled={busy} className={chat.chip} onClick={()=>void send('Check my Sunshine package')}>Check my Sunshine package</button>
         <button type="button" disabled={busy} className={chat.chip} onClick={()=>void send('How do I claim my Sunshine package?')}>Help me claim</button>
+      </div>}
+      {!talk&&connected&&user?.role==='client'&&(/^\/client\/(?:system-switch|website-studio)(?:\/|$)/.test(pathname||''))&&<div className="flex shrink-0 flex-wrap gap-2 border-b border-border px-3 py-2" data-echo-website-setup>
+        <button type="button" disabled={busy} className={chat.chip} onClick={()=>void send('Help me host my own website')}>Help me host a website</button>
+        <button type="button" disabled={busy} className={chat.chip} onClick={()=>prepareStarter('Save my private website draft: ')}>Create a private draft</button>
+        <button type="button" disabled={busy} className={chat.chip} onClick={()=>void send('Check my website status')}>Check website status</button>
       </div>}
       {owner&&connected&&!walletTool&&<div className="flex shrink-0 gap-2 border-b border-border px-3 py-1" role="group" data-flame-control-rail aria-label="Conversation type">
         <button type="button" aria-pressed={!talk} disabled={busy} className={chat.chip} onClick={()=>switchConversation(false)}>Weave tools</button>
@@ -426,7 +433,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
         {pendingMessage&&<article className={chat.bubble+' whitespace-pre-wrap break-words text-sm'}><p className="mb-1 text-xs text-muted-foreground">You · processing</p>{pendingMessage}</article>}
         {busy&&<p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground" role="status">{stage||'Retrieving your interaction…'}</p>}
       {usageRequired&&<div role="status" className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"><span>Usage units needed. Your message is kept below.</span><button type="button" onClick={()=>setSection('usage')} className="rounded-lg border border-amber-500/50 px-3 py-2 font-medium">Refill usage</button></div>}
-      {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Echo operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{inlineClaim?'This claims one free daily prospect without sending a message. Standard Echo usage may apply. Nothing has been claimed yet.':preview.movement.summary+' No operation has been submitted. The original workshop checks authorization and applicable charges.'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">{inlineClaim?'Confirm free prospect claim':'Open workshop'}</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
+      {preview&&<div className="mx-4 mt-3 rounded-xl border border-amber-500/50 p-4" role="region" aria-label="Confirm Echo operation"><p className="font-semibold text-sm">Review workshop movement</p><p className="mt-1 text-sm">{preview.message}</p><p className="mt-1 text-xs text-muted-foreground">{inlineClaim?'This claims one free daily prospect without sending a message. Standard Echo usage may apply. Nothing has been claimed yet.':inlineWebsiteDraft?'Save only your new private draft; successful completion uses 2 prepaid units. Nothing will be published or paid.':preview.movement.summary+' No operation has been submitted. The original workshop checks authorization and applicable charges.'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={confirmPreview} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black">{inlineClaim?'Confirm free prospect claim':inlineWebsiteDraft?'Confirm private website draft':'Open workshop'}</button><button type="button" onClick={()=>setPreview(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div></div>}
       {operationReview&&<aside className="mx-4 mt-3 rounded-xl border border-amber-500/60 p-4 text-sm" aria-label="Review workshop operation">
         <p className="font-semibold">{operationReview.title}</p><p className="mt-1 whitespace-pre-wrap">{operationReview.summary}</p>
         <p className="mt-2 text-xs text-muted-foreground">Review is free. {operationReview.units===0?'This operation uses 0 units.':'Confirming a successful record uses '+operationReview.units+' prepaid units.'}</p>
