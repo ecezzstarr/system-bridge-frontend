@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CustomerDoorStory } from './customer-door-story'
 import { customerDoorOfferAction, type CustomerDoorStoryRelease } from '@/lib/customer-door-story'
+import './service-request.css'
 import {
   ArrowRight,
   Building2,
@@ -141,7 +142,8 @@ export function ClientMarketEnvironment({
   const style=presetClass[config.preset]||presetClass.radiant_arcade
   const doorName=config.platformName || store.name || 'Customer Door'
   const levelLabel=level==='market_hall'?'Market Hall':level==='storefront'?'Constructed Storefront':doorName
-  return <main className="min-h-screen bg-transparent text-white" data-client-market-world>
+  const serviceProfile=offers.length>0&&offers.every(offer=>offer.offer_type==='service')
+  return <main className="min-h-screen bg-transparent text-white" data-client-market-world data-public-service-profile={serviceProfile?true:undefined}>
     {arrivalFromSystemSwitch&&<section data-customer-door-system-switch-arrival="true" className="relative isolate overflow-hidden border-b border-amber-200/25 bg-[#081d31] px-4 py-5 text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(251,192,98,.28),transparent_60%),linear-gradient(120deg,rgba(125,211,252,.10),transparent_70%)]"/>
       <div className="relative mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -153,7 +155,7 @@ export function ClientMarketEnvironment({
         <Link href="/flame-event" className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-amber-200/40 bg-amber-100/10 px-3 py-2.5 text-[10px] font-bold text-amber-100">Return to Burning River <ArrowRight className="h-3.5 w-3.5"/></Link>
       </div>
     </section>}
-    <section className={`relative isolate overflow-hidden border-b border-white/10 bg-gradient-to-b ${style.sky}`}>
+    <section data-customer-door-hero className={`relative isolate overflow-hidden border-b border-white/10 bg-gradient-to-b ${style.sky}`}>
       <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.04)_1px,transparent_1px)] [background-size:42px_42px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"/>
       <div className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-sky-400/10 blur-3xl"/>
       <div className="absolute -right-20 top-0 h-96 w-96 rounded-full bg-violet-400/10 blur-3xl"/>
@@ -175,10 +177,10 @@ export function ClientMarketEnvironment({
               {enterpriseUrl&&<Link href={enterpriseUrl} className={`inline-flex items-center gap-2 rounded-full border px-4 py-3 text-[10px] font-black uppercase tracking-wider ${style.glass}`}><Crown className="h-4 w-4"/>Enterprise Door</Link>}
             </div>
           </div>
-          <Architecture level={level} preset={config.preset}/>
+          {serviceProfile?<div className="service-directory-console"><p>Service booking · request a preference</p><h2>Choose from {offers.length} published {offers.length===1?'service':'services'}</h2><div className="service-directory-list">{offers.map(offer=><a key={offer.id} href={'#offer-'+offer.id}><span>{offer.name}</span><ArrowRight size={16}/></a>)}</div><p>Availability is confirmed by the business after your request.</p></div>:<Architecture level={level} preset={config.preset}/>}
         </div>
       </div>
-      <div className={`h-16 bg-gradient-to-b ${style.ground}`}/>
+      {!serviceProfile&&<div className={`h-16 bg-gradient-to-b ${style.ground}`}/>}
     </section>
 
     {config.story&&!orderRef&&<CustomerDoorStory story={config.story} offer={offers.find(item=>item.id===config.story?.offerId)} release={storyRelease}/>}
@@ -188,7 +190,7 @@ export function ClientMarketEnvironment({
         <div><p className="font-black">Your order entered this Client&apos;s store.</p><p className="mt-1 text-xs text-slate-400">Reference: {orderRef}</p></div>
       </div>}
 
-      <div className="grid gap-5 lg:grid-cols-[0.72fr_1.28fr]">
+      <div className="grid gap-5 lg:grid-cols-[0.72fr_1.28fr]" data-customer-door-offers-layout>
         <aside className="space-y-5">
           <section className={`rounded-[2rem] border p-6 ${style.soft}`}>
             <div className="flex items-center gap-3"><Building2 className={`h-5 w-5 ${style.accent}`}/><p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">Inside this building</p></div>
@@ -244,13 +246,14 @@ export function ClientMarketEnvironment({
                   {item.description&&<p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{item.description}</p>}
                   {item.price!=null&&<p className="mt-5 text-xl font-black">{Number(item.price).toLocaleString()} <span className="text-sm text-slate-500">{item.currency}</span></p>}
                 </div>
-                <form action={`/api/public/store/${encodeURIComponent(slug)}/orders`} method="POST" className="rounded-2xl border border-white/10 bg-black/25 p-4">
+                <form action={`/api/public/store/${encodeURIComponent(slug)}/orders`} method="POST" data-public-service-booking={item.offer_type==='service'?true:undefined} className="rounded-2xl border border-white/10 bg-black/25 p-4">
                   <input name="item_id" value={item.id} type="hidden"/>
                   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">{item.offer_type==='crypto'?'Exchange enquiry':item.offer_type==='service'?'Service request':'Purchase counter'}</p>
                   {item.offer_type==='crypto'&&<p className="mt-2 text-xs leading-5 text-amber-200">An enquiry is not a verified crypto trade. Do not transfer assets or payment based on an unverified order; execution requires a separately authorized provider and proof of settlement.</p>}
                   <input name="customer_name" required aria-label="Your name" placeholder="Your name" className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
                   <input name="customer_contact" required aria-label="Email or phone" placeholder="Email or phone" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
                   {store.customer_wallet_required&&<input name="customer_wallet" required aria-label="Receiving crypto wallet" placeholder="Receiving crypto wallet" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>}
+                  {item.offer_type==='service'&&<fieldset className="public-service-preference mt-3"><legend>Choose your preferred appointment</legend><p>Optional. The business will review your request and confirm availability; this is not a reserved time.</p><div className="public-service-time-grid"><label>Preferred date<input type="date" name="service_preferred_date" aria-label="Preferred service date"/></label><label>Preferred time<input type="time" name="service_preferred_time" aria-label="Preferred service time"/></label></div><label>Time zone<input name="service_time_zone" maxLength={60} placeholder="e.g. WAT or Africa/Lagos" aria-label="Service time zone"/></label></fieldset>}
                   <input name="payment_reference" aria-label="Payment reference (if paid)" placeholder="Payment reference (if paid)" className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
                   <textarea name="customer_note" rows={2} aria-label={action.note} placeholder={action.note} className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-sm outline-none"/>
                   <button className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-slate-950">{action.action} <ArrowRight className="h-4 w-4"/></button>

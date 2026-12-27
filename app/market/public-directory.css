@@ -1,0 +1,28 @@
+.public-directory-chassis{position:relative;border-radius:14px;border:2px solid #a89064;border-bottom:5px solid #967849;background:linear-gradient(140deg,#f9f9f1e6,#c4cfc7e8),url('/weave/materials/machined-aluminum.webp');box-shadow:inset 0 1px 2px white,0 4px 0 #7c8a80,0 9px 22px #1d43402c}
+.public-directory-port{display:flex;justify-content:center;align-items:center;gap:10px;position:relative;isolation:isolate;margin:15px auto 0;padding:10px 12px 14px;max-width:460px;border-bottom:4px solid #aa925d;border-radius:46%;background:radial-gradient(ellipse at center,#cde1d7,#7c9a9060 58%,transparent 70%);box-shadow:0 7px 8px #48605726}
+.public-directory-port:before{content:"";position:absolute;left:13%;right:13%;top:46%;height:4px;background:#50bdb3;box-shadow:0 0 6px #2abdaf;border-radius:4px;z-index:-1}
+.public-directory-port>span{display:grid;place-items:center;width:60px;height:56px;transform:rotateY(15deg);border:2px solid #c9b27d;border-bottom:5px solid #a38953;border-radius:7px;background:linear-gradient(145deg,#d8eee8,#81a9a4);box-shadow:inset 0 1px 5px #fff,0 5px 8px #2c514638;color:#16474b}
+.public-directory-port>span svg{width:27px;height:27px}
+.public-directory-port>span.public-directory-center{width:98px;height:81px;border-radius:10px;background:linear-gradient(140deg,#24595d,#0e303a);color:#ddfff7;transform:none;box-shadow:inset 0 1px 2px #e1f8ef,inset 0 -4px 3px #4bbcb1,0 6px 9px #21413d66}
+.public-directory-center svg{width:36px!important;height:36px!important}
+.public-directory-filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px;padding:6px;background:linear-gradient(145deg,#96aaa0,#dbe4db);border:1px solid #849b90;border-radius:8px}
+.public-directory-filters a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:52px;padding:6px;color:#153f44!important;background:linear-gradient(#fffdf7,#e5ede5);border:1px solid #9d9f87;border-bottom:3px solid #a68a59;border-radius:6px;font-size:12px;font-weight:750;text-decoration:none}
+.public-directory-filters a[aria-current=page]{color:white!important;background:linear-gradient(#246067,#0c3840);border:1px solid #87c6bd;border-bottom:3px solid #56bfb3}
+.public-directory-device{border:1px solid #a4936a;border-bottom:3px solid #a48b5b;box-shadow:inset 0 1px white,0 5px 10px #17383f20;background:linear-gradient(135deg,#f9faf3,#e1e8e0)}
+.public-directory-screen{min-width:0;min-height:140px;padding:10px 12px 15px;border:5px solid #263c41;border-radius:7px;background:linear-gradient(150deg,#f0eee2,#d9e9df);box-shadow:0 5px 0 #a0a299;overflow-wrap:anywhere;color:#173d3f}
+.public-directory-screen[data-site-theme=commerce]{background:linear-gradient(140deg,#f7eedc,#d7c3a4);color:#513724}
+.public-directory-screen[data-site-theme=portfolio]{background:linear-gradient(145deg,#efeaf5,#d2c6dc);color:#3c2c53}
+.public-directory-screen[data-site-theme=platform]{background:linear-gradient(150deg,#d9e9f4,#b5c7df);color:#1a3a54}
+.public-directory-browser{display:flex;align-items:center;gap:4px;margin:-6px -8px 12px;padding:5px 7px;background:#1e363c;color:#f2f9f6;font-size:10px;line-height:1.2}
+.public-directory-browser i{width:6px;height:6px;border-radius:50%;background:#a5b6ac}
+.public-directory-browser span{margin-left:auto}
+.public-directory-brand{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:750;margin:0 0 8px}
+.public-directory-brand svg{flex:none}
+.public-directory-screen h3{line-height:1.2;font-size:18px;overflow-wrap:anywhere}
+.public-directory-screen-line{height:3px;width:48px;margin-top:13px;border-radius:3px;background:currentColor;opacity:.7}
+.public-directory-visit{background:linear-gradient(#226268,#123b42)!important;color:white!important;border:1px solid #bdab77;border-radius:7px;padding:8px 12px;width:100%;box-shadow:inset 0 -2px #56bfb3}
+@media(max-width:767px){.public-directory-chassis{padding:13px!important}.public-directory-chassis h1{font-size:26px;line-height:1.2}.public-directory-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.public-directory-port{margin-top:8px}.public-directory-screen{min-height:120px}}
+.public-directory-chassis h1{font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:750!important}
+.public-directory-chassis>p{font-weight:500!important;line-height:1.55;color:#35535a}
+.public-directory-chassis .public-directory-filters a{font-weight:650!important}
+.public-directory-screen h3{font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:700!important}

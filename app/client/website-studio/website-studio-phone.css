@@ -1,0 +1,29 @@
+[data-standard-website-studio] .ws-hosting-chassis{border:1px solid #a69a79;border-bottom:4px solid #987e51;background:linear-gradient(130deg,#f9f9f3e5,#b9c7c3d9),url('/weave/materials/machined-aluminum.webp');box-shadow:inset 0 2px 2px white,0 3px 0 #b2a07b,0 10px 22px #143c4022}
+[data-standard-website-studio] .ws-equipment-panel{border:1px solid #a6a88d;border-bottom:3px solid #ad9364;border-radius:12px;background:linear-gradient(135deg,#fcfcf7,#edf2ec);box-shadow:inset 0 1px white,0 4px 8px #16383f16;scroll-margin-top:86px}
+.ws-operation-rail{position:sticky;top:0;z-index:15;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0;padding:6px;border:1px solid #a98d59;border-radius:10px;background:linear-gradient(130deg,#bac5be,#e7eae2);box-shadow:0 2px 0 #a08c61,0 6px 15px #133b4233}
+.ws-instrument{display:flex;align-items:center;gap:6px;padding:7px;min-width:0;min-height:52px;color:#f7faf5!important;background:linear-gradient(160deg,#254a4f,#112f39);border:1px solid #bca074;border-radius:7px;box-shadow:inset 0 1px 1px #ecf4e133,inset 0 -3px 0 #399a91;font-weight:750;font-size:13px;line-height:1.2;text-decoration:none}
+.ws-instrument svg{flex:none}
+.ws-instrument span{min-width:0;overflow-wrap:anywhere}
+.ws-instrument small{display:block;font-size:11px;line-height:1.25;font-weight:550;color:#c7dfd6;margin-top:3px}
+.ws-instrument[aria-disabled=true]{opacity:.6;box-shadow:none}
+.ws-instrument:focus-visible{outline:3px solid #077b7c;outline-offset:2px}
+@media(max-width:767px){
+ [data-standard-website-studio]{padding:10px!important}
+ [data-standard-website-studio] .ws-hosting-chassis{border-radius:12px;padding:14px}
+ [data-standard-website-studio] .ws-hosting-chassis h1{font-size:28px;line-height:1.15;margin-top:8px}
+ [data-standard-website-studio] .ws-hosting-chassis>p{font-size:13px;line-height:1.5}
+ [data-standard-website-studio] .ws-hosting-chassis>div{margin-top:12px;font-size:12px}
+ [data-standard-website-studio] .ws-equipment-panel{padding:13px!important}
+ [data-standard-website-studio] iframe[title="Private website preview"]{height:clamp(300px,60dvh,520px)}
+ [data-standard-website-studio] :is(input,textarea,select){font-size:16px;min-height:46px}
+ [data-standard-website-studio] .ws-instrument{font-size:12px;padding:6px;align-items:flex-start;min-height:55px}
+ [data-standard-website-studio] .ws-instrument small{font-size:10px}
+}
+@media(max-width:340px){.ws-instrument{flex-direction:column;align-items:center;text-align:center;gap:3px}.ws-instrument small{font-size:10px}}
+@media(max-width:767px){
+ body:has([data-standard-website-studio]) [data-weave-company-loop-banner]{padding:4px 10px!important;background:#183d45!important}
+ body:has([data-standard-website-studio]) [data-weave-company-loop-banner]>div{flex-direction:row;align-items:center;justify-content:space-between;gap:5px}
+ body:has([data-standard-website-studio]) [data-weave-company-loop-banner] [data-loop-banner-aux]{display:none!important}
+ body:has([data-standard-website-studio]) [data-weave-company-loop-banner] p{font-size:11px!important;line-height:1.3;white-space:normal}
+ body:has([data-standard-website-studio]) [data-weave-company-loop-banner] a{min-height:44px!important;white-space:nowrap;font-size:11px!important}
+}

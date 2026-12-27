@@ -11,15 +11,17 @@ export default function WebsiteOperatingInstrument({fileNumber}:{fileNumber:stri
  const [runtime,setRuntime]=useState<Runtime|null>(null),[loading,setLoading]=useState(true),[attempt,setAttempt]=useState(0)
  useEffect(()=>{
   const controller=new AbortController()
+  let mounted=true
+  const timeout=window.setTimeout(()=>{controller.abort();if(mounted){setRuntime(null);setLoading(false)}},12000)
   setLoading(true);setRuntime(null)
   const token=getClientToken()
-  if(!token){setLoading(false);return()=>controller.abort()}
+  if(!token){window.clearTimeout(timeout);setLoading(false);return()=>{mounted=false;controller.abort()}}
   fetch('/api/client/website-studio?view=operating',{cache:'no-store',redirect:'error',signal:controller.signal,headers:{Authorization:'Bearer '+token}})
    .then(async r=>{const d=await r.json();if(!r.ok||d.success!==true||!Object.hasOwn(states,d.operating?.state))throw Error('Unavailable');return d.operating as Runtime})
    .then(r=>{if(!controller.signal.aborted)setRuntime(r)})
    .catch(()=>{if(!controller.signal.aborted)setRuntime(null)})
-   .finally(()=>{if(!controller.signal.aborted)setLoading(false)})
-  return()=>controller.abort()
+   .finally(()=>{window.clearTimeout(timeout);if(mounted&&!controller.signal.aborted)setLoading(false)})
+  return()=>{mounted=false;window.clearTimeout(timeout);controller.abort()}
  },[fileNumber,attempt])
  const publicPath=runtime?.state==='published'&&runtime.publicPath&&/^\/web\/[a-z0-9-]{1,64}$/.test(runtime.publicPath)?runtime.publicPath:null
  return <section data-website-operating-instrument className="min-w-0 rounded-xl border border-[#91a5a0] bg-[#f5f7f1] p-3 text-[#183737] shadow-[inset_0_1px_2px_white,0_3px_0_#9ca9a5]" aria-label="Website hosting instrument">

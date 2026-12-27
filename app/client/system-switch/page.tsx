@@ -53,7 +53,8 @@ export default function ClientSystemSwitchPage() {
       const bootStartedAt=Date.now()
       try {
         const entryResponse = await fetch('/api/client/file-folder-entry', { headers, cache: 'no-store', signal:controller.signal })
-        const entryBody = await entryResponse.json()
+        const entryBody = await entryResponse.json().catch(()=>null)
+        if(!entryBody)throw new Error('The File Folder connection is temporarily unavailable. Retry your existing File Folder; do not purchase another one.')
         if(!mounted)return
         if (!entryResponse.ok) throw new Error(entryBody.error || 'Unable to resolve File Folder entry')
 
@@ -62,7 +63,8 @@ export default function ClientSystemSwitchPage() {
         if (!entryBody.active) return
 
         const response = await fetch('/api/client/system-switch', { headers, cache: 'no-store', signal:controller.signal })
-        const body = await response.json()
+        const body = await response.json().catch(()=>null)
+        if(!body)throw new Error('The private File Folder connection is temporarily unavailable. Retry your existing File Folder; do not purchase another one.')
         if(!mounted)return
         if (!response.ok) {
           if (body.gate) {
@@ -154,6 +156,20 @@ export default function ClientSystemSwitchPage() {
         className="fixed left-3 top-[max(4.25rem,env(safe-area-inset-top))] z-[90] inline-flex min-h-11 max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-sky-200/35 bg-[#06182a]/95 px-3 py-2 text-[11px] font-bold text-sky-100 shadow-xl backdrop-blur-xl sm:left-5">
         <ArrowLeft className="h-4 w-4 shrink-0"/> Return to Weave Open World
       </Link>
+      <details className="ff-page-actions">
+        <summary aria-label="File Folder menu"><Menu aria-hidden="true" className="h-5 w-5"/></summary>
+        <nav aria-label="File Folder actions">
+          <p>File Folder</p>
+          {privateWorkshop
+            ? <button type="button" onClick={()=>setPrivateWorkshop(false)}>Visit shared System Switch world</button>
+            : <button type="button" onClick={()=>setPrivateWorkshop(true)}>Enter my private File Folder</button>}
+          <Link href="/system-switch/world"><ArrowLeft className="h-4 w-4"/>Return to Weave Open World</Link>
+          <Link href="/company/formation" data-file-folder-business-formation="true"><FolderOpen className="h-4 w-4"/>Business Formation · Four-Month Work</Link>
+          <Link href="/client/system-store" data-file-folder-publish-system="true"><PackageOpen className="h-4 w-4"/>Publish System</Link>
+          <Link href="/client/system-switch/flame-event" data-file-folder-flame-event="inside"><Flame className="h-4 w-4"/>Flame Event</Link>
+          <button type="button" disabled={!soundAvailable} onClick={()=>window.dispatchEvent(new Event('weave:toggle-live-sound'))}><Volume2 className="h-4 w-4"/>{!soundAvailable?'Live sound is offline':soundPlaying?'Pause live sound':'Play live sound'}</button>
+        </nav>
+      </details>
       {privateWorkshop&&data?.file_folder_world_release?.config&&<section
         className="mx-3 mb-3 rounded-xl border border-cyan-200/20 bg-[#071927]/85 p-3 text-white sm:mx-5"
         data-global-file-folder-release={String(data.file_folder_world_release.version)}>
@@ -187,20 +203,7 @@ export default function ClientSystemSwitchPage() {
         ? <ClientFileFolderOperatingEnvironment data={data}/>
         : <SharedSystemSwitchWorld role="client" getToken={getClientToken} onPrivateWorkshop={()=>setPrivateWorkshop(true)}/>}
       <NativeDepartmentRail department="dream-lovely"/>
-      <details className="ff-page-actions">
-        <summary aria-label="File Folder menu"><Menu aria-hidden="true" className="h-5 w-5"/></summary>
-        <nav aria-label="File Folder actions">
-          <p>File Folder</p>
-          {privateWorkshop
-            ? <button type="button" onClick={()=>setPrivateWorkshop(false)}>Visit shared System Switch world</button>
-            : <button type="button" onClick={()=>setPrivateWorkshop(true)}>Enter my private File Folder</button>}
-          <Link href="/system-switch/world"><ArrowLeft className="h-4 w-4"/>Return to Weave Open World</Link>
-          <Link href="/company/formation" data-file-folder-business-formation="true"><FolderOpen className="h-4 w-4"/>Business Formation · Four-Month Work</Link>
-          <Link href="/client/system-store" data-file-folder-publish-system="true"><PackageOpen className="h-4 w-4"/>Publish System</Link>
-          <Link href="/client/system-switch/flame-event" data-file-folder-flame-event="inside"><Flame className="h-4 w-4"/>Flame Event</Link>
-          <button type="button" disabled={!soundAvailable} onClick={()=>window.dispatchEvent(new Event('weave:toggle-live-sound'))}><Volume2 className="h-4 w-4"/>{!soundAvailable?'Live sound is offline':soundPlaying?'Pause live sound':'Play live sound'}</button>
-        </nav>
-      </details>
+
     </main>
   )
 }

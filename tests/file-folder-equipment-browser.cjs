@@ -24,7 +24,9 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    const world={items:parts,blueprints:plans,inventory:[{...parts[0],quantity:0},{...parts[1],quantity:1},{...parts[3],quantity:1}],builds:[{id:buildId,title:'My operations board',blueprint_key:'operations_board',system_type:'operations_board',status:'building',started_at:new Date(Date.now()-3600000).toISOString(),completes_at:new Date(Date.now()+10800000).toISOString(),speed_multiplier:1,applied_parts:[]}],systems:[],platformProjects:[{id:projectId,kind:'hosted_business_platform',title:'Fixture platform',purpose:'A private project brief',completed:0,total:1,technicalLaunchVerified:false,stages:[{blueprintKey:'operations_board',label:'Operations Board',status:'building',buildId,systemId:null}]}],library:[],buildFunding:{publicDoorUnlocked:true,buildSpeedMultiplier:1},customerDoor:{formation_status:'building'}}
    const actions=[]
    let hostingState='not_started'
-   const context=await browser.newContext({viewport:{width,height:width===1280?900:800},reducedMotion:'reduce',serviceWorkers:'block',hasTouch:width<768,isMobile:width<768})
+   const height=width===1280?900:width===844?390:800
+   const phone=width<768||height<=500
+   const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block',hasTouch:phone,isMobile:phone})
    await context.addInitScript(user=>{localStorage.setItem('ssb_auth_token','equipment-fixture');localStorage.setItem('ssb_auth_user',JSON.stringify(user));localStorage.setItem('weave_live_sound_user_paused','1')},user)
    await context.route('**/*',async route=>{
     const u=new URL(route.request().url())
@@ -53,6 +55,32 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    assert.equal(await ownerConsole.getByText('FF-FIXTURE',{exact:false}).count(),1)
    assert.ok(await ownerConsole.getByText('1 building',{exact:true}).count()>0)
    assert.ok(await ownerConsole.getByText('2 pieces in inventory',{exact:true}).count()>0)
+   assert.equal(await ownerConsole.getByText('Owner: Platform fixture',{exact:true}).count(),1)
+   assert.equal(await ownerConsole.locator('[data-standard-operating-line] [data-machine-station]').count(),12)
+   if(phone){
+     await page.evaluate(()=>window.scrollTo(0,0))
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+     const back=await page.locator('[data-client-return-weave-open-world]').boundingBox()
+     const menu=await page.locator('.ff-page-actions summary').boundingBox()
+     assert.ok(back&&menu&&back.x+back.width<=menu.x+2,'Return and File Folder menu cannot cover each other')
+     if(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){fs.mkdirSync(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/owner-entrance-'+width+'.png'})}
+   }
+   await ownerConsole.locator('[data-machine-station="connections"]').click()
+   await page.locator('[data-file-folder-module-connections]').waitFor()
+   assert.equal(await page.getByText('Current movement',{exact:true}).isVisible(),false,'Direct system connections opens the connection panel, not an unrelated control page')
+   assert.equal(await page.getByRole('button',{name:'Validate and connect systems'}).isEnabled(),false)
+   assert.equal(actions.length,0,'Opening the connection instrument never writes an order or modifies a system')
+   await page.locator('.ff-machine-operation-header button').click()
+   if(width===360){
+     await ownerConsole.getByRole('navigation',{name:'Primary File Folder instruments'}).getByRole('link',{name:'Echo'}).click()
+     await page.locator('[data-weave-echo-workspace="inline"] button[aria-expanded="true"]').waitFor()
+     await page.getByRole('button',{name:'Minimize Echo'}).click()
+     assert.equal(actions.length,0)
+   }
+   if(phone&&process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){
+     const line=ownerConsole.locator('[data-standard-operating-line]')
+     await line.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/owner-instruments-'+width+'.png'})
+   }
    const hosting=ownerConsole.locator('[data-website-operating-instrument]')
    await hosting.getByText('Not started',{exact:true}).waitFor()
    assert.equal(await hosting.getByRole('link',{name:'Open public site'}).count(),0)
