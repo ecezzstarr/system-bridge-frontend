@@ -18,10 +18,10 @@ async function run(){
     await c.query('CREATE TEMP TABLE ledger_entries(user_id uuid,entry_type text,currency text,amount numeric,balance_before numeric,balance_after numeric,metadata jsonb)')
     await c.query('CREATE TEMP TABLE notifications(user_id uuid,is_read boolean,private_text text)')
     await c.query(`INSERT INTO weave_flame_usage_movements VALUES
-      ('used',NOW(),5,'model_reply'),('used',NOW()-INTERVAL '13 day',1,'native_reply'),('used',NOW()-INTERVAL '15 day',7,'unknown'),
+      ('used',NOW()-INTERVAL '1 second',5,'model_reply'),('used',NOW()-INTERVAL '13 day',1,'native_reply'),('used',NOW()-INTERVAL '15 day',7,'unknown'),
       ('used',NOW()+INTERVAL '5 minute',100,'model_reply'),('released',NOW()-INTERVAL '1 day',3,'workshop_operation'),('reserved',NULL,2,'workshop_operation')`)
     const p1='80000000-0000-4000-8000-000000000003',p2='80000000-0000-4000-8000-000000000004',p3='80000000-0000-4000-8000-000000000005',treasury='be4f0618-d666-4e13-ae8f-13c986784ff7'
-    await c.query(`INSERT INTO weave_flame_usage_purchases VALUES(NOW(),300,$1,$4,300,20,'go'),(NOW()-INTERVAL '1 day',1200,$2,$4,900,60,'plus'),(NOW()-INTERVAL '15 day',6000,$3,$4,3900,260,'pro')`,[p1,p2,p3,one])
+    await c.query(`INSERT INTO weave_flame_usage_purchases VALUES(NOW()-INTERVAL '1 second',300,$1,$4,300,20,'go'),(NOW()-INTERVAL '1 day',1200,$2,$4,900,60,'plus'),(NOW()-INTERVAL '15 day',6000,$3,$4,3900,260,'pro')`,[p1,p2,p3,one])
     const meta=JSON.stringify({source:'flame_usage_purchase',purchaseId:p1})
     await c.query("INSERT INTO ledger_entries VALUES($1,'fee','Flame Coin',20,100,80,$3::jsonb),($2,'earning','Flame Coin',20,100,120,$3::jsonb)",[one,treasury,meta])
     const helper={exports:{}};const hs=ts.transpileModule(fs.readFileSync('lib/flame-provider-report.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('module','exports','require',hs)(helper,helper.exports,require)
