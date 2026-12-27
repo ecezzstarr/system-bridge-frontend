@@ -11,6 +11,10 @@ export default function SupportPage() {
         <h2>Clients</h2><p>Sign in and open support from your File Folder.</p>
         <div className="weave-company-actions"><CompanyAction href="/client/login" primary>Sign in as a Client</CompanyAction></div>
       </CompanyCard>
+      <CompanyCard label="Prospective Clients">
+        <h2>Awaiting File Folder verification?</h2><p>Return to the original checkout in the same browser. An accepted pending proof can request Administrations review before registration. If a submission was interrupted, retry only the original transaction reference. Do not pay again.</p>
+        <div className="weave-company-actions"><CompanyAction href="/file-folder" primary>Return to File Folder checkout</CompanyAction></div>
+      </CompanyCard>
       <CompanyCard label="Staff">
         <h2>Staff</h2><p>Sign in and use support or messages from your department dashboard.</p>
         <div className="weave-company-actions"><CompanyAction href="/login">Sign in as staff</CompanyAction></div>

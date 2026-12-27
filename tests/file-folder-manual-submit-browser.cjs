@@ -10,13 +10,19 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
  try{
   const code='FixtureCode12';let expired=false;const catalogRequests=[]
   const context=await browser.newContext({viewport:{width:360,height:740},reducedMotion:'reduce',serviceWorkers:'block'})
-  const hash='a'.repeat(64);const posted=[];const id='11111111-1111-4111-8111-111111111111'
+  const hash='a'.repeat(64);const posted=[];const reviews=[];const id='11111111-1111-4111-8111-111111111111'
   await context.route('**/*',async route=>{
    const u=new URL(route.request().url());if(u.origin!==origin)return route.abort()
    if(u.pathname==='/api/bridge/file-folder'){
     catalogRequests.push(u.searchParams.get('bridgeCode'))
     if(referral&&expired)return route.fulfill({status:409,json:{error:'This referral is no longer available. Do not send payment.'}})
     return route.fulfill({json:{success:true,companyTrxWallet:'T'+'A'.repeat(33),fundingAsset:'TRX',depositMethods:['TRX'],standard:{minimumTrx:180,maximumTrx:3000},...(referral?{referralExpiresAt:new Date(Date.now()+600000).toISOString()}: {})}})
+   }
+   if(u.pathname==='/api/public/file-folder/purchase/review-request'){
+    assert.equal(route.request().method(),'POST')
+    const body=route.request().postDataJSON();reviews.push(body)
+    if(reviews.length===1)return route.fulfill({status:503,json:{error:'Review request not confirmed. Keep the original proof.'}})
+    return route.fulfill({json:{success:true,message:'Review request recorded.'}})
    }
    if(u.pathname==='/api/public/file-folder/purchase'){
     if(route.request().method()==='POST'){
@@ -71,6 +77,16 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
   assert.equal(posted[1].bridgeCode,referral?code:undefined)
   assert.equal(posted[1].amountTrx,posted[0].amountTrx)
   assert.equal(await page.getByRole('link',{name:'Become a Client'}).count(),0)
+  const review=page.getByRole('button',{name:'Request Administrations review'})
+  await review.click()
+  await page.getByText('Review request not confirmed. Keep the original proof.',{exact:true}).waitFor()
+  await review.click()
+  await page.getByText('Review request recorded in the Administrations inbox. No new payment is needed.',{exact:true}).waitFor()
+  assert.equal(reviews.length,2)
+  assert.deepEqual(reviews[0],{purchaseId:id,accessToken:posted[0].returnToken})
+  assert.deepEqual(reviews[1],reviews[0])
+  assert.equal(posted.length,2,'requesting review must not create another payment')
+
   console.log((referral?'360px referral checkout:':'360px manual checkout:')+' HTML outage, same hash/key retry after reload, pending proof, no registration before approval.')
   await context.close()
  }finally{await browser.close()}
