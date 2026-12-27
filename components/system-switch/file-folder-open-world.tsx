@@ -9,6 +9,7 @@ import { EquipmentRender } from './file-folder-equipment-render'
 import { isBuildPartCompatible } from '@/lib/file-folder-build-compatibility'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
 import GenerativeFormationWorkshop from './generative-formation-workshop'
+import WebsiteOperatingInstrument from './website-operating-instrument'
 import FileFolderPlatformProjectStudio from './file-folder-platform-project-studio'
 import FileFolderProOperatingWorld from './file-folder-pro-operating-world'
 import FileFolderPlusRadiantWorld from './file-folder-plus-radiant-world'
@@ -734,6 +735,7 @@ export default function FileFolderOpenWorld({
                   projects={world?.platformProjects||[]}
                   blueprints={world?.blueprints||[]}
                   busy={busy==='create_platform_project'}
+                  websiteBriefEnabled={worldApiPath==='/api/client/file-folder-world'}
                   onCreate={async(kind:FileFolderPlatformKind,title:string,purpose:string)=>{await act({action:'create_platform_project',kind,title,purpose},'create_platform_project')}}
                   onChooseBlueprint={key=>{setBlueprintSearch(key);window.requestAnimationFrame(()=>document.getElementById('ff-blueprint-list')?.scrollIntoView({behavior:'smooth',block:'start'}))}}
                 />
@@ -897,6 +899,7 @@ export default function FileFolderOpenWorld({
             <div>
               <p className="text-[9px] font-black uppercase tracking-[0.22em] text-sky-300">Systems in Motion</p>
               <h3 className="mt-2 text-2xl font-black">Use your finished systems and record the work they carry.</h3>
+              {worldApiPath==='/api/client/file-folder-world'&&<div className="mt-4"><WebsiteOperatingInstrument fileNumber={fileNumber}/></div>}
               <div className="mt-5 space-y-4">
                 {(world?.systems || []).length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-500">No system has finished construction yet.</p>}
                 {(world?.systems || []).map((system:any) => <div key={system.id} className="rounded-2xl border border-sky-300/15 bg-sky-400/[0.035] p-5">

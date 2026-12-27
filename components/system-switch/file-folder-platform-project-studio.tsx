@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { EquipmentRender } from './file-folder-equipment-render'
 import { useUsdValue } from '@/components/usd-value'
 
@@ -16,11 +17,12 @@ type Props={
   projects:PlatformProject[];
   blueprints:Array<{blueprint_key:string;name:string}&BlueprintCostFields>;
   busy:boolean;
+  websiteBriefEnabled?:boolean;
   onCreate:(kind:FileFolderPlatformKind,title:string,purpose:string)=>Promise<void>;
   onChooseBlueprint:(key:string)=>void;
 }
 
-export default function FileFolderPlatformProjectStudio({projects,blueprints,busy,onCreate,onChooseBlueprint}:Props){
+export default function FileFolderPlatformProjectStudio({projects,blueprints,busy,onCreate,onChooseBlueprint,websiteBriefEnabled=false}:Props){
   const usd = useUsdValue()
   const [kind,setKind]=useState<FileFolderPlatformKind>('hosted_business_platform')
   const [title,setTitle]=useState('')
@@ -115,6 +117,8 @@ export default function FileFolderPlatformProjectStudio({projects,blueprints,bus
           <span className="shrink-0 text-sm font-black text-cyan-200">{selected.completed}/{selected.total} available</span>
         </div>
         <p className="mt-2 text-xs text-slate-300">Milestones indicate systems available in this File Folder, not verified project-specific deployment.</p>
+        {websiteBriefEnabled&&<><Link href={'/client/website-studio?project='+encodeURIComponent(selected.id)} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-200/35 px-3 py-2 text-sm font-semibold text-cyan-100">Use this project in Website Studio <ArrowRight size={16}/></Link>
+        <p className="mt-1 text-xs text-slate-400">Carry the project brief into your private website draft. The File Folder hosts one website; the brief does not publish or assign a separate website.</p></>}
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-cyan-300" style={{width:(selected.total?selected.completed/selected.total*100:0)+'%'}}/></div>
         <div className="mt-3 space-y-2">
           {selected.stages.map((stage,index)=>{

@@ -3,7 +3,7 @@ import { getFileFolderDb } from '@/lib/client-file-folder'
 import { resolveClientToken } from '@/lib/client-vault'
 import { getDivineShieldState } from '@/lib/weave-infrastructure'
 import { HOSTED_WEBSITE_MAX_BYTES, validateHostedWebsite } from '@/lib/file-folder-hosted-website'
-import { resolveWebsiteOwner,getWebsiteDraft,saveWebsiteDraft,changeWebsitePublication,changeWebsiteMembers,websiteMemberDirectory } from '@/lib/file-folder-website-store'
+import { resolveWebsiteOwner,getWebsiteDraft,saveWebsiteDraft,changeWebsitePublication,changeWebsiteMembers,websiteMemberDirectory,getWebsiteOperatingStatus,getWebsiteProjectBrief } from '@/lib/file-folder-website-store'
 
 const headers={'Cache-Control':'private, no-store'}
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers})
@@ -23,8 +23,13 @@ export async function GET(request:NextRequest){
   try{
     const ctx=await authorize(request)
     if(ctx.error)return ctx.error
+    const params=new URL(request.url).searchParams
+    if(params.get('view')==='operating')return reply({success:true,operating:await getWebsiteOperatingStatus(ctx.sql!,ctx.owner!)})
     const website=await getWebsiteDraft(ctx.sql!,ctx.owner!)
-    return reply({success:true,website,members:website?await websiteMemberDirectory(ctx.sql!,ctx.owner!):[]})
+    const projectId=params.get('project')
+    // Project lookup is optional. A missing or unowned brief must not block an existing website.
+    const project=projectId?await getWebsiteProjectBrief(ctx.sql!,ctx.owner!,projectId).catch(()=>null):null
+    return reply({success:true,website,members:website?await websiteMemberDirectory(ctx.sql!,ctx.owner!):[],project})
   }catch(error){
     console.error('[website studio read]',error instanceof Error?error.name:'unavailable')
     return reply({error:'Website Studio is not available. Please try again after Administrations checks hosting.'},503)

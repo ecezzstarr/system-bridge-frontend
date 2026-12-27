@@ -7,6 +7,7 @@ const origin=process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100'
 assert.equal(new URL(origin).hostname,'127.0.0.1')
 const user={id:'11111111-1111-4111-8111-111111111111',name:'Platform fixture',role:'client',file_number:'FF-FIXTURE',file_folder_tier:'standard'}
 const buildId='22222222-2222-4222-8222-222222222222'
+const projectId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const parts=[
  {item_key:'basic_interface_part',name:'Basic Interface Part',category:'accessible_part',description:'A simple human-operated interface.',price_flame_coin:3,build_effect:'component',effect_value:1},
  {item_key:'manual_route_part',name:'Manual Route Part',category:'accessible_part',description:'A connection between compatible network functions.',price_flame_coin:5,build_effect:'route_capacity',effect_value:1},
@@ -20,13 +21,15 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
  for(const width of (process.env.WEAVE_EQUIPMENT_WIDTHS||'360,393,1280').split(',').map(Number)){
   const browser=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--single-process']:[]}: {})
   try{
-   const world={items:parts,blueprints:plans,inventory:[{...parts[0],quantity:0},{...parts[1],quantity:1},{...parts[3],quantity:1}],builds:[{id:buildId,title:'My operations board',blueprint_key:'operations_board',system_type:'operations_board',status:'building',started_at:new Date(Date.now()-3600000).toISOString(),completes_at:new Date(Date.now()+10800000).toISOString(),speed_multiplier:1,applied_parts:[]}],systems:[],platformProjects:[],library:[],buildFunding:{publicDoorUnlocked:true,buildSpeedMultiplier:1},customerDoor:{formation_status:'building'}}
+   const world={items:parts,blueprints:plans,inventory:[{...parts[0],quantity:0},{...parts[1],quantity:1},{...parts[3],quantity:1}],builds:[{id:buildId,title:'My operations board',blueprint_key:'operations_board',system_type:'operations_board',status:'building',started_at:new Date(Date.now()-3600000).toISOString(),completes_at:new Date(Date.now()+10800000).toISOString(),speed_multiplier:1,applied_parts:[]}],systems:[],platformProjects:[{id:projectId,kind:'hosted_business_platform',title:'Fixture platform',purpose:'A private project brief',completed:0,total:1,technicalLaunchVerified:false,stages:[{blueprintKey:'operations_board',label:'Operations Board',status:'building',buildId,systemId:null}]}],library:[],buildFunding:{publicDoorUnlocked:true,buildSpeedMultiplier:1},customerDoor:{formation_status:'building'}}
    const actions=[]
+   let hostingState='not_started'
    const context=await browser.newContext({viewport:{width,height:width===1280?900:800},reducedMotion:'reduce',serviceWorkers:'block',hasTouch:width<768,isMobile:width<768})
    await context.addInitScript(user=>{localStorage.setItem('ssb_auth_token','equipment-fixture');localStorage.setItem('ssb_auth_user',JSON.stringify(user));localStorage.setItem('weave_live_sound_user_paused','1')},user)
    await context.route('**/*',async route=>{
     const u=new URL(route.request().url())
     if(u.origin!==origin)return route.abort()
+    if(u.pathname==='/api/client/website-studio'){assert.equal(route.request().method(),'GET');if(u.searchParams.get('view')==='operating'){if(hostingState==='unavailable')return route.fulfill({status:503,json:{error:'Offline'}});return route.fulfill({json:{success:true,operating:{state:hostingState,publicPath:hostingState==='published'?'/web/fixture-site':null,membersOpen:hostingState==='published',memberCount:hostingState==='published'?3:0,unpublishedChanges:false}}})}assert.equal(u.searchParams.get('project'),projectId);return route.fulfill({json:{success:true,website:null,members:[],project:{title:'Fixture platform',purpose:'A private project brief'}}})}
     if(u.pathname==='/api/client/file-folder-entry')return route.fulfill({json:{success:true,active:true}})
     if(u.pathname==='/api/client/system-switch')return route.fulfill({json:{verified:true,file_folder_tier:'standard',client:user,workshop:{title:'My independent platform',purpose:'Build a service platform',type:'custom'},file_folder_world:world}})
     if(u.pathname==='/api/client/file-folder-world'){
@@ -50,6 +53,22 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    assert.equal(await ownerConsole.getByText('FF-FIXTURE',{exact:false}).count(),1)
    assert.ok(await ownerConsole.getByText('1 building',{exact:true}).count()>0)
    assert.ok(await ownerConsole.getByText('2 pieces in inventory',{exact:true}).count()>0)
+   const hosting=ownerConsole.locator('[data-website-operating-instrument]')
+   await hosting.getByText('Not started',{exact:true}).waitFor()
+   assert.equal(await hosting.getByRole('link',{name:'Open public site'}).count(),0)
+   hostingState='published'
+   await hosting.getByRole('button',{name:'Refresh hosting status'}).click()
+   await hosting.getByText('Published',{exact:true}).waitFor()
+   assert.equal(await hosting.getByText('3 registered').count(),1)
+   assert.equal(await hosting.getByRole('link',{name:'Open public site'}).getAttribute('href'),'/web/fixture-site')
+   hostingState='unavailable'
+   await hosting.getByRole('button',{name:'Refresh hosting status'}).click()
+   await hosting.getByText('Not verified',{exact:true}).first().waitFor()
+   assert.equal(await hosting.getByRole('link',{name:'Open public site'}).count(),0)
+   hostingState='private_draft'
+   await hosting.getByRole('button',{name:'Refresh hosting status'}).click()
+   await hosting.getByText('Private draft',{exact:true}).waitFor()
+
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
    if(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){fs.mkdirSync(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/owner-console-'+width+'.png'})}
    const chamber=ownerConsole.locator('[data-operating-bay="file-folder"]')
@@ -89,6 +108,23 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    await inspector.getByRole('button',{name:'Inspect assembly and fitted parts'}).click()
    await page.locator('[data-file-folder-active-build] [data-equipment-mode="build"]').waitFor()
    assert.ok(await page.getByText('Basic Interface Part',{exact:true}).count()>0)
+   if(width===360){
+    await page.locator('.ff-machine-operation-header button').click()
+    await ownerConsole.locator('[data-machine-station="systems"]').click()
+    const inside=page.locator('[data-website-operating-instrument]')
+    await inside.getByText('Private draft',{exact:true}).waitFor()
+    await page.locator('.ff-machine-operation-header button').click()
+    await ownerConsole.locator('[data-machine-station="blueprints"]').click()
+    const projectLink=page.getByRole('link',{name:'Use this project in Website Studio'})
+    await projectLink.waitFor();assert.equal(await projectLink.getAttribute('href'),'/client/website-studio?project='+projectId)
+    await projectLink.click()
+    await page.locator('[data-hosting-project-brief]').waitFor()
+    assert.equal(await page.getByLabel('Website name').inputValue(),'')
+    await page.getByRole('button',{name:'Use project brief'}).click()
+    assert.equal(await page.getByLabel('Website name').inputValue(),'Fixture platform')
+    assert.equal(await page.getByLabel('About your website').inputValue(),'A private project brief')
+    assert.deepEqual(actions.map(a=>a.action),['purchase_item','apply_build_item'],'hosting and project handoff perform no hidden writes')
+   }
    console.log(width+'px: rendered equipment inspector, exact TRX price, compatibility, acquired inventory, applied part, inclusion and assembly passed.')
    await context.close()
   }finally{await browser.close()}
