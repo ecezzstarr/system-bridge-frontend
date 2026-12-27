@@ -41,7 +41,6 @@ const byRole:Record<WeaveRole,WeaveRoleDistrict[]>={
       places:[
         {label:'Enterprise Legions Notebook',href:'/enterprise/legions-notebook',detail:'Read the voluntary Client enterprise employment flow before applying to be a Legion.',daily:true},
         {label:'Agent Work',href:'/agent/work',detail:'Find your available company product, service and released physical-job workflows.',daily:true},
-        {label:'Physical Outreach',href:'/weave/stability-outreach',detail:'Claim eligible company-funded business visits and hand verified willing connections to Mandate.',daily:true},
         {label:'Physical Jobs',href:'/weave/reach-delivery',detail:'Review eligible released in-person tasks and submit original completion evidence.',daily:true},
         {label:'Agility',href:'/agility',detail:'Order, receive, distribute and record Agility movement.',daily:true},
         {label:'Electrolyte',href:'/electrolyte',detail:'Order and receive Electrolyte bowls, then distribute and restock.',daily:true},
