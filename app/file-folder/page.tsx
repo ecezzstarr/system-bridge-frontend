@@ -25,6 +25,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { WeaveLogo } from '@/components/weave-logo'
 import { FILE_FOLDER_PRICING, getFileFolderTier } from '@/lib/file-folder-pricing'
+import { normalizeFileFolderTrxReference } from '@/lib/file-folder-payment-reference'
+import { readFileFolderCheckoutResponse } from '@/lib/file-folder-checkout-response'
 import EmployeeClientTicketCrossing from '@/components/public/employee-client-ticket-crossing'
 
 const STORAGE_KEY = 'weave:public-file-folder-purchase'
@@ -43,7 +45,8 @@ interface PendingPurchase {
 }
 
 function authHeaders(json = false): Record<string, string> {
-  const token = typeof window !== 'undefined' ? window.localStorage.getItem('ssb_auth_token') : null
+  let token: string | null = null
+  try { token = typeof window !== 'undefined' ? window.localStorage.getItem('ssb_auth_token') : null } catch {}
   return {
     ...(json ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -65,6 +68,7 @@ export default function PublicFileFolderPurchasePage() {
   const [usdtAvailable,setUsdtAvailable]=useState(false)
   const [usdtQuote,setUsdtQuote]=useState<UsdtCheckout|null>(null)
   const [quoteLoading,setQuoteLoading]=useState(false)
+  const [retryProof,setRetryProof]=useState(false)
   const [now,setNow]=useState(Date.now())
   const [walletLoading, setWalletLoading] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -118,6 +122,24 @@ export default function PublicFileFolderPurchasePage() {
             status: 'pending_admin_confirmation',
           })
           setMessage('Restoring your File Folder purchase while Administrations verification continues.')
+          return
+        }
+      }
+      const retry = window.localStorage.getItem(RETURN_KEY)
+      if (retry) {
+        const saved = JSON.parse(retry)
+        const hash = normalizeFileFolderTrxReference(saved?.reference)
+        if (hash && /^[A-Za-z0-9_-]{43}$/.test(saved?.token || '')) {
+          setReference(hash)
+          setRetryProof(true)
+          // Keep the original purchase terms alongside its private retry key.
+          // A reload must not silently revert a paid custom Standard amount or tier.
+          if(['standard','premium','plus'].includes(saved.tier)&&getFileFolderTier(Number(saved.amountTrx),saved.tier)===saved.tier){
+            setTier(saved.tier)
+            if(saved.tier==='standard')setStandardAmount(String(saved.amountTrx))
+            if(saved.asset==='trx'||saved.asset==='usdt')setAsset(saved.asset)
+          }
+          setMessage('Your previous transaction hash is saved. Enter your original prospect details and retry the same submission; do not pay again.')
         }
       }
     } catch {}
@@ -199,12 +221,13 @@ export default function PublicFileFolderPurchasePage() {
   }
 
   const requestUsdtQuote = async () => {
-    if(!validAmount||purchase||usdtQuote||quoteLoading)return
+    if(!usdtAvailable||!validAmount||purchase||usdtQuote||quoteLoading)return
+    if(retryProof||reference.trim()){setMessage('Do not make a replacement quote for an existing transaction. Keep the original proof and contact Forensics if the quote was lost.');return}
     setQuoteLoading(true)
     try{
       const response=await fetch('/api/public/file-folder/quote?amountTrx='+encodeURIComponent(String(amount))+'&tier='+tier,{cache:'no-store'})
-      const data=await response.json()
-      if(!response.ok||!data.quote||!data.quoteToken)throw Error(data.error||'USDT quote unavailable')
+      const data=await response.json().catch(()=>null)
+      if(!response.ok||!data?.quote||!data?.quoteToken)throw Error(data?.error||'USDT quote unavailable. Do not send payment without the original quote.')
       if(data.quote.recipient!==wallet||data.quote.tier!==tier||data.quote.amountTrx!==amount)throw Error('Quote does not match your selected File Folder or wallet')
       window.localStorage.setItem(USDT_QUOTE_KEY,JSON.stringify(data))
       setUsdtQuote(data);setMessage('')
@@ -217,24 +240,31 @@ export default function PublicFileFolderPurchasePage() {
   }
   useEffect(()=>{if(!usdtQuote)return;const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer)},[usdtQuote])
   const submitPurchase = async () => {
-    if (!validAmount || !name.trim() || !phone.trim() || purchase) return
-    if (!wallet || !/^[a-f0-9]{64}$/i.test(reference.trim()) || (asset==='usdt'&&(!usdtQuote||usdtQuote.quote.tier!==tier||usdtQuote.quote.amountTrx!==amount))) return
+    if (busy || purchase) return
+    if (!validAmount) { setMessage('Choose an amount within the selected File Folder tier.'); return }
+    if (!name.trim() || !phone.trim()) { setMessage('Enter the prospect name and phone so Administrations can issue a File Number.'); return }
+    if (!wallet) { setMessage('The checkout connection is unavailable. Do not send another payment.'); return }
+    const paymentReference = normalizeFileFolderTrxReference(reference)
+    if (!paymentReference) { setMessage('Paste the 64-character TRX transaction hash (TxID) or a TRONSCAN transaction link.'); return }
+    if (asset==='usdt'&&(!usdtQuote||usdtQuote.quote.tier!==tier||usdtQuote.quote.amountTrx!==amount)) { setMessage('Keep the original USDT quote and transaction hash. Request a quote only if unpaid.'); return }
     setBusy(true)
     setMessage('')
 
     try {
       // Persist the private retry key before the first request. If a response is
       // lost after commit, resubmitting the same proof recovers the original record.
-      const paymentReference = reference.trim().toLowerCase()
       let returnToken = ''
-      const stored = window.localStorage.getItem(RETURN_KEY)
+      let stored: string | null = null
+      try { stored = window.localStorage.getItem(RETURN_KEY) } catch { throw new Error('This browser is blocking checkout storage. Open Weave in a normal browser and retry the original hash.') }
       if (stored) { try { const saved=JSON.parse(stored); if(saved.reference===paymentReference) returnToken=String(saved.token||'') } catch {} }
       if(!/^[A-Za-z0-9_-]{43}$/.test(returnToken)) {
         const bytes = crypto.getRandomValues(new Uint8Array(32)); returnToken=btoa(String.fromCharCode(...Array.from(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
       }
-      window.localStorage.setItem(RETURN_KEY, JSON.stringify({reference:paymentReference, token:returnToken}))
+      try { window.localStorage.setItem(RETURN_KEY, JSON.stringify({reference:paymentReference, token:returnToken,tier,amountTrx:amount,asset})) } catch { throw new Error('This browser cannot save the private checkout recovery key. Open Weave in a normal browser and retry the original hash.') }
       const response = await fetch('/api/public/file-folder/purchase', {
         method: 'POST',
+        redirect: 'error',
+        cache: 'no-store',
         headers: authHeaders(true),
         body: JSON.stringify({
           amountTrx: amount,
@@ -248,8 +278,10 @@ export default function PublicFileFolderPurchasePage() {
           buyerEmail: email.trim() || undefined,
         }),
       })
-      const body = await response.json()
-      if (!response.ok) throw new Error(body.error || 'Unable to record File Folder purchase')
+      const body = await readFileFolderCheckoutResponse(response)
+      if (!body?.purchase?.id || !body?.accessToken) {
+        throw new Error('Weave could not confirm receipt of your submission. Retry with the same transaction hash.')
+      }
 
       const next: PendingPurchase = {
         id: String(body.purchase.id),
@@ -260,12 +292,11 @@ export default function PublicFileFolderPurchasePage() {
         paymentAsset:body.purchase.paymentAsset==='USDT'?'USDT':'TRX',amountUsdt:body.purchase.amountUsdt??null,
       }
       setPurchase(next)
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: next.id, accessToken: next.accessToken, tier, asset }))
-      window.localStorage.removeItem(RETURN_KEY)
-      window.localStorage.removeItem(USDT_QUOTE_KEY)
+      // A committed pending order must not look rejected if persistent storage fails after the response.
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: next.id, accessToken: next.accessToken, tier, asset })); window.localStorage.removeItem(RETURN_KEY); window.localStorage.removeItem(USDT_QUOTE_KEY) } catch {}
       setMessage(body.message || 'Payment recorded. Administrations verification is now open.')
     } catch (error: any) {
-      setMessage((error?.message || 'Unable to record File Folder purchase') + ' Keep your original transaction reference. Do not send another payment.')
+      setMessage(((error instanceof TypeError ? 'Weave could not connect to the checkout server. Retry when the connection returns.' : error?.message) || 'Unable to record File Folder purchase') + ' Keep your original transaction reference. Do not send another payment.')
     } finally {
       setBusy(false)
     }
@@ -371,17 +402,18 @@ export default function PublicFileFolderPurchasePage() {
                   <Button type="button" variant={asset==='trx'?'default':'outline'} disabled={Boolean(purchase)||Boolean(usdtQuote)||quoteLoading} onClick={()=>setAsset('trx')}>TRX</Button>
                   {(usdtAvailable||Boolean(usdtQuote))&&<Button type="button" variant={asset==='usdt'?'default':'outline'} disabled={Boolean(purchase)||quoteLoading} onClick={()=>setAsset('usdt')}>USDT · TRC-20</Button>}
                 </div>
-                {asset==='usdt'&&!purchase&&!usdtQuote&&<Button type="button" className="mt-3" disabled={!wallet||!validAmount||quoteLoading} onClick={requestUsdtQuote}>{quoteLoading?'Quoting…':'Get exact USDT quote'}</Button>}
+                {asset==='usdt'&&!purchase&&!usdtQuote&&usdtAvailable&&!retryProof&&<Button type="button" className="mt-3" disabled={!wallet||!validAmount||quoteLoading||Boolean(reference.trim())} onClick={requestUsdtQuote}>{quoteLoading?'Quoting…':'Get exact USDT quote'}</Button>}
                 {(asset==='trx'||usdtQuote)&&<div className="mt-3 flex gap-2"><div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-3 font-mono text-[10px] text-slate-300 break-all">{walletLoading?'Loading wallet…':asset==='usdt'&&(!usdtAvailable||(usdtQuote&&(now>usdtQuote.quote.expiresAt||usdtQuote.quote.recipient!==wallet)))?'Do not send payment. Submit your original hash if already paid.':wallet||'Checkout unavailable. Do not send funds until Weave reopens.'}</div><Button type="button" variant="outline" disabled={!wallet||Boolean(purchase)||(asset==='usdt'&&(!usdtQuote||!usdtAvailable||usdtQuote.quote.recipient!==wallet||now>usdtQuote.quote.expiresAt))} onClick={copyWallet}><Copy className="h-4 w-4" /> {copied?'Copied':'Copy'}</Button></div>}
-                {asset==='trx'?<p className="mt-3 text-[10px] leading-5 text-slate-300">Send exactly <strong className="text-white">{Number.isFinite(amount)?amount.toLocaleString():'—'} TRX</strong> on TRON.</p>:usdtQuote?<div className="mt-3 text-xs leading-5 text-slate-200">Quoted amount: <strong>{usdtQuote.quote.amountUsdt.toLocaleString('en-US',{maximumFractionDigits:6})} USDT (TRC-20)</strong>. Pay by {new Date(usdtQuote.quote.expiresAt).toLocaleString()}. After expiry, do not send another payment; you can submit your original hash if you already paid before expiry. {!purchase&&<Button variant="ghost" className="mt-2 block" onClick={releaseUsdtQuote}>Discard only if unpaid</Button>}</div>:<p className="mt-3 text-xs text-slate-300">Get a quote before sending USDT. Use only TRON / TRC-20, not another network.</p>}
+                {asset==='trx'?<p className="mt-3 text-[10px] leading-5 text-slate-300">Send exactly <strong className="text-white">{Number.isFinite(amount)?amount.toLocaleString():'—'} TRX</strong> on TRON.</p>:usdtQuote?<div className="mt-3 text-xs leading-5 text-slate-200">Quoted amount: <strong>{usdtQuote.quote.amountUsdt.toLocaleString('en-US',{maximumFractionDigits:6})} USDT (TRC-20)</strong>. Pay by {new Date(usdtQuote.quote.expiresAt).toLocaleString()}. After expiry, do not send another payment; you can submit your original hash if you already paid before expiry. {!purchase&&<Button variant="ghost" className="mt-2 block" onClick={releaseUsdtQuote}>Discard only if unpaid</Button>}</div>:<p className="mt-3 text-xs text-slate-300">{usdtAvailable&&!retryProof?'Get a quote before sending USDT. Use only TRON / TRC-20, not another network.':'USDT checkout is unavailable. Keep the original quote and hash if already paid; contact Forensics if the quote was lost.'}</p>}
               </div>}
 
-              <label className="mt-5 block"><span className="text-[9px] font-bold uppercase tracking-[.12em] text-stone-500">TRON transaction hash</span><div className="mt-2 flex items-center gap-3 rounded-xl border border-white/10 bg-black/25 px-3"><FileKey2 className="h-4 w-4 text-orange-200" /><input value={reference} onChange={e=>setReference(e.target.value)} disabled={Boolean(purchase)} placeholder="Paste transaction hash after payment" className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-white/20 disabled:opacity-50" /></div></label>
+              <label className="mt-5 block"><span className="text-[9px] font-bold uppercase tracking-[.12em] text-stone-500">TRON transaction hash</span><div className="mt-2 flex items-center gap-3 rounded-xl border border-white/10 bg-black/25 px-3"><FileKey2 className="h-4 w-4 text-orange-200" /><input value={reference} onChange={e=>setReference(e.target.value)} disabled={Boolean(purchase)} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" placeholder="Paste TxID or TRONSCAN link" className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-white/20 disabled:opacity-50" /></div></label>
 
-              {!purchase && <Button onClick={submitPurchase} disabled={busy || !validAmount || !name.trim() || !phone.trim() || !wallet || (asset==='usdt'&&!usdtQuote) || !/^[a-f0-9]{64}$/i.test(reference.trim())} className="mt-5 h-12 w-full bg-white font-black text-[#090605] hover:bg-stone-100">{busy?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<ArrowRight className="mr-2 h-4 w-4"/>}{busy ? 'Submitting purchase…' : 'Submit File Folder purchase'}</Button>}
+              {!purchase && <p className="mt-2 text-xs text-slate-400">Submitting the hash sends a pending payment request to Administrations for manual Forensics verification. It does not verify payment or issue a File Number yet.</p>}
+              {!purchase && <Button onClick={submitPurchase} disabled={busy || walletLoading} className="mt-5 h-12 w-full bg-white font-black text-[#090605] hover:bg-stone-100">{busy?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<ArrowRight className="mr-2 h-4 w-4"/>}{busy ? 'Submitting purchase…' : 'Submit File Folder purchase'}</Button>}
 
               {purchase?.paymentAsset==='USDT'&&purchase.amountUsdt!=null&&<p className="mt-4 text-sm text-emerald-200">Recorded proof: {purchase.amountUsdt.toLocaleString('en-US',{maximumFractionDigits:6})} USDT (TRC-20).</p>}
-              {message && <div className={`mt-5 rounded-2xl border p-4 text-xs leading-5 ${purchase?.status==='confirmed'?'border-emerald-300/20 bg-emerald-300/[.06] text-emerald-100':purchase?.status==='rejected'?'border-rose-300/20 bg-rose-300/[.05] text-rose-100':'border-amber-300/15 bg-amber-300/[.04] text-amber-100'}`}>{message}</div>}
+              {message && <div role="status" aria-live="polite" className={`mt-5 rounded-2xl border p-4 text-xs leading-5 ${purchase?.status==='confirmed'?'border-emerald-300/20 bg-emerald-300/[.06] text-emerald-100':purchase?.status==='rejected'?'border-rose-300/20 bg-rose-300/[.05] text-rose-100':'border-amber-300/15 bg-amber-300/[.04] text-amber-100'}`}>{message}</div>}
 
               {registerUrl && purchase?.fileNumber && <div className="mt-5 rounded-2xl border border-emerald-300/20 bg-emerald-300/[.06] p-5"><CheckCircle2 className="h-7 w-7 text-emerald-300" /><p className="mt-3 text-lg font-black">File Number {purchase.fileNumber}</p><p className="mt-2 text-xs leading-5 text-slate-300">{returningClient ? (tier==='plus' ? 'Your Plus File Folder is attached to your Client account; its completed systems and Customer Door should now be available.' : 'Your verified File Folder is attached to your Client account and its included Customer Door formation has started.') : 'Your File Folder has been verified. Create your Client account with the issued File Number to enter your System Switch environment.'}</p><Link href={registerUrl}><Button className="mt-4 w-full bg-emerald-300 font-black text-[#02110b] hover:bg-emerald-200">{returningClient ? 'Enter File Folder' : 'Become a Client'} <ArrowRight className="ml-2 h-4 w-4" /></Button></Link></div>}
 

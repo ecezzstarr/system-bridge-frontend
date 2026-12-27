@@ -118,7 +118,7 @@ function WorkshopBuilding({station,selected,onSelect}:{station:Station;selected:
     <mesh><cylinderGeometry args={[.32,.32,.8,10]}/>
       <CityMaterial kind="metal"/></mesh>
   </group>}
-  <Text position={[0,height+2.35,0]} fontSize={.34} maxWidth={5.5}
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,height+2.35,0]} fontSize={.34} maxWidth={5.5}
    anchorX="center" outlineColor="#0a2139" outlineWidth={.02} color="#ffffff">
    {station.label.toUpperCase()}
   </Text>
@@ -145,11 +145,11 @@ function CentralBusiness({name,selected,onSelect}:{name:string;selected:boolean;
   {[-2.4,0,2.4].map(x=><mesh key={x} position={[x,2.65,3.7]}>
    <boxGeometry args={[1.1,2.8,.12]}/><BlueMetal glass/>
   </mesh>)}
-  <Text position={[0,8.95,0]} fontSize={.58} maxWidth={12} anchorX="center"
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,8.95,0]} fontSize={.58} maxWidth={12} anchorX="center"
    outlineColor="#092038" outlineWidth={.04} color="#ffedc7">
    {name.slice(0,54).toUpperCase()}
   </Text>
-  <Text position={[0,8.1,0]} fontSize={.28} anchorX="center" color="#daefff"
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,8.1,0]} fontSize={.28} anchorX="center" color="#daefff"
    outlineColor="#092038" outlineWidth={.02}>OWNER'S BUSINESS · PRO FILE FOLDER</Text>
   {selected&&<mesh rotation={[-Math.PI/2,0,0]} position={[0,.05,0]}>
    <torusGeometry args={[5.7,.12,8,48]}/>
@@ -177,7 +177,7 @@ function RecordedStructures({builds,systems,now,onEnter}:{
       <boxGeometry args={[.48,.48,.22]}/>
       <meshStandardMaterial color="#9de7ff" emissive="#3574aa" emissiveIntensity={.45}/>
     </mesh>)}
-    <Text position={[0,5.1,0]} fontSize={.25} maxWidth={3.5}
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,5.1,0]} fontSize={.25} maxWidth={3.5}
      anchorX="center" outlineColor="#07172a" outlineWidth={.02} color="#fff0c9">
      {(b.title||'Build').slice(0,24)+' · '+progress+'%'}
     </Text>
@@ -192,7 +192,7 @@ function RecordedStructures({builds,systems,now,onEnter}:{
    <mesh position={[0,3.2,0]}>
     <boxGeometry args={[2.5,.2,2.5]}/><CityMaterial kind="warm"/>
    </mesh>
-   <Text position={[0,4.15,0]} fontSize={.25} maxWidth={3.5}
+   <Text font="/fonts/weave-manrope-latin.woff" position={[0,4.15,0]} fontSize={.25} maxWidth={3.5}
     anchorX="center" outlineColor="#07172a" outlineWidth={.02} color="#bdfbdd">
     {(s.title||'Operating system').slice(0,25)}
    </Text>

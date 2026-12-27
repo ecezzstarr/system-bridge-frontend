@@ -4,12 +4,13 @@ const {chromium}=require('playwright')
 const origin=new URL(process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100').origin
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname),'Synthetic checkout fixture must run only on loopback')
 ;(async()=>{
- const browser=await chromium.launch({headless:true})
+ const browser=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process']:[]}: {headless:true})
  try{
   const context=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
+  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
   const page=await context.newPage()
   const wallet='T_SYNTHETIC_TRON_FIXTURE_ADDRESS',id='71900000-0000-4000-8000-000000000001',key='Q'.repeat(43)
-  let submitted=false, walletRequests=0, quoteRequests=0
+  let submitted=false, walletRequests=0, quoteRequests=0, firstReturnToken=null, attempts=0
   // CI has no company database: explicitly model an open maintenance boundary.
   // Never disable the real Divine Shield or bypass it on the production origin.
   await context.route(url=>url.origin===origin&&url.pathname==='/api/divine-shield/status',r=>r.fulfill({json:{success:true,active:false,administrationBypass:false,sessionValid:true}}))
@@ -18,7 +19,7 @@ assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname),'
   await context.route(url=>url.origin===origin&&url.pathname==='/api/public/file-folder/purchase',async r=>{
     if(r.request().method()==='POST'){
       const body=r.request().postDataJSON()
-      assert.equal(body.paymentMethod,'usdt');assert.equal(body.quoteToken,'synthetic-signed-quote');assert.equal(body.amountTrx,180);assert.equal(body.paymentReference,'a'.repeat(64));submitted=true
+      assert.equal(body.paymentMethod,'usdt');assert.equal(body.quoteToken,'synthetic-signed-quote');assert.equal(body.amountTrx,180);assert.equal(body.paymentReference,'a'.repeat(64));attempts++;if(attempts===1){firstReturnToken=body.returnToken;return r.fulfill({status:530,contentType:'text/html',body:'<!doctype html><title>Connection unavailable</title>'})}assert.equal(body.returnToken,firstReturnToken);submitted=true
       return r.fulfill({json:{success:true,purchase:{id,status:'pending_admin_confirmation',amountFlameCoin:180,paymentAsset:'USDT',amountUsdt:54},accessToken:key,message:'Awaiting Forensics verification.'}})
     }
     return r.fulfill({json:{purchase:{id,status:'pending_admin_confirmation',paymentAsset:'USDT',amountUsdt:54},crossing:{ready:false}}})
@@ -41,12 +42,22 @@ assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname),'
   assert.equal(quoteRequests,1,'no replacement quote after refresh')
   await page.getByPlaceholder('Your name').fill('Synthetic buyer')
   await page.getByPlaceholder('International phone number').fill('0000000000')
-  await page.getByPlaceholder('Paste transaction hash after payment').fill('a'.repeat(64))
+  await page.getByPlaceholder('Paste TxID or TRONSCAN link').fill('https://tronscan.org/#/transaction/'+'A'.repeat(64))
+  await page.getByRole('button',{name:'Submit File Folder purchase'}).click()
+  await page.getByText(/could not confirm receipt of your File Folder submission/i).waitFor({state:'visible'})
+  assert.equal(attempts,1)
+  await page.reload()
+  await page.getByText(/previous transaction hash is saved/).waitFor({state:'visible'})
+  assert.equal(await page.getByPlaceholder('Paste TxID or TRONSCAN link').inputValue(),'a'.repeat(64))
+  assert.equal(quoteRequests,1,'outage recovery keeps original quote')
+  await page.getByPlaceholder('Your name').fill('Synthetic buyer')
+  await page.getByPlaceholder('International phone number').fill('0000000000')
   await page.getByRole('button',{name:'Submit File Folder purchase'}).click()
   await page.getByText('Awaiting Forensics verification.').waitFor({state:'visible'})
+  assert.equal(attempts,2)
   assert.equal(submitted,true)
   assert.equal(await page.getByRole('link',{name:'Become a Client'}).count(),0)
   await page.getByText('Recorded proof: 54 USDT (TRC-20).').waitFor({state:'visible'})
-  console.log('PASS: 360px USDT quote, same receiving address, persisted quote and pending hash without registration.')
+  console.log('PASS: 360px USDT quote, same receiving address, persisted quote, HTML outage recovery with original hash and key, pending proof without registration.')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

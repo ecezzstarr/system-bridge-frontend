@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { COMPANY_LOOP_THREE_HOST } from '@/lib/company-loop-two'
 import { RiverPanorama } from './river-panorama'
 import type { EventRole } from '@/lib/weave-event'
 import styles from './riverfront.module.css'
@@ -21,6 +22,7 @@ export function Riverfront({role, children}:{role?:EventRole; children:ReactNode
       <p>{event==='country-formation'?'Country Event · Company Loop 2':event==='burning-river'?'Flame Event · Company Loop 1':event==='self-upliftment'?'Individual Event · Company Loop 3':'Weave · Flame Event'}</p>
       <h1>{name}</h1>
       {event==='country-formation'&&<span>Hosted by Rain and Dance</span>}
+      {event==='self-upliftment'&&<span>Hosted by {COMPANY_LOOP_THREE_HOST}</span>}
       {event==='burning-river'&&<span>Hosted by Sunshine: Mechanized Wealth</span>}
     </header>
     {event==='burning-river'&&<RiverPanorama />}

@@ -122,7 +122,7 @@ function CommandHall({active}:{active:boolean}){
     {[.25,1.7].map(y=><mesh key={y} position={[0,y,.94]}><boxGeometry args={[2.65,.06,.12]}/><meshStandardMaterial color="#ffdf9b" emissive="#ffbc5e" emissiveIntensity={active?1.4:.7}/></mesh>)}
     <mesh position={[0,1.9,0]} castShadow><boxGeometry args={[2.85,.22,2.2]}/><meshStandardMaterial color="#3d5059" metalness={.5} roughness={.4}/></mesh>
     <mesh position={[0,.7,.98]}><boxGeometry args={[.62,1.2,.03]}/><meshStandardMaterial color="#e8f6ee" emissive="#ffb951" emissiveIntensity={.6} transparent opacity={.7}/></mesh>
-    <Text position={[0,2.13,1.04]} fontSize={.11} color="#fff0ca" anchorX="center">FORMATION INTELLIGENCE</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,2.13,1.04]} fontSize={.11} color="#fff0ca" anchorX="center">FORMATION INTELLIGENCE</Text>
     <FlameBeacon position={[-1.4,.02,1.25]} scale={.45}/><FlameBeacon position={[1.4,.02,1.25]} scale={.45}/>
   </group>
 }
@@ -133,13 +133,13 @@ function MarketDistrict({level,buildProgress,active}:{level:number;buildProgress
     <mesh position={[0,.12,0]} receiveShadow><boxGeometry args={[3.0,.24,2.3]}/><meshStandardMaterial color="#111b23" roughness={.82}/></mesh>
     {floors===0?<>
       <mesh position={[0,.18,0]} receiveShadow><boxGeometry args={[2.0,.12,1.5]}/><meshStandardMaterial color="#1b2b35" roughness={.85}/></mesh>
-      <Text position={[0,.42,.82]} fontSize={.12} color="#a79075">MARKET PLOT</Text>
+      <Text font="/fonts/weave-manrope-latin.woff" position={[0,.42,.82]} fontSize={.12} color="#a79075">MARKET PLOT</Text>
     </>:<>
       <mesh position={[0,.56,0]} castShadow><boxGeometry args={[2.3,.9,1.65]}/><CityMaterial kind="warm" glow={.65}/></mesh>
       {floors>=2&&<mesh position={[0,1.23,0]} castShadow><boxGeometry args={[1.95,.48,1.42]}/><meshStandardMaterial color="#243b47" roughness={.62}/></mesh>}
       {floors>=3&&<mesh position={[0,1.76,0]} castShadow><boxGeometry args={[1.5,.55,1.15]}/><meshStandardMaterial color="#315160" metalness={.15} roughness={.58}/></mesh>}
       {[-.72,0,.72].map(x=><mesh key={x} position={[x,.6,.84]}><boxGeometry args={[.32,.48,.09]}/><meshStandardMaterial color="#18241d" emissive="#34d399" emissiveIntensity={active ? .24:.1}/></mesh>)}
-      <Text position={[0,.34,.9]} fontSize={.12} color="#d6f5e4">CUSTOMER MARKET</Text>
+      <Text font="/fonts/weave-manrope-latin.woff" position={[0,.34,.9]} fontSize={.12} color="#d6f5e4">CUSTOMER MARKET</Text>
     </>}
     {buildProgress>0&&buildProgress<100&&<ScaffoldEnvelope width={2.8} depth={2.1} height={1.1+buildProgress/100*1.4} progress={buildProgress}/>}
   </group>
@@ -158,15 +158,15 @@ function EnterpriseKeep({
   const height=effectiveLevel>=4?3.4:effectiveLevel>=3?2.8:effectiveLevel>=2?2.1:effectiveLevel>=1?1.4:.35
   return <group>
     <mesh position={[0,.13,0]} receiveShadow><cylinderGeometry args={[1.7,1.9,.26,8]}/><meshStandardMaterial color="#121d26" roughness={.82}/></mesh>
-    {effectiveLevel===0?<Text position={[0,.38,.82]} fontSize={.12} color="#aa9379">ENTERPRISE GROUND</Text>:<>
+    {effectiveLevel===0?<Text font="/fonts/weave-manrope-latin.woff" position={[0,.38,.82]} fontSize={.12} color="#aa9379">ENTERPRISE GROUND</Text>:<>
       <mesh position={[0,height/2+.18,0]} castShadow><cylinderGeometry args={[.82,1.18,height,8]}/><meshStandardMaterial color="#1b2c37" roughness={.62} metalness={.16}/></mesh>
       {effectiveLevel>=2&&[-1.12,1.12].map(x=><mesh key={x} position={[x,.8,0]} castShadow><cylinderGeometry args={[.28,.38,1.4,8]}/><meshStandardMaterial color="#253b47" roughness={.62}/></mesh>)}
       {effectiveLevel>=3&&<mesh position={[0,height+.52,0]}><coneGeometry args={[.82,.95,8]}/><meshStandardMaterial color="#355564" metalness={.35} roughness={.44}/></mesh>}
-      <Text position={[0,.66,1.05]} fontSize={.12} color="#f6e4c6">{approved ? String(position||'enterprise').toUpperCase() : 'ENTERPRISE'}</Text>
+      <Text font="/fonts/weave-manrope-latin.woff" position={[0,.66,1.05]} fontSize={.12} color="#f6e4c6">{approved ? String(position||'enterprise').toUpperCase() : 'ENTERPRISE'}</Text>
       {approved&&<>
         <mesh position={[-.82,height+.08,.05]} castShadow><boxGeometry args={[.05,1.55,.05]}/><meshStandardMaterial color="#9a7448" metalness={.48} roughness={.42}/></mesh>
         <mesh position={[-.46,height+.55,.05]}><planeGeometry args={[.7,.45]}/><meshStandardMaterial color="#7c2d12" emissive="#f97316" emissiveIntensity={active ? .18 : .08} side={THREE.DoubleSide}/></mesh>
-        <Text position={[0,height+1.16,.05]} fontSize={.11} color="#fde68a" anchorX="center">{enterpriseName ? enterpriseName.toUpperCase().slice(0,24) : 'ENTERPRISE DREAM'}</Text>
+        <Text font="/fonts/weave-manrope-latin.woff" position={[0,height+1.16,.05]} fontSize={.11} color="#fde68a" anchorX="center">{enterpriseName ? enterpriseName.toUpperCase().slice(0,24) : 'ENTERPRISE DREAM'}</Text>
       </>}
       <pointLight position={[0,height+.4,.8]} intensity={active?4:1.5} distance={4} color="#fbbf24"/>
     </>}
@@ -187,11 +187,11 @@ function ConstructionYard({activeBuilds,emergence,onBuildEnter,page=0}:{activeBu
   return <group>
     <mesh position={[0,.08,0]} receiveShadow><boxGeometry args={[4.25,.16,3.05]}/><meshStandardMaterial color="#101922" roughness={.92}/></mesh>
     <mesh position={[-1.45,.12,0]}><boxGeometry args={[.08,.18,2.65]}/><meshStandardMaterial color="#5f7884" metalness={.45} roughness={.45}/></mesh>
-    <Text position={[0,.3,1.54]} fontSize={.13} color="#eed8bc" anchorX="center">FORMATION YARD</Text>
-    {activeBuilds.length>6&&<Text position={[0,.38,-1.55]} fontSize={.1} color="#fcd34d" anchorX="center">SITE {page+1} OF {Math.ceil(activeBuilds.length/6)}</Text>}
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,.3,1.54]} fontSize={.13} color="#eed8bc" anchorX="center">FORMATION YARD</Text>
+    {activeBuilds.length>6&&<Text font="/fonts/weave-manrope-latin.woff" position={[0,.38,-1.55]} fontSize={.1} color="#fcd34d" anchorX="center">SITE {page+1} OF {Math.ceil(activeBuilds.length/6)}</Text>}
     {shown.length===0?<>
       <mesh position={[0,.22,-.1]} receiveShadow><boxGeometry args={[1.5,.15,1.0]}/><meshStandardMaterial color="#1b2a34" roughness={.85}/></mesh>
-      <Text position={[0,.48,.35]} fontSize={.1} color="#8f7c66" anchorX="center">WAITING FOR BLUEPRINT</Text>
+      <Text font="/fonts/weave-manrope-latin.woff" position={[0,.48,.35]} fontSize={.1} color="#8f7c66" anchorX="center">WAITING FOR BLUEPRINT</Text>
     </>:shown.map((build,index)=>{
       const col=index%3
       const row=Math.floor(index/3)
@@ -293,7 +293,7 @@ function ConstructionSite({build,position,emergence,onEnter}:{build:ActiveBuild;
     {!institutional&&parts.slice(0,6).map((part,index)=><CapabilityFixture key={part.id||part.itemKey||index} part={part} index={index} baseY={height*.58}/>)}
     {parts.slice(0,4).map((part,index)=><group key={'installed-label:'+index} position={[.7,.65+index*.28,.49]}>
       <mesh><boxGeometry args={[1,.22,.035]}/><meshStandardMaterial color="#062b39" emissive="#16b9dd" emissiveIntensity={.5} metalness={.6}/></mesh>
-      <Text position={[0,0,.025]} fontSize={.065} maxWidth={.9} color="#b8f8ff">{part.name||part.effectType?.replaceAll('_',' ')||'Installed part'}</Text>
+      <Text font="/fonts/weave-manrope-latin.woff" position={[0,0,.025]} fontSize={.065} maxWidth={.9} color="#b8f8ff">{part.name||part.effectType?.replaceAll('_',' ')||'Installed part'}</Text>
     </group>)}
     {speed>1.01&&<group>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,.13,0]}><torusGeometry args={[.84,.035,6,36]}/><meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={Math.min(2,.45+(speed-1)*.8)}/></mesh>
@@ -309,8 +309,8 @@ function ConstructionSite({build,position,emergence,onEnter}:{build:ActiveBuild;
     {progress < 78 && (
       <Crane height={2.2} speed={speed}/>
     )}
-    <Text position={[0,Math.max(1.1,height+.45),.48]} fontSize={.075} color="#f5d49d" anchorX="center">{speed>1.01?`${phase} · ×${speed.toFixed(2)}`:phase}</Text>
-    <Text position={[0,Math.max(1.24,height+.63),.48]} fontSize={.068} maxWidth={1.05} color="#ffffff" anchorX="center">{(build.title||'BUILD').slice(0,30)}</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,Math.max(1.1,height+.45),.48]} fontSize={.075} color="#f5d49d" anchorX="center">{speed>1.01?`${phase} · ×${speed.toFixed(2)}`:phase}</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,Math.max(1.24,height+.63),.48]} fontSize={.068} maxWidth={1.05} color="#ffffff" anchorX="center">{(build.title||'BUILD').slice(0,30)}</Text>
   </group>
 }
 
@@ -436,7 +436,7 @@ function DistrictPlot({
     {district.key==='business'&&<MarketDistrict level={marketLevel} buildProgress={marketBuildProgress} active={active}/>}
     {district.key==='enterprise'&&<EnterpriseKeep level={enterpriseLevel} active={active} position={enterprisePosition} approved={enterpriseApproved} enterpriseName={enterpriseName}/>}
     {district.key==='sound'&&<SoundPavilion active={active}/>}
-    <Text position={[0,.18,1.92]} fontSize={.11} color={active?'#fff3dc':'#ad9b87'} anchorX="center">{district.label.toUpperCase()}</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,.18,1.92]} fontSize={.11} color={active?'#fff3dc':'#ad9b87'} anchorX="center">{district.label.toUpperCase()}</Text>
     {active&&<mesh position={[0,.065,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.77,1.86,48]}/><meshBasicMaterial color={color} transparent opacity={.32}/></mesh>}
   </group>
 }
@@ -463,7 +463,7 @@ function PersistedSystemWeave({weave,liveSystems,currentStrength}:{weave:SystemW
   const strength=Math.min(2,currentStrength*(activeMovements>0?1.35:.72))
   return <group data-weave-route={String(weave.id||'')}>
     <WeavingCurrent from={from} to={to} strength={strength}/>
-    <Text position={[(from[0]+to[0])/2,.16,(from[2]+to[2])/2]} fontSize={.07} color={activeMovements>0?'#a7f3d0':'#94a3b8'} anchorX="center">
+    <Text font="/fonts/weave-manrope-latin.woff" position={[(from[0]+to[0])/2,.16,(from[2]+to[2])/2]} fontSize={.07} color={activeMovements>0?'#a7f3d0':'#94a3b8'} anchorX="center">
       {String(weave.integration_type||'direct').replaceAll('_',' ').toUpperCase()}
     </Text>
   </group>
@@ -479,9 +479,9 @@ function AiTerritoryOutpost({territory,index,total}:{territory:AiTerritory;index
     <mesh position={[0,1.52,0]} castShadow><coneGeometry args={[.62,.58,6]}/><meshStandardMaterial color="#315160" roughness={.48} metalness={.2}/></mesh>
     <mesh position={[0,.76,.4]}><boxGeometry args={[.52,.3,.04]}/><meshStandardMaterial color="#0d2024" emissive="#67e8f9" emissiveIntensity={.28}/></mesh>
     <pointLight position={[0,1.45,.5]} intensity={2.4} distance={2.6} color="#67e8f9"/>
-    <Text position={[0,2.08,0]} fontSize={.095} color="#a5f3fc" anchorX="center">WEAVE AI TERRITORY</Text>
-    <Text position={[0,1.86,0]} fontSize={.075} color="#f8fafc" anchorX="center">{String(territory.publicName||'AI File Folder').toUpperCase().slice(0,24)}</Text>
-    <Text position={[0,.22,.56]} fontSize={.06} color="#94a3b8" anchorX="center">{activity.slice(0,28)}</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,2.08,0]} fontSize={.095} color="#a5f3fc" anchorX="center">WEAVE AI TERRITORY</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,1.86,0]} fontSize={.075} color="#f8fafc" anchorX="center">{String(territory.publicName||'AI File Folder').toUpperCase().slice(0,24)}</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,.22,.56]} fontSize={.06} color="#94a3b8" anchorX="center">{activity.slice(0,28)}</Text>
   </group>
 }
 
@@ -492,7 +492,7 @@ function FormationSupplyRing({activeBuilds}:{activeBuilds:ActiveBuild[]}){
       <ringGeometry args={[2.05,2.18,48]}/>
       <meshBasicMaterial color="#f59e0b" transparent opacity={.16}/>
     </mesh>
-    <Text position={[0,.2,-1.72]} fontSize={.085} color="#fde68a" anchorX="center">MATERIAL · PARTS · ACCELERATION</Text>
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,.2,-1.72]} fontSize={.085} color="#fde68a" anchorX="center">MATERIAL · PARTS · ACCELERATION</Text>
   </group>
 }
 

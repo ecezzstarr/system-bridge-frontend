@@ -287,6 +287,19 @@ export default function FileFolderMechanizedPreview({tier}: {tier:PublicFileFold
  const [view,setView]=useState<'estate'|'workshop'>('estate')
  const [readyView,setReadyView]=useState<'estate'|'workshop'|null>(null)
  const [reducedMotion,setReducedMotion]=useState(false)
+ const [webgl,setWebgl]=useState<boolean|null>(null)
+ useEffect(()=>{
+  // Canvas can leave its asynchronous renderer in limbo when a device
+  // refuses WebGL. Probe before mounting it; never advertise controls
+  // or wait for a first rendered frame on an unsupported device.
+  let supported=false
+  try {
+   const context=document.createElement('canvas').getContext('webgl2')
+   supported=Boolean(context)
+   context?.getExtension('WEBGL_lose_context')?.loseContext()
+  }catch{/* Device/driver has disabled WebGL. */}
+  setWebgl(supported)
+ },[])
  useEffect(()=>{
   const query=window.matchMedia('(prefers-reduced-motion: reduce)')
   const update=()=>setReducedMotion(query.matches)
@@ -295,12 +308,12 @@ export default function FileFolderMechanizedPreview({tier}: {tier:PublicFileFold
   return ()=>query.removeEventListener('change',update)
  },[])
  return <div className="relative h-full min-h-[280px] w-full" data-public-mechanized-file-folder={tier}>
-  <SceneRecovery key={view} fallback={<PreviewArtwork tier={tier}/>}>
+  {webgl===null?<PreviewArtwork tier={tier} loading/>:webgl===false?<PreviewArtwork tier={tier}/>:<SceneRecovery key={view} fallback={<PreviewArtwork tier={tier}/>}>
    <Suspense fallback={<PreviewArtwork tier={tier} loading/>}>
     <AdaptiveCanvas camera={{position:view==='estate'?[14,12,18]:[1.5,2.4,3.9],fov:view==='estate'?43:62,near:.1,far:90}}
       gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}
       onWorldReady={()=>setReadyView(view)}
-      fallback={<PreviewArtwork tier={tier}/>}>
+      fallback={<span>Starting the 3D renderer…</span>}>
      {view==='estate' ? <ExhibitionScene tier={tier} reducedMotion={reducedMotion}/> : <>
       <FileFolderWorkshopRoom tier={tier}/>
       <OrbitControls target={[0,1.2,-3.5]} minDistance={2} maxDistance={14}
@@ -308,7 +321,7 @@ export default function FileFolderMechanizedPreview({tier}: {tier:PublicFileFold
      </>}
     </AdaptiveCanvas>
    </Suspense>
-  </SceneRecovery>
+  </SceneRecovery>}
   {readyView===view&&<div data-file-folder-model-controls className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-[#091422] px-2 text-center text-white">
    <button type="button" className="min-h-11 px-2 text-xs font-bold underline underline-offset-4"
     onClick={()=>{setReadyView(null);setView(view==='estate'?'workshop':'estate')}}>

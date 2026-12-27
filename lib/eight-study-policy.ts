@@ -1,3 +1,4 @@
+import {continuityHandoff,type EightContinuityEvidence} from '@/lib/eight-continuity-policy'
 /** Fixed, public study questions and known source files. No user text is sent to search. */
 export const EIGHT_STUDY_PERIOD = 6 * 60 * 60 * 1000
 export const EIGHT_STUDY_PATH = '/admin/eight-study'
@@ -48,7 +49,7 @@ export type EightStudyReport = {
   changes?:string[]
   source: {sha:string|null;path:string;markersMatched:boolean|null;production:string;security:string;observation:string;next:string}
   research: {topic:string;sources:{title:string;doi:string;year:number|null}[];available:boolean}
-  company: {launchWaiting:number|null;launchOlder48h:number|null;settled7d:number|null;next:string}
+  company: {launchWaiting:number|null;launchOlder48h:number|null;settled7d:number|null;next:string;continuity?:EightContinuityEvidence[]}
 }
 
 /** Compare observations from the same study track, not unrelated snapshots.
@@ -65,6 +66,17 @@ export function compareEightStudies(previous:EightStudyReport|null,current:Eight
   const before=previous.company.launchOlder48h, after=current.company.launchOlder48h
   if(before!==null&&after!==null&&before!==after)changes.push('Launch reviews waiting over 48 hours: '+before+' → '+after+'.')
   if(before!==null&&after===null)changes.push('The launch review count could not be verified this cycle.')
+  for(const row of current.company.continuity??[]){
+    const prior=previous.company.continuity?.find(item=>item.id===row.id)
+    const handoff=continuityHandoff(row.id)
+    if(!prior||!handoff)continue
+    if(prior.waiting!==null&&row.waiting===null)changes.push(handoff.label+': current evidence unavailable.')
+    else if(prior.waiting===null&&row.waiting!==null)changes.push(handoff.label+': evidence is readable again ('+row.waiting+' waiting).')
+    else if(prior.waiting!==null&&row.waiting!==null&&prior.waiting!==row.waiting)
+      changes.push(handoff.label+': '+prior.waiting+' → '+row.waiting+' waiting.')
+    else if(prior.older24h!==null&&row.older24h!==null&&prior.older24h!==row.older24h)
+      changes.push(handoff.label+': '+prior.older24h+' → '+row.older24h+' older than 24 hours.')
+  }
   const seen=new Set(previous.research.sources.map(item=>item.doi))
   const fresh=current.research.sources.filter(item=>!seen.has(item.doi)).length
   if(fresh>0&&previous.research.available)changes.push(fresh+' new bibliographic lead'+(fresh===1?'':'s')+' in the returned shortlist. Verify before use.')

@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { ArrowDownToLine, ArrowRight, Boxes, Building2, CircleHelp, Flame, Folder, Search, Sparkles, UserRound } from 'lucide-react'
 import { useId, useState } from 'react'
+import { useActiveFlameEvent } from '@/components/events/use-active-flame-event'
+import { COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_TITLE } from '@/lib/company-loop-two'
 import { useAuth } from '@/lib/auth-provider'
 import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES, type GroundsLink } from '@/lib/weave-company-grounds-directory'
 import styles from './company-grounds-interface.module.css'
@@ -20,6 +22,9 @@ function DirectoryLink({ item, simple }: { item: GroundsLink; simple?: boolean }
 
 export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   const {user,isInitialized}=useAuth()
+  const companyEvent=useActiveFlameEvent()
+  const paradeOpen=companyEvent==='self-upliftment'
+  const paradeHref=user?.role==='client'?'/client/event':['admin','agent','bridger'].includes(user?.role||'')?'/event':'/flame-event'
   const {links,department}=companyGroundsDirectory(isInitialized?user?.role:undefined)
   const [query,setQuery]=useState('')
   const searchId=useId()
@@ -47,6 +52,9 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
         <p className={styles.intro}>Weave connects the people who build businesses, establish opportunities online, carry out work in person and coordinate company operations.{' '}
           <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
         <Link data-buy-file-folder href="/file-folder" prefetch={false} className={styles.enterWorld}><Folder aria-hidden size={19}/> Buy a File Folder <ArrowRight aria-hidden size={17}/></Link>
+        <Link data-loop-three-entry href={paradeOpen?paradeHref:'/company-overview#loop-3'} prefetch={false} className={styles.paradeNotice}>
+          <Sparkles size={19} aria-hidden/><span><strong>{paradeOpen?'Company Loop 3 · Now open':'Company Loop 3 · Opening March 1, 2027'} · {COMPANY_LOOP_THREE_TITLE}</strong><small>Hosted by {COMPANY_LOOP_THREE_HOST}</small></span><ArrowRight size={17} aria-hidden/>
+        </Link>
         {isInitialized&&!user&&<section id="choose-department" className={styles.participation} aria-label="Choose your department" data-weave-participation-guide>
           <header><h2>Where do you want to participate?</h2><p>Choose the kind of work or business that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>
           <ul className={styles.roleChoices}>{WEAVE_PARTICIPATION_ROLES.map(role=><li key={role.role}>

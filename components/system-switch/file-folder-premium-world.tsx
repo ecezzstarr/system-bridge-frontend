@@ -202,7 +202,7 @@ function PremiumBuilding({index,selected,onSelect,live,building}:{index:number;s
    <sphereGeometry args={[.31,12,8]}/>
    <meshStandardMaterial color="#a6ffe6" emissive="#40cfa7" emissiveIntensity={.75}/>
   </mesh>}
-  <Text position={[0,index===5?4.1:towerHeight+2.2,0]} fontSize={.48}
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,index===5?4.1:towerHeight+2.2,0]} fontSize={.48}
    color="#fff1d0" anchorX="center" outlineColor="#292021" outlineWidth={.02}>
    {station.name.toUpperCase()}
   </Text>
@@ -233,7 +233,7 @@ function CentralPremiumCitadel(){
    <mesh rotation={[-Math.PI/2,0,0]}><torusGeometry args={[6.1,.035,8,96]}/><GoldMaterial/></mesh>
   </group>
   <PremiumCitadelArchitecture/>
-  <Text position={[0,10.8,0]} fontSize={.72} color="#fff0c5" anchorX="center" outlineWidth={.03} outlineColor="#201c23">
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,10.8,0]} fontSize={.72} color="#fff0c5" anchorX="center" outlineWidth={.03} outlineColor="#201c23">
    PREMIUM FILE FOLDER
   </Text>
  </group>
@@ -255,7 +255,7 @@ function VerifiedStructures({builds,systems,now,onEnter}:{builds:RecordRow[];sys
     {[-1.25,1.25].map(dx=><mesh key={dx} position={[dx,1.55,0]}>
       <boxGeometry args={[.09,3,.09]}/><GoldMaterial/></mesh>)}
     <mesh position={[0,3.02,0]}><boxGeometry args={[2.75,.12,.12]}/><GoldMaterial/></mesh>
-    <Text position={[0,3.6,0]} fontSize={.28} color="#fff0d2" maxWidth={3.5}
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,3.6,0]} fontSize={.28} color="#fff0d2" maxWidth={3.5}
      anchorX="center" outlineWidth={.013} outlineColor="#2c2222">
      {(record.title||'Building').slice(0,35)+' · '+Math.round(progress)+'%'}
     </Text>
@@ -269,7 +269,7 @@ function VerifiedStructures({builds,systems,now,onEnter}:{builds:RecordRow[];sys
     <mesh position={[0,1.5,0]} castShadow><boxGeometry args={[2.2,2.7,1.7]}/><GoldMaterial color="#253642"/></mesh>
     <mesh position={[0,2.95,0]}><boxGeometry args={[2.5,.25,2]}/><GoldMaterial/></mesh>
     <mesh position={[0,1.75,.89]}><planeGeometry args={[1.4,1.25]}/><GoldMaterial color="#a8e9da" glass/></mesh>
-    <Text position={[0,3.5,0]} fontSize={.28} color="#fff0d2" maxWidth={3.5}
+    <Text font="/fonts/weave-manrope-latin.woff" position={[0,3.5,0]} fontSize={.28} color="#fff0d2" maxWidth={3.5}
      anchorX="center" outlineWidth={.013} outlineColor="#2c2222">
      {(record.title||'Operating system').slice(0,35)}
     </Text>

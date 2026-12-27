@@ -9,6 +9,7 @@ const FileFolderMechanizedPreview=dynamic(
  {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-[#fbfdf8]">Preparing the 3D model…</div>}
 )
 import { ArrowRight, DoorOpen } from 'lucide-react'
+import FileFolderDesignTour from '@/components/public/file-folder-design-tour'
 import { FileFolderBusinessPlanner } from '@/components/public/file-folder-business-planner'
 import { formatPreviewUsd, previewUsdFromTrx } from '@/lib/file-folder-business-plan'
 import { FILE_FOLDER_PRICING, type FileFolderTier } from '@/lib/file-folder-pricing'
@@ -17,17 +18,17 @@ const tiers = [
   {
     id: 'standard',
     name: 'Standard',
-    subtitle: 'The open workshop',
+    subtitle: 'Your website and platform workshop',
     image: '/weave/file-folder-preview/standard.webp',
     imageAlt: 'Limestone and sage-green workshops opening onto an outdoor customer entrance and a planted courtyard',
-    description: 'Bring a skill, a stock of goods or a new idea. Work out your first offer, then give customers a public way to reach you while your plans and costs stay private.',
+    description: 'Start with your own website, business, portfolio or platform idea. Design privately, publish a structured site on a Weave-managed address and grow with Client-owned software projects, commerce and real construction.',
     systems: [
       ['Customer Door', 'Public entrance, published offers and customer requests.'],
       ['Food Business', 'Product offers connected to fulfilment and real orders.'],
       ['Farm to Customer', 'Agriculture, marketplace and delivery pathways.'],
       ['Boutique Brand', 'Retail identity, products and storefront systems.'],
       ['Creative Studio', 'Media, animation and production workflows.'],
-      ['App & Platform', 'Software projects and platform services.'],
+      ['App & Platform', 'Website Studio for private drafts, preview and publication; custom platform construction.'],
       ['Build Yard', 'Construction states tied to recorded Client builds.'],
     ],
     action: 'Continue to Standard checkout',
@@ -164,11 +165,12 @@ export default function FileFolderPreviewPage() {
             <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>
           </div>
           <h1 className="mt-3 text-[clamp(1.8rem,5.2vw,3.4rem)] font-semibold leading-[1.09] tracking-tight">File Folder Preview</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700 sm:text-base">Explore the places where you can make, trade, offer a service or build something new. Look inside before you choose.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700 sm:text-base">Explore the private mechanized operating environment and the independent public systems that Clients publish. Look inside before you choose.</p>
         </header>
 
+        <FileFolderDesignTour />
         <section id="inspect" className="scroll-mt-6 pb-8" aria-labelledby="inspect-heading">
-          <h2 id="inspect-heading" className="sr-only">Choose a File Folder to inspect</h2>
+          <h2 id="inspect-heading" className="mb-3 mt-6 text-xl font-semibold">Compare the four File Folder tiers</h2>
           <div role="group" aria-label="File Folder tiers" className="grid grid-cols-4 gap-1.5 rounded-2xl border border-stone-300 bg-[#eeeae0] p-1.5 sm:gap-2">
             {tiers.map(option => (
               <button key={option.id} type="button" aria-pressed={option.id === selected} aria-controls="folder-inspection"
@@ -180,7 +182,8 @@ export default function FileFolderPreviewPage() {
           </div>
 
           <article id="folder-inspection" data-file-folder-tier={tier.id} className="mt-3 overflow-hidden rounded-2xl border border-stone-300 bg-[#fffefa] shadow-sm lg:grid lg:grid-cols-[1.6fr_1fr]">
-            <div className={`relative flex min-w-0 items-center ${materials[tier.id]}`}>
+            <details className={`relative min-w-0 items-center ${materials[tier.id]}`} open={mechanizedTier===tier.id}>
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-stone-800">Tier artwork and 3D reference (optional)</summary>
               {mechanizedTier===tier.id ? (
                 <div className="relative h-[min(66vh,480px)] min-h-72 w-full overflow-hidden" aria-label={tier.name + ' 3D architectural concept'}>
                   <FileFolderMechanizedPreview key={tier.id} tier={tier.id} />
@@ -189,8 +192,8 @@ export default function FileFolderPreviewPage() {
                 <img key={tier.id} src={tier.image} alt={tier.imageAlt} width={762} height={506}
                   className="aspect-[3/2] w-full object-cover object-center sm:aspect-[1.85/1] lg:aspect-[3/2]" decoding="async" />
               )}
-              <span className="absolute left-3 top-3 rounded-full bg-[#fffefa] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-800 sm:left-5 sm:top-5">Public concept</span>
-            </div>
+              <span className="block px-4 py-2 text-xs font-bold text-stone-700">Architectural concept reference · not a Client account</span>
+            </details>
             <div data-file-folder-inspection-copy className="grid gap-5 bg-[#fffefa] px-4 py-5 sm:px-6 md:grid-cols-[1.2fr_1fr] lg:grid-cols-1 lg:gap-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.17em] text-emerald-900">{tier.name} File Folder</p>

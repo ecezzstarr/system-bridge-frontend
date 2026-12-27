@@ -1,4 +1,5 @@
 'use client'
+import { EquipmentRender } from './file-folder-equipment-render'
 import { useUsdValue } from '@/components/usd-value'
 
 import { useEffect,useState } from 'react'
@@ -21,7 +22,7 @@ type Props={
 
 export default function FileFolderPlatformProjectStudio({projects,blueprints,busy,onCreate,onChooseBlueprint}:Props){
   const usd = useUsdValue()
-  const [kind,setKind]=useState<FileFolderPlatformKind>('short_video')
+  const [kind,setKind]=useState<FileFolderPlatformKind>('hosted_business_platform')
   const [title,setTitle]=useState('')
   const [purpose,setPurpose]=useState('')
   const [selection,setSelection]=useState('')
@@ -50,7 +51,7 @@ export default function FileFolderPlatformProjectStudio({projects,blueprints,bus
         <p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">Your own technology platform</p>
         <h4 className="mt-1 text-lg font-black text-white">Start with your idea. Build it inside your File Folder.</h4>
         <p className="mt-2 text-xs leading-6 text-slate-300">
-          Want your own short-video, public conversation, social community, creator channel or marketplace platform? Name it here.
+          Build your own business platform, video service, community, marketplace or original system. Choose a direction and name your project.
           WEAVE organizes the real blueprints and construction sequence; you own the project.
         </p>
       </div>
@@ -68,7 +69,19 @@ export default function FileFolderPlatformProjectStudio({projects,blueprints,bus
           <span className="mt-1 block text-[9px] leading-4 text-slate-400">{item.example}</span>
         </button>)}
     </div>
-    <p className="mt-3 text-[11px] leading-5 text-slate-300">{template.description}</p>
+    <p className="mt-3 text-sm leading-6 text-slate-200">{template.description}</p>
+    <div className="mt-4 rounded-xl border border-[#a7bcb3] bg-[#e6ebe7] p-3 text-[#17332e]" data-platform-assembly-preview={kind}>
+      <p className="text-xs font-bold uppercase tracking-wider">Planned assembly · not yet constructed</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{template.stages.map((key,index)=>{
+        const plan=blueprints.find(b=>b.blueprint_key===key),quote=plan?quoteFileFolderBlueprint(plan):null
+        return <button key={key} type="button" disabled={!plan} onClick={()=>onChooseBlueprint(key)} className="min-w-0 rounded-lg border border-[#9eb5ab] bg-white p-2 text-left disabled:opacity-70">
+          <EquipmentRender item={{blueprint_key:key}} mode="blueprint" compact/>
+          <p className="mt-2 text-xs font-bold">{index+1}. {plan?.name||key.replaceAll('_',' ')}</p>
+          <p className="text-xs">{quote?.priceAvailable?quote.requiredMaterialCost.toLocaleString()+' TRX · '+usd(quote.requiredMaterialCost):'Price unavailable'}</p>
+        </button>
+      })}</div>
+      <p className="mt-2 text-xs">Inspect a blueprint to see requirements. Materials are not automatically acquired and no launch is implied.</p>
+    </div>
     <div className="mt-3 grid gap-2">
       <label className="text-[10px] font-bold text-slate-200">Your platform name
         <input value={title} maxLength={220} onChange={event=>setTitle(event.target.value)}
@@ -99,8 +112,9 @@ export default function FileFolderPlatformProjectStudio({projects,blueprints,bus
           <div><h5 className="font-black text-white">{selected.title}</h5>
             <p className="mt-1 text-xs leading-5 text-slate-400">{selected.purpose||selectedTemplate.description}</p>
           </div>
-          <span className="shrink-0 text-sm font-black text-cyan-200">{selected.completed}/{selected.total} built</span>
+          <span className="shrink-0 text-sm font-black text-cyan-200">{selected.completed}/{selected.total} available</span>
         </div>
+        <p className="mt-2 text-xs text-slate-300">Milestones indicate systems available in this File Folder, not verified project-specific deployment.</p>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-cyan-300" style={{width:(selected.total?selected.completed/selected.total*100:0)+'%'}}/></div>
         <div className="mt-3 space-y-2">
           {selected.stages.map((stage,index)=>{
@@ -111,10 +125,10 @@ export default function FileFolderPlatformProjectStudio({projects,blueprints,bus
               <div className="w-5 shrink-0">
                 {stage.status==='operating'?<CheckCircle2 className="h-4 w-4 text-emerald-300"/>:stage.status==='building'?<Clock3 className="h-4 w-4 text-amber-300"/>:<span className="text-[10px] text-slate-500">{index+1}</span>}
               </div>
-              <div className="min-w-0 flex-1"><p className="text-xs font-bold text-white">{stage.label}</p><p className="mt-1 text-[9px] uppercase tracking-wide text-slate-400">{stage.status==='operating'?'Built system operating':stage.status==='building'?'Construction in progress':'Not yet constructed'}</p>
+              <div className="min-w-0 flex-1"><p className="text-xs font-bold text-white">{stage.label}</p><p className="mt-1 text-[9px] uppercase tracking-wide text-slate-400">{stage.status==='operating'?'Built system available in File Folder':stage.status==='building'?'Construction in progress':'Not yet constructed'}</p>
                 {stage.status==='not_started'&&quote&&<p className="mt-2 text-[10px] leading-5 text-amber-100">
                   Acquire kit: {quote.priceAvailable?usd(quote.requiredMaterialCost)+' total':'Price unavailable'}
-                  {' · '}Start-build fee: 0 FC
+                  {' · '}Start-build fee: 0 TRX
                   {quote.materialRequired>0&&' · '+quote.materialRequired+' × '+quote.materialName}
                 </p>}
                 {stage.status==='not_started'&&!published&&<p className="mt-2 text-[10px] text-amber-300">Blueprint not yet published</p>}

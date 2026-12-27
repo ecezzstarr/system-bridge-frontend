@@ -31,12 +31,13 @@ async function run(){
   await make(17,seller,seller)
   const sql=async(strings,...values)=>(await db.query(strings.reduce((a,s,i)=>a+(i?'$'+i:'')+s,''),values)).rows
   const bridgeNotices=[]
-  let allowChain=false
+  let allowChain=false,allowNativeChain=false
   const deps={
     'next/server':{NextResponse:{json:(body,opt)=>Response.json(body,opt)}},
     '@/lib/db':{sql,getPool:()=>({connect:async()=>({query:(...args)=>db.query(...args),release(){}})})},
     '@/lib/file-folder-usdt-quote':{validStoredUsdtQuote:q=>q?.version===1&&q?.asset==='USDT'},
     '@/lib/tron-usdt-proof':{verifyConfirmedFileFolderUsdt:async()=>{if(!allowChain)throw Error('No solidified transfer')}},
+    '@/lib/tron-deposit-proof':{verifyConfirmedTrxDeposit:async()=>{if(!allowNativeChain)throw Error('No native transfer')}},
     '@/lib/file-folder-usdt-conflicts':{findUsdtFeeConflict:async()=>false},'@/lib/auth-api':{getAuthUser:async r=>r.headers.get('authorization')==='admin'?{id:admin,role:'admin'}:null},
     '@/lib/flame-schema':{ensureFlameSchema:async()=>{}},'@/lib/company-formation-movement':{recordCompanyFormationMovement:async()=>{}},
     '@/lib/system-events':{recordSystemEvent:async()=>{}},'@/lib/fne':{generateFileNumber:async(_,{purchaseId})=>({file_number:'FN-'+purchaseId})},
@@ -87,6 +88,15 @@ async function run(){
   assert.equal((await decide(18,'approved')).status,200)
   const verified=(await db.query('SELECT status,file_number,payment_verified_at FROM file_folder_purchases WHERE id=$1',[id(18)])).rows[0]
   assert.equal(verified.status,'confirmed');assert.ok(verified.file_number);assert.ok(verified.payment_verified_at)
+  await make(19,seller,seller)
+  const previousFlag=process.env.WEAVE_FILE_FOLDER_USDT_ENABLED
+  process.env.WEAVE_FILE_FOLDER_USDT_ENABLED='true'
+  try {
+    assert.equal((await decide(19,'approved')).status,409)
+    assert.equal((await db.query('SELECT status FROM file_folder_purchases WHERE id=$1',[id(19)])).rows[0].status,'pending_admin_confirmation')
+    allowNativeChain=true
+    assert.equal((await decide(19,'approved')).status,200)
+  }finally{if(previousFlag===undefined)delete process.env.WEAVE_FILE_FOLDER_USDT_ENABLED;else process.env.WEAVE_FILE_FOLDER_USDT_ENABLED=previousFlag}
   console.log('USDT decision path requires independent confirmation before File Number issuance; failed lookup leaves proof pending.')
   console.log('File Folder admin route: authenticated bound notifications, guest/no-proof exclusion, same decision replay, failure rollback and recovery passed')
  }finally{await db.end();if(owner)await owner.end()}

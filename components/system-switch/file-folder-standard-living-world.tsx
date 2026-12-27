@@ -61,7 +61,7 @@ function Tree({x,z,h=1.75}:{x:number;z:number;h?:number}){
 function Sign({text,selected}:{text:string;selected:boolean}){
  return <group position={[0,3.1,1.3]}>
   <mesh><boxGeometry args={[5.0,.67,.15]}/><NatureMaterial color={selected?'#d9ae65':'#4f5051'}/></mesh>
-  <Text position={[0,.015,.091]} fontSize={.29} maxWidth={4.75} color="#fffbea" anchorX="center" anchorY="middle">
+  <Text font="/fonts/weave-manrope-latin.woff" position={[0,.015,.091]} fontSize={.29} maxWidth={4.75} color="#fffbea" anchorX="center" anchorY="middle">
     {text.toUpperCase()}
   </Text>
  </group>

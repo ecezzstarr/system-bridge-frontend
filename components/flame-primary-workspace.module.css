@@ -174,3 +174,150 @@
  .kicker,.frontage h1,.secondaryAction,.signalHeader strong,.dispatchTime {color:CanvasText}
  .workspace :is(button,a,textarea,select):focus-visible {outline-color:Highlight}
 }
+
+/* Keep the native Flame as one compact control machine. The model selector and
+   reading well share a brass seat, not a stack of independently styled cards. */
+.workspace,.operations {
+ border:1px solid var(--weave-machine-trim,#a68a55);
+ box-shadow:var(--weave-machine-bevel);
+}
+.workspace .frontage {color:var(--weave-industry-ink);background:var(--weave-industry-chassis)}
+.modelBar,.workspace .modelBar {background:var(--weave-machine-bed);border-color:#98ada5;box-shadow:var(--weave-machine-seat)}
+.modelBar select {background:var(--weave-machine-plate);border-color:#899f98;color:#17383f}
+.flamePanel{border-color:#8ea39c;box-shadow:var(--weave-machine-seat)}
+@media(max-width:39.99rem){.workspace .modelBar,.workspace .frontage {background:transparent;box-shadow:none}.flamePanel{border-top:1px solid #8ea39c}}
+@media(forced-colors:active){.workspace,.operations,.workspace .frontage,.workspace .modelBar,.modelBar select,.flamePanel{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+/* A real two-state instrument dock. It opens the existing workshop directory
+   without adding any new authorization, synthetic status or duplicate routes. */
+.workspaceTools .secondaryAction {
+ display:flex;align-items:center;gap:.65rem;width:100%;min-height:44px;padding:.5rem .75rem;
+ border:1px solid #9aaea6;border-block-end:3px solid var(--weave-machine-trim);
+ border-radius:.45rem;background:var(--weave-machine-control);color:#fffefa;
+ box-shadow:var(--weave-machine-button);font-size:.88rem;font-weight:700;text-decoration:none;text-align:start
+}
+.workspaceTools .secondaryAction span {flex:1;min-width:0}
+.workspaceTools .secondaryAction[aria-expanded='true']>svg:last-child {transform:rotate(180deg)}
+.workspaceTools .secondaryAction[aria-expanded='true'] {background:var(--weave-machine-plate);color:#17383f;box-shadow:var(--weave-machine-seat)}
+.workspaceTools .secondaryAction:hover {color:#fffefa;background:#245b66}
+.workspaceTools .secondaryAction[aria-expanded='true']:hover {background:#e0ebe6;color:#17383f}
+.workspace[data-weave-machine-processing='true'] .signalBar {
+ background:var(--weave-machine-signal);box-shadow:0 0 5px #1f9c9680;
+}
+@media(forced-colors:active){.workspaceTools .secondaryAction,.workspaceTools .secondaryAction[aria-expanded='true'],.workspaceTools .secondaryAction:hover{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}}
+
+/* An actual model-selection rack is part of the one operating console. The
+   chat and all existing action authorizations remain in the reading channel. */
+.spatialRack{min-width:0;background:var(--weave-machine-bed);border:1px solid #a1b2aa;border-radius:.6rem;padding:.45rem;box-shadow:var(--weave-machine-seat);display:grid;gap:.4rem;align-content:start}
+.rackTitle{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem;color:#17383f;font-weight:750;font-size:.76rem;letter-spacing:.025em}
+.rackTitle small{font-size:.7rem;font-weight:600;color:#435968;letter-spacing:0}
+.rackSelectors{display:flex;gap:.3rem;align-items:stretch;flex-wrap:wrap}
+.rackSelectors button{display:flex;align-items:center;justify-content:center;gap:.32rem;min-width:0;flex:1 1 55px;min-height:44px;padding:.35rem .4rem;background:var(--weave-machine-plate);color:#17383f;border:1px solid #93a99f;border-radius:.35rem;font-size:.78rem;font-weight:680;box-shadow:inset 0 1px #fff,0 2px 0 #93a39b}
+.rackSelectors button>span{width:.5rem;height:.5rem;border-radius:50%;flex:none;border:1px solid #26464b}
+.rackSelectors button[aria-pressed=true]{background:var(--weave-machine-control);color:white;border-color:var(--weave-machine-trim)}
+.rackSelectors button:disabled{opacity:.65;box-shadow:none}
+.rackSelectors button:focus-visible{outline:2px solid #146185;outline-offset:2px}
+@media(min-width:64rem){
+ .workspace[data-flame-spatial-active=true]{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:.45rem}
+ .workspace[data-flame-spatial-active=true] .frontage{grid-column:1/-1}
+ .workspace[data-flame-spatial-active=true] .modelBar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch}
+ .workspace[data-flame-spatial-active=true] .modelBar p{flex:auto}
+ .workspace[data-flame-spatial-active=true] .spatialRack{grid-column:1;grid-row:3;align-self:start}
+ .workspace[data-flame-spatial-active=true] .flamePanel{grid-column:2;grid-row:2/4;border:1px solid #8ea39c;border-radius:.5rem}
+ .workspace[data-flame-spatial-active=true] .workspaceTools{grid-column:1/-1}
+}
+@media(min-width:40rem) and (max-width:63.99rem){.spatialRack{margin:.35rem 0}}
+@media(max-width:39.99rem){
+ .workspace .spatialRack{grid-column:1/-1;padding:.3rem;gap:.25rem;margin-bottom:.3rem}
+ .rackTitle small{font-size:.68rem}
+ .rackSelectors button{min-height:44px}
+ .spatialRack :global([data-operating-scene]){height:108px}
+}
+@media(max-height:600px) and (max-width:63.99rem){
+ .spatialRack :global([data-operating-scene]),.rackTitle{display:none}
+ .workspace .spatialRack{background:transparent;border:0;box-shadow:none;padding:.1rem;margin:0}
+}
+@media(forced-colors:active){.spatialRack,.rackSelectors button,.rackSelectors button[aria-pressed=true]{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}.rackSelectors button[aria-pressed=true]{outline:2px solid Highlight}.rackTitle,.rackTitle small{color:CanvasText}}
+@media(min-width:64rem){
+ .workspace[data-flame-spatial-active=true]{grid-template-columns:minmax(0,19rem) minmax(0,1fr)}
+ .workspace[data-flame-spatial-active=true] .spatialRack :global([data-operating-scene]){height:240px}
+}
+
+/* A practical workbench: conversation is the default surface. The model
+   demonstrator and department workshop directory occupy their own view, never
+   the reading well. A selected databoard stays mounted while either is open. */
+.workbench {width:100%;max-width:76rem;min-width:0;margin-inline:auto;padding:.25rem .5rem .5rem}
+.workspace[data-flame-view] {
+ display:flex;flex-direction:column;align-items:stretch;gap:.35rem;max-width:none;min-width:0;
+ padding:.35rem;border-radius:var(--weave-industry-radius,.65rem);
+}
+.workspace[data-flame-view='conversation'] {
+ min-height:0;height:var(--flame-workbench-height,calc(100dvh - 9rem));
+}
+.commandRail {
+ display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;
+ flex:none;min-width:0;padding:.1rem .15rem;
+}
+.workspace[data-flame-view] .frontage {
+ flex:1 1 auto;min-width:0;gap:.45rem;padding:.15rem .35rem;align-items:center;
+ border:0;background:transparent;box-shadow:none;
+}
+.workspace[data-flame-view] .frontage h1{font-size:clamp(.92rem,1.25vw,1.2rem)}
+.workspace[data-flame-view] .kicker{font-size:.72rem;line-height:1.35}
+.workspace[data-flame-view] .signalBar{height:1.9rem}
+.workspace[data-flame-view] .modelBar {
+ display:flex;flex:0 0 auto;flex-direction:row;align-items:center;gap:.4rem;
+ padding:0;border:0;background:transparent;box-shadow:none;
+}
+.workspace[data-flame-view] .modelBar label{font-size:.8rem}
+.workspace[data-flame-view] .modelBar select{min-height:44px;min-width:5.2rem}
+.workspace[data-flame-view] .workspaceTools {
+ display:flex;flex:none;gap:.35rem;align-items:center;padding:0;margin:0;border:0;
+}
+.workspace[data-flame-view] .workspaceTools .secondaryAction {
+ width:auto;min-height:44px;gap:.4rem;padding:.25rem .6rem;border-radius:.4rem;
+ border:1px solid #8ea39c;background:var(--weave-machine-plate,#edf3ef);
+ color:#17383f;text-align:center;font-size:.8rem;font-weight:700;
+ box-shadow:inset 0 1px #fff;
+}
+.workspace[data-flame-view] .secondaryAction[aria-expanded=true] {
+ background:var(--weave-machine-control,#1b3346);color:#fff;border-color:var(--weave-machine-trim,#a68a55)
+}
+.workspace[data-flame-view] .secondaryAction:disabled{opacity:.65}
+.workspace[data-flame-view] .workspaceTools .secondaryAction span{flex:none}
+.workspace[data-flame-view] .workspaceTools .secondaryAction:not([aria-expanded=true]):hover{background:#e0ebe6;color:#17383f}
+.workspace[data-flame-view] .flamePanel {
+ flex:1 1 auto;min-height:0;min-width:0;
+ border:1px solid #8ea39c;border-radius:.45rem;
+}
+.workspace[data-flame-view] .instrumentPanel,.workspace[data-flame-view] .manualPanel {min-width:0}
+.workspace[data-flame-view] :is(.instrumentPanel,.manualPanel,.flamePanel)[hidden]{display:none!important}
+.workspace[data-flame-view] .spatialRack {padding:.75rem;gap:.5rem;margin:0}
+.workspace[data-flame-view] .spatialRack :global([data-operating-scene]) {display:block;height:clamp(180px,38dvh,330px)}
+.workspace[data-flame-view] .rackSelectors button {min-height:44px}
+@media(max-width:63.99rem){
+ .workspace[data-flame-view] .workspaceTools {width:100%}
+ .workspace[data-flame-view] .workspaceTools .secondaryAction {flex:1;min-width:0;justify-content:center;padding:.2rem .35rem}
+ .workspace[data-flame-view] .workspaceTools .secondaryAction span{flex:0 1 auto;overflow-wrap:anywhere}
+}
+@media(max-width:39.99rem){
+ .workbench {padding:.15rem .25rem .35rem}
+ .workspace[data-flame-view] {padding:.2rem;gap:.25rem}
+ .workspace[data-flame-view] .frontage {padding:.1rem .2rem}
+ .workspace[data-flame-view] .frontageText {min-width:0}
+ .workspace[data-flame-view] .workspaceTools .secondaryAction {font-size:.75rem}
+ .workspace[data-flame-view] .secondaryAction svg:last-child:not(:first-child){display:none}
+ .workspace[data-flame-view] .modelBar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(forced-colors:active){
+ .workspace[data-flame-view] .workspaceTools .secondaryAction {background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ .workspace[data-flame-view] .workspaceTools .secondaryAction[aria-expanded=true] {outline:2px solid Highlight}
+}
+
+.workspace[data-flame-view='conversation']:has(:global([aria-label='Conversation tools']),:global([aria-label='Confirm Echo operation']),:global([aria-label='Review workshop operation']),:global([aria-label='Approve assisted draft'])) {
+ height:auto;min-height:var(--flame-workbench-height,calc(100dvh - 9rem));
+}
+
+/* The keyboard path remains continuous even when Send is disabled. This
+   compact return control is visible only when keyboard focus reaches it. */
+.keyboardReturn {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.keyboardReturn:focus {position:static;clip-path:none;width:auto;height:auto;min-height:44px;flex:none;padding:.35rem .6rem;margin:.15rem;border-radius:.4rem;background:#fff;color:#17383f;border:1px solid #72969e;outline:2px solid #146185;outline-offset:2px}

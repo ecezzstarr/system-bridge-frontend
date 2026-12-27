@@ -441,8 +441,8 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       {walletTool&&<div className={chat.walletPane} data-flame-reading-channel key={walletTool}><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>{setWalletTool(null);requestAnimationFrame(()=>field.current?.focus({preventScroll:true}))}}/></div>}
       {talk&&personal&&<div data-flame-control-rail className="shrink-0 border-t border-border px-4 py-2 text-xs">
         {personal.modelReady?<><label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={talkAdvanced} disabled={busy} onChange={e=>setTalkConsent(e.target.checked?owner:null)}/>Conversational replies</label>
-          <p className="text-muted-foreground">If on, an external AI provider receives this message and recent assisted turns. Prepaid usage applies. Guided reflection stays in Weave.</p></>:
-          <p className="text-muted-foreground">Conversational replies are unavailable right now. Guided reflection is still open.</p>}
+          <p className="text-muted-foreground">Native conversation stays inside Weave. If on, an external AI provider receives this message and recent assisted turns; prepaid usage applies.</p></>:
+          <p className="text-muted-foreground">External conversational assistance is unavailable. Native personal conversation and guided reflection remain open.</p>}
       </div>}
       {(!talk||personal)&&<FlameChatComposer label="Message Echo" field={field} draft={talk?personalDraft:input}
         onChange={value=>{if(talk&&owner){if(echoSession)echoSession.setTalkDraft(value);else setTalkDraft({owner,value})}else updateInput(value)}}

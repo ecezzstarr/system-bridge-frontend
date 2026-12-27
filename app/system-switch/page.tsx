@@ -63,7 +63,7 @@ export default function SystemSwitchEntryPage() {
           </div>
         )}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#031020]/80 via-transparent via-45% to-[#031020]/95" />
-        <div className="absolute inset-x-0 top-0 z-10 px-4 pb-6 pt-5 sm:px-8">
+        <div data-weave-crossing-rail className="absolute inset-x-0 top-0 z-10 px-4 pb-6 pt-5 sm:px-8">
           <Link href={backHref} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sky-200/25 bg-[#071d30]/80 px-4 text-xs font-bold text-sky-100">
             <ArrowLeft className="h-4 w-4" /> Return to Burning River Event
           </Link>

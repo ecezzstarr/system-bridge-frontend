@@ -5,6 +5,7 @@ import { isFileFolderPlatformKind } from '@/lib/file-folder-platform-projects'
 import {getProActivationState} from '@/lib/pro-file-folder-activation'
 import {resolveVerifiedClientFileFolderTier} from '@/lib/client-file-folder-tier'
 import {getActiveProRegionalManager} from '@/lib/pro-regional-manager-activation'
+import { equipmentClass,isInstallableEquipment,equipmentPrice } from '@/lib/file-folder-equipment'
 import { allowedBuildPartSystems } from '@/lib/file-folder-build-compatibility'
 import { NextRequest, NextResponse } from 'next/server'
 import { issueWeaveReceipt } from '@/lib/weave-receipts'
@@ -304,7 +305,7 @@ export async function POST(request: NextRequest) {
       const quantity = Math.max(1, Math.min(25, Number(body.quantity) || 1))
 
       const [item] = await ctx.sql`
-        SELECT item_key,name,price_flame_coin
+        SELECT item_key,name,category,build_effect,price_flame_coin
         FROM weave_file_folder_items
         WHERE item_key=${itemKey}
           AND published=true
@@ -312,7 +313,9 @@ export async function POST(request: NextRequest) {
       `
       if (!item) return NextResponse.json({ error: 'Build item not found' }, { status: 404 })
 
-      const unitPrice = Number(item.price_flame_coin)
+      if(equipmentClass(item)==='included')return NextResponse.json({error:'This Customer Door component is supplied with formation and is not sold separately.'},{status:409})
+      const unitPrice = equipmentPrice(item.price_flame_coin)
+      if(unitPrice===null)return NextResponse.json({error:'This equipment has no valid published price.'},{status:409})
       const total = unitPrice * quantity
 
       const rows = await ctx.sql`
@@ -629,13 +632,15 @@ export async function POST(request: NextRequest) {
       }
 
       const [item] = await ctx.sql`
-        SELECT item_key,name,build_effect,effect_value
+        SELECT item_key,name,category,build_effect,effect_value
         FROM weave_file_folder_items
         WHERE item_key=${itemKey}
           AND published=true
         LIMIT 1
       `
       if (!item) return NextResponse.json({ error: 'Build item not found' }, { status: 404 })
+
+      if(!isInstallableEquipment(item))return NextResponse.json({error:'Only optional capability modules and boosters can be installed. Required kits are consumed at construction start; Customer Door parts are supplied with formation.'},{status:409})
 
       const [activeBuild] = await ctx.sql`
         SELECT id,title,status,system_type
