@@ -154,12 +154,21 @@ export async function POST(request: NextRequest) {
       if(bridgerPath){
         directBridgerId=String(bridgerPath.bridger_id)
       }else{
-        const [trustedCrossing] = await sql`
+        let [trustedCrossing] = await sql`
           SELECT provider_key,provider_name,flame_name,flame_external_id
           FROM chatgpt_bridge_sessions
-          WHERE code=${bridgeCode} AND (expires_at>NOW() OR (${Boolean(usdtQuote?.bridgeCode===bridgeCode)} AND created_at<=${usdtQuote?new Date(usdtQuote.issuedAt).toISOString():null}::timestamptz AND expires_at>=${usdtQuote?new Date(usdtQuote.expiresAt).toISOString():null}::timestamptz))
+          WHERE code=${bridgeCode} AND expires_at>NOW()
           LIMIT 1
         `
+        // Only a valid signed USDT quote from within this original referral's
+        // lifetime may submit delayed proof; Forensics still checks the chain.
+        if(!trustedCrossing&&usdtQuote?.bridgeCode===bridgeCode){
+          const [quotedCrossing]=await sql`SELECT provider_key,provider_name,flame_name,flame_external_id
+            FROM chatgpt_bridge_sessions WHERE code=${bridgeCode}
+              AND created_at<=${new Date(usdtQuote.issuedAt).toISOString()}::timestamptz
+              AND expires_at>=${new Date(usdtQuote.expiresAt).toISOString()}::timestamptz LIMIT 1`
+          trustedCrossing=quotedCrossing
+        }
         if(!trustedCrossing) return NextResponse.json({error:'Bridge crossing not found or inactive'},{status:400})
         providerKey=trustedCrossing.provider_key||null
         providerName=trustedCrossing.provider_name||null
