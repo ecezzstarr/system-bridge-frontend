@@ -18,6 +18,9 @@ for(const space of ADMIN_SPACES)for(const item of space.stations)add(item.href,i
 for(const role of ['agent','bridger','client','admin'])for(const item of getRolePlaces(role))add(item.href,item.label,item.detail)
 
 const entrances:readonly (readonly [string,string,string])[]=[
+  ['/carrier','Carrier · Free Public Web','Watch, discover, explore websites and join public discussions without buying a Weave account or spending Flame usage.'],
+  ['/carrier/movies','Carrier · Movie Center','Watch published videos and participate in moderated public conversations at no account fee.'],
+  ['/system-switch/app','System Switch · App Entrance','Install or open System Switch as a distinct Weave app, then enter through existing account and participation permissions.'],
   ['/flame/launch','Customer Door launch','Prepare a Client’s offer through Hope, review current work evidence, and return to the same internal launch case.'],
   ['/flame','Flame','Enter Weave intelligence to understand the company, retrieve your interaction history, manage usage and perform supported workshop operations.'],
   ['/','The Company of Time','Give your work a place and your dreams a living form through the people, services and systems of Weave.'],

@@ -16,6 +16,8 @@ assert.ok(guest.links.some(x=>x.href==='/login'))
 assert.ok(!guest.links.some(x=>x.href==='/admin/dashboard'||x.href==='/flame'))
 assert.equal(guest.links.find(x=>x.id==='events')?.href,'/flame-event')
 assert.equal(guest.links.find(x=>x.id==='market')?.href,'/market')
+assert.ok(guest.links.some(x=>x.href==='/carrier'))
+assert.ok(guest.links.some(x=>x.href==='/system-switch/app'))
 assert.equal(findCompanyGroundsLinks(guest.links,'customer door').some(x=>x.href==='/market'),true)
 for(const [role,href] of Object.entries({client:'/client/dashboard',admin:'/admin/dashboard',agent:'/agent/dashboard',bridger:'/bridger/dashboard'})){
   const d=companyGroundsDirectory(role)

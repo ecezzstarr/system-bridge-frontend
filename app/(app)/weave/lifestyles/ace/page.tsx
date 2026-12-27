@@ -39,6 +39,7 @@ export default function AceLifestylePage(){
       <p className="text-[10px] font-black uppercase tracking-[0.28em] text-yellow-300">WEAVE Lifestyle</p>
       <h1 className="mt-2 text-4xl font-black tracking-tight text-white sm:text-6xl">ACE</h1>
       <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-400">Ace is the operating identity. Arena is the game ground; Carrier is the outward instrument. For an Agent, Carrier also carries WEAVE food outward through one permanent product door for Agility, Electrolyte and Bridger formation.</p>
+      <Link href="/carrier" prefetch={false} data-lifestyle-public-carrier className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-cyan-300/40 px-4 text-sm font-bold text-cyan-100">Open public Carrier · free →</Link>
     </header>
 
     {!access?.active?<section className="mt-7 border border-white/10 bg-black/20 p-6"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 h-5 w-5 text-slate-500"/><div><p className="text-sm font-black text-white">Ace is closed for this position.</p><p className="mt-2 text-xs leading-5 text-slate-500">{error||access?.reason||'Your current WEAVE position has not opened Ace.'}</p></div></div></section>:<>

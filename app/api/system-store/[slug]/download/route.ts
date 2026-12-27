@@ -1,3 +1,4 @@
+import { ecosystemApp } from '@/lib/weave-ecosystem-apps'
 import { WEAVE_FIRST_PARTY_SYSTEM } from '@/lib/weave-first-party-system'
 import { getWeaveOfficialApp } from '@/lib/weave-official-apps'
 import { renderOfficialWeaveApp } from '@/lib/weave-official-app-assets'
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request:NextRequest,{params}:{params:Promise<{slug:string}>}){
   const {slug}=await params
+  const ecosystem=ecosystemApp(slug)
+  if(ecosystem)return new Response(null,{status:302,headers:{Location:ecosystem.startUrl,'Cache-Control':'no-store'}})
   const official = getWeaveOfficialApp(slug)
   if (official) return new Response(renderOfficialWeaveApp(official, false), { headers: {
     'Content-Type': 'application/octet-stream',

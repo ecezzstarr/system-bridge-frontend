@@ -209,6 +209,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Settle verified public Customer Door purchases."
   },
   {
+    "title": "Carrier Movie Center",
+    "href": "/carrier/movies",
+    "description": "Review staff-curated original video sources and native comments before publication."
+  },
+  {
     "title": "Carrier Food Payments",
     "href": "/admin/carrier-food-payments",
     "description": "Verify Agent food Carrier customer-payment evidence."

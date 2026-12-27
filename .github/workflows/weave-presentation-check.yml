@@ -26,6 +26,7 @@ on:
       - 'lib/file-folder-hosted-website.ts'
       - 'tests/file-folder-manual-submit-browser.cjs'
       - 'lib/file-folder-*.ts'
+      - 'tests/carrier-movie-desk-browser.cjs'
       - 'tests/helpers/**'
       - '.github/workflows/weave-presentation-check.yml'
 permissions:
@@ -67,6 +68,7 @@ jobs:
           WEAVE_EQUIPMENT_SCREENSHOT_DIR=presentation-results node tests/file-folder-equipment-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs
           node tests/file-folder-design-tour-browser.cjs
+          node tests/carrier-movie-desk-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

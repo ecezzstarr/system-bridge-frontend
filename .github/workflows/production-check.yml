@@ -45,6 +45,13 @@ jobs:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
         run: node tests/receipt-owner-postgres.mjs
 
+      - name: Carrier Movie Center source and moderation PostgreSQL boundaries
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: |
+          node --experimental-strip-types tests/carrier-public-player.mjs
+          node tests/carrier-movie-moderation-postgres.cjs
+
       - name: A Time Hosting Continuity and public fallback boundaries
         run: node --test tests/hosting-continuity.mjs
 
