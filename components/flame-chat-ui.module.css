@@ -271,16 +271,6 @@
 .chat[data-flame-chat-surface] :is(.chip,.toolsButton) {background:var(--weave-machine-plate);border-color:#97a9a4;box-shadow:var(--weave-machine-bevel)}
 .chat[data-flame-chat-surface] .chip:hover,.chat[data-flame-chat-surface] .toolsButton[aria-expanded='true']{background:#dbe7e4}
 @media(forced-colors:active){.chat[data-flame-chat-surface] :is(.identity,.mark,.mark>span,.composerDock,.send:not(:disabled),.chip,.toolsButton){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
-/* The phone's actual composer remains in its initial usable viewport even
-   with the real model chamber. Short displays use the instrument selectors. */
-@media(max-width:63.99rem) and (min-height:601px) {
- :global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary {height:clamp(16rem,calc(100dvh - 25rem),37rem);min-height:0}
- :global(.weave-app-shell:has(.weave-header > [data-weave-inline-live-sound])) :global([data-flame-primary-workspace='admin'][data-flame-spatial-active=true]) .primary {height:clamp(16rem,calc(100dvh - 27rem),36rem)}
-}
-@media(max-width:63.99rem) and (max-height:600px) {
- :global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary {height:clamp(16rem,calc(100dvh - 17rem),35rem);min-height:0}
-}
-
 /* The living Flame's output is a recessed instrument display: a glass reading
    surface within the physical chassis, not floating sheets of paper. */
 :global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] [data-flame-reading-channel] {
@@ -298,23 +288,26 @@
 @media(forced-colors:active){
  :global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] :is([data-flame-reading-channel],.reply,.bubble){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
 }
-@media(min-width:64rem){
- :global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary,
- :global([data-flame-primary-workspace='admin'][data-flame-spatial-active=true]) .primary {
-   min-height:0;height:clamp(19rem,calc(100dvh - 17.5rem),44rem)
- }
+/* Full-height conversation workbench, isolated from the optional instrument
+   and directory views. Only the reading channel scrolls. Oversized consent
+   and tool panels can expand into normal document flow instead of clipping. */
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary {
+ width:100%;max-width:none;height:100%;max-height:none;min-height:0;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .chat[data-flame-chat-surface] [data-flame-reading-channel] {
+ margin:.2rem .25rem;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .chat[data-flame-chat-surface] .identity {
+ min-height:44px;padding:.25rem .55rem;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .chat[data-flame-chat-surface] .log {
+ max-width:56rem;padding:.6rem clamp(.55rem,2vw,1.35rem);gap:.65rem;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary .composerDock {padding:.3rem .4rem max(.3rem,env(safe-area-inset-bottom,0px))}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary :is(.identity,.composerDock){flex-shrink:0}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary:has(.toolTray,[aria-label='Confirm Echo operation'],[aria-label='Review workshop operation'],[aria-label='Approve assisted draft']) {height:auto;min-height:20rem}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary:has(.toolTray,[aria-label='Confirm Echo operation'],[aria-label='Review workshop operation'],[aria-label='Approve assisted draft']) .scroll {
+ flex:0 1 auto;min-height:10rem;max-height:clamp(10rem,40dvh,30rem)
 }
 
-/* A compact idle chamber must never squeeze the actual work controls out of
-   its reading well. Credential-free review, tools and human contact panels
-   make the machine taller in document flow, with a separately scrollable
-   reading display. Neither the dock nor the rail can cover a confirmation. */
-:global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary:has(.toolTray,[aria-label="Confirm Echo operation"],[aria-label="Review workshop operation"],[aria-label="Approve assisted draft"]) {
- height:auto;min-height:0;
-}
-:global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary:has(.toolTray,[aria-label="Confirm Echo operation"],[aria-label="Review workshop operation"],[aria-label="Approve assisted draft"]) .conversationPane {
- flex:0 0 auto;
-}
-:global([data-flame-primary-workspace][data-flame-spatial-active=true]) .primary:has(.toolTray,[aria-label="Confirm Echo operation"],[aria-label="Review workshop operation"],[aria-label="Approve assisted draft"]) .scroll {
- flex:0 1 auto;min-height:10rem;max-height:clamp(10rem,40dvh,25rem);
-}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary:has(.toolTray,[aria-label='Confirm Echo operation'],[aria-label='Review workshop operation'],[aria-label='Approve assisted draft']) .conversationPane {flex:0 0 auto}
