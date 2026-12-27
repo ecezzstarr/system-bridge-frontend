@@ -32,8 +32,8 @@ import type {EchoWorkReceipt,EchoWorkReview} from '@/lib/echo-work-receipt'
 // Fixed, explicitly reviewed adapters only; the original endpoint rechecks
 // the owner and rejects an existing website revision.
 function canConfirmInline(role:string|undefined,message:string){
-  const kind=flameOperationIntent(message)?.kind
-  return (role==='bridger'&&kind==='claim_daily_prospect')||(role==='client'&&kind==='save_website_draft')
+  return (role==='bridger'&&flameOperationIntent(message)?.kind==='claim_daily_prospect')||
+    (role==='client'&&flameOperationIntent(message)?.kind==='save_website_draft')
 }
 
 function headers():Record<string,string>{
