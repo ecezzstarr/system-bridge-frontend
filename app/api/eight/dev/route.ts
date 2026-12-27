@@ -331,6 +331,12 @@ export async function POST(request: NextRequest) {
         usage?'Metered activities: '+(usage.length?usage.map(a=>a.activity.replaceAll('_',' ')+': '+a.units_used+' units used, '+a.units_released+' returned, '+a.units_reserved+' reserved').join('; '):'none recorded')+'.':'Usage evidence unavailable.','This is recorded internal settlement, not profit or external cash. No records changed. Open Flame Provider for the full report.']
       return NextResponse.json({mode:'native',message:lines.join('\n')},{headers:privateResponse})
     }
+    if(!assisted&&/^(?:please\s+)?(?:check|show|report|inspect) (?:the )?(?:weave )?security guard[.!?]*$/i.test(command.trim())){
+      const {readSecurityGuard}=await import('@/lib/security-guard-server')
+      const checks=await readSecurityGuard()
+      const lines=checks.map(c=>c.label+': '+(c.status==='clear'?'no signal in this check':c.status==='attention'?'review needed':'not verified')+'. '+c.detail)
+      return NextResponse.json({mode:'native',message:[...lines,'This is a limited security observation, not clearance. No accounts or records changed. Open Security Guard in A Time to review the results.'].join('\n')},{headers:privateResponse})
+    }
     if(!assisted&&/^(?:please\s+)?(?:(?:post|publish|prepare)(?:\s+(?:a|an|the))?(?:\s+(?:physical|online|agent|bridger|hope|stability))?\s+jobs?|jobs? publishing)(?:\s+for\s+(?:agents?|bridgers?)(?:\s+and\s+(?:agents?|bridgers?))?)?[.!?]*$/i.test(command.trim())){
       const kind=/\b(agents?|physical|stability)\b/i.test(command)?'agent':'bridger'
       return NextResponse.json({mode:'native',message:'Choose the work lane and enter the job details. I will show the exact terms before you confirm posting.',jobPublishing:kind},{headers:privateResponse})

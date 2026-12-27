@@ -18,6 +18,8 @@ async function run(){
   await pool.query('SET search_path TO '+schema)
   const sql=async(parts,...values)=>{let q=parts[0];values.forEach((_,i)=>q+='$'+(i+1)+parts[i+1]);return (await pool.query(q,values)).rows}
   const mocks={'@/lib/db':{getPool:()=>pool,sql}}
+  const ownerMigration=require('node:fs').readFileSync('migrations/20261227_auth_throttle_owner.sql','utf8')
+  if(process.env.WEAVE_SECURITY_USE_PGLITE==='1')await pool.exec(ownerMigration);else await pool.query(ownerMigration)
   const throttle=load('lib/auth-throttle.ts',mocks)
   const outcomes=await Promise.all(Array.from({length:25},()=>throttle.consumeAuthAttempt('login-email','test@example.test')))
   assert.equal(outcomes.filter(x=>x.allowed).length,10,'Concurrent requests cannot bypass the account budget')

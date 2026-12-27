@@ -1,25 +1,22 @@
 import { createHash } from 'node:crypto'
 import { getPool } from '@/lib/db'
 
-let schema: Promise<unknown> | null = null
 let nextCleanup = 0
+let cleanupInFlight: Promise<void> | null = null
 
 /** Shared across workers/restarts; no email, password or IP is stored. */
 export async function consumeAuthAttempt(scope: string, identity: string, limit = 10, windowSeconds = 900) {
   const pool = getPool()
-  if (!schema) schema = pool.query(`CREATE TABLE IF NOT EXISTS weave_auth_attempts (
-    scope varchar(64) NOT NULL, subject_hash char(64) NOT NULL,
-    attempts integer NOT NULL, reset_at timestamptz NOT NULL,
-    PRIMARY KEY(scope, subject_hash)
-  )`).then(() => pool.query('CREATE INDEX IF NOT EXISTS weave_auth_attempts_expiry ON weave_auth_attempts(reset_at)')).catch(error => { schema = null; throw error })
-  await schema
+  // Authentication executes only scoped data operations. The table and
+  // index are provisioned by the schema owner before opening traffic.
   // Bound retention without trusting client-supplied addresses or timestamps.
-  if (Date.now() >= nextCleanup) {
-    nextCleanup = Date.now() + 60000
-    await pool.query(`DELETE FROM weave_auth_attempts WHERE (scope,subject_hash) IN (
+  if (cleanupInFlight) await cleanupInFlight
+  else if (Date.now() >= nextCleanup) {
+    cleanupInFlight = pool.query(`DELETE FROM weave_auth_attempts WHERE (scope,subject_hash) IN (
       SELECT scope,subject_hash FROM weave_auth_attempts
       WHERE reset_at < NOW() - INTERVAL '1 day' LIMIT 1000
-    )`)
+    )`).then(() => { nextCleanup = Date.now() + 60000 }).finally(() => { cleanupInFlight = null })
+    await cleanupInFlight
   }
   const hash = createHash('sha256').update(identity.trim().toLowerCase()).digest('hex')
   const { rows } = await pool.query(`

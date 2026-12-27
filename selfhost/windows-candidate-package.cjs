@@ -42,6 +42,8 @@ function packageWindows() {
   cpSync(process.execPath,join(out,'node.exe'))
   cpSync('selfhost/windows-candidate.cjs',join(out,'launch-candidate.cjs'))
   cpSync('selfhost/weave-recovery-status.cjs',join(out,'recovery-status.cjs'))
+  cpSync('selfhost/verify-windows-backup-vault.ps1',join(out,'verify-windows-backup-vault.ps1'))
+  cpSync('docs/windows-backup-vault-guard.md',join(out,'windows-backup-vault-guard.md'))
   const nodeLicense=join(dirname(process.execPath),'LICENSE')
   assert.ok(existsSync(nodeLicense),'Portable Node license file is required.')
   cpSync(nodeLicense,join(out,'NODE-LICENSE.txt'))

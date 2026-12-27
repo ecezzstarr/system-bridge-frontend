@@ -1,0 +1,6 @@
+# Authentication throttle storage
+The shared login budget is an atomic PostgreSQL counter. An application role does not need schema CREATE or object ownership to enforce it. The schema owner provisions the table and expiry index before a new deployment using the existing schema or the additive, idempotent `migrations/20261227_auth_throttle_owner.sql`. No counters are dropped, and this migration does not revoke sessions or rewrite credentials.
+
+Before release, run `scripts/auth-throttle-preflight.sql` as the exact application database identity, in a read-only connection. Verify every returned flag; a missing/denied table, incompatible columns, invalid key, unsuitable index or unverified row visibility is a release blocker. The approved schema owner must grant only SELECT, INSERT, UPDATE and DELETE on the rate-limit table to the actual runtime role; do not grant schema CREATE to enable login. If any owner action is required, rehearse it on an isolated restored copy and obtain separate approval before live schema changes.
+
+Expired counters are cleaned in bounded batches. The application shares an in-flight cleanup, and database unavailability fails closed rather than fabricating a successful rate-limit check. The current limit and rolling-window semantics are unchanged.

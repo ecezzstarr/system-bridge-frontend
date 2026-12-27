@@ -48,7 +48,9 @@ jobs:
       - name: PostgreSQL concurrency and replay protections
         env:
           WEAVE_SECURITY_TEST_DATABASE_URL: postgres://weave_security_qa:test_only_not_production@127.0.0.1:5432/weave_security_test
-        run: node tests/security-postgres.cjs
+        run: |
+          node tests/security-postgres.cjs
+          node tests/auth-throttle-restricted-postgres.cjs
   codeql:
     runs-on: ubuntu-latest
     timeout-minutes: 20
