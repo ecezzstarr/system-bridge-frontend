@@ -13,7 +13,7 @@ const register=read('app/api/client/weave-register/route.ts')
 
 assert.ok(preview.includes('href="/file-folder"')&&preview.includes('Purchase File Folder'),'Homepage File Folder preview routes visitors into the purchase crossing')
 assert.ok(publicPage.includes('/api/public/file-folder/purchase'),'Public File Folder page submits and restores the public purchase crossing')
-assert.ok(publicPage.includes('Become a Client')&&publicPage.includes('/file-folder-preview'),'Public purchase route connects preview, purchase and Client crossing')
+assert.ok(publicPage.includes('Become a Client')&&publicPage.includes('fileFolderReferralPreviewHref')&&read('lib/file-folder-referral.ts').includes('/file-folder-preview'),'Public purchase route connects preview, purchase and Client crossing')
 assert.ok(publicApi.includes('submitFileFolderPurchase'),'Public route reuses the existing File Folder purchase ledger instead of creating a duplicate payment system')
 assert.ok(publicApi.includes('public_file_folder_purchase_access')&&publicApi.includes("createHash('sha256')"),'Public pending purchases use a private hashed return token')
 assert.ok(publicApi.includes('registerUrl')&&publicApi.includes('/client/register?fileNumber='),'Approved public purchases release the issued File Number into Client registration')

@@ -1,5 +1,4 @@
 import { sql } from '@/lib/db'
-import { ensureFlameSchema } from '@/lib/flame-schema'
 import LegacyBridgePage from '@/components/legacy-bridge-page'
 import ChatGptBridgeArrival from '@/components/bridge/chatgpt-bridge-arrival'
 import BridgerBridgeRadianceArrival from '@/components/bridge/bridger-bridge-radiance-arrival'
@@ -46,16 +45,11 @@ export default async function BridgePage({
   // here isolated so they cannot prevent a normal Bridger visitor link from
   // rendering its public System Switch environment.
   try {
-    await ensureFlameSchema()
-
     const [crossing] = await sql`
       SELECT
         code,
-        message,
         topic,
-        context,
         flame_name,
-        flame_presence,
         crossing_state,
         provider_key,
         provider_name
@@ -66,21 +60,18 @@ export default async function BridgePage({
     `
 
     if (crossing) {
-      await sql`
+      try { await sql`
         UPDATE chatgpt_bridge_sessions
         SET opened_at=COALESCE(opened_at,NOW())
         WHERE code=${code}
-      `
+      ` } catch { /* Opening telemetry must not block a valid crossing. */ }
 
       return (
         <ChatGptBridgeArrival
           code={code}
           crossing={{
-            message: String(crossing.message || ''),
             topic: String(crossing.topic || 'interaction'),
-            context: crossing.context || null,
             flame_name: crossing.flame_name || null,
-            flame_presence: crossing.flame_presence || null,
             crossing_state: crossing.crossing_state || null,
             provider_key: crossing.provider_key || null,
             provider_name: crossing.provider_name || null,

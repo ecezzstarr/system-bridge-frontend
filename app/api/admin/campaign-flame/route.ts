@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ensureFlameSchema } from '@/lib/flame-schema'
 import { neon } from '@/lib/pg-neon'
+import {getPool} from '@/lib/db'
+import {getRecordedChatGptMonthlySales} from '@/lib/file-folder-referral-sales'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
 
 const sql = neon
@@ -28,6 +30,7 @@ export async function GET(request: NextRequest) {
   const auth = await requireWorkshopAuthorization(request)
   if (!auth.authorized) return auth.response
   try {
+    if(new URL(request.url).searchParams.get('view')==='monthly-sales')return NextResponse.json({success:true,monthlySales:await getRecordedChatGptMonthlySales(getPool())},{headers:{'Cache-Control':'private, no-store'}})
     await ensureCampaignSchema()
     const [summary] = await sql`
       SELECT

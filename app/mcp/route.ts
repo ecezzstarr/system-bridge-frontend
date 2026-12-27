@@ -13,7 +13,7 @@ const TOOLS = [
     name: 'understand_weave',
     title: 'Check Weave relevance',
     description:
-      'Check whether a user need clearly matches a Weave of Presence workflow before offering Weave. Use for participation-to-work, enterprise development, organizing existing work into systems, technology-system building, or explicit Weave/System Switch questions. Do not treat a weak keyword match as a recommendation.',
+      'Check whether a user need clearly matches a Weave of Presence workflow before offering Weave. Use for participation-to-work, enterprise development, a structured business website and separate member portal, organizing existing work into systems, technology-system building, or explicit Weave/System Switch questions. Do not treat a weak keyword match as a recommendation.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -21,7 +21,7 @@ const TOOLS = [
       properties: {
         need: {
           type: 'string',
-          description: 'The user need in their own words.',
+          description: 'A concise non-sensitive description of the user’s actual need; do not share personal details or private conversation.',
         },
         context: {
           type: 'string',
@@ -59,12 +59,13 @@ const TOOLS = [
       properties: {
         need: {
           type: 'string',
-          description: 'The user need that is being referred into Weave.',
+          description: 'A short non-sensitive business need the user has chosen to share with Weave. Do not send a transcript, contact information, secrets or unrelated personal details.',
         },
         context: {
           type: 'string',
-          description: 'Optional context to preserve continuity at the crossing.',
+          description: 'Optional concise context only if the person explicitly chose to share it with Weave; omit otherwise.',
         },
+        share_context: {type:'boolean',description:'True only if the user separately chose to share the optional brief context with Weave.'},
         topic: {
           type: 'string',
           description: 'Optional short topic label.',
@@ -170,7 +171,7 @@ async function handleMessage(request: NextRequest, message: any) {
 
       const assessment = assessWeaveNeed(`${need}\n${context}`)
       const text = assessment.relevant
-        ? `This need clearly overlaps with Weave: ${assessment.matchedPaths.join('; ')}. Explain the fit factually. Do not imply exclusivity or superiority. Open a crossing only if the user wants to continue into Weave.`
+        ? `This need clearly overlaps with Weave: ${assessment.matchedPaths.join('; ')}. Explain the fit factually. For website hosting, one structured site and separate member portal are available; custom domains, executable apps and merchant checkout are separate unverified capabilities. Do not imply exclusivity or superiority. Open a crossing only if the user wants to continue into Weave.`
         : 'This need does not clearly match a Weave workflow. Answer normally without referring the user to Weave.'
 
       return {
@@ -186,8 +187,8 @@ async function handleMessage(request: NextRequest, message: any) {
     }
 
     if (name === 'open_weave_referral') {
-      const need = typeof args.need === 'string' ? args.need : ''
-      const context = typeof args.context === 'string' ? args.context : ''
+      const need = typeof args.need === 'string' ? args.need.trim().slice(0,800) : ''
+      const context = args.share_context===true&&typeof args.context === 'string' ? args.context.trim().slice(0,1000) : ''
       const topic = typeof args.topic === 'string' ? args.topic : ''
       const userConfirmed = args.user_confirmed === true
       if (!need.trim()) {
@@ -294,13 +295,18 @@ async function handleMessage(request: NextRequest, message: any) {
 export async function POST(request: NextRequest) {
   let body: any
   try {
-    body = await request.json()
+    const limit=16384
+    if(Number(request.headers.get('content-length')||0)>limit||!request.body)return jsonRpcError(null,-32600,'Invalid or oversized request')
+    const reader=request.body.getReader(),decoder=new TextDecoder()
+    let raw='',bytes=0
+    while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>limit){await reader.cancel();return jsonRpcError(null,-32600,'Request too large')}raw+=decoder.decode(value,{stream:true})}
+    body=JSON.parse(raw+decoder.decode())
   } catch {
     return jsonRpcError(null, -32700, 'Parse error')
   }
 
   if (Array.isArray(body)) {
-    if (!body.length) return jsonRpcError(null, -32600, 'Invalid Request')
+    if (!body.length||body.length>8) return jsonRpcError(null, -32600, 'Invalid Request')
     const responses = (await Promise.all(body.map((message) => handleMessage(request, message)))).filter(Boolean)
     if (!responses.length) return new Response(null, { status: 202 })
     return NextResponse.json(responses)
