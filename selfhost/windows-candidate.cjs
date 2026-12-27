@@ -30,6 +30,11 @@ function configuration(input, revision, root) {
   const phonePush = input.windowsPhonePush === true
   assert.ok(!phonePush || (input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online'),
     'Phone push requires the canonical Windows release ledger and an explicit production opt-in')
+  assert.ok(input.windowsSecurityGuardWatch === undefined || typeof input.windowsSecurityGuardWatch === 'boolean',
+    'Invalid Windows Security Guard watch selection')
+  const securityGuardWatch = input.windowsSecurityGuardWatch === true
+  assert.ok(!securityGuardWatch || (input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online'),
+    'Security Guard watch requires an explicit canonical Windows ledger opt-in')
   const device = input.originLaptopDeviceId
   assert.ok(device === undefined || (typeof device === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(device)
     && input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online'),
@@ -57,7 +62,7 @@ function configuration(input, revision, root) {
     NEXTAUTH_URL: origin, NEXTAUTH_URL_INTERNAL: loopback, WEAVE_PUBLIC_ORIGIN: origin,
     NEXTAUTH_SECRET: input.authSecret,
     DATABASE_URL: input.databaseUrl, WEAVE_MEDIA_ROOT: media, WEAVE_RELEASE_SHA: revision,
-    NEXT_TELEMETRY_DISABLED: '1', WEAVE_PUSH_OWNER_SCHEMA: '1', WEAVE_DISABLE_PUSH_WORKER: phonePush ? '0' : '1' }
+    NEXT_TELEMETRY_DISABLED: '1', WEAVE_SECURITY_GUARD_WATCH_ENABLED: securityGuardWatch ? '1' : '0', WEAVE_PUSH_OWNER_SCHEMA: '1', WEAVE_DISABLE_PUSH_WORKER: phonePush ? '0' : '1' }
 }
 
 async function main() {

@@ -33,6 +33,7 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   'next/server':{NextResponse:Response},
   '@/lib/auth-api':{getAuthUser:async()=>actor},
   '@/lib/security-guard-server':server,
+  '@/lib/security-guard-monitor':{readSecurityGuardWatchStatus:async()=>({state:'disabled',observedAt:null})},
  })
  try{
   await exec(`
@@ -64,6 +65,7 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   let report=await result.json()
   const status=(r,id)=>r.checks.find(c=>c.id===id).status
   assert(report.checks.every(c=>c.status==='clear'))
+  assert.equal(report.watch.state,'disabled')
   assert.equal(releases,3)
   assert.equal(seen.filter(q=>q==='BEGIN READ ONLY').length,3)
   assert(seen.every(q=>!q.includes('malicious')))

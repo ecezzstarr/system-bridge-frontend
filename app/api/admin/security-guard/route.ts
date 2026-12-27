@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {readSecurityGuard} from '@/lib/security-guard-server'
+import {readSecurityGuardWatchStatus} from '@/lib/security-guard-monitor'
 
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
@@ -12,5 +13,6 @@ export async function GET(request:NextRequest){
  if(!user)return reply({error:'Sign in required.'},401)
  if(user.role!=='admin')return reply({error:'Administrations access required.'},403)
  const checks=await readSecurityGuard()
- return reply({observedAt:new Date().toISOString(),checks})
+ const watch=await readSecurityGuardWatchStatus()
+ return reply({observedAt:new Date().toISOString(),checks,watch})
 }

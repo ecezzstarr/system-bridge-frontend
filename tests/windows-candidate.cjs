@@ -70,3 +70,12 @@ test('origin device appointment is exact, protected and canonical-only', () => {
   assert.throws(()=>configuration({...input,originLaptopDeviceId:id,windowsReleaseLedger:true},sha,root))
   assert.throws(()=>configuration({...canonical,originLaptopDeviceId:id,windowsReleaseLedger:false},sha,root))
 })
+
+test('security alert watch defaults off and requires exact canonical operator opt-in', () => {
+ const canonical={...input,canonicalOrigin:'https://weavingsystem.online',windowsReleaseLedger:true}
+ assert.equal(configuration(canonical,sha,root).WEAVE_SECURITY_GUARD_WATCH_ENABLED,'0')
+ assert.equal(configuration({...canonical,windowsSecurityGuardWatch:true},sha,root).WEAVE_SECURITY_GUARD_WATCH_ENABLED,'1')
+ assert.throws(()=>configuration({...canonical,windowsSecurityGuardWatch:'true'},sha,root))
+ assert.throws(()=>configuration({...input,windowsReleaseLedger:true,windowsSecurityGuardWatch:true},sha,root))
+ assert.throws(()=>configuration({...canonical,windowsReleaseLedger:false,windowsSecurityGuardWatch:true},sha,root))
+})

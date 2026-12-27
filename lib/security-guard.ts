@@ -68,7 +68,7 @@ export async function inspectSecurityGuard(query:Query):Promise<SecurityGuardChe
 }
 export function parseSecurityGuard(payload:unknown){
  if(!payload||typeof payload!=='object')return null
- const row=payload as {observedAt?:unknown;checks?:unknown}
+ const row=payload as {observedAt?:unknown;checks?:unknown;watch?:{state?:unknown;observedAt?:unknown}}
  if(typeof row.observedAt!=='string'||!Number.isFinite(Date.parse(row.observedAt))||!Array.isArray(row.checks))return null
  const supplied=row.checks as Record<string,unknown>[]
  const checks=SECURITY_GUARD_CHECKS.map(([id,label],index)=>{
@@ -78,5 +78,8 @@ export function parseSecurityGuard(payload:unknown){
    return check(index,'unverified','No unambiguous result was returned.')
   return {id,label,status:value.status as SecurityGuardStatus,detail:value.detail.slice(0,350)}
  })
- return {observedAt:row.observedAt,checks}
+ const watchState=String(row.watch?.state||'unverified')
+ const watchAt=typeof row.watch?.observedAt==='string'&&Number.isFinite(Date.parse(row.watch.observedAt))?row.watch.observedAt:null
+ const watch=watchState==='disabled'?{state:'disabled',observedAt:null}:['recent','stale','partial'].includes(watchState)&&watchAt?{state:watchState,observedAt:watchAt}:{state:'unverified',observedAt:null}
+ return {observedAt:row.observedAt,checks,watch}
 }
