@@ -19,6 +19,7 @@ async function main(){
  CREATE TABLE weave_regional_manager_appointments(user_id uuid,status text);
  CREATE TABLE weave_regional_manager_agents(regional_manager_user_id uuid,agent_user_id uuid,status text);
  CREATE TABLE enterprise_legions(source_user_id uuid,active boolean,employment_status text);
+ CREATE TABLE bridger_agentic_purchases(user_id uuid);
  CREATE TABLE weave_guidance_staff_applications(user_id uuid,source_role text,status text,department text);
  CREATE TABLE notifications(user_id uuid,type text,title text,content text,from_user_id uuid,from_user_name text,link text);
  `)
@@ -27,9 +28,10 @@ async function main(){
  await db.query("INSERT INTO weave_regional_manager_appointments VALUES($1,'active')",[manager.id])
  for(const a of [agent,legion])await db.query("INSERT INTO weave_regional_manager_agents VALUES($1,$2,'active')",[manager.id,a.id])
  await db.query("INSERT INTO enterprise_legions VALUES($1,true,'active')",[legion.id])
+ await db.query('INSERT INTO bridger_agentic_purchases VALUES($1),($2)',[mandate.id,forensic.id])
  await db.query("INSERT INTO weave_guidance_staff_applications VALUES($1,'bridger','approved','mandate'),($2,'bridger','approved','forensic')",[mandate.id,forensic.id])
  await db.exec(`CREATE ROLE weave_stability_outreach_fixture_app LOGIN; GRANT USAGE ON SCHEMA public TO weave_stability_outreach_fixture_app;
- GRANT SELECT ON users,weave_regional_manager_appointments,weave_regional_manager_agents,enterprise_legions,weave_guidance_staff_applications TO weave_stability_outreach_fixture_app;
+ GRANT SELECT ON users,weave_regional_manager_appointments,weave_regional_manager_agents,enterprise_legions,weave_guidance_staff_applications,bridger_agentic_purchases TO weave_stability_outreach_fixture_app;
  GRANT SELECT,INSERT,UPDATE ON weave_stability_outreach_jobs TO weave_stability_outreach_fixture_app;
  GRANT SELECT,INSERT ON weave_stability_outreach_events,notifications TO weave_stability_outreach_fixture_app;
  SET ROLE weave_stability_outreach_fixture_app;`)
@@ -58,6 +60,10 @@ async function main(){
  assert.equal((await read(agent)).jobs[0].status,'claimed');await run(agent,[],proof)
  await run(mandate,['mandate'],verify)
  const payout={action:'settle',jobId,amountNgn:6500,payoutReference:'fixture-completed-payment'}
+ await db.exec("RESET ROLE; DELETE FROM bridger_agentic_purchases WHERE user_id='"+forensic.id+"'; SET ROLE weave_stability_outreach_fixture_app")
+ await assert.rejects(run(forensic,['forensic'],payout))
+ await db.exec("RESET ROLE; INSERT INTO bridger_agentic_purchases VALUES('"+forensic.id+"'); SET ROLE weave_stability_outreach_fixture_app")
+
  await assert.rejects(run(mandate,['forensic'],payout));await assert.rejects(run(forensic,['forensic'],{...payout,amountNgn:6000}));await assert.rejects(run(forensic,['forensic'],{...payout,payoutReference:'fixture-availability'}))
  await run(forensic,['forensic'],payout);await assert.rejects(run(forensic,['forensic'],payout))
  assert.equal((await read(agent)).jobs[0].status,'paid')

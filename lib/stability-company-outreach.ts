@@ -2,10 +2,21 @@ import {getPool} from '@/lib/db'
 import {reachKobo,reachText,REACH_UUID} from '@/lib/reach-physical-jobs'
 type Actor={id:string;role:string}
 type Position='mandate'|'forensic'|'lawyer'
+type Query={query:(text:string,values?:any[])=>Promise<{rows:any[]}>}
 export class OutreachError extends Error{constructor(message:string,public status=400){super(message)}}
 function requireThat(condition:unknown,message:string,status=400):asserts condition{if(!condition)throw new OutreachError(message,status)}
 const managerActive="EXISTS(SELECT 1 FROM weave_regional_manager_appointments m JOIN users u ON u.id=m.user_id AND u.is_active WHERE m.user_id=j.regional_manager_id AND m.status='active')"
 const eligibleAgent=`${managerActive} AND EXISTS(SELECT 1 FROM weave_regional_manager_agents a WHERE a.regional_manager_user_id=j.regional_manager_id AND a.agent_user_id=$1::uuid AND a.status='active') AND NOT EXISTS(SELECT 1 FROM enterprise_legions l WHERE l.source_user_id=$1::uuid AND l.active AND l.employment_status='active')`
+/** Match the existing Lifestyle purchase and approved appointment gates,
+ * without runtime schema creation or relaxing access on an unavailable table. */
+export async function readStabilityOutreachPositions(actor:Actor,db:Query=getPool()):Promise<Position[]>{
+ if(!['agent','bridger'].includes(actor.role))return []
+ const result=await db.query(`SELECT g.department FROM users u
+  JOIN bridger_agentic_purchases p ON p.user_id=u.id
+  JOIN weave_guidance_staff_applications g ON g.user_id=u.id AND g.source_role=u.role AND g.status='approved'
+  WHERE u.id=$1::uuid AND u.role=$2 AND u.is_active AND g.department IN ('mandate','forensic','lawyer')`,[actor.id,actor.role])
+ return result.rows.map(r=>r.department)
+}
 export async function readStabilityOutreach(actor:Actor,positions:Position[]){
  const pool=getPool()
  const permitted=actor.role==='admin'||actor.role==='agent'||positions.includes('mandate')||positions.includes('forensic')
@@ -44,6 +55,8 @@ export async function mutateStabilityOutreach(actor:Actor,positions:Position[],b
   await db.query('BEGIN')
   const active=await db.query('SELECT id FROM users WHERE id=$1::uuid AND role=$2 AND is_active',[actor.id,actor.role])
   check(active.rows.length,'Your current position is not active.',403)
+  // Recheck authorization in the transaction on the actual appointed records.
+  if(['fund','verify','return','settle'].includes(action))positions=await readStabilityOutreachPositions(actor,db)
   let job:any
   if(action==='create'){
    check(actor.role==='admin','Only Administrations prepares company prospect visits.',403)
