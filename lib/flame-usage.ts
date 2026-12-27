@@ -33,9 +33,16 @@ export async function flameUsageStatus(userId:string,role:string){
  const [row]=await sql`SELECT
      COALESCE((SELECT units FROM weave_flame_usage_accounts WHERE user_id=${userId}::uuid),0) AS units,
      COALESCE(SUM(units) FILTER(WHERE status='used'),0) AS used,
-     COALESCE(SUM(units) FILTER(WHERE status='reserved'),0) AS reserved
+     COALESCE(SUM(units) FILTER(WHERE status='reserved'),0) AS reserved,
+     (SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.activity),'[]'::jsonb) FROM (
+       SELECT CASE WHEN kind IN ('native_reply','model_reply','workshop_operation','creative_image','creative_text') THEN kind ELSE 'other' END AS activity,
+       coalesce(sum(units) FILTER(WHERE status='used'),0)::text AS used,
+       coalesce(sum(units) FILTER(WHERE status='reserved'),0)::text AS reserved,
+       coalesce(sum(units) FILTER(WHERE status='released'),0)::text AS returned
+       FROM weave_flame_usage_movements WHERE user_id=${userId}::uuid AND units>0 GROUP BY 1
+     ) q) AS activities
    FROM weave_flame_usage_movements WHERE user_id=${userId}::uuid`
- return {exempt:role==='admin',units:Number(row?.units||0),used:Number(row?.used||0),reserved:Number(row?.reserved||0),costs:FLAME_USAGE_COST,plans:FLAME_PLANS}
+ return {exempt:role==='admin',units:Number(row?.units||0),used:Number(row?.used||0),reserved:Number(row?.reserved||0),activities:Array.isArray(row?.activities)?row.activities:null,costs:FLAME_USAGE_COST,plans:FLAME_PLANS}
 }
 export async function reserveFlameUsage(userId:string,role:string,kind:FlameUsageKind){
  const cost=flameUsageCost(role,kind)

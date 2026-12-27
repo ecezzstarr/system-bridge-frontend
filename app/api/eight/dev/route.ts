@@ -323,6 +323,20 @@ export async function POST(request: NextRequest) {
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)
     if (!workshop.authorized || String(workshop.session.user.id) !== String(userId)) return NextResponse.json({error:'Appointed Code Workshop operator required'},{status:403})
+    if(!assisted&&/^(?:please\s+)?(?:check|show|report) flame (?:provider income|usage|revenue)[.!?]*$/i.test(command.trim())){
+      const {getPool}=await import('@/lib/db'),{readFlameProviderRevenue,readFlameProviderActivities}=await import('@/lib/flame-provider-report')
+      const [income,usage]=await Promise.all([readFlameProviderRevenue(getPool()).catch(()=>null),readFlameProviderActivities(getPool()).catch(()=>null)])
+      const cents=(value:string)=>{const n=BigInt(value);return '$'+(n/BigInt(100)).toString()+'.'+String(n%BigInt(100)).padStart(2,'0')}
+      const lines=[income?'Verified gross internal Flame settlement: '+cents(income.usd_cents)+' USD / '+income.amount_trx+' TRX across '+income.reconciled_purchases+' packs in the last 14 days. '+income.unmatched_purchases+' unmatched purchase records require reconciliation. '+income.month+' (WAT): '+cents(income.month_usd_cents)+' USD / '+income.month_trx+' TRX.':'Settlement evidence unavailable; it is not zero income.',
+        usage?'Metered activities: '+(usage.length?usage.map(a=>a.activity.replaceAll('_',' ')+': '+a.units_used+' units used, '+a.units_released+' returned, '+a.units_reserved+' reserved').join('; '):'none recorded')+'.':'Usage evidence unavailable.','This is recorded internal settlement, not profit or external cash. No records changed. Open Flame Provider for the full report.']
+      return NextResponse.json({mode:'native',message:lines.join('\n')},{headers:privateResponse})
+    }
+    if(!assisted&&/^(?:please\s+)?(?:check|show|report|inspect) (?:the )?(?:weave )?security guard[.!?]*$/i.test(command.trim())){
+      const {readSecurityGuard}=await import('@/lib/security-guard-server')
+      const checks=await readSecurityGuard()
+      const lines=checks.map(c=>c.label+': '+(c.status==='clear'?'no signal in this check':c.status==='attention'?'review needed':'not verified')+'. '+c.detail)
+      return NextResponse.json({mode:'native',message:[...lines,'This is a limited security observation, not clearance. No accounts or records changed. Open Security Guard in A Time to review the results.'].join('\n')},{headers:privateResponse})
+    }
     if(!assisted&&/^(?:please\s+)?(?:(?:post|publish|prepare)(?:\s+(?:a|an|the))?(?:\s+(?:physical|online|agent|bridger|hope|stability))?\s+jobs?|jobs? publishing)(?:\s+for\s+(?:agents?|bridgers?)(?:\s+and\s+(?:agents?|bridgers?))?)?[.!?]*$/i.test(command.trim())){
       const kind=/\b(agents?|physical|stability)\b/i.test(command)?'agent':'bridger'
       return NextResponse.json({mode:'native',message:'Choose the work lane and enter the job details. I will show the exact terms before you confirm posting.',jobPublishing:kind},{headers:privateResponse})

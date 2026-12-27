@@ -64,6 +64,7 @@ test('appointed Eight POST replies as Eight without tools or model traffic',asyn
   const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
   let authorized=false
   let recorded=0
+  let providerReads=0
   const id='00000000-0000-4000-8000-000000000001'
   const nil=()=>null
   const exported:Record<string,any>={}
@@ -72,20 +73,24 @@ test('appointed Eight POST replies as Eight without tools or model traffic',asyn
     '@google-cloud/vertexai':{VertexAI:class{getGenerativeModel(){throw Error('Provider must not be invoked')}}},
     '@/lib/auth-api':{getAuthUser:async()=>({role:'admin',id})},
     '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized,session:{user:{id}}})},
-    '@/lib/db':{sql:async(strings:TemplateStringsArray)=>{const query=strings.join('?');if(query.includes('required(table_name,column_name)'))return [{ready:true}];assert.doesNotMatch(query,/\b(?:CREATE TABLE|CREATE INDEX|ALTER TABLE)\b/i,'Installed restricted Eight fixture must not execute owner DDL');return []}},
+    '@/lib/db':{getPool:()=>({}),sql:async(strings:TemplateStringsArray)=>{const query=strings.join('?');if(query.includes('required(table_name,column_name)'))return [{ready:true}];assert.doesNotMatch(query,/\b(?:CREATE TABLE|CREATE INDEX|ALTER TABLE)\b/i,'Installed restricted Eight fixture must not execute owner DDL');return []}},
     '@/lib/eight':{recordToScroll:async()=>{recorded++}},
     '@/lib/personal-flame':{flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification:()=> 'Ask about one part at a time.'},
     '@/lib/eight-workshop-directory':{eightWorkshopGuide:nil},
     '@/lib/eight-study-policy':{eightStudyIntent:nil},
     '@/lib/flame-web-search':{flameWebQuery:nil},
     '@/lib/flame-procedures':{windowsReleaseGuidance},
+    '@/lib/flame-provider-report':{readFlameProviderRevenue:async()=>{providerReads++;return {month:'2026-12',usd_cents:'300',amount_trx:'20',reconciled_purchases:'1',unmatched_purchases:'1',month_usd_cents:'300',month_trx:'20'}},readFlameProviderActivities:async()=>[{activity:'model_reply',units_used:'5',units_released:'0',units_reserved:'0'}]},
+
     '@/lib/flame-institutional-intelligence':{publicResearchTopic:nil},
   }
   runInNewContext(outputText,{exports:exported,require:(name:string)=>bindings[name]??{},console,process:{env:{}}})
   const post=(command:string)=>exported.POST({json:async()=>({command})})
   assert.equal((await post('Eight, are you a real person?')).status,403)
   assert.equal(recorded,0)
+  assert.equal((await post('Check Flame provider income')).status,403);assert.equal(providerReads,0)
   authorized=true
+  const provider=await post('Check Flame provider income');assert.equal(provider.status,200);assert.match((await provider.json()).message,/\$3\.00 USD \/ 20 TRX/);assert.equal(providerReads,1);assert.equal(recorded,0)
   for(const [input,expected] of [
     ['Eight, are you a real person?',/Eight.*not a human/],
     ['Would you slow it down a bit?',/one step at a time/],

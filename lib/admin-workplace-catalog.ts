@@ -402,6 +402,11 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Read separate application, database and Flame compatibility checks and follow the verified recovery path."
   },
   {
+    "title": "Security Guard",
+    "href": "/admin/security-guard",
+    "description": "Inspect bounded account protection and runtime privilege signals without modifying records."
+  },
+  {
     "title": "Release Workshop",
     "href": "/admin/release-workshop",
     "description": "Review release candidates, deployments, rollback and records."

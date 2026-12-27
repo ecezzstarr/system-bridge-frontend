@@ -90,6 +90,11 @@ const submit = body => exportsObject.POST({ json: async () => body })
   const input = { buyerName: 'Test business', buyerPhone: '000000000', fileFolderTier: 'standard', amountTrx: 180 }
   assert.equal((await submit({ ...input, paymentMethod: 'paystack', paymentReference: hash })).status, 400)
   assert.equal((await submit({ ...input, paymentMethod: 'trx', paymentReference: 'invalid' })).status, 400)
+  for(const amountTrx of [undefined,null,'',false,[],180.0000001,'1e3']){
+    assert.equal((await submit({...input,amountTrx,paymentMethod:'trx',paymentReference:hash})).status,400)
+  }
+  assert.equal((await submit({...input,amountTrx:180,amountFlameCoin:181,paymentMethod:'trx',paymentReference:hash})).status,400)
+  assert.equal((await submit({...input,fileFolderTier:'bogus',paymentMethod:'trx',paymentReference:hash})).status,400)
   assert.equal(queries.length, 0, 'Invalid payment cannot reach the database')
   walletReferenceUsed=true
   assert.equal((await submit({...input,paymentMethod:'trx',paymentReference:hash})).status,409)
