@@ -42,12 +42,12 @@ export function CarrierPublicFeed({ posts, moderationAvailable }: { posts: Post[
   }
   return <div className="mt-5">
     {staff&&<><button className="mb-4 rounded-xl border border-slate-400 bg-white px-4 py-3 font-semibold" onClick={()=>setDesk(!desk)}>{desk?'Close':'Open'} {user?.role==='admin'?'Administrations moderation':'staff curation'} desk</button>{desk&&<CarrierMovieDesk/>}</>}
-    {!moderationAvailable&&<p role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Curated videos and native discussion are temporarily unavailable. Published channels may still be browsed.</p>}
+    {!moderationAvailable&&<p role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Video review and native discussion are temporarily unavailable. Try again when moderation records can be verified.</p>}
     <label className="block text-sm font-medium" htmlFor="movie-search">Find something to watch</label>
     <input id="movie-search" value={search} onChange={e => { setSearch(e.target.value); setPlaying(null);setDiscussion(null) }} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3" placeholder="Comedy, clips, creators…"/>
     <div className="mt-3 flex flex-wrap gap-2" aria-label="Video categories">{['all','comedy','movies','edits','social','other'].map(value=><button key={value} type="button" aria-pressed={category===value} onClick={()=>{setCategory(value);setPlaying(null);setDiscussion(null)}} className={'rounded-full border border-slate-300 px-4 py-2 text-sm capitalize '+(category===value?'bg-slate-900 text-white':'bg-white')}>{value}</button>)}</div>
-    {filtered.length === 0 ? <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6">{posts.length ? 'No matching videos.' : 'Published videos will appear here.'}</p> :
-      <div className="mt-5 space-y-5">{filtered.map(post => <article key={post.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    {filtered.length === 0 ? <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6">{!moderationAvailable?'The feed is paused until the review records are available.':posts.length?'No matching videos.':'Published videos will appear here.'}</p> :
+      <div className="mt-5 space-y-5">{filtered.map(post => <article key={post.id} data-weave-machine-module className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex min-h-[220px] items-center justify-center bg-slate-950">
           {playing === post.id ? <iframe className={post.media.provider==='TikTok' ? 'h-[540px] max-h-[74vh] w-full max-w-[380px]' : 'aspect-video min-h-[200px] w-full'} title={post.title} src={post.media.player} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
             <button className="rounded-full border border-white/40 bg-white px-6 py-3 font-semibold text-slate-950" onClick={() => setPlaying(post.id)}>Play {post.media.provider} video</button>}

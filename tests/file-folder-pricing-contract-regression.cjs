@@ -38,7 +38,7 @@ assert.ok(prospect.includes('fileFolderTier: selectedTier'),'Prospect crossing s
 assert.ok(prospect.includes('PUBLIC_DOOR_THRESHOLD is intentionally retired from prospect purchase gating'),'Prospect source explicitly retires the old Customer Door funding gate')
 assert.ok(!prospect.includes('FILE_FOLDER_PUBLIC_DOOR_THRESHOLD_FLAME_COIN'),'Prospect purchase does not consume the build-speed threshold as a purchase gate')
 
-assert.ok(purchase.includes('file_folder_tier varchar(20)'),'Purchase schema persists File Folder sale classification')
+assert.ok(read('db/migrations/20261225_file_folder_checkout.sql').includes('file_folder_tier varchar(20)'),'Owner-managed purchase schema persists File Folder sale classification')
 assert.ok(purchase.includes('getFileFolderTier(amountFlameCoin, requestedTier)'),'Purchase API validates amount against explicit sale classification')
 assert.ok(purchase.includes('amount_trx,file_folder_tier'),'Purchase status reads persisted tier')
 assert.ok(publicPurchase.includes('file_folder_tier'),'Public crossing returns persisted tier')

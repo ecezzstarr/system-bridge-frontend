@@ -3,12 +3,14 @@
 import Link from 'next/link'
 import { ArrowDownToLine, ArrowRight, Boxes, Building2, CircleHelp, Flame, Folder, PlayCircle, Search, Sparkles, UserRound } from 'lucide-react'
 import { useId, useState } from 'react'
+import { useActiveFlameEvent } from '@/components/events/use-active-flame-event'
+import { COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_TITLE } from '@/lib/company-loop-two'
 import { useAuth } from '@/lib/auth-provider'
 import { companyGroundsDirectory, findCompanyGroundsLinks, WEAVE_PARTICIPATION_ROLES, type GroundsLink } from '@/lib/weave-company-grounds-directory'
 import { WeaveAppLinks } from './eco-app-links'
 import styles from './company-grounds-interface.module.css'
 
-const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, events:Sparkles, store:Boxes, market:Boxes, movies:PlayCircle, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
+const icons = { department:Building2, flame:Flame, staff:UserRound, client:UserRound, file:Folder, 'buy-file':Folder, events:Sparkles, store:Boxes, market:Boxes, movies:PlayCircle, help:CircleHelp, install:ArrowDownToLine, world:Building2, company:Building2 } as const
 
 function DirectoryLink({ item, simple }: { item: GroundsLink; simple?: boolean }) {
   const Icon = icons[item.id as keyof typeof icons] ?? ArrowRight
@@ -21,13 +23,16 @@ function DirectoryLink({ item, simple }: { item: GroundsLink; simple?: boolean }
 
 export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
   const {user,isInitialized}=useAuth()
+  const companyEvent=useActiveFlameEvent()
+  const paradeOpen=companyEvent==='self-upliftment'
+  const paradeHref=user?.role==='client'?'/client/event':['admin','agent','bridger'].includes(user?.role||'')?'/event':'/flame-event'
   const {links,department}=companyGroundsDirectory(isInitialized?user?.role:undefined)
   const [query,setQuery]=useState('')
   const searchId=useId()
   const resultsId=useId()
   const searching=Boolean(query.trim())
   const shown=searching?findCompanyGroundsLinks(links,query):links.slice(0,4)
-  const rail=links.filter(item=>['flame','events','movies','switch','lifestyle','market','store','help','install','world','company'].includes(item.id))
+  const rail=links.filter(item=>['flame','events','buy-file','movies','switch','lifestyle','market','store','help','install','world','company'].includes(item.id))
   return <main className={styles.shell} data-weave-company-home="company-grounds" data-weave-native-grounds>
     <aside className={styles.rail}>
       <Link href="/" prefetch={false} className={styles.brand} aria-label="Weave of Presence Ltd home">
@@ -47,6 +52,10 @@ export function CompanyGroundsInterface({onOpenWorld}:{onOpenWorld?:()=>void}) {
         <h1>Company Grounds</h1>
         <p className={styles.intro}>Weave connects the people who build businesses, establish opportunities online, carry out work in person and coordinate company operations.{' '}
           <Link href="/company-overview" prefetch={false} className="font-bold underline underline-offset-4">See how we work together</Link></p>
+        <Link data-buy-file-folder href="/file-folder" prefetch={false} className={styles.enterWorld}><Folder aria-hidden size={19}/> Buy a File Folder <ArrowRight aria-hidden size={17}/></Link>
+        <Link data-loop-three-entry href={paradeOpen?paradeHref:'/company-overview#loop-3'} prefetch={false} className={styles.paradeNotice}>
+          <Sparkles size={19} aria-hidden/><span><strong>{paradeOpen?'Company Loop 3 · Now open':'Company Loop 3 · Opening March 1, 2027'} · {COMPANY_LOOP_THREE_TITLE}</strong><small>Hosted by {COMPANY_LOOP_THREE_HOST}</small></span><ArrowRight size={17} aria-hidden/>
+        </Link>
         <div className="mt-3 mb-4"><p className="mb-2 text-sm font-semibold">One installation opens all of Weave.</p><WeaveAppLinks current="weave"/></div>
         {isInitialized&&!user&&<section id="choose-department" className={styles.participation} aria-label="Choose your department" data-weave-participation-guide>
           <header><h2>Where do you want to participate?</h2><p>Choose the kind of work or business that fits you. Check the entry requirements before accepting any work.</p><a href={'#'+resultsId} className={styles.roleAction}>Already registered? Go to sign in</a></header>

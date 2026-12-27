@@ -8,7 +8,6 @@ import { creditBridgerActivityCommission } from '@/lib/bridger-commission-router
 import { creditRegionalManagerFileFolderCommission } from '@/lib/regional-manager-commission'
 import { FILE_FOLDER_PRICING, fileFolderTierLabel, getFileFolderTier } from '@/lib/file-folder-pricing'
 import { notifyUser } from '@/lib/deposit-notifications'
-import { ensureFlameSchema } from '@/lib/flame-schema'
 import { recordSystemEvent } from '@/lib/system-events'
 import {
   activatePurchasedFileFolderForClient,
@@ -60,8 +59,7 @@ async function verifyBridgeRadiancePurchase({
   purchaseId: string
   status: 'approved' | 'rejected'
 }) {
-  await ensureFlameSchema()
-
+  // Purchase schema is installed by the owner, not altered during payment approval.
   const [purchase] = await sql`
     SELECT *
     FROM file_folder_purchases

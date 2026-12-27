@@ -45,8 +45,13 @@ const post={id:'11111111-1111-4111-8111-111111111111',title:'Synthetic clip',cre
       for(const [,start] of targets.slice(0,4)){
         await page.goto(origin+start)
         for(const [label,route] of targets){
-          const nav=page.getByRole('navigation',{name:'Weave ecosystem apps'})
-          const link=nav.getByRole('link',{name:label,exact:true})
+          // The approved professional homepage has a compact menu rather than
+          // repeating a large application grid. All apps remain reachable.
+          const atHome=new URL(page.url()).pathname==='/'
+          let link
+          if(atHome&&label==='Weave')link=page.locator('[data-weave-professional-home] header a[href="/"]').first()
+          else if(atHome){await page.getByText('Menu',{exact:true}).click();link=page.getByRole('navigation',{name:'More company destinations'}).getByRole('link',{name:label,exact:true})}
+          else link=page.getByRole('navigation',{name:'Weave ecosystem apps'}).getByRole('link',{name:label,exact:true})
           await link.waitFor({state:'visible'})
           assert.equal(await link.getAttribute('href'),route)
           await link.click()

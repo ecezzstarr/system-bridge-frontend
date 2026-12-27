@@ -1,4 +1,4 @@
-import { isOneNigerianLoopActive } from '@/lib/company-loop-two'
+import { isOneNigerianLoopActive, COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_OPENING } from '@/lib/company-loop-two'
 
 export type EventRole = 'client' | 'bridger' | 'agent' | 'admin'
 export type WeaveEventStatus = 'planned' | 'active' | 'closed'
@@ -33,7 +33,7 @@ export const FLAME_EVENT_INTRO = {
   summary: 'Burning River is WEAVE’s three-month company business loop, not another department. The actual work of Agents, Bridgers, Clients and Administrations during this period contributes to the same event.',
   agent: 'Stability works through WEAVE-branded food and other products in Nigeria: customer orders, cartons, shops, distribution and coordination with attached Bridgers.',
   bridger: 'Hope works through digital outreach to interested people worldwide, including Europe, introducing WEAVE File Folders and guiding informed prospects toward Client ownership of cloud-based systems.',
-  next: 'Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, runs December 1, 2026–February 28, 2027. The existing Burning River business period retains its recorded closing date. Company Loop 3 — Individual Event: Self Upliftment begins March 1, 2027; its scroll and ending remain to be authored. Each position retains its operating duties.',
+  next: `Company Loop 2 — Country Event: Country Formation, hosted by Rain and Dance, runs December 1, 2026–February 28, 2027. The existing Burning River business period retains its recorded closing date. Company Loop 3 — Individual Event: Self Upliftment begins March 1, 2027, hosted by ${COMPANY_LOOP_THREE_HOST}. ${COMPANY_LOOP_THREE_OPENING}. Its scroll and ending remain to be authored. Each position retains its operating duties.`,
 } as const
 
 export const FLAME_EVENT_PHASES = ['Preparing', 'Opening', 'Movement', 'Expansion', 'Recognition', 'Closing'] as const

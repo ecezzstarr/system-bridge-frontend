@@ -98,7 +98,7 @@ async function generateConversationReply(userId:string,role:string,previous:Pers
     ON CONFLICT(user_id,usage_day) DO UPDATE SET requests=weave_personal_flame_usage.requests+1
     WHERE weave_personal_flame_usage.requests<${PERSONAL_FLAME_DAILY_MODEL_LIMIT}
     RETURNING requests`
-  if(!reserved.length)return {status:429,error:'Daily conversational reply allowance reached. You can still use guided reflection.'} as const
+  if(!reserved.length)return {status:429,error:'Daily conversational reply allowance reached. You can still use native personal conversation and guided reflection.'} as const
   const text=await chatWithRiver(personalFlameModelContext(previous,message,conversationOnly),{personalFlame:true})
   if(!text||text.includes('AI connection is not configured on this server yet.')||text==='I am having trouble connecting. Please try again.')
     return {status:503,error:'Conversational replies are temporarily unavailable. No reply was recorded.'} as const
@@ -168,7 +168,7 @@ export async function POST(request:NextRequest){
       if(echoWalletSecretMention(message)||echoWalletTool(message))
         return reply({error:'Keep payment instructions and login details out of personal chat. Use the protected wallet for transactions.'},422)
       const useModel=body?.allowExternal===true
-      if(useModel&&!conversationModelReady())return reply({error:'Conversational replies are not available right now. You can turn them off to use guided reflection.'},503)
+      if(useModel&&!conversationModelReady())return reply({error:'Conversational replies are not available right now. You can turn them off to use native personal conversation and guided reflection.'},503)
       await ensureSchema()
       const previous=await history(user.id,null,true)
       const local=useModel?null:personalFlameListeningReply(message,previous)

@@ -23,7 +23,9 @@ assert.ok(purchase.includes("eventType: 'customer_door_construction_started'"),'
 assert.ok(purchase.includes('customerDoor, aiProviderAllocation'),'Confirmed purchase returns the Customer Door build state')
 
 assert.ok(publicPage.includes("localStorage.getItem('ssb_auth_token')")&&publicPage.includes('Authorization: `Bearer ${token}`'),'Homepage File Folder purchase carries the logged-in Client bearer identity')
-assert.ok(publicPage.includes("method: 'PATCH'")&&publicPage.includes('purchaseId: purchase.id, accessToken: purchase.accessToken'),'Homepage crossing reconciles an existing Client purchase while Administration verification completes')
+assert.ok(publicPage.includes('/api/public/file-folder/purchase?purchaseId=')&&publicPage.includes('encodeURIComponent(purchase.accessToken)')&&publicPage.includes('headers: authHeaders()')&&!publicPage.includes("method: 'PATCH'"),'Homepage crossing observes the private purchase status without silently claiming a paid folder for a different signed-in account')
+assert.ok(purchase.includes("const clientId = user?.role === 'client' ? user.id : null")&&purchase.includes('clientId||null,buyerName'),'Signed-in Client purchases bind the owner when submitted')
+assert.ok(publicPurchase.includes("user?.role === 'client' && purchase.client_id && String(purchase.client_id) === String(user.id)")&&publicPurchase.includes('purchaseResponse(purchase, clientOwnsPurchase)'),'Status only returns private System Switch entry to the bound Client')
 assert.ok(publicPage.includes("returningClient ? 'Enter File Folder' : 'Become a Client'"),'Existing Client confirmation enters the File Folder instead of repeating Client registration')
 assert.ok(publicPurchase.includes('activatePurchasedFileFolderForClient')&&publicPurchase.includes('clientActive: true'),'Public purchase status activates and returns System Switch only for the owning Client')
 assert.ok(publicPurchase.includes("registerUrl: `/client/register?fileNumber=")&&publicPurchase.includes("systemSwitchUrl: '/client/system-switch'"),'Public purchase crossing separates visitor registration from existing Client entry')

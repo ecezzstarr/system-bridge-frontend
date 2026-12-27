@@ -27,6 +27,15 @@ export async function listRemovedMovieKeys(db:Queryable,keys:string[]){
   const {rows}=await db.query("SELECT media_key FROM carrier_movie_posts WHERE state='removed' AND media_key=ANY($1::text[])",[keys.slice(0,100)])
   return rows.map(row=>String(row.media_key))
 }
+/** The combined public feed is not allowed to bypass a moderation removal.
+ * If either public read fails, report unavailable instead of returning unchecked replays. */
+export async function combineCarrierMovieFeed<T extends {media:{key:string}}>(db:Queryable,clientPosts:readonly T[]){
+ try{
+  const [curated,removed]=await Promise.all([listCuratedMoviePosts(db),listRemovedMovieKeys(db,clientPosts.map(post=>post.media.key))])
+  const claimed=new Set([...removed,...curated.map(post=>post.media.key)])
+  return {posts:[...curated,...clientPosts.filter(post=>!claimed.has(post.media.key))],moderationAvailable:true as const}
+ }catch{return {posts:[],moderationAvailable:false as const}}
+}
 export async function listMovieComments(db:Queryable,postId:unknown){
   if(!uuid(postId))throw new MovieError('Invalid video.')
   const {rows}=await db.query('SELECT '+publicCommentColumns+" FROM carrier_movie_comments c JOIN carrier_movie_posts p ON p.id=c.post_id WHERE p.id=$1::uuid AND p.state='published' AND c.state='published' ORDER BY c.created_at DESC,c.id DESC LIMIT 50",[postId])

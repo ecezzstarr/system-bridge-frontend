@@ -1,8 +1,7 @@
-import { CompanyOpenWorldLaunch } from '@/components/weave/company-open-world-launch'
+import { ProfessionalHomepage } from '@/components/weave/professional-homepage'
 
-export const metadata = { title:'Company Grounds | Weave of Presence', robots:{index:false,follow:false} }
+export const metadata = { title:'Weave of Presence Ltd', robots:{index:false,follow:false} }
 
-// Native design preview; no user, session, or deployment settings are changed.
 export default function CompanyGroundsInterfacePreview() {
-  return <CompanyOpenWorldLaunch/>
+  return <ProfessionalHomepage/>
 }

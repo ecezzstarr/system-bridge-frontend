@@ -4,6 +4,8 @@ import {workshopOperatorIds} from '@/lib/workshop-operator-policy'
 import {getPool,sql} from '@/lib/db'
 import {githubMainCandidate,releaseSecurityCheck} from '@/lib/weave-github-release'
 import {discoverResearch} from '@/lib/flame-institutional-intelligence'
+import {readEightContinuity,unknownEightContinuity} from '@/lib/eight-continuity'
+import {continuityNext,continuityHandoff,nextContinuityHandoff} from '@/lib/eight-continuity-policy'
 import {compareEightStudies,eightStudySlot,eightStudyTrack,EIGHT_STUDY_TRACKS,type EightStudyReport} from '@/lib/eight-study-policy'
 
 let schemaReady:Promise<unknown>|undefined
@@ -22,26 +24,27 @@ async function companyEvidence():Promise<EightStudyReport['company']>{
   try{
     await db.query('BEGIN READ ONLY')
     await db.query("SET LOCAL statement_timeout = '4s'")
-    const {rows:[available]}=await db.query(`SELECT
-      to_regclass('public.weave_flame_launch_cases') AS launches,
-      to_regclass('public.client_customer_door_settlements') AS settlements`)
-    let launchWaiting:number|null=null, launchOlder48h:number|null=null, settled7d:number|null=null
-    if(available?.launches){
-      const {rows:[r]}=await db.query(`SELECT count(*)::int AS waiting,
-        count(*) FILTER (WHERE submitted_at < now()-interval '48 hours')::int AS older
-        FROM weave_flame_launch_cases WHERE state IN ('submitted','reviewing')`)
-      launchWaiting=asCount(r?.waiting);launchOlder48h=asCount(r?.older)
+    const continuity=await readEightContinuity(db)
+    // Historical metrics are retained, but a missing source must not erase
+    // independent queue evidence or manufacture a zero.
+    async function readAggregate(query:string){
+      await db.query('SAVEPOINT eight_legacy_metric')
+      try{
+        const {rows:[row]}=await db.query(query)
+        return row??null
+      }catch{
+        await db.query('ROLLBACK TO SAVEPOINT eight_legacy_metric')
+        return null
+      }finally{await db.query('RELEASE SAVEPOINT eight_legacy_metric')}
     }
-    if(available?.settlements){
-      const {rows:[r]}=await db.query(`SELECT count(*)::int AS settled FROM client_customer_door_settlements
-        WHERE created_at >= now()-interval '7 days'`)
-      settled7d=asCount(r?.settled)
-    }
+    const launch=await readAggregate(`SELECT count(*)::int AS waiting,
+      count(*) FILTER (WHERE submitted_at < now()-interval '48 hours')::int AS older
+      FROM public.weave_flame_launch_cases WHERE state IN ('submitted','reviewing')`)
+    const settlement=await readAggregate(`SELECT count(*)::int AS settled FROM public.client_customer_door_settlements
+      WHERE created_at >= now()-interval '7 days'`)
+    const launchWaiting=asCount(launch?.waiting),launchOlder48h=asCount(launch?.older),settled7d=asCount(settlement?.settled)
     await db.query('COMMIT')
-    return {launchWaiting,launchOlder48h,settled7d,next:launchOlder48h===null
-      ?'Launch evidence is unavailable. Do not treat that as zero.'
-      :launchOlder48h>0?'Check who owns the oldest launch reviews and what evidence they still need.'
-      :'Compare the next approved offer with proof of actual fulfilment. Settlements count payments, not handovers.'}
+    return {launchWaiting,launchOlder48h,settled7d,continuity,next:continuityNext(continuity)}
   }catch(err){
     await db.query('ROLLBACK').catch(()=>{})
     throw err
@@ -123,7 +126,7 @@ export async function runEightStudy(){
   const [source,research,company]=await Promise.all([
     sourceEvidence(track),researchEvidence(track),companyEvidence().catch(()=>({
       launchWaiting:null,launchOlder48h:null,settled7d:null,
-      next:'Company evidence could not be read. Do not infer zero activity.',
+      continuity:unknownEightContinuity(),next:'Company evidence could not be read. Do not infer zero activity.',
     })),
   ])
   const [previous]=await sql`SELECT report FROM eight_background_study
@@ -136,6 +139,11 @@ export async function runEightStudy(){
   // same statement. Concurrent/stale leases cannot send a second notice.
   const ids=workshopOperatorIds(process.env.WEAVE_WORKSHOP_ADMIN_IDS)
   const link='/admin/dashboard?eight-study='+slot
+  // The notice contains no client, worker, payment or queue details. It
+  // prompts the already appointed operator to open the measured handoff.
+  const notice=nextContinuityHandoff(company.continuity??[])
+    ?'I found a waiting operational handoff. Open Operations console to inspect the evidence and current queue.'
+    :'I saved my findings and the next thing to review in your Operations console.'
   const saved=await sql`WITH completed AS (
     UPDATE eight_background_study SET report=${JSON.stringify(report)}::jsonb,finished_at=now()
     WHERE slot=${slot} AND lease=${lease}::uuid AND finished_at IS NULL RETURNING slot
@@ -147,7 +155,7 @@ export async function runEightStudy(){
   ), inbox AS (
     INSERT INTO notifications (user_id,type,title,content,from_user_name,link)
     SELECT r.id,'company_activity_eight_study','Eight finished a study',
-      'I saved my findings and the next thing to review in your Operations console.','Eight',${link}
+      ${notice},'Eight',${link}
     FROM completed CROSS JOIN recipients r
     WHERE NOT EXISTS(SELECT 1 FROM notifications n WHERE n.user_id=r.id
       AND n.type='company_activity_eight_study' AND n.link=${link})
@@ -183,6 +191,11 @@ export async function readEightStudyReply(){
     source.observation, source.next,
     'Company: '+(company.launchWaiting??'unknown')+' launch reviews waiting; '+(company.settled7d??'unknown')+' Customer Door settlements in seven days.',
     company.next,
+    ...(company.continuity??[]).map(row=>{
+      const handoff=continuityHandoff(row.id)
+      return (handoff?.label??'Unrecognized queue')+': '+(row.waiting===null?'unknown':row.waiting+' waiting')+
+        (row.older24h===null?'':', '+row.older24h+' older than 24 hours')+'.'
+    }),
     ...(latest.report.changes||[]),
     'Public research: '+research.topic+'. '+(research.available?research.sources.length+' leads to verify.':'Research index unavailable.'),
     'Open /admin/eight-study for evidence. I did not change the company or deploy anything.',

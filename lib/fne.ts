@@ -22,6 +22,14 @@ export function createRandomFileNumberCandidate() {
 // Ensure the necessary tables and columns exist
 export async function ensureFneTables() {
   try {
+    // An installed owner-managed schema must work for a restricted application role.
+    const [installed] = await sql`SELECT NOT EXISTS (SELECT 1 FROM (VALUES
+      ('file_folders','id'),('file_folders','file_number'),('file_folders','status'),('file_folders','bridger_id'),
+      ('file_folders','client_id'),('file_folders','identity_data'),('file_folders','created_at'),
+      ('file_folders','registered_at'),('file_folders','updated_at'),('users','file_number')
+      ) AS required(rel,col) WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a
+      WHERE a.attrelid=to_regclass(required.rel) AND a.attname=required.col AND a.attnum>0 AND NOT a.attisdropped)) AS ready`
+    if (installed?.ready===true) return true
     await sql`
       CREATE TABLE IF NOT EXISTS file_folders (
         id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -110,7 +118,7 @@ export async function generateFileNumber(bridgerId: string | null, identityData:
 }
 
 export async function validateFileNumber(fileNumber: string) {
-  await ensureFneTables()
+  if (!await ensureFneTables()) throw new Error('File Number Engine is unavailable')
 
   const result = await sql`
     SELECT * FROM file_folders

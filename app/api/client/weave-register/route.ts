@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
     // Require the private approved staff token before looking up or
     // repairing a reserved File Number. Retail registration is unaffected.
-    await ensureCompanyClientStaffSchema()
+    await ensureCompanyClientStaffSchema('registration')
     const [staffGrant] = await sql`
       SELECT id,token_hash,candidate_name,candidate_phone,candidate_email,status,client_id,ticket_amount_usdt,applicant_contribution_usdt,proposed_personal_loan_usdt,folder_tier,receipt_number,appointment_approved_at,registration_token_expires_at
       FROM company_client_staff_offers
@@ -223,10 +223,10 @@ export async function POST(request: NextRequest) {
     // are never given a new fee obligation by this registration change.
     let activationTier=String(staffGrant?.folder_tier||'')
     if(!activationTier){
-      const [pTable]=await sql`SELECT to_regclass('public.file_folder_purchases') AS name`
+      const [pTable]=await sql`SELECT to_regclass('file_folder_purchases') AS name`
       if(pTable?.name){
-        const [tierColumn]=await sql`SELECT 1 AS found FROM information_schema.columns
-          WHERE table_schema='public' AND table_name='file_folder_purchases' AND column_name='file_folder_tier' LIMIT 1`
+        const [tierColumn]=await sql`SELECT 1 AS found FROM pg_catalog.pg_attribute
+          WHERE attrelid=to_regclass('file_folder_purchases') AND attname='file_folder_tier' AND attnum>0 AND NOT attisdropped LIMIT 1`
         if(tierColumn?.found){
           const [purchase]=await sql`SELECT file_folder_tier FROM file_folder_purchases
             WHERE file_number=${fileNumber} AND status IN ('approved','confirmed')

@@ -5,6 +5,13 @@
  * Facebook-scale hosted product has been magically provisioned.
  */
 export const FILE_FOLDER_PLATFORM_TEMPLATES = {
+  hosted_business_platform: {
+    name: 'Independent business platform',
+    example: 'Your website, member experience and business operations',
+    description: 'Assemble the public entrance, customer interface, records, service workflow and system connections for your own business. Select the payment workshop only for authorized payment operations.',
+    stages: ['customer_door','mobile_service_app','data_room','service_workflow','integration_network','payments_gateway'],
+    productionGap: 'These are existing construction systems, not a complete hosted platform. A verified project-specific website runtime, custom domain, member isolation, account recovery and eligible owner merchant checkout remain separate technical release gates. No investment, custody or deposit facility is enabled.',
+  },
   short_video: {
     name: 'Short-video platform',
     example: 'Video discovery and creator community',

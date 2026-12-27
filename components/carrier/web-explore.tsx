@@ -17,7 +17,7 @@ export function CarrierWebExplore(){
   function update(next:Saved[]){setSaved(next);try{localStorage.setItem(storage,JSON.stringify(next));setNotice('')}catch{setNotice('Bookmarks are only available until you close this page.')}}
   const url=webUrl(input)
   const search=input.trim().slice(0,500)
-  return <section aria-label="Explore the web" className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
+  return <section aria-label="Explore the web" data-weave-machine-section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
     <h2 className="text-xl font-bold">Explore the web</h2><p className="mt-1 text-sm text-slate-600">Open a website or search the web. External sites open in a new tab in your browser.</p>
     <form className="mt-4 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();if(search)window.open(url||'https://www.google.com/search?q='+encodeURIComponent(search),'_blank','noopener,noreferrer')}}>
       <label htmlFor="carrier-web-search" className="sr-only">Website or search words</label>

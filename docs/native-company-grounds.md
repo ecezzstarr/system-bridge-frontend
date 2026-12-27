@@ -1,4 +1,6 @@
-# Company Grounds as the foundation
+# Company Grounds (legacy scene reference)
+
+> **December 26, 2026:** the public root and /company-grounds/interface now use a concise professional homepage instead of the 3D launch. Older, explicit grounds routes remain available for compatibility; they are not linked from the homepage. The following describes the former entrance and is retained for historical reference.
 
 Reuse the existing official 3D Company Grounds, including its real building meshes, roles, and routes. This is not the artwork panorama and not the separate System Switch File Folder world. The app-native directory is its entrance and fallback, not a second homepage. Select **Enter Company Grounds in 3D** to load the existing scene. Before that, the directory and sign-in work without any model download, image decode, or 3D code.
 

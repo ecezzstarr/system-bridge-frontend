@@ -18,8 +18,11 @@ export type ClientMoneyEnvironment = {
 
 export async function ensureClientMoneySchema(sql: any) {
   await ensureClientVaultSchema(sql)
+  // Resolve the actual existing wallet tables before creating anything.
+  // An unqualified CREATE in weave_runtime would shadow an owner table in public.
+  const [existing] = await sql`SELECT to_regclass('client_sibling_funds_wallets') AS wallet, to_regclass('client_sibling_funds_ledger') AS ledger`
 
-  await sql`
+  if (!existing?.wallet) await sql`
     CREATE TABLE IF NOT EXISTS client_sibling_funds_wallets (
       client_id uuid PRIMARY KEY,
       balance_flame_coin numeric(30, 8) NOT NULL DEFAULT 0,
@@ -29,6 +32,7 @@ export async function ensureClientMoneySchema(sql: any) {
     )
   `
 
+  if (!existing?.ledger) {
   await sql`
     CREATE TABLE IF NOT EXISTS client_sibling_funds_ledger (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -49,6 +53,7 @@ export async function ensureClientMoneySchema(sql: any) {
     CREATE INDEX IF NOT EXISTS idx_client_sibling_funds_ledger_client_time
     ON client_sibling_funds_ledger(client_id, created_at DESC)
   `
+  }
 }
 
 export async function ensureClientMoneyEnvironment(

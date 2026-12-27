@@ -41,6 +41,7 @@ export function companyGroundsDirectory(role?: string | null) {
     ...sessionHome,
     { id:'file', title:'File Folders', description:'Preview a private workspace for your business and a Customer Door where people can shop.', href:'/file-folder-preview', keywords:'business enterprise customer door preview' },
     { id:'market', title:'Customer Market', description:'Visit Customer Doors that are open for business.', href:'/market', keywords:'customer door baker shop order buyer business' },
+    { id:'buy-file', title:'Buy a File Folder', description:'Choose a File Folder, submit your payment hash, and register after Administrations verifies it.', href:'/file-folder', keywords:'purchase buy file folder client payment trx hash' },
     { id:'movies', title:'Carrier', description:'Explore the free public web, Movie Center and wider Weave ecosystem.', href:'/carrier', keywords:'carrier entertainment watch video movie tiktok youtube funny' },
     { id:'switch', title:'System Switch', description:'Open the shared participation world from any Weave app; normal account permissions apply.', href:'/system-switch/app', keywords:'system switch bridge radiance app ecosystem' },
     { id:'lifestyle', title:'Lifestyle', description:'Explore everyday activities, Sunshine, work and public Carrier without another app installation.', href:'/lifestyle', keywords:'lifestyle ace sunshine employment carrier app ecosystem' },

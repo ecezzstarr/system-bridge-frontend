@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_OPENING, COMPANY_LOOP_THREE_MOVEMENT } from '@/lib/company-loop-two'
 import { WEAVE_COMPANY } from '@/lib/company-profile'
 import { WEAVE_PARTICIPATION_ROLES } from '@/lib/weave-company-grounds-directory'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   Bot,
@@ -50,6 +51,18 @@ const staffEntrances = [
 
 export default function Home() {
   const [posterMissing, setPosterMissing] = useState(false)
+  useEffect(()=>{
+    function openParade(){
+      if(window.location.hash!=='#loop-3')return
+      const target=document.getElementById('loop-3')
+      const details=target?.closest('details')
+      if(details)details.open=true
+      target?.scrollIntoView({block:'start'})
+    }
+    openParade()
+    window.addEventListener('hashchange',openParade)
+    return ()=>window.removeEventListener('hashchange',openParade)
+  },[])
 
 
   return (
@@ -135,10 +148,14 @@ export default function Home() {
                   <p className="mt-2 text-xs text-slate-300">December 1, 2026 – February 28, 2027 · West Africa Time</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-100 hover:text-white">Explore company events <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
-                <div className="weave-home-loop weave-home-loop-time p-5">
+                <div id="loop-3" data-loop-three-opening className="weave-home-loop weave-home-loop-time scroll-mt-28 p-5">
                   <p className="weave-home-loop-label">Company Loop 3 · Individual Event</p>
                   <h3>Self Upliftment</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-300">Return to yourself with the experience and records of your participation.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-300">{COMPANY_LOOP_THREE_OPENING}.</p>
+                  <p className="mt-2 text-sm font-semibold text-white">Hosted by {COMPANY_LOOP_THREE_HOST}</p>
+                  <p className="mt-2 text-xs text-slate-300">Opens March 1, 2027 · West Africa Time</p>
+                  <p className="mt-2 text-xs text-slate-300">{COMPANY_LOOP_THREE_MOVEMENT}. The host name is not a guarantee of earnings.</p>
+                  <Link href="/file-folder-preview" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-amber-100 hover:text-white">Explore the File Folder <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
               </div>
               <section data-burning-river-saturday-entry="true" className="mx-auto mt-6 max-w-4xl rounded-2xl border border-amber-300/35 bg-slate-950/80 p-5 text-left shadow-xl sm:p-6">

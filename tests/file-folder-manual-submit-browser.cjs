@@ -1,0 +1,53 @@
+// Loopback-only mobile fixture. No actual wallet, payment, customer or production requests.
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const origin=process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100'
+assert.equal(new URL(origin).hostname,'127.0.0.1')
+;(async()=>{
+ const launch=process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process']:[]}:{}
+ const browser=await chromium.launch(launch)
+ try{
+  const context=await browser.newContext({viewport:{width:360,height:740},reducedMotion:'reduce',serviceWorkers:'block'})
+  const hash='a'.repeat(64);const posted=[];const id='11111111-1111-4111-8111-111111111111'
+  await context.route('**/*',async route=>{
+   const u=new URL(route.request().url());if(u.origin!==origin)return route.abort()
+   if(u.pathname==='/api/bridge/file-folder')return route.fulfill({json:{success:true,companyTrxWallet:'fixture-wallet',fundingAsset:'TRX',standard:{minimumTrx:180,maximumTrx:3000}}})
+   if(u.pathname==='/api/public/file-folder/purchase'){
+    if(route.request().method()==='POST'){
+     const body=route.request().postDataJSON();posted.push(body)
+     if(posted.length===1)return route.fulfill({status:530,contentType:'text/html',body:'<!doctype html><title>Connection unavailable</title>'})
+     return route.fulfill({status:201,json:{success:true,purchase:{id,status:'pending_admin_confirmation',fileNumber:null,amountTrx:180,fileFolderTier:'standard'},accessToken:body.returnToken,crossing:{ready:false},message:'Payment proof recorded for manual Administrations verification.'}})
+    }
+    return route.fulfill({json:{success:true,purchase:{id,status:'pending_admin_confirmation',fileNumber:null,amountTrx:180,fileFolderTier:'standard'},crossing:{ready:false}}})
+   }
+   if(u.pathname.startsWith('/api/'))return route.fulfill({json:{success:true,active:false,sessionValid:true,items:[],needsAcceptance:false,employment:{active:false}}})
+   return route.continue()
+  })
+  const page=await context.newPage()
+  await page.goto(origin+'/file-folder',{waitUntil:'domcontentloaded'})
+  const submit=page.getByRole('button',{name:'Submit File Folder purchase'})
+  await submit.waitFor({timeout:20000})
+  await page.getByPlaceholder('Your name').fill('Synthetic prospect')
+  await page.getByPlaceholder('International phone number').fill('00000000000')
+  await page.getByPlaceholder('Paste TxID or TRONSCAN link').fill('https://tronscan.org/#/transaction/'+hash.toUpperCase())
+  await submit.click()
+  await page.getByText(/could not confirm receipt of your File Folder submission/i).waitFor({timeout:15000})
+  assert.equal(posted.length,1)
+  assert.equal(posted[0].paymentReference,hash)
+  assert.equal(await page.getByText(/Unexpected token/).count(),0)
+  assert.match(posted[0].returnToken,/^[A-Za-z0-9_-]{43}$/)
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.getByText(/previous transaction hash is saved/).waitFor({timeout:15000})
+  assert.equal(await page.getByPlaceholder('Paste TxID or TRONSCAN link').inputValue(),hash)
+  await page.getByPlaceholder('Your name').fill('Synthetic prospect')
+  await page.getByPlaceholder('International phone number').fill('00000000000')
+  await submit.click()
+  await page.getByText('Payment proof recorded for manual Administrations verification.').waitFor({timeout:15000})
+  assert.equal(posted.length,2)
+  assert.equal(posted[1].paymentReference,hash)
+  assert.equal(posted[1].returnToken,posted[0].returnToken)
+  assert.equal(await page.getByRole('link',{name:'Become a Client'}).count(),0)
+  console.log('360px manual checkout: HTML outage, same hash/key retry after reload, pending proof, no registration before approval.')
+  await context.close()
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

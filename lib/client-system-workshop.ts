@@ -7,6 +7,11 @@ export const getClientWorkshopDb = () => {
 }
 
 export async function ensureClientWorkshopSchema(sql = getClientWorkshopDb()) {
+  const [installed]=await sql`SELECT to_regclass('client_system_workshops') IS NOT NULL
+    AND to_regclass('client_workshop_agents') IS NOT NULL AND to_regclass('bridge_ai_reports') IS NOT NULL
+    AS ready`
+  if(installed?.ready===true)return
+
   await sql`
     CREATE TABLE IF NOT EXISTS client_system_workshops (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,0 +1,143 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript')
+const crypto=require('node:crypto')
+const load=(file,dependencies={})=>{
+ const exports={}
+ const src=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:1,target:9,esModuleInterop:true}}).outputText
+ new Function('exports','require',src)(exports,n=>{if(!Object.hasOwn(dependencies,n))throw Error('Unexpected dependency '+n);return dependencies[n]})
+ return exports
+}
+const content=load('lib/file-folder-hosted-website.ts')
+const store=load('lib/file-folder-website-store.ts',{'node:crypto':crypto,'@/lib/file-folder-hosted-website':content})
+const pgModule=process.env.WEAVE_DOOR_PGLITE_MODULE,uri=process.env.WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL
+let db,pool,admin
+async function setup(){
+ if(pgModule){const {PGlite}=require(pgModule);db=new PGlite();return}
+ if(!uri||new URL(uri).pathname!=='/weave_switch_test')throw Error('Disposable PostgreSQL required')
+ const {Pool}=require('pg');admin=new Pool({connectionString:uri,max:1})
+ await admin.query('CREATE DATABASE weave_website_studio_fixture')
+ const url=new URL(uri);url.pathname='/weave_website_studio_fixture'
+ pool=new Pool({connectionString:url.toString(),max:1})
+ const connection=await pool.connect()
+ db={exec:q=>connection.query(q),query:(...args)=>connection.query(...args),close:async()=>{connection.release();await pool.end();await admin.end()}}
+}
+async function main(){
+ const input={name:'Fixture <script>alert(1)</script>',headline:'A website for your work',description:'PRIVATE DRAFT',theme:'studio',features:[{title:'Offer',description:'<img src=x onerror=alert(1)>'}],ctaLabel:'Visit',ctaUrl:'https://example.invalid/path'}
+ const checked=content.validateHostedWebsite({...input,privateAccount:'do not keep'})
+ assert.equal(checked.ok,true);assert.equal(checked.draft.privateAccount,undefined)
+ assert.equal(content.validateHostedWebsite({...input,ctaUrl:'javascript:alert(1)'}).ok,false)
+ assert.equal(content.validateHostedWebsite({...input,ctaUrl:'https://user:pass@example.invalid'}).ok,false)
+ assert.equal(content.validateHostedWebsite({...input,features:Array(4).fill(input.features[0])}).ok,false)
+ const html=content.renderHostedWebsite(checked.draft)
+ assert.ok(html.includes('&lt;script&gt;')&&html.includes('&lt;img'))
+ assert.doesNotMatch(html,/<script|<img src=x/)
+ assert.match(content.HOSTED_WEBSITE_CSP,/default-src 'none'/)
+ assert.doesNotMatch(content.renderHostedWebsite(checked.draft,true),/href="https:\/\/example.invalid/)
+ await setup()
+ const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',staff='33333333-3333-4333-8333-333333333333',inactive='44444444-4444-4444-8444-444444444444',pro='55555555-5555-4555-8555-555555555555'
+ await db.exec(`
+ CREATE TABLE users(id uuid PRIMARY KEY,role text,is_active boolean,file_number text);
+ CREATE TABLE client_file_folders(client_id uuid,file_number text,status text);
+ CREATE TABLE pro_file_folder_activations(file_number text,status text);
+ INSERT INTO users VALUES ('${a}','client',true,'FF-A'),('${b}','client',true,'FF-B'),('${staff}','agent',true,'FF-S'),('${inactive}','client',false,'FF-I'),('${pro}','client',true,'FF-P');
+ INSERT INTO client_file_folders VALUES ('${a}','FF-A','active'),('${b}','FF-B','active'),('${staff}','FF-S','active'),('${inactive}','FF-I','active'),('${pro}','FF-P','active');
+ INSERT INTO pro_file_folder_activations VALUES ('FF-P','awaiting_signature');
+ `)
+ await db.exec(fs.readFileSync('db/migrations/20261225_standard_website_studio.sql','utf8'))
+ await db.exec(`CREATE ROLE weave_web_fixture_app LOGIN;
+ GRANT USAGE ON SCHEMA public TO weave_web_fixture_app;
+ GRANT SELECT ON users,client_file_folders,pro_file_folder_activations TO weave_web_fixture_app;
+ GRANT SELECT,INSERT,UPDATE ON client_hosted_websites,client_website_member_sessions,client_website_auth_limits TO weave_web_fixture_app;
+ GRANT SELECT,INSERT ON client_website_members TO weave_web_fixture_app;
+ SET ROLE weave_web_fixture_app;`)
+ const sql=async(strings,...values)=>(await db.query(strings.reduce((acc,part,i)=>acc+(i?'$'+i:'')+part,''),values)).rows
+ const owner=await store.resolveWebsiteOwner(sql,a),other=await store.resolveWebsiteOwner(sql,b)
+ assert.ok(owner&&other)
+ for(const denied of [staff,inactive,pro])assert.equal(await store.resolveWebsiteOwner(sql,denied),null)
+ assert.equal(await store.getWebsiteDraft(sql,owner),null)
+ const created=await store.saveWebsiteDraft(sql,owner,checked.draft,0)
+ assert.equal(created.revision,1);assert.equal(created.published,false);assert.equal(await store.getWebsiteDraft(sql,other),null)
+ assert.equal(await store.readPublishedWebsite(sql,created.slug),null)
+ assert.deepEqual(await store.listPublishedWebsiteDirectory(sql),[],'draft sites never appear in the public directory')
+ assert.equal(await store.saveWebsiteDraft(sql,owner,checked.draft,0),null,'one site per folder')
+ assert.equal(await store.changeWebsitePublication(sql,other,created.revision,true),null,'other owner cannot publish')
+ const published=await store.changeWebsitePublication(sql,owner,created.revision,true)
+ assert.equal(published.published,true)
+ assert.equal((await store.readPublishedWebsite(sql,created.slug)).draft.description,'PRIVATE DRAFT')
+ const changed=await store.saveWebsiteDraft(sql,owner,{...checked.draft,description:'UNPUBLISHED CHANGE'},published.revision)
+ assert.equal(changed.unpublishedChanges,true)
+ const siteDirectory=await store.listPublishedWebsiteDirectory(sql)
+ assert.equal(siteDirectory.length,1)
+ assert.deepEqual(Object.keys(siteDirectory[0]).sort(),['headline','membersEnabled','name','slug','theme'])
+ assert.equal(siteDirectory[0].slug,created.slug)
+ assert.doesNotMatch(JSON.stringify(siteDirectory),/UNPUBLISHED CHANGE|PRIVATE DRAFT|FF-A|11111111-1111/)
+ assert.equal((await store.readPublishedWebsite(sql,created.slug)).draft.description,'PRIVATE DRAFT','private edit cannot overwrite live site')
+ assert.equal(await store.changeWebsitePublication(sql,owner,published.revision,true),null,'stale revision cannot publish')
+ const publicRoute=load('app/web/[slug]/route.ts',{'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/file-folder-website-store':store,'@/lib/file-folder-hosted-website':content})
+ const get=slug=>publicRoute.GET(new Request('https://weave.invalid/web/'+slug),{params:Promise.resolve({slug})})
+ const publicPage=await get(created.slug);assert.equal(publicPage.status,200);assert.match(publicPage.headers.get('content-security-policy'),/form-action 'none'/)
+ const body=await publicPage.text();assert.ok(body.includes('PRIVATE DRAFT'));assert.doesNotMatch(body,/UNPUBLISHED CHANGE|FF-A|11111111-1111/)
+ assert.equal(publicPage.headers.get('cache-control'),'no-store')
+ assert.equal((await get('not-a-site')).status,404)
+ // Test owner API using actual store and auth/Shield fixtures.
+ let identity=null,shield=false
+ const route=load('app/api/client/website-studio/route.ts',{'next/server':{NextResponse:{json:(data,opts)=>Response.json(data,opts)}},'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/client-vault':{resolveClientToken:async()=>identity},'@/lib/weave-infrastructure':{getDivineShieldState:async()=>({active:shield})},'@/lib/file-folder-hosted-website':content,'@/lib/file-folder-website-store':store})
+ const req=body=>new Request('https://weave.invalid/api/client/website-studio',{method:'POST',headers:{authorization:'Bearer fixture','content-type':'application/json'},body:JSON.stringify(body)})
+ assert.equal((await route.GET(new Request('https://weave.invalid/api/client/website-studio'))).status,401)
+ identity=staff;assert.equal((await route.POST(req({action:'publish',revision:changed.revision,confirm:true}))).status,403)
+ identity=a;shield=true;assert.equal((await route.POST(req({action:'publish',revision:changed.revision,confirm:true}))).status,423)
+ shield=false;assert.equal((await route.POST(req({action:'publish',revision:changed.revision}))).status,400)
+ assert.equal((await route.POST(req({action:'save',revision:changed.revision,draft:{...checked.draft,description:'a'.repeat(13000)}}))).status,413)
+ const updated=await route.POST(req({action:'publish',revision:changed.revision,confirm:true}))
+ assert.equal(updated.status,200)
+ const final=await updated.json()
+ assert.equal((await store.readPublishedWebsite(sql,created.slug)).draft.description,'UNPUBLISHED CHANGE')
+ const members=load('lib/file-folder-website-members.ts',{'node:crypto':crypto,'@/lib/file-folder-hosted-website':content})
+ assert.equal(await members.readMemberWebsite(sql,created.slug),null)
+ const enabled=await route.POST(req({action:'membership',revision:final.website.revision,enabled:true,confirm:true}))
+ assert.equal(enabled.status,200)
+ const enabledBody=await enabled.json()
+ const site=await members.readMemberWebsite(sql,created.slug)
+ assert.ok(site)
+ assert.equal((await get(created.slug)).status,200)
+ assert.match(await (await get(created.slug)).text(),/Member register \/ sign in/)
+ const registration=await members.registerWebsiteMember(sql,site,{name:'Synthetic member',email:'fixture@example.invalid',password:'unique-test-password',consent:'yes'})
+ assert.match(registration.token,/^[A-Za-z0-9_-]{43}$/)
+ assert.deepEqual(await members.readWebsiteMember(sql,site,registration.token),{name:'Synthetic member'})
+ assert.equal(await members.readWebsiteMember(sql,{...site,id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'},registration.token),null)
+ const duplicate=await members.registerWebsiteMember(sql,site,{name:'Other',email:'FIXTURE@example.invalid',password:'another-password',consent:'yes'})
+ assert.equal(duplicate.token,undefined)
+ assert.equal((await members.loginWebsiteMember(sql,site,{email:'fixture@example.invalid',password:'wrong-test-password'})).token,undefined)
+ const login=await members.loginWebsiteMember(sql,site,{email:'fixture@example.invalid',password:'unique-test-password'})
+ assert.match(login.token,/^[A-Za-z0-9_-]{43}$/)
+ const directory=await store.websiteMemberDirectory(sql,owner)
+ assert.equal(directory.length,1); assert.equal(directory[0].password_digest,undefined)
+ assert.equal((await store.websiteMemberDirectory(sql,other)).length,0)
+ await members.logoutWebsiteMember(sql,site,login.token);assert.equal(await members.readWebsiteMember(sql,site,login.token),null)
+ assert.match(members.websiteCookie(site,registration.token),/Secure; HttpOnly; SameSite=Lax/)
+ const memberRoute=load('app/web/[slug]/members/route.ts',{'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/request-origin':{trustedMutationOrigin:r=>r.headers.get('origin')==='https://weave.invalid'},'@/lib/weave-infrastructure':{getDivineShieldState:async()=>({active:false})},'@/lib/file-folder-website-members':members})
+ const memberContext={params:Promise.resolve({slug:created.slug})}
+ const memberUrl='https://weave.invalid/web/'+created.slug+'/members'
+ const form=(data,origin='https://weave.invalid',cookie='')=>new Request(memberUrl,{method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded',cookie},body:new URLSearchParams(data)})
+ const anon=await memberRoute.GET(new Request(memberUrl),memberContext)
+ assert.equal(anon.status,200);assert.match(await anon.text(),/Create member account/);assert.match(anon.headers.get('content-security-policy'),/form-action 'self'/)
+ const denied=await memberRoute.POST(form({action:'register',email:'x@example.invalid',name:'X',password:'synthetic-password',consent:'yes'},'https://other.invalid'),memberContext);assert.equal(denied.status,403)
+ const signedUp=await memberRoute.POST(form({action:'register',email:'route@example.invalid',name:'Route Member',password:'synthetic-route-password',consent:'yes'}),memberContext)
+ assert.equal(signedUp.status,303);assert.match(signedUp.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/)
+ const cookie=signedUp.headers.get('set-cookie').split(';')[0]
+ const loggedIn=await memberRoute.GET(new Request(memberUrl,{headers:{cookie}}),memberContext)
+ assert.match(await loggedIn.text(),/Welcome, Route Member/)
+ const signedOut=await memberRoute.POST(form({action:'logout'},'https://weave.invalid',cookie),memberContext)
+ assert.equal(signedOut.status,303);assert.match(signedOut.headers.get('set-cookie'),/Max-Age=0/)
+ const afterSignOut=await memberRoute.GET(new Request(memberUrl,{headers:{cookie}}),memberContext)
+ assert.match(await afterSignOut.text(),/Create member account/)
+ const unpublished=await route.POST(req({action:'unpublish',revision:enabledBody.website.revision,confirm:true}))
+ assert.equal(unpublished.status,200);assert.equal((await get(created.slug)).status,404);assert.equal(await members.readMemberWebsite(sql,created.slug),null)
+ // A suspended owner's previously published page also fails closed.
+ const saved=(await unpublished.json()).website
+ await route.POST(req({action:'publish',revision:saved.revision,confirm:true}))
+ await db.exec(`RESET ROLE;UPDATE users SET is_active=false WHERE id='${a}';SET ROLE weave_web_fixture_app;`)
+ assert.equal((await get(created.slug)).status,404)
+ assert.equal(await store.resolveWebsiteOwner(sql,a),null)
+ console.log('Website Studio: restricted PostgreSQL owner boundaries, private draft, explicit publish, separate live snapshot, safe HTML, stale revision, unpublish, suspended owner and maintenance passed.')
+}
+main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{if(db)await db.close();else if(admin)await admin.end()})

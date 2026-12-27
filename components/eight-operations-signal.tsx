@@ -4,11 +4,12 @@ import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {ArrowUpRight,Radio,RefreshCw} from 'lucide-react'
 import {getClientToken} from '@/lib/client-auth'
+import {continuityHandoff} from '@/lib/eight-continuity-policy'
 import {EIGHT_STUDY_PERIOD} from '@/lib/eight-study-policy'
 import styles from './flame-primary-workspace.module.css'
 
 type Signal={
- brief:{slot:number;finishedAt:string;observation:string;next:string;companyNext:string;production:string;security:string}|null
+ brief:{slot:number;finishedAt:string;observation:string;next:string;companyNext:string;companyHandoff?:string|null;production:string;security:string}|null
  runningSince:string|null
  latestFinishedAt:string|null
 }
@@ -63,6 +64,7 @@ export function EightOperationsSignal({active,onReview}:{active:boolean;onReview
   runningAge!==null?(runningAge>600000?'Cycle started; no finish recorded':'Study in progress'):
   stale?'Latest brief is overdue':data?.brief?'Study recorded':'No completed study yet'
  const brief=data?.brief
+ const handoff=continuityHandoff(brief?.companyHandoff)
  return <section className={styles.operationsSignal} aria-label="Eight background activity">
   <header className={styles.signalHeader}>
    <Radio aria-hidden="true" size={15}/><strong>Background study</strong>
@@ -73,8 +75,10 @@ export function EightOperationsSignal({active,onReview}:{active:boolean;onReview
    <p className={styles.dispatchTime}>Eight · <time dateTime={brief.finishedAt}>{timestamp(brief.finishedAt)}</time></p>
    <p>{brief.observation}</p>
    <p><strong>Next:</strong> {brief.next}</p>
+   {brief.companyNext&&<p><strong>Company next:</strong> {brief.companyNext}</p>}
    <p className={styles.secondary}>GitHub checks: Production {brief.production} · Security {brief.security}. This is not a deployment record.</p>
    <div className={styles.signalActions}>
+    {handoff&&<Link href={handoff.href}>Open current queue <ArrowUpRight aria-hidden="true" size={14}/></Link>}
     <Link href="/admin/eight-study">Open study evidence <ArrowUpRight aria-hidden="true" size={14}/></Link>
     <button type="button" onClick={onReview}>Discuss with Eight</button>
    </div>

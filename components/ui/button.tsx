@@ -51,6 +51,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-weave-actuator={(!variant || variant === "default") && !className?.split(/\s+/).some(token => /(?:^|:)!?((?:bg|text)-)/.test(token)) ? "primary" : undefined}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

@@ -253,3 +253,61 @@
  }
  .chat[data-flame-chat-surface] :is(.speaker,.speaker svg) {color:CanvasText}
 }
+
+/* The chat is an instrument with solid reading surfaces and real controls.
+   Preserve all live identity and state text (no decorative "online" lights). */
+.chat[data-flame-chat-surface] .identity {
+ border-block-end:2px solid var(--weave-machine-trim,#a68a55);
+ box-shadow:inset 0 1px #fff,0 2px 3px #17333822;
+}
+.chat[data-flame-chat-surface] .mark {
+ background:var(--weave-machine-bed);border-color:var(--weave-machine-trim);box-shadow:var(--weave-machine-bevel)
+}
+.chat[data-flame-chat-surface] .mark>span {background:var(--weave-machine-control);color:#fffefa;border-color:#6eb4b0}
+.chat[data-flame-chat-surface] .composerDock {border-block-start:2px solid var(--weave-machine-trim)}
+.chat[data-flame-chat-surface] .send:not(:disabled) {
+ background:var(--weave-machine-control);color:#fffefa;border-color:var(--weave-machine-trim);box-shadow:var(--weave-machine-button)
+}
+.chat[data-flame-chat-surface] :is(.chip,.toolsButton) {background:var(--weave-machine-plate);border-color:#97a9a4;box-shadow:var(--weave-machine-bevel)}
+.chat[data-flame-chat-surface] .chip:hover,.chat[data-flame-chat-surface] .toolsButton[aria-expanded='true']{background:#dbe7e4}
+@media(forced-colors:active){.chat[data-flame-chat-surface] :is(.identity,.mark,.mark>span,.composerDock,.send:not(:disabled),.chip,.toolsButton){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+/* The living Flame's output is a recessed instrument display: a glass reading
+   surface within the physical chassis, not floating sheets of paper. */
+:global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] [data-flame-reading-channel] {
+ background:linear-gradient(155deg,#f4faf9f5,#d8e8e8e8),var(--weave-industry-aluminum) center / 384px 384px repeat #e5eeee;
+ border:2px solid #6b9298;
+ box-shadow:inset 0 2px 9px #193e4c30,inset 0 0 0 1px #d8eded;
+}
+:global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] :is(.reply,.bubble) {
+ background:linear-gradient(125deg,#f7fdfdf5,#e2f0f0e3),var(--weave-industry-aluminum) center / 384px 384px repeat #e9f2f1;
+ border:1px solid #9bb7ba;
+ border-inline-start:3px solid #327b84;
+ border-radius:.22rem;box-shadow:inset 0 1px #fff;
+}
+:global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] .bubble {border-inline-start:1px solid #9bb7ba;border-inline-end:3px solid #b49a66}
+@media(forced-colors:active){
+ :global([data-flame-primary-workspace]) .chat[data-flame-chat-surface] :is([data-flame-reading-channel],.reply,.bubble){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+}
+/* Full-height conversation workbench, isolated from the optional instrument
+   and directory views. Only the reading channel scrolls. Oversized consent
+   and tool panels can expand into normal document flow instead of clipping. */
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary {
+ width:100%;max-width:none;height:100%;max-height:none;min-height:0;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .chat[data-flame-chat-surface] [data-flame-reading-channel] {
+ margin:.2rem .25rem;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .chat[data-flame-chat-surface] .identity {
+ min-height:44px;padding:.25rem .55rem;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .chat[data-flame-chat-surface] .log {
+ max-width:56rem;padding:.6rem clamp(.55rem,2vw,1.35rem);gap:.65rem;
+}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary .composerDock {padding:.3rem .4rem max(.3rem,env(safe-area-inset-bottom,0px))}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary :is(.identity,.composerDock){flex-shrink:0}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary:has(.toolTray,[aria-label='Confirm Echo operation'],[aria-label='Review workshop operation'],[aria-label='Approve assisted draft']) {height:auto;min-height:20rem}
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary:has(.toolTray,[aria-label='Confirm Echo operation'],[aria-label='Review workshop operation'],[aria-label='Approve assisted draft']) .scroll {
+ flex:0 1 auto;min-height:10rem;max-height:clamp(10rem,40dvh,30rem)
+}
+
+:global([data-flame-primary-workspace][data-flame-view='conversation']) .primary:has(.toolTray,[aria-label='Confirm Echo operation'],[aria-label='Review workshop operation'],[aria-label='Approve assisted draft']) .conversationPane {flex:0 0 auto}

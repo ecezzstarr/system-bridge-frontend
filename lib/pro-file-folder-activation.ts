@@ -14,6 +14,8 @@ const txHashValid = (value: string) => /^[a-f0-9]{64}$/.test(value)
 const publicHeaders = { 'Cache-Control': 'private, no-store' }
 
 export async function ensureProActivationSchema() {
+  const [existing]=await sql`SELECT to_regclass('pro_file_folder_activations') AS activation, to_regclass('pro_activation_wallet_config') AS config, to_regclass('pro_activation_wallet_change_audit') AS wallet_audit, to_regclass('pro_activation_audit') AS audit`
+  if(!existing?.activation){
   await sql`CREATE TABLE IF NOT EXISTS pro_file_folder_activations (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     client_id uuid UNIQUE REFERENCES users(id),
@@ -45,13 +47,17 @@ export async function ensureProActivationSchema() {
     ADD COLUMN IF NOT EXISTS client_signature_at timestamptz`
   await sql`ALTER TABLE pro_file_folder_activations
     ADD COLUMN IF NOT EXISTS client_terms_version varchar(40)`
-  await sql`CREATE TABLE IF NOT EXISTS pro_activation_wallet_config (
+  } else {
+    const [installed]=await sql`SELECT COUNT(*)=3 AS ready FROM pg_attribute WHERE attrelid=to_regclass('pro_file_folder_activations') AND attnum>0 AND NOT attisdropped AND attname IN ('client_signature_name','client_signature_at','client_terms_version')`
+    if(!installed?.ready)throw new Error('Pro activation schema requires Administrations review')
+  }
+  if(!existing?.config) await sql`CREATE TABLE IF NOT EXISTS pro_activation_wallet_config (
     id int PRIMARY KEY CHECK(id=1),
     wallet_address varchar(64) NOT NULL,
     updated_by uuid NOT NULL REFERENCES users(id),
     updated_at timestamptz NOT NULL DEFAULT now()
   )`
-  await sql`CREATE TABLE IF NOT EXISTS pro_activation_wallet_change_audit (
+  if(!existing?.wallet_audit) await sql`CREATE TABLE IF NOT EXISTS pro_activation_wallet_change_audit (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     previous_wallet varchar(64),
     new_wallet varchar(64) NOT NULL,
@@ -59,7 +65,7 @@ export async function ensureProActivationSchema() {
     change_reason text NOT NULL,
     changed_at timestamptz NOT NULL DEFAULT now()
   )`
-  await sql`CREATE TABLE IF NOT EXISTS pro_activation_audit (
+  if(!existing?.audit) await sql`CREATE TABLE IF NOT EXISTS pro_activation_audit (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     activation_id uuid NOT NULL REFERENCES pro_file_folder_activations(id),
     action varchar(80) NOT NULL,
@@ -122,7 +128,7 @@ export async function configureProReceivingWallet(input:{
 }
 
 export async function getProActivationState(clientId: string, fileNumber: string) {
-  const [table] = await sql`SELECT to_regclass('public.pro_file_folder_activations') AS name`
+  const [table] = await sql`SELECT to_regclass('pro_file_folder_activations') AS name`
   if (!table?.name) return fileNumber === CJ_DORADO_FILE_NUMBER
     ? {status:'awaiting_preparation',fileNumber,feeUSDT:PRO_ACTIVATION_FEE_USDT,tier:'pro'} : null
   const [row] = await sql`SELECT id,client_id,file_number,status,signed_agreement_reference,

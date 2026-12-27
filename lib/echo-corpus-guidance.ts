@@ -96,7 +96,7 @@ const workshop:Record<Doc['key'],{aliases:readonly string[];body:string;roles?:r
     roles:admin,
   },
   'rain and dance':{
-    aliases:['country formation','rain and dance','country event','burning river','company loop','company loops','self upliftment','event ground','flame event'],
+    aliases:['country formation','rain and dance','country event','burning river','company loop','company loops','event ground','flame event'],
     body:'Company Loops are distinct eras of Weave. Burning River and Country Formation are different company events; Rain and Dance hosts Country Formation. An event story or invitation does not establish a current schedule, job, authority or earnings. Check the official event area for what is open now.',
   },
 }
@@ -107,6 +107,13 @@ const topics:readonly Topic[] = [
       routes:doc.key==='customer doors'?[...doc.routes,'/client/system-switch']:doc.routes,references:workshopSeed[doc.key]?.map(seed),
       source:{id:'flame-teaching/workshop:'+doc.key.replaceAll(' ','-'),title:doc.title}}
   }),
+  {
+    key:'self upliftment',
+    aliases:['self upliftment','self-upliftment','company loop 3','loop 3','individual event','parade in motion','millions can be made in a day'],
+    routes:['/flame-event','/company-overview#loop-3'],
+    source:{id:'docs/company-loop-three-opening',title:'Self Upliftment · Parade in Motion'},
+    body:'Company Loop 3 is Self Upliftment, the Individual Event hosted by Millions Can Be Made in a Day (Parade in Motion). It is scheduled for March 1, 2027 as the opening of Weave of Presence in mechanized form. The host name is not a promise of earnings. Country Formation remains distinct, hosted by Rain and Dance. Individual progress comes through authorized participation and verified results. Check the official Company Event Ground for current availability.',
+  },
   {
     key:'returning staff package',
     roles:['agent','bridger'],routes:['/weave/lifestyles/sunshine/presence'],

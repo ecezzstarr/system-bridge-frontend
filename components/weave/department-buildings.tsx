@@ -1,5 +1,8 @@
 'use client'
 
+import {EquipmentRender} from '@/components/system-switch/file-folder-equipment-render'
+import {OperatingBay} from '@/components/world/operating-bay'
+import {workshopMachineForm} from '@/lib/operating-machine'
 import {BuildingRelief} from '@/components/world/building-relief'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -11,6 +14,14 @@ import {WEAVE_NATIVE_DEPARTMENTS,type NativeDepartment} from '@/lib/weave-native
 import {useEnvironmentOrganizer} from '@/components/world/environment-organizer-provider'
 import {useDepartmentModules} from './native-department-rail'
 import styles from './department-buildings.module.css'
+
+// The same equipment families used in File Folder, as presentation only.
+const departmentInstrument = {
+ hope: {system_type:'network'},
+ stability: {system_type:'distribution'},
+ 'dream-lovely': {system_type:'enterprise_door'},
+ administrations: {system_type:'operations'},
+} as const
 
 const pages:string[]=JSON.parse(process.env.NEXT_PUBLIC_DEPARTMENT_WORK_PAGES??'[]')
 const LiveCompanyMap=dynamic(()=>import('./company-domain-map').then(mod=>mod.CompanyDomainMap),{
@@ -97,15 +108,21 @@ export function DepartmentBuildings({department}:{department:NativeDepartment}){
  return <section className={styles.campus} data-weave-company-ui="campus" data-department={department}
   data-unified-workplace="department-building-interiors" aria-label={label+' buildings'}>
   <header className={styles.header}>
-   <div><Link href="/">Company Grounds</Link><h1>{departmentNames[role]}</h1>
-    <p>Talk to Echo to start your work, or open a workshop directly.</p>
-   </div>
+   <div className={styles.headerIdentity}><span data-department-instrument={department} className={styles.headerInstrument} aria-hidden="true"><EquipmentRender item={departmentInstrument[department]} compact/></span><div><Link href="/">Company Grounds</Link><h1>{departmentNames[role]}</h1>
+    <p>Talk to {role==='admin'?'Eight':'Echo'} to start your work, or open a workshop directly.</p>
+   </div></div>
    <input type="search" aria-label="Find a workshop"
     placeholder="Search workshops" value={query} onChange={event=>setQuery(event.target.value)}/>
   </header>
   {primary.length>0&&<nav aria-label="Start here" className={styles.route}>
    <h2>{query.trim()?'Matching workshops':'Start here'}</h2>
-   <ol>{primary.map(door=><li key={door.href}>{entrance(door,door.action)}</li>)}</ol>
+   <OperatingBay label={label+' · operating room'} stations={primary.map(door=>({
+    id:door.href,name:door.title,description:door.action??door.title,form:workshopMachineForm(door.href),href:door.href,
+    note:door.access&&door.access!=='available'?(door.access==='approval'?'Approval required':door.access):undefined,
+   }))}/>
+   <nav aria-label="Direct workshop entrances" className={styles.directMachineRail}>
+    {primary.map(door=><Link key={door.href} href={door.href} prefetch={false} data-department-building-door={door.href}>{door.title}<span aria-hidden="true">↗</span></Link>)}
+   </nav>
   </nav>}
   {studio&&<aside className={styles.studio} aria-label="Hope Social Studio" data-hope-publication-buildings="unified-social-studio">
    <h2>Publishing · available anytime</h2>

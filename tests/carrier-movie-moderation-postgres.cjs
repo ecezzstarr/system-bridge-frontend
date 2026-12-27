@@ -6,7 +6,7 @@ const {Pool}=require('pg')
 const vm=require('node:vm')
 function load(path,bindings={}){
  const exports={}
- vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>{if(!(name in bindings))throw Error('Unexpected import '+name);return bindings[name]},URL,Response,Buffer,process,Headers})
+ vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:name=>{if(!(name in bindings))throw Error('Unexpected import '+name);return bindings[name]},URL,Response,Buffer,process,Headers,TextDecoder})
  return exports
 }
 const embedded=process.env.WEAVE_TEST_PGLITE_MODULE,url=process.env.WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL
@@ -40,6 +40,9 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   const get=async(params='',status=200)=>{const r=await route.GET(request(params));assert.equal(r.status,status);return r.json()}
   const suggestion={action:'suggest',sourceUrl:'https://youtu.be/abcdefghijk',title:'Synthetic comedy',creator:'Fixture creator',description:'Synthetic only',category:'comedy',attributionConfirmed:true}
   await post(suggestion,401);await get('',401)
+  await post({action:'comment',postId:'11111111-1111-4111-8111-111111111111',body:'x'.repeat(9000)},413)
+  const streamed=new Request('https://fixture.invalid/api/carrier/movies',{method:'POST',duplex:'half',body:new ReadableStream({start(c){c.enqueue(new Uint8Array(5000));c.enqueue(new Uint8Array(5000));c.close()}})})
+  assert.equal((await route.POST(streamed)).status,413)
   actor=roles.client;await post(suggestion,403)
   actor=roles.legion;await post(suggestion,403)
   actor=roles.agent;await post(suggestion,403,true)
@@ -80,9 +83,14 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
   actor=roles.admin;await post({action:'moderate_post',id:p.id,state:'removed'})
   assert.equal((await lib.listCuratedMoviePosts(db)).length,0)
   assert.equal((await lib.listRemovedMovieKeys(db,['youtube:abcdefghijk','youtube:unknown1234']))[0],'youtube:abcdefghijk')
+  const replays=[{media:{key:'youtube:abcdefghijk'},title:'Removed duplicate'},{media:{key:'youtube:unknown1234'},title:'Other published replay'}]
+  const feed=await lib.combineCarrierMovieFeed(db,replays)
+  assert.equal(feed.moderationAvailable,true);assert.equal(feed.posts.map(p=>p.title).join(','),'Other published replay')
+  const unavailable=await lib.combineCarrierMovieFeed({query:async()=>{throw Error('Unavailable')}},replays)
+  assert.equal(unavailable.moderationAvailable,false);assert.equal(unavailable.posts.length,0,'Unchecked replays cannot bypass removal when moderation is unavailable')
   assert.equal((await get('?postId='+p.id)).comments.length,0)
   actor=roles.bridger;await post({action:'comment',postId:p.id,body:'Not available'},404)
-  console.log('PASS Carrier Movie Center: restricted database role, official source, role isolation, deduplication, native moderated comments, rate cap, removal and no public private IDs.')
+  console.log('PASS Carrier Movie Center: restricted database role, official source, role isolation, deduplication, native moderated comments, bounded requests, rate cap, removal and no public private IDs.')
  }finally{
   await ddl(`RESET ROLE; SET search_path=public; DROP SCHEMA IF EXISTS ${name} CASCADE; DROP ROLE IF EXISTS ${name};`).catch(()=>{})
   if(pg)await pg.close();else{client.release();await pool.end()}
