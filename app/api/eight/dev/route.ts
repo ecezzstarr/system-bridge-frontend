@@ -323,6 +323,14 @@ export async function POST(request: NextRequest) {
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)
     if (!workshop.authorized || String(workshop.session.user.id) !== String(userId)) return NextResponse.json({error:'Appointed Code Workshop operator required'},{status:403})
+    // Fixed public probes and local arithmetic; retained behind appointed Workshop authorization.
+    if(!assisted&&/\b(?:network continuity|server connectivity|internet connection|estimate network data)\b/i.test(command)){
+      const {networkContinuityIntent,networkBudgetReply,readEightNetworkContinuity}=await import('@/lib/eight-network-continuity')
+      const budget=networkBudgetReply(command)
+      if(budget!==null||networkContinuityIntent(command)){
+        return NextResponse.json({mode:'native',message:budget??await readEightNetworkContinuity(undefined,()=>eightReadOriginEvidence(String(userId)))},{headers:privateResponse})
+      }
+    }
     if(!assisted&&/^(?:please\s+)?(?:check|show|report) flame (?:provider income|usage|revenue)[.!?]*$/i.test(command.trim())){
       const {getPool}=await import('@/lib/db'),{readFlameProviderRevenue,readFlameProviderActivities}=await import('@/lib/flame-provider-report')
       const [income,usage]=await Promise.all([readFlameProviderRevenue(getPool()).catch(()=>null),readFlameProviderActivities(getPool()).catch(()=>null)])
