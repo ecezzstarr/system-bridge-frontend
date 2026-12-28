@@ -74,6 +74,8 @@ export default function PublicFileFolderPurchasePage() {
   const [walletLoading, setWalletLoading] = useState(true)
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [reviewBusy,setReviewBusy]=useState(false)
+  const [reviewMessage,setReviewMessage]=useState('')
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
   const [purchase, setPurchase] = useState<PendingPurchase | null>(null)
@@ -300,11 +302,23 @@ export default function PublicFileFolderPurchasePage() {
     }
   }
 
+  const requestReview=async()=>{
+    if(reviewBusy||!purchase?.id||!purchase.accessToken)return
+    setReviewBusy(true);setReviewMessage('')
+    try{
+      const response=await fetch('/api/public/file-folder/purchase/review-request',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({purchaseId:purchase.id,accessToken:purchase.accessToken})})
+      const result=await response.json().catch(()=>null)
+      if(!response.ok||result?.success!==true)throw Error(result?.error||'Review request not confirmed. Keep your original proof.')
+      setReviewMessage('Review request recorded in the Administrations inbox. No new payment is needed.')
+    }catch(error){setReviewMessage(error instanceof Error?error.message:'Could not confirm the review request. Keep your original proof.')}
+    finally{setReviewBusy(false)}
+  }
+
   const resetRejected = () => {
     setPurchase(null)
     setRegisterUrl('')
     setReference('')
-    setSavedTerms(false);setOriginalRetry(null);setProofOnly(false)
+    setSavedTerms(false);setOriginalRetry(null);setProofOnly(false);setReviewMessage('')
     setMessage('')
     try { window.localStorage.removeItem(STORAGE_KEY);window.localStorage.removeItem(RETURN_KEY) } catch {}
   }
@@ -368,6 +382,7 @@ export default function PublicFileFolderPurchasePage() {
 
             <section className="p-5 lg:p-8">
               <div className="flex items-center gap-2 text-orange-200"><FolderOpen className="h-4 w-4" /><p className="text-[9px] font-black uppercase tracking-[.18em]">Choose File Folder</p></div>
+              {tier==='standard'&&<div className="mt-3 text-xs leading-5 text-slate-300"><strong className="text-white">Standard gives you a private business-building environment and the required parts for the included first Customer Door.</strong> Build and publish a site using Website Studio; additional parts, services and Flame usage can have separate costs. <Link href={fileFolderReferralPreviewHref(bridgeCode)} className="font-semibold text-amber-200 underline">Compare the environments</Link>.</div>}
               <div className="mt-4 grid overflow-hidden rounded-2xl border border-white/10 sm:grid-cols-4">
                 <button type="button" disabled={Boolean(purchase) || savedTerms || busy} onClick={()=>setTier('standard')} className={`min-h-36 border-b border-white/10 p-4 text-left sm:border-b-0 sm:border-r ${tier==='standard'?'bg-sky-300/[.07]':'bg-black/15'}`}><div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-sky-200" /><span className="text-[9px] font-black uppercase tracking-[.14em]">Standard</span></div><p className="mt-5 text-2xl font-black">{FILE_FOLDER_PRICING.standardMinimumFlameCoin.toLocaleString()}–{FILE_FOLDER_PRICING.standardMaximumFlameCoin.toLocaleString()}</p><p className="mt-1 text-[9px] text-stone-500">System Switch · building power</p></button>
                 <div className="min-h-36 border-b border-white/10 p-4 text-left sm:border-b-0 sm:border-r"><div className="flex items-center gap-2"><FolderOpen className="h-4 w-4 text-cyan-200"/><span className="text-[9px] font-black uppercase tracking-[.14em]">Pro</span></div><p className="mt-5 text-sm font-black">Negotiated company offer</p><p className="mt-2 text-[9px] leading-5 text-stone-400">Pro Folder sales and company-granted employee Pro access follow separately verified offers.</p></div>
@@ -418,6 +433,12 @@ export default function PublicFileFolderPurchasePage() {
 
               {registerUrl && purchase?.fileNumber && <div className="mt-5 rounded-2xl border border-emerald-300/20 bg-emerald-300/[.06] p-5"><CheckCircle2 className="h-7 w-7 text-emerald-300" /><p className="mt-3 text-lg font-black">File Number {purchase.fileNumber}</p><p className="mt-2 text-xs leading-5 text-slate-300">{returningClient ? (tier==='plus' ? 'Your Plus File Folder is attached to your Client account; its completed systems and Customer Door should now be available.' : 'Your verified File Folder is attached to your Client account and its included Customer Door formation has started.') : 'Your File Folder has been verified. Create your Client account with the issued File Number to enter your System Switch environment.'}</p><Link href={registerUrl}><Button className="mt-4 w-full bg-emerald-300 font-black text-[#02110b] hover:bg-emerald-200">{returningClient ? 'Enter File Folder' : 'Become a Client'} <ArrowRight className="ml-2 h-4 w-4" /></Button></Link></div>}
 
+              {purchase?.accessToken&&['pending_payment','pending_admin_confirmation','rejected'].includes(purchase.status)&&<section className="mt-5 space-y-2 rounded-xl border border-white/15 bg-black/20 p-3" aria-label="Purchase support">
+                <p className="text-sm font-semibold text-slate-100">Need help with this submitted proof?</p>
+                <p className="text-xs leading-5 text-slate-300">Ask Administrations to review the existing record without signing in or paying again. Keep this browser and your private return key; never share wallet keys.</p>
+                <Button type="button" variant="outline" className="min-h-11 w-full border-white/15" onClick={requestReview} disabled={reviewBusy}>{reviewBusy?'Requesting review…':'Request Administrations review'}</Button>
+                {reviewMessage&&<p role="status" className="text-xs leading-5 text-amber-100">{reviewMessage}</p>}
+              </section>}
               {purchase?.status==='rejected' && <Button variant="outline" onClick={resetRejected} className="mt-4 w-full border-white/10">Start a new purchase</Button>}
             </section>
           </div>

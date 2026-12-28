@@ -59,6 +59,7 @@ jobs:
         run: |
           node tests/recovery-cockpit-postgres.cjs
           node tests/security-guard-observations.cjs
+          node tests/file-folder-review-request-postgres.cjs
           node tests/recovery-cockpit-view.cjs
 
       - name: Native Company Grounds directory and launch boundaries
