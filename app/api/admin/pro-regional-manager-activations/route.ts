@@ -105,6 +105,7 @@ export async function POST(request:NextRequest){
     throw new Error('Payment proof does not match the submitted transaction and receiving address.')
    // Prevent a proof from being assigned across the Client Pro and the three-role
    // Pro activation records. No self-reported or unverified funds are credited.
+     await (await import('@/lib/file-folder-usdt-conflicts')).assertNoRetailUsdtClaim(db,hash)
    await db.query(`SELECT pg_advisory_xact_lock(hashtext('weave_pro_manager_tx:'||$1))`,[hash])
    const duplicates=await db.query(`SELECT id FROM pro_file_folder_activations
       WHERE payment_tx_hash=$1 LIMIT 1`,[hash])

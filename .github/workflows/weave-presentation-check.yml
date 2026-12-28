@@ -18,6 +18,7 @@ on:
       - 'tests/eight-continuity-browser.cjs'
       - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
+      - 'tests/file-folder-usdt-browser.cjs'
       - 'tests/security-guard-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/public-file-folder-phone-browser.cjs'
@@ -75,6 +76,7 @@ jobs:
           node tests/security-guard-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
+          node tests/file-folder-usdt-browser.cjs
           node tests/standard-website-studio-browser.cjs
           node tests/public-file-folder-phone-browser.cjs
           node tests/client-company-header-browser.cjs

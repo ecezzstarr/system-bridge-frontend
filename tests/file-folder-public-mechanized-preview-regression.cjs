@@ -51,8 +51,8 @@ assert(purchase.includes("params.get('tier')")&&
  purchase.includes("tier === 'premium'")&&
  purchase.includes("tier === 'plus'")&&
  purchase.includes("fetch('/api/public/file-folder/purchase'")&&
- purchase.includes("paymentMethod: 'trx'") && !purchase.includes('Continue to Paystack'),
- '3D previews must not disturb the public TRX-only purchase workflow')
+ purchase.includes('paymentMethod: asset') && !purchase.includes('Continue to Paystack'),
+ '3D previews must not disturb the public TRON payment purchase workflow')
 assert(plus.includes('<PlusMechanizedDistrict')&&plus.includes('FileFolderLuxuryMaterial'),
  'Live Plus world must remain physically mechanized beyond its public concept preview')
 // The fallback is truthful art, not an empty model with inert controls.
