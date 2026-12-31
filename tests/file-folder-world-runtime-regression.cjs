@@ -179,10 +179,10 @@ assert(scene.includes('sessionStorage'),'Virtual location persists for the phone
 assert(scene.includes('<WorldImageCapture captureRef={captureWorldRef}/>'),'Exact File Folder image is captured from its own 3D renderer')
 assert(scene.includes("gl.domElement.toDataURL('image/png')"),'Captured File Folder images are actual renderer pixels')
 assert(!scene.includes('preserveDrawingBuffer:true'),'Phone render performance is not penalized to enable image capture')
-assert(env.includes('navigationEnabled={!panelOpen}'),'Closing a build workspace restores phone movement')
-assert(env.includes('onBuildEnter={openBuild}') && env.includes('onOpenBuild={openBuild}') &&
+assert(env.includes('if(!panelOpen)return <ClientMachineConsole')&&!env.includes('navigationEnabled='),'Closing a workspace restores the owner directory')
+assert(env.includes("key==='formation'") && env.includes('openBuild(record)') &&
  env.includes("enterWorkshopDistrict('formation_yard',id)"),
- 'Both the territory and Plus build list open the matching active construction record')
+ 'Directory formation selection opens the matching active construction record')
 assert(env.includes('initialBuildId={selectedBuildId}'),'Selected site reaches the purchase and installation workspace')
 const studio=fs.readFileSync('components/system-switch/file-folder-open-world.tsx','utf8')
 assert(studio.includes('orderedBuilds.map'),'Tapped structure rises to the top of its construction controls')
@@ -217,12 +217,12 @@ assert(scene.includes('left:(50+mapPresence.x*(45/FILE_FOLDER_WORLD_RADIUS))'),'
 assert(scene.includes('activeBuilds[0].parts?.length'),'World construction HUD uses real installed parts')
 assert(scene.includes('activeBuilds[0].progress'),'World HUD uses the current build progress')
 assert(scene.includes('onStudioEnter={onStudioEnter}'),'Physical shop interactions are wired')
-assert(env.includes('onStudioEnter={district=>travelToStudio(district)}'),'Physical shop interactions arrive in the existing File Folder operation')
+assert(env.includes('if(district){enterWorkshopDistrict(district);return}')&&env.includes('initialDistrict={formationDistrict'),'Instruments open existing districts directly')
 
-assert(env.includes('speedMultiplier:Number(build.speed_multiplier||1)'),'World receives persisted construction boost')
-assert(env.includes('Array.isArray(build.applied_parts)'),'World receives the purchased installed parts')
+assert(studio.includes('Number(build.speed_multiplier || 1)'),'Workshop displays persisted construction boost')
+assert(studio.includes('build.applied_parts')&&studio.includes('EquipmentRender item={build}'),'Workshop displays the purchased installed parts')
 assert(env.includes('system.configuration?.appliedParts'),'Installed parts persist on completed systems')
-assert(env.includes('onSystemEnter={openHostedSystem}') && env.includes('onOpenSystem={openHostedSystem}'));assert(env.includes('<BuiltSystemRuntime'))
+assert(env.includes('openHostedSystem(record)')&&env.includes('openSystem:openHostedSystem'));assert(env.includes('<BuiltSystemRuntime'))
 for(const capability of ['work_queue','record_search','customer_door','system_routes'])assert(host.includes(`selected==='${capability}'`))
 assert(env.includes("action:'toggle_system_entry'"),'Work queue retains authenticated API')
 console.log('File Folder Phase 1: movement, frame/input lifecycle, proximity, collision, capability graph, queues, search and hosting passed')
@@ -249,7 +249,7 @@ let approach={x:0,z:3,yaw:0}
 for(let i=0;i<40;i++)approach=world.movePresence(approach,1,0,.05,[{x:0,z:0,radius:world.DISTRICT_BODY_RADIUS}])
 assert(approach.z>=1.8,'Presence stays outside the central hall wall')
 assert(world.canEnter(approach,[0,0,0]),'Door remains reachable outside the collision boundary')
-assert(env.includes('inert={!panelOpen}'),'Closed workspaces cannot retain keyboard focus')
+assert(env.includes('if(!panelOpen)return <ClientMachineConsole')&&env.includes('[data-directory-open]'),'Closed instruments unmount and return keyboard focus')
 assert(scene.includes('focus({preventScroll:true})'),'World focus does not scroll the territory')
 
 const room=load('lib/file-folder-workshop-layout.ts')

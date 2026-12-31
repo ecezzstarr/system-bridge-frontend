@@ -29,11 +29,11 @@ assert.ok(renderer.includes('onEnter(selectedInfo.district)')&&renderer.includes
 assert.ok(world.includes("fileFolderTier==='plus'")&&world.includes('FileFolderPlusRadiantWorld'))
 assert.ok(entry.includes('worldAppearance={resolveFileFolderAppearance(')&&
  entry.includes('fileFolderTier={data.file_folder_tier}'),'Server verified tier determines the Client renderer')
-const phoneMedia=entry.match(/matchMedia\('([^']+)'\)/)?.[1]
-assert.ok(phoneMedia&&phoneCss.replace(/\s/g,'').includes('@media'+phoneMedia.replace(/\s/g,'')),
- 'Plus entrance and phone workspace CSS follow the same viewport rule')
-assert.ok(entry.includes("const showPlusMap=plusPhone&&!walkPlusTerritory")&&entry.includes("embedded={data.file_folder_tier==='premium'||plusPhone}"),
- 'Only phones open the Plus operations map at entry. Larger viewports retain the workshop entrance')
+assert.ok(entry.includes('if(!panelOpen)return <ClientMachineConsole')&&entry.includes('mechanizedConsole')&&
+ !/showPlusMap|walkPlusTerritory|FileFolderPlusRadiantWorld/.test(entry),
+ 'Plus opens the private instrument directory at every width')
+assert.ok(phoneCss.includes('.ff-machine-operation')&&phoneCss.includes('.ff-machine-console'),
+ 'Phone styles cover the owner console and selected instruments')
 assert.ok(renderer.includes("frameloop={interactive?'always':'demand'}")&&renderer.includes("style={interactive?undefined:{pointerEvents:'none'}}"),
  'The phone map renders on demand and leaves swipes to the page until Explore 3D is selected')
 assert.ok(terrain.includes('data-file-folder-live-equipment')&&terrain.includes('appearance.equipmentZones'),

@@ -1,0 +1,68 @@
+.ff-machine-console.ownerDesk{background:#f6f8fa;color:#172638;max-width:1160px;margin:auto;padding:0 0 5rem;font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+.ownerMast>header,.ownerMast>header small,.ownerMast>header a,.ownerSearch,.ownerPane article button,.ownerDesk>footer{display:flex;align-items:center;gap:8px}
+.ownerMast{position:sticky;top:0;z-index:10}
+.ownerMast>header{background:linear-gradient(110deg,#fff,#e0e5ea);padding:14px;border-bottom:1px solid #abb7c3;border-radius:14px 14px 0 0}
+.ownerMast>header img{border-radius:8px}
+.ownerMast>header small{text-transform:uppercase;font-size:11px;letter-spacing:.04em;font-weight:700}
+.ownerMast>header h1,.ownerPane article h2{font-weight:750;font-size:clamp(19px,2vw,26px);line-height:1.25}
+.ownerMast>header span,.ownerStatus{font-size:13px;color:#3e5165}
+.ownerMast>header nav{margin-left:auto;flex:none}
+.ownerMast>header a{border:1px solid #aebdcc;background:white;padding:9px;border-radius:8px;color:#1049ac;font-weight:700;min-height:44px}
+.ownerGrid{display:grid;grid-template-columns:175px minmax(0,1fr)}
+.ownerGrid>nav{background:#e6ebef;padding:12px;display:flex;flex-direction:column;gap:5px;align-self:start;position:sticky;top:105px}
+.ownerDesk .ownerGrid>nav button{transition:none!important;animation:none!important;min-height:46px;text-align:left;padding:8px 14px;font-weight:650;border-radius:6px}
+.ownerDesk .ownerGrid>nav>button[aria-pressed=false]{background:transparent!important;color:#203349!important;box-shadow:none!important}
+.ownerDesk .ownerGrid>nav>button[aria-pressed=true]{background:#1248a4!important;color:white!important;box-shadow:inset 4px 0 #80dcff!important}
+.ownerDesk :is(a,button,select,summary){cursor:pointer}
+.ownerDesk :focus-visible{outline:3px solid #9a4b06;outline-offset:2px}
+.ownerDesk :is(button,input,select,summary,a){scroll-margin-top:200px}
+@media(prefers-reduced-motion:reduce){.ownerDesk :is(button,select,a,input){transition:none!important;animation:none!important}}
+.ownerDesk .mobileCategory{display:none}
+.ownerPane{min-width:0;padding:20px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.ownerStatus{font-weight:600}
+.ownerSearch,.ownerPane>label select,.ownerFilters select{border:1px solid #96a5b4;background:white;border-radius:7px;min-height:44px;padding:0 10px;width:100%;font:600 16px system-ui;color:#142039;text-transform:none}
+.ownerSearch input{width:100%;min-width:0;font-weight:400;height:44px}
+.ownerSearch input::placeholder{color:#536175}
+.ownerPath{color:#1245a0;font-weight:650}
+.ownerFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ownerFilters label,.ownerPane>label{text-transform:uppercase;font-size:11px;letter-spacing:.06em;font-weight:750}
+.ownerFilters select,.ownerPane>label select{display:block;margin-top:4px}
+.ownerPane article{padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid #9aa7b2;border-radius:12px;background:linear-gradient(115deg,#fffffff0,#ecf0f4dd),url('/weave/materials/machined-aluminum.webp');box-shadow:0 4px 10px #263b5212,inset 0 2px 2px white}
+.ownerPane article button{padding:12px 18px;color:white;background:#104cc8;border-radius:7px;font-weight:700;justify-content:center}
+.ownerDesk>footer{flex-wrap:wrap;gap:0 18px;padding:0 18px}
+.ownerDesk>footer>*,.ownerIndex summary{min-height:44px;color:#154ca0;text-decoration:underline;font-weight:600;font-size:14px;line-height:44px}
+.ownerIndex{margin:0 18px}
+.ownerDesk .assemblyView{border:1px solid #99aab9;border-radius:12px;overflow:hidden;background:#f9fafb}
+.assemblyPair{display:grid;grid-template-columns:124px minmax(80px,190px) 124px;justify-content:center;align-items:center;text-align:center;padding:16px;background:linear-gradient(#ffffffdb,#e0e6ecbd),url('/weave/materials/machined-aluminum.webp')}
+.assemblyPair>:is(div:first-child,button){min-width:0;display:grid;justify-items:center;gap:8px;font-size:14px;line-height:1.25}
+.assemblyPair button b{color:#1248a4;text-decoration:underline}
+.assemblyPair [data-equipment-render]{width:100%;border:2px solid #8796a3;box-shadow:0 4px 5px #22345033,inset 0 0 0 3px white}
+.assemblyPair [data-equipment-photo]{max-width:100%!important}
+.assemblyPair .coupling{display:grid;align-content:center;gap:8px;padding-bottom:22px;font-weight:700;color:#3e5369;font-size:13px}
+.coupling i{height:4px;border-top:3px dashed #607287}
+[data-connected=true] .coupling i{height:12px;border:1px solid #3c5a61;background:linear-gradient(#456469,#eff7f9 28%,#4a7574 70%,#244146);box-shadow:0 2px 3px #26453330;position:relative}
+[data-connected=true] .coupling i::before,[data-connected=true] .coupling i::after{content:"";position:absolute;top:-6px;height:22px;width:9px;border-radius:2px;background:linear-gradient(#90623d,#ffdeb2,#8c5a35);border:1px solid #694832}
+[data-connected=true] .coupling i::before{left:-2px}
+[data-connected=true] .coupling i::after{right:-2px}
+[data-connected=true] .coupling{color:#005945}
+.assemblyView summary,.assemblyView details button,.assemblyView p,.assemblyView label{padding:12px;min-height:44px;border-top:1px solid #c7d1dc;font-size:14px}
+.assemblyView summary{cursor:pointer;font-weight:650}
+.assemblyView details div{max-height:185px;overflow:auto}
+.assemblyView details button,.assemblyView label{display:flex;align-items:center;justify-content:space-between;width:100%;color:#144da6}
+.assemblyView select{min-height:44px;max-width:55%;font-size:16px}
+@media(max-width:740px){
+ .ownerGrid{display:block}
+ .ownerGrid>nav,.ownerPane .ownerPath{display:none}
+ .ownerMast>header{padding:9px;gap:5px}
+ .ownerMast>header img{width:30px}
+ .ownerMast>header small{font-size:10px}
+ .ownerDesk .mobileCategory{display:flex;align-items:center;padding:7px 10px;gap:9px;background:#e9eef4;position:sticky;top:0;z-index:12}
+ .ownerDesk .mobileCategory select{min-height:44px;font-size:16px;font-weight:650;color:white;background:#1248a4;border-radius:6px;padding:0 6px;max-width:51%}
+ .ownerDesk .mobileCategory span{font-weight:650;font-size:13px}
+ .ownerDesk .ownerPane{padding:10px;gap:8px}
+ .ownerDesk .ownerPane article h2{font-size:17px}
+ .ownerDesk .ownerPane article p{font-size:13px}
+ .assemblyPair{padding:12px 7px;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr)}
+ .assemblyPair .coupling{font-size:12px}
+ .ownerDesk>footer{gap:0 10px}
+}

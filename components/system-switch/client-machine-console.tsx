@@ -1,7 +1,9 @@
 'use client'
 
+import {useState} from 'react'
+import {OwnerDirectory,type DirectorySelection} from './owner-directory'
 import Link from 'next/link'
-import {ArrowRight, Flame, Globe2, Hammer, Layers3, LockKeyhole, Workflow} from 'lucide-react'
+import {ArrowRight, Flame, Globe2, LockKeyhole, Workflow} from 'lucide-react'
 import {openEchoInWorkspace} from '@/lib/echo-workspace'
 import WebsiteOperatingInstrument from './website-operating-instrument'
 import {OperatingBay} from '@/components/world/operating-bay'
@@ -11,7 +13,7 @@ import type {EquipmentRecord} from '@/lib/file-folder-equipment'
 
 export type MachineStation='command'|'blueprints'|'materials'|'parts'|'formation'|'boost'|'systems'|'connections'|'flame'|'commerce'|'enterprise'|'library'|'sound'
 type Station={key:MachineStation;label:string;equipment:EquipmentRecord;description:string;metric?:string}
-type Props={name:string;ownerName:string;fileNumber:string;tier:string;blueprints:number;inventory:number;building:number;systems:number;connections:number;doorState:string;buildPower:number;visible:(key:MachineStation)=>boolean;onEnter:(key:MachineStation)=>void;onTerritory:()=>void}
+type Props={world:any;selection:DirectorySelection;select:(next:DirectorySelection)=>void;name:string;ownerName:string;fileNumber:string;tier:string;blueprints:number;inventory:number;building:number;systems:number;connections:number;doorState:string;buildPower:number;visible:(key:MachineStation)=>boolean;onEnter:(key:MachineStation,id?:string)=>void}
 
 export default function ClientMachineConsole(p:Props){
  const stations:Station[]=[
@@ -45,17 +47,25 @@ export default function ClientMachineConsole(p:Props){
 
  const forms:Record<ReturnType<typeof equipmentForm>,MachineForm>={gateway:'gateway',interface:'console',data:'records',network:'network',power:'cycle',precision:'console',media:'media',automation:'flame',facility:'assembly',material:'logistics'}
  const hostingInstrument=<div className="ff-machine-host"><div className="ff-machine-section-title"><Globe2 className="size-5"/><div><h2>Publish and host</h2><p>Make authorized systems public without exposing your operating records.</p></div></div><WebsiteOperatingInstrument fileNumber={p.fileNumber} showHardware={standard}/><div className="ff-machine-links mt-3">
-   <Link href="/client/system-store">System Store release <ArrowRight className="size-4"/></Link><Link href="/market">Public Customer Market <ArrowRight className="size-4"/></Link>
+   <Link href="/client/system-store">System Store release <ArrowRight className="size-4"/></Link><Link prefetch={false} href="/market">Public Customer Market <ArrowRight className="size-4"/></Link>
   </div></div>
- return <section className="ff-machine-console" aria-label="Your private mechanized File Folder" data-mechanized-owner-console data-machine-tier={p.tier}>
-  <div className="ff-machine-top"><img src="/weave-app-icons/presence-20261222-192.png" alt="Weave" width={54} height={54}/><div className="min-w-0"><p>{standard?'STANDARD FILE FOLDER':('WEAVE OF PRESENCE LTD · '+p.tier.toUpperCase())}</p><h1>{p.name}</h1><p className="ff-machine-id">File Number: {p.fileNumber}</p>{standard&&<p className="ff-machine-owner">Owner: {p.ownerName}</p>}</div><span className="ff-machine-lock"><LockKeyhole className="size-4"/>Private</span></div>
-  {standard&&<nav className="ff-standard-primary-rail" aria-label="Primary File Folder instruments">
-   {p.visible('blueprints')&&<button type="button" onClick={()=>p.onEnter('blueprints')}><Hammer size={19}/><span>Build</span></button>}
-   <Link href="/client/website-studio"><Globe2 size={19}/><span>Website</span></Link>
-   {p.visible('systems')&&<button type="button" onClick={()=>p.onEnter('systems')}><Layers3 size={19}/><span>Systems</span></button>}
+ const [inspect,setInspect]=useState(false)
+ return <section className="ff-machine-console ownerDesk" aria-label="Private File Folder" data-mechanized-owner-console data-machine-tier={p.tier}>
+  <OwnerDirectory identity={<header>
+   <img src="/weave-app-icons/presence-20261222-192.png" alt="Weave" width="40" height="40"/>
+   <div><small><LockKeyhole size={13}/> Private · {p.tier} · {p.fileNumber}</small><h1>{p.name}</h1><span>Owner: {p.ownerName}</span></div>
+   <nav aria-label="Primary File Folder instruments">
    <Link href="/flame" onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&openEchoInWorkspace())event.preventDefault()}}><Flame size={19}/><span>Echo</span></Link>
-  </nav>}
-  <div className="ff-machine-metrics" aria-label="Recorded status"><div><b>{p.building}</b><span>Building</span></div><div><b>{p.systems}</b><span>Active systems</span></div><div><b>×{p.buildPower.toFixed(2)}</b><span>Build power</span></div><div data-door-observed={p.doorState==='Selling enabled'?'selling':'not-confirmed'}><b>{p.doorState}</b><span>Customer Door</span></div></div>
+   </nav>
+  </header>}
+   stations={visibleStations} world={p.world} selection={p.selection} select={p.select} enter={p.onEnter}
+   hosting={hostingInstrument} building={p.building} systems={p.systems} power={p.buildPower} door={p.doorState}/>
+  <footer>
+   <Link href="/client/website-studio">Website Studio</Link>
+   <button type="button" onClick={()=>p.select({id:'website'})}>Publish and host</button>
+   <button type="button" aria-expanded={inspect} onClick={()=>setInspect(!inspect)}>Inspect machinery</button>
+  </footer>
+  <details className="ownerIndex"><summary>All instruments</summary>
   {standard&&<section data-standard-operating-line className="ff-standard-line" aria-label="Standard File Folder working mechanisms">
    <div className="ff-machine-section-title"><Workflow className="size-5"/><div><h2>Build & operate</h2><p>Choose a real instrument to continue your work.</p></div></div>
    <nav className="ff-machine-direct-rail ff-construction-line" aria-label="Construction line">
@@ -66,12 +76,11 @@ export default function ClientMachineConsole(p:Props){
     {visibleStations.filter(s=>!construction.includes(s.key)).map(stationControl)}
    </nav>
   </section>}
-  {standard&&hostingInstrument}
-  <div className="ff-machine-bed"><div className="ff-machine-section-title"><Workflow className="size-5"/><div><h2>{standard?'Inspect the operating machinery':'Mechanized operating platform'}</h2><p>Blueprint → materials → assembly → systems → operations</p></div></div>
+  {!standard&&<nav className="ff-machine-direct-rail" aria-label="Direct File Folder instruments">{visibleStations.map(stationControl)}</nav>}
+  </details>
+  {inspect&&<div className="ff-machine-bed"><div className="ff-machine-section-title"><Workflow className="size-5"/><div><h2>{standard?'Inspect the operating machinery':'Mechanized operating platform'}</h2><p>Blueprint → materials → assembly → systems → operations</p></div></div>
    <OperatingBay scope="file-folder" label="File Folder operating chamber" stations={visibleStations.map(s=>({id:s.key,name:s.label,form:forms[equipmentForm(s.equipment)],description:s.description,note:s.metric}))} onOpen={id=>p.onEnter(id as MachineStation)}/>
-   {!standard&&<nav className="ff-machine-direct-rail" aria-label="Direct File Folder instruments">{visibleStations.map(stationControl)}</nav>}
-  </div>
-  {!standard&&hostingInstrument}
-  <button type="button" className="ff-machine-secondary" onClick={p.onTerritory}>Explore original territory view</button>
+
+  </div>}
  </section>
 }
