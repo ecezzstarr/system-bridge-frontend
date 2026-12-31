@@ -24,7 +24,8 @@ async function run(){
     await c.query(`INSERT INTO weave_flame_usage_purchases VALUES(NOW()-INTERVAL '1 second',300,$1,$4,300,20,'go'),(NOW()-INTERVAL '1 day',1200,$2,$4,900,60,'plus'),(NOW()-INTERVAL '15 day',6000,$3,$4,3900,260,'pro')`,[p1,p2,p3,one])
     const meta=JSON.stringify({source:'flame_usage_purchase',purchaseId:p1})
     await c.query("INSERT INTO ledger_entries VALUES($1,'fee','Flame Coin',20,100,80,$3::jsonb),($2,'earning','Flame Coin',20,100,120,$3::jsonb)",[one,treasury,meta])
-    const helper={exports:{}};const hs=ts.transpileModule(fs.readFileSync('lib/flame-provider-report.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('module','exports','require',hs)(helper,helper.exports,require)
+    const config={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('lib/flame-treasury.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(config,config.exports,require)
+    const helper={exports:{}};const hs=ts.transpileModule(fs.readFileSync('lib/flame-provider-report.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('module','exports','require',hs)(helper,helper.exports,k=>k==='@/lib/flame-treasury'?config.exports:require(k))
     const check=await helper.exports.readFlameProviderRevenue(c,14,new Date((await c.query('SELECT NOW() AS at')).rows[0].at))
     assert.equal(check.reconciled_purchases,'1');assert.equal(check.unmatched_purchases,'1');assert.equal(check.usd_cents,'300');assert.equal(check.amount_trx,'20')
     assert.deepEqual(check.plans,[{plan:'go',packs:'1',units:'300',usd_cents:'300',amount_trx:'20'}])
@@ -33,11 +34,25 @@ async function run(){
     const blocked=await helper.exports.readFlameProviderRevenue(c,14,new Date((await c.query('SELECT NOW() AS at')).rows[0].at))
     assert.equal(blocked.reconciled_purchases,'0');assert.equal(blocked.unmatched_purchases,'2')
     await c.query("DELETE FROM ledger_entries WHERE balance_before=120 AND entry_type='earning'")
+    // New destination is attributed to the actual matched purchase, not to an
+    // arbitrary current wallet. Legacy evidence remains reconciled.
+    const newMeta=JSON.stringify({source:'flame_usage_purchase',purchaseId:p2,settlementAccountFingerprint:require('node:crypto').createHash('sha256').update('flame-settlement:'+two).digest('hex')})
+    await c.query("INSERT INTO ledger_entries VALUES($1,'fee','Flame Coin',60,100,40,$3::jsonb),($2,'earning','Flame Coin',60,100,160,$3::jsonb)",[one,two,newMeta])
+    const both=await helper.exports.readFlameProviderRevenue(c,14,new Date((await c.query('SELECT NOW() AS at')).rows[0].at))
+    assert.equal(both.reconciled_purchases,'2');assert.equal(both.usd_cents,'1200')
+    await c.query("UPDATE ledger_entries SET metadata=jsonb_set(metadata,'{settlementAccountFingerprint}',to_jsonb($2::text)) WHERE metadata->>'purchaseId'=$1 AND entry_type='earning'",[p2,treasury])
+    const mismatch=await helper.exports.readFlameProviderRevenue(c,14,new Date((await c.query('SELECT NOW() AS at')).rows[0].at))
+    assert.equal(mismatch.reconciled_purchases,'1');assert.equal(mismatch.unmatched_purchases,'1')
+    await c.query("DELETE FROM ledger_entries WHERE metadata->>'purchaseId'=$1",[p2])
+    await c.query('CREATE TEMP TABLE users(id uuid PRIMARY KEY,role text,is_active boolean)')
+    await c.query('CREATE TEMP TABLE wallets(user_id uuid,balance_trx numeric,is_primary boolean)')
+    await c.query("INSERT INTO users VALUES($1,'admin',true)",[treasury])
+    await c.query("INSERT INTO wallets VALUES($1,0,true)",[treasury])
     await c.query("INSERT INTO notifications VALUES($1,false,'PRIVATE THIS INBOX'),($1,true,'READ'),($2,false,'PRIVATE OTHER INBOX')",[one,two])
     const m={exports:{}}
     const src=ts.transpileModule(fs.readFileSync('app/api/admin/flame-provider/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
     new Function('module','exports','require',src)(m,m.exports,k=>({
-      'next/server':{NextResponse},'@/lib/auth-api':{getAuthUser:r=>r.user},'@/lib/flame-provider-report':helper.exports,
+      'next/server':{NextResponse},'@/lib/auth-api':{getAuthUser:r=>r.user},'@/lib/flame-provider-report':helper.exports,'@/lib/flame-treasury':config.exports,
       '@/lib/db':{getPool:()=>({query:(...args)=>{queries++;assert.match(args[0],/^(?:SELECT |WITH dates AS)/);if(unavailable&&args[0].includes('weave_flame_usage_purchases'))throw Object.assign(Error('fixture'),{code:'42P01'});return c.query(...args)}})},
     })[k])
     const call=async user=>m.exports.GET({user})
@@ -49,7 +64,7 @@ async function run(){
     assert.match(response.headers.get('cache-control'),/no-store/)
     const first=await response.json()
     assert.deepEqual({days:first.days,usage:first.usage,prepaid:first.prepaid,inbox:first.inbox},{days:14,usage:{completed:'2',used_units:'6',released_units:'3',reserved_units:'2'},prepaid:{purchases:'2',purchased_units:'1500'},inbox:{unread:'1'}})
-    assert.equal(first.revenue.usd_cents,'300');assert.equal(first.revenue.unmatched_purchases,'1');assert.ok(first.activities.some(a=>a.activity==='model_reply'&&a.units_used==='5'));assert.ok(!JSON.stringify(first).includes(one))
+    assert.equal(first.settlement,'ready');assert.equal(first.revenue.usd_cents,'300');assert.equal(first.revenue.unmatched_purchases,'1');assert.ok(first.activities.some(a=>a.activity==='model_reply'&&a.units_used==='5'));assert.ok(!JSON.stringify(first).includes(one))
     await c.query('UPDATE notifications SET is_read=true WHERE user_id=$1',[two])
     assert.equal((await (await call({role:'admin',id:two})).json()).inbox.unread,'0')
     unavailable=true

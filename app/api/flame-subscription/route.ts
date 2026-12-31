@@ -1,6 +1,8 @@
 import {NextRequest,NextResponse} from 'next/server'
+import {getPool} from '@/lib/db'
+import {flameTreasuryState} from '@/lib/flame-treasury'
 import {getAuthUser} from '@/lib/auth-api'
-import {buyFlamePack,flamePlanQuotes,flameUsageStatus,readFlamePurchase,flameWalletBalance} from '@/lib/flame-usage'
+import {buyFlamePack,flamePlanQuotes,flameUsageStatus,readFlamePurchase,readRecentFlamePurchases,flameWalletBalance} from '@/lib/flame-usage'
 import {notifyFlameProviderPurchase} from '@/lib/flame-provider-notifications'
 export const dynamic='force-dynamic'
 const reply=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
@@ -15,10 +17,11 @@ export async function GET(request:NextRequest){
    if(purchase&&user.role!=='admin')await notifyFlameProviderPurchase(purchase.id,user.id)
    return reply({purchase,subscription})
   }
-  const walletBalance=await flameWalletBalance(user.id).catch(()=>null)
+  const [walletBalance,purchases]=await Promise.all([flameWalletBalance(user.id).catch(()=>null),readRecentFlamePurchases(user.id).catch(()=>null)])
   let quoteError:string|null=null
-  const quotes=user.role==='admin'?[]:await flamePlanQuotes().catch(()=>{quoteError='Live USD valuation unavailable. Your usage balance is available; refresh to retry checkout.';return []})
-  return reply({subscription,quotes,quoteError,walletBalance})
+  const settlementReady=user.role==='admin'||await flameTreasuryState(getPool())==='ready'
+  const quotes=user.role==='admin'||!settlementReady?[]:await flamePlanQuotes().catch(()=>{quoteError='Live USD valuation unavailable. Your usage balance is available; refresh to retry checkout.';return []})
+  return reply({subscription,quotes,quoteError,walletBalance,settlementReady,purchases})
  }catch{return reply({error:'Flame subscription is unavailable'},503)}
 }
 export async function POST(request:NextRequest){

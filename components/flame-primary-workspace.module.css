@@ -303,6 +303,10 @@
  .workspace[data-flame-primary-workspace=agent][data-flame-view] .workspaceTools:has(a) {align-items:stretch}
  .workspace[data-flame-primary-workspace=agent][data-flame-view] .workspaceTools a.secondaryAction {flex:0 0 3.5rem}
  .workspace[data-flame-primary-workspace=agent][data-flame-view] .workspaceTools:has(a) button svg {display:none}
+ /* Keep the long account-package label on its own row, preserving compact
+    Food and workshop instruments and a readable 44px target on phones. */
+ .workspace[data-flame-view] .workspaceTools:has([data-returning-staff-entry]) {flex-wrap:wrap}
+ .workspace[data-flame-view] .workspaceTools a.secondaryAction[data-returning-staff-entry] {flex:1 0 100%}
  .workbench {padding:.15rem .25rem .35rem}
  .workspace[data-flame-view] {padding:.2rem;gap:.25rem}
  .workspace[data-flame-view] .frontage {padding:.1rem .2rem}

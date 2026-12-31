@@ -2,10 +2,11 @@
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
+import type {FlameTreasuryState} from '@/lib/flame-treasury'
 import type {readFlameProviderRevenue,readFlameProviderActivities} from '@/lib/flame-provider-report'
 import {FLAME_USAGE_COST,FLAME_PLANS} from '@/lib/flame-usage-policy'
 
-type Overview={days:number;usage:{completed:string;used_units:string;released_units:string;reserved_units:string}|null;prepaid:{purchases:string;purchased_units:string}|null;inbox:{unread:string}|null;revenue:Awaited<ReturnType<typeof readFlameProviderRevenue>>|null;activities:Awaited<ReturnType<typeof readFlameProviderActivities>>|null}
+type Overview={days:number;settlement?:FlameTreasuryState;usage:{completed:string;used_units:string;released_units:string;reserved_units:string}|null;prepaid:{purchases:string;purchased_units:string}|null;inbox:{unread:string}|null;revenue:Awaited<ReturnType<typeof readFlameProviderRevenue>>|null;activities:Awaited<ReturnType<typeof readFlameProviderActivities>>|null}
 const style='min-w-0 rounded-lg border border-[#b69a65] bg-[#fffdf6] p-4 text-[#142439]'
 const link='inline-flex min-h-11 items-center text-sm font-semibold text-[#19344e] underline'
 const show=(value:string)=>new Intl.NumberFormat('en-NG').format(BigInt(value))
@@ -67,6 +68,10 @@ export default function FlameProviderOverview(){
         <p className="mt-2 text-sm">{data.inbox?show(data.inbox.unread)+' unread in-app notifications':'Inbox count unavailable.'}</p>
         <p className="mt-3 text-xs">Includes all your Administrations notices, not just Flame. It does not certify delivery to a phone.</p>
       </article>
+    </section>}
+    {data&&<section className={style} aria-label="Flame checkout readiness"><h2 className="font-bold">Flame checkout readiness</h2>
+      <p className="mt-2" role="status">{data.settlement==='ready'?'Ready · verified active Administrations account and unique primary settlement wallet.':data.settlement==='configuration_invalid'?'Blocked · the approved settlement destination configuration is invalid.':data.settlement==='identity_unavailable'?'Blocked · the configured settlement identity is not an active Administrations account.':data.settlement==='primary_wallet_unavailable'?'Blocked · the configured settlement identity needs one usable primary wallet.':'Settlement readiness could not be verified.'}</p>
+      {data.settlement!=='ready'&&<p className="mt-2 text-sm">Purchases remain blocked before debit. Administrations must verify the intended company settlement account before correcting its configuration. Do not ask users to deposit again.</p>}
     </section>}
     {data&&<section className={style} aria-label="Recorded Flame provider income"><h2 className="text-xl font-bold">Provider income · verified internal settlement</h2>
       <p className="mt-2 text-sm">Only purchases with matching wallet debit and company ledger credit are counted. These are gross internal settlements, not external cash withdrawals or profit.</p>

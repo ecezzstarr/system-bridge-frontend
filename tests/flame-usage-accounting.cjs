@@ -7,7 +7,8 @@ async function run(){
  const user='10000000-0000-4000-8000-000000000001',admin='10000000-0000-4000-8000-000000000002',other='10000000-0000-4000-8000-000000000003'
  const treasury='be4f0618-d666-4e13-ae8f-13c986784ff7'
  const req='20000000-0000-4000-8000-000000000001',next='20000000-0000-4000-8000-000000000002'
- const realFetch=global.fetch
+ const realFetch=global.fetch,oldTreasury=process.env.FLAME_TREASURY_USER_ID
+ delete process.env.FLAME_TREASURY_USER_ID
  let usageReads=0,rateReads=0
  try{
   const exec=pglite?db.exec.bind(db):db.query.bind(db)
@@ -30,14 +31,48 @@ async function run(){
   }
   function load(path,deps){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('module','exports','require',js)(m,m.exports,n=>deps[n]||require(n));return m.exports}
   const policy=load('lib/flame-usage-policy.ts',{})
-  const fn=load('lib/flame-usage.ts',{'next/server':{NextResponse:Response},'@/lib/db':{sql,getPool:()=>({query:q,connect:async()=>({query:q,release(){}})})},'@/lib/flame-usage-policy':policy})
+  const treasuryConfig=load('lib/flame-treasury.ts',{})
+ const fn=load('lib/flame-usage.ts',{'next/server':{NextResponse:Response},'@/lib/db':{sql,getPool:()=>({query:q,connect:async()=>({query:q,release(){}})})},'@/lib/flame-usage-policy':policy,'@/lib/flame-treasury':treasuryConfig})
   global.fetch=async()=>{rateReads++;return Response.json({tron:{usd:1}})}
   assert.equal((await fn.reserveFlameUsage(admin,'admin','native_reply')).id,null)
   await assert.rejects(fn.buyFlamePack(admin,'admin',req,'go',300,3),/exempt/)
   assert.equal(rateReads,0)
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'ready')
+  // Reproduce the reported missing primary settlement wallet with funded buyer.
+  await db.query('UPDATE wallets SET is_primary=false WHERE user_id=$1',[treasury])
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'primary_wallet_unavailable')
+  await assert.rejects(fn.buyFlamePack(user,'agent',req,'go',300,3),/Company settlement wallet unavailable/)
+  assert.equal(Number((await db.query('SELECT balance_trx FROM wallets WHERE user_id=$1',[user])).rows[0].balance_trx),100)
+  assert.equal(Number((await db.query('SELECT COUNT(*) AS n FROM ledger_entries')).rows[0].n),0)
+  assert.equal(Number((await db.query('SELECT COUNT(*) AS n FROM weave_flame_usage_purchases')).rows[0].n),0)
+  assert.equal(Number((await db.query('SELECT COUNT(*) AS n FROM weave_flame_usage_accounts')).rows[0].n),0)
+  process.env.FLAME_TREASURY_USER_ID=other
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'identity_unavailable')
+  await assert.rejects(fn.buyFlamePack(user,'agent',req,'go',300,3),/Company settlement wallet unavailable/)
+  process.env.FLAME_TREASURY_USER_ID='invalid'
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'configuration_invalid')
+  await assert.rejects(fn.buyFlamePack(user,'agent',req,'go',300,3),/Company settlement wallet unavailable/)
+  process.env.FLAME_TREASURY_USER_ID=admin
+  await db.query('UPDATE users SET is_active=false WHERE id=$1',[admin])
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'identity_unavailable')
+  await assert.rejects(fn.buyFlamePack(user,'agent',req,'go',300,3),/Company settlement wallet unavailable/)
+  await db.query('UPDATE users SET is_active=true WHERE id=$1',[admin])
+  await db.query('INSERT INTO wallets VALUES(gen_random_uuid(),$1,0,true,NOW())',[admin])
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'primary_wallet_unavailable')
+  await assert.rejects(fn.buyFlamePack(user,'agent',req,'go',300,3),/Company settlement wallet unavailable/)
+  await db.query('DELETE FROM wallets WHERE user_id=$1 AND balance_trx=0',[admin])
+  assert.equal(await treasuryConfig.flameTreasuryState({query:q}),'ready')
   const bought=await fn.buyFlamePack(user,'agent',req,'go',300,3)
   assert(!bought.replayed)
+  assert.equal(Number((await db.query('SELECT balance_trx FROM wallets WHERE user_id=$1',[admin])).rows[0].balance_trx),103)
+  assert.equal(Number((await db.query('SELECT balance_trx FROM wallets WHERE user_id=$1',[treasury])).rows[0].balance_trx),100)
+  const markers=(await db.query("SELECT metadata->>'settlementAccountFingerprint' AS destination FROM ledger_entries")).rows
+  assert.equal(markers.length,2);assert(markers.every(m=>m.destination===require('node:crypto').createHash('sha256').update('flame-settlement:'+admin).digest('hex')))
+  assert.equal((await fn.readRecentFlamePurchases(user)).length,1)
+  assert.deepEqual(await fn.readRecentFlamePurchases(other),[])
+  process.env.FLAME_TREASURY_USER_ID='invalid'
   assert((await fn.buyFlamePack(user,'agent',req,'go',300,3)).replayed)
+  process.env.FLAME_TREASURY_USER_ID=admin
   await assert.rejects(fn.buyFlamePack(user,'agent',req,'plus',900,9),/different plan/)
   assert.equal(Number((await db.query('SELECT balance_trx FROM wallets WHERE user_id=$1',[user])).rows[0].balance_trx),97)
   assert.equal(Number((await db.query('SELECT COUNT(*) AS n FROM ledger_entries')).rows[0].n),2)
@@ -60,6 +95,6 @@ async function run(){
   await assert.rejects(fn.buyFlamePack(user,'agent',next,'go',300,3),/current eligible account/)
   assert.equal(Number((await db.query('SELECT COUNT(*) AS n FROM weave_flame_usage_purchases')).rows[0].n),1)
   console.log('PASS: Flame atomic usage snapshot, exact purchase replay, exemption, role-change safety and once-only settlement')
- }finally{global.fetch=realFetch;await (pglite?db.close():db.end())}
+ }finally{global.fetch=realFetch;if(oldTreasury===undefined)delete process.env.FLAME_TREASURY_USER_ID;else process.env.FLAME_TREASURY_USER_ID=oldTreasury;await (pglite?db.close():db.end())}
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

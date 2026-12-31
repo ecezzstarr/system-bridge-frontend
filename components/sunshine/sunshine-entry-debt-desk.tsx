@@ -59,7 +59,7 @@ export function SunshineEntryDebtDesk({token,admin}:{token:string;admin:boolean}
      </div>}
    </div>}
    {data&&!admin&&<>
-     {data.debt?.hasDebt?<p className="text-sm">Verified outstanding entry debt: <strong>{data.debt.remaining} TRX</strong></p>:<p className="text-sm text-muted-foreground">{data.debt?'No outstanding entry debt.':'No reconciled entry loan was found. Do not take another loan to qualify; ask Administrations to review your original record.'}</p>}
+     {data.debt?.hasDebt?<p className="text-sm">Verified outstanding entry debt: <strong>{data.debt.remaining} TRX</strong></p>:<p className="text-sm text-muted-foreground">{data.debt?'No outstanding entry debt.':'No reconciled entry loan was found. Administrations must review your original entry record before a new package request can proceed. Do not take another loan, make an additional payment, or complete a Sunshine task to qualify.'}</p>}
      {data.published&&data.debt&&!data.packages.length&&<form onSubmit={e=>{e.preventDefault();void act({action:'request',reason,evidenceReference:evidence})}} className="space-y-3">
        <label className="block text-sm">State why you are returning to Weave and your previous staff participation<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)} minLength={12} maxLength={1200} required rows={4}/></label>
        <label className="block text-sm">Previous staff proof or reference<textarea className={field} value={evidence} onChange={e=>setEvidence(e.target.value)} minLength={6} maxLength={240} required rows={2} placeholder="Previous verified staff ID, account or receipt reference"/></label>

@@ -1,7 +1,7 @@
 /** Read-only company financial evidence. Never return an identity, payment
- * reference, balance or conversation. The existing treasury is the same
- * settlement account used atomically by buyFlamePack in flame-usage.ts. */
-const treasury='be4f0618-d666-4e13-ae8f-13c986784ff7'
+ * reference, balance or conversation. Historic unmarked records retain the
+ * legacy destination; new purchases record their actual authorized destination. */
+import {LEGACY_FLAME_TREASURY} from '@/lib/flame-treasury'
 type Query={query:(text:string,args?:any[])=>Promise<{rows:any[]}>}
 export async function readFlameProviderRevenue(db:Query,days=14,at=new Date()){
  const {rows:[row]}=await db.query(`WITH dates AS (
@@ -16,14 +16,17 @@ export async function readFlameProviderRevenue(db:Query,days=14,at=new Date()){
    AND p.units>0 AND p.usd_cents>0 AND p.amount_trx>0 AND p.user_id<>$3::uuid
  ), purchases AS (
  SELECT p.created_at,p.units,p.usd_cents,p.amount_trx,p.plan,
-   count(l.user_id) FILTER(WHERE l.user_id=p.user_id AND l.entry_type='fee')=1
-   AND count(l.user_id) FILTER(WHERE l.user_id=$3::uuid AND l.entry_type='earning')=1
+   count(l.user_id)=2
+   AND count(DISTINCT coalesce(l.metadata->>'settlementAccountFingerprint',encode(sha256(convert_to('flame-settlement:'||$3::text,'UTF8')),'hex')))=1
    AND count(l.user_id) FILTER(WHERE l.user_id=p.user_id AND l.entry_type='fee'
     AND l.currency IN ('Flame Coin','TRX') AND l.amount=p.amount_trx AND l.balance_before-l.balance_after=p.amount_trx)=1
-   AND count(l.user_id) FILTER(WHERE l.user_id=$3::uuid AND l.entry_type='earning'
-    AND l.currency IN ('Flame Coin','TRX') AND l.amount=p.amount_trx AND l.balance_after-l.balance_before=p.amount_trx)=1 AS reconciled
+   AND count(l.user_id) FILTER(WHERE l.user_id<>p.user_id
+    AND (CASE WHEN l.metadata->>'settlementAccountFingerprint' IS NULL THEN l.user_id=$3::uuid
+      ELSE l.metadata->>'settlementAccountFingerprint'=encode(sha256(convert_to('flame-settlement:'||l.user_id::text,'UTF8')),'hex') END)
+    AND l.entry_type='earning' AND l.currency IN ('Flame Coin','TRX')
+    AND l.amount=p.amount_trx AND l.balance_after-l.balance_before=p.amount_trx)=1 AS reconciled
  FROM relevant p LEFT JOIN ledger_entries l ON l.metadata->>'source'='flame_usage_purchase'
-   AND l.metadata->>'purchaseId'=p.id::text AND l.user_id IN (p.user_id,$3::uuid)
+   AND l.metadata->>'purchaseId'=p.id::text
  GROUP BY p.id,p.created_at,p.units,p.usd_cents,p.amount_trx,p.plan,p.user_id
  ) SELECT d.month,
  (SELECT count(*)::text FROM purchases WHERE created_at>=d.recent AND reconciled) AS reconciled_purchases,
@@ -37,7 +40,7 @@ export async function readFlameProviderRevenue(db:Query,days=14,at=new Date()){
  (SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.plan),'[]'::jsonb) FROM (
     SELECT plan,count(*)::text AS packs,sum(usd_cents)::text AS usd_cents,sum(amount_trx)::text AS amount_trx,sum(units)::text AS units
     FROM purchases WHERE created_at>=d.recent AND reconciled GROUP BY plan
- ) q) AS plans FROM dates d`,[at.toISOString(),days,treasury])
+ ) q) AS plans FROM dates d`,[at.toISOString(),days,LEGACY_FLAME_TREASURY])
  if(!row)throw Error('Flame revenue evidence unavailable')
  return row as {month:string;reconciled_purchases:string;unmatched_purchases:string;usd_cents:string;amount_trx:string;month_purchases:string;month_unmatched:string;month_usd_cents:string;month_trx:string;plans:{plan:string;packs:string;units:string;usd_cents:string;amount_trx:string}[]}
 }

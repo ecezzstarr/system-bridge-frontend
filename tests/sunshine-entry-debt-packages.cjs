@@ -5,7 +5,34 @@ function load(path,deps={}){
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:id=>{if(!(id in deps))throw Error(id);return deps[id]}})
  return module.exports
 }
+const packagePath='/weave/lifestyles/sunshine/presence'
+function assertPackageNavigation(){
+ const agent=load('lib/agent-workplace-catalog.ts')
+ const bridger=load('lib/bridger-workplace-catalog.ts')
+ const admins=load('lib/admin-workplace-catalog.ts')
+ const directory=load('lib/department-buildings.ts',{
+  '@/lib/agent-workplace-catalog':agent,'@/lib/admin-workplace-catalog':admins,
+  '@/lib/weave-action-search':{departmentRedirectTarget:()=>null,getWeaveSearchDirectory:role=>{
+   const entries=role==='agent'?agent.AGENT_SPACES.flatMap(space=>space.stations.map(station=>({title:station.title,href:station.href,department:space.title,access:station.access}))):
+    role==='bridger'?bridger.BRIDGER_WORKPLACE_SPACES.flatMap(space=>space.places.map(place=>({title:place.label,href:place.href,department:space.name,access:place.access}))):[]
+   return entries
+  }},
+  '@/lib/weave-page-directory':{weavePageCopyForPath:()=>null},
+  '@/lib/weave-native-blueprint':load('lib/weave-native-blueprint.ts')
+ })
+ for(const department of ['hope','stability']){
+  const door=directory.departmentBuildings(department,[packagePath])
+  assert.equal(door.length,1,'one canonical package doorway in '+department)
+  assert.equal(door[0].href,packagePath)
+  assert.equal(door[0].title,'Sunshine · Returning staff package')
+  assert(!['lifestyle','approval'].includes(door[0].access),'no paid Lifestyle or appointment gate on entry')
+  assert.equal(directory.departmentBuildings(department,[]).length,0,'unregistered pages are not invented')
+ }
+ assert.equal(directory.departmentBuildings('dream-lovely',[packagePath]).length,0,'no staff package in client department')
+}
+
 async function main(){
+ assertPackageNavigation()
  assert(process.env.WEAVE_PGLITE_MODULE||process.env.WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL,'Use isolated test PostgreSQL only')
  const embedded=Boolean(process.env.WEAVE_PGLITE_MODULE)
  const raw=embedded?new (require(process.env.WEAVE_PGLITE_MODULE).PGlite)():new (require('pg').Client)({connectionString:process.env.WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL})
@@ -157,6 +184,15 @@ async function main(){
   assert.equal((await call(other,{action:'claim',id:otherId,confirmClaim:true})).status,409)
   assert.equal((await get(other)).body.packages[0].state,'issued')
   assert.equal((await db.query('SELECT user_id FROM bridger_agentic_purchases WHERE user_id=$1',[other.id])).rows.length,0)
+  // Revert the purely synthetic unreconciled balance; a newly issued Bridger
+  // with the original verified loan can now explicitly claim, like an Agent.
+  await db.query('UPDATE wallets SET balance_trx=-6 WHERE user_id=$1',[other.id])
+  assert.equal((await call(other,{action:'claim',id:otherId,confirmClaim:true})).status,200)
+  assert.equal((await call(other,{action:'claim',id:otherId,confirmClaim:true})).body.alreadyRecorded,true)
+  assert.equal((await db.query('SELECT balance_trx::text FROM wallets WHERE user_id=$1',[other.id])).rows[0].balance_trx,'0.00000000')
+  assert.equal((await access.getLifestyleAccess(other.id)).active,true)
+  assert.equal((await purchase.purchaseAgenticBridger(other.id)).alreadyOwned,true)
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM ledger_entries WHERE user_id=$1 AND metadata->>\'source\'=\'sunshine_entry_debt_relief\'',[other.id])).rows[0].n,1)
   console.log('PASS: restricted role; explicit, idempotent Administration publication with no automatic financial entitlement; existing claims preserved; verified request/issue/claim; owner authorization; partial prior repayment; no spendable bonus; permanent attainment; replay safety.')
  }finally{await db.exec(`ROLLBACK; RESET ROLE; SET search_path TO public; DROP SCHEMA IF EXISTS ${namespace} CASCADE; DROP ROLE IF EXISTS ${role};`).catch(()=>{});if(embedded)await raw.close();else await raw.end()}
 }

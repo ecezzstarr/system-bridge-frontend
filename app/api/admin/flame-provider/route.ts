@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server'
+import {flameTreasuryState} from '@/lib/flame-treasury'
 import {getAuthUser} from '@/lib/auth-api'
 import {getPool} from '@/lib/db'
 import {readFlameProviderRevenue,readFlameProviderActivities} from '@/lib/flame-provider-report'
@@ -20,7 +21,7 @@ export async function GET(request:NextRequest){
     catch(error){console.error('[Flame Provider overview]',name,(error as {code?:string})?.code??'unavailable');return null}
   }
   const observed=new Date()
-  const [usage,prepaid,inbox,revenue,activities]=await Promise.all([
+  const [usage,prepaid,inbox,revenue,activities,settlement]=await Promise.all([
     aggregate('usage',`SELECT COUNT(*) FILTER (WHERE status='used' AND completed_at BETWEEN ${recent} AND NOW())::text AS completed,
       COALESCE(SUM(units) FILTER (WHERE status='used' AND completed_at BETWEEN ${recent} AND NOW()),0)::text AS used_units,
       COALESCE(SUM(units) FILTER (WHERE status='released' AND completed_at BETWEEN ${recent} AND NOW()),0)::text AS released_units,
@@ -32,6 +33,7 @@ export async function GET(request:NextRequest){
     aggregate('inbox',`SELECT COUNT(*)::text AS unread FROM notifications WHERE user_id=$1::uuid AND is_read=false`,[user.id]),
     readFlameProviderRevenue(pool,days,observed).catch(()=>null),
     readFlameProviderActivities(pool,days,observed).catch(()=>null),
+    flameTreasuryState(pool),
   ])
-  return NextResponse.json({days,usage,prepaid,inbox,revenue,activities},{headers})
+  return NextResponse.json({days,usage,prepaid,inbox,revenue,activities,settlement},{headers})
 }

@@ -13,6 +13,7 @@ async function withRole(role,work){
  },role)
  let record=role==='admin'?{...pkg}:null
  let published=false
+ let reconciled=true
  const calls=[]
  await context.route('**/api/**',route=>{
   const req=route.request(),p=new URL(req.url()).pathname
@@ -27,31 +28,51 @@ async function withRole(role,work){
    if(req.method()==='POST'){
     const body=req.postDataJSON();calls.push(body)
     if(body.action==='publish'){assert.equal(role,'admin');assert.equal(body.confirmPublication,true);published=true;return route.fulfill({json:{success:true,published}})}
-    if(body.action==='request'){assert.equal(published,true);record={...pkg,reason:body.reason,evidence_reference:body.evidenceReference,state:'requested'}}
+    if(body.action==='request'){assert.equal(published,true);record={...pkg,role,reason:body.reason,evidence_reference:body.evidenceReference,state:'requested'}}
     if(body.action==='issue')record={...pkg,state:'issued',approved_amount:'9.000000'}
     if(body.action==='claim')record={...pkg,state:'claimed',approved_amount:'9.000000',claimed_amount:'9.000000'}
     return route.fulfill({json:{success:true,state:record.state}})
    }
-   return route.fulfill({json:{published,packages:record?[record]:[],debt:{remaining:record?.state==='claimed'?'0.000000':'9.000000',hasDebt:record?.state!=='claimed'}}})
+   return route.fulfill({json:{published,packages:record?[record]:[],debt:reconciled?{remaining:record?.state==='claimed'?'0.000000':'9.000000',hasDebt:record?.state!=='claimed'}:null}})
   }
   return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
  })
  const page=await context.newPage(),errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',msg=>{if(msg.text().includes('Encountered two children with the same key'))errors.push(msg.text())})
- try{await work(page,calls,()=>{record={...pkg,state:'issued',approved_amount:'9.000000'}},()=>{published=true});assert.deepEqual(errors,[],'Sunshine desk has no runtime/key errors')}
+ try{await work(page,calls,()=>{record={...pkg,role,state:'issued',approved_amount:'9.000000'}},()=>{published=true},value=>{reconciled=value});assert.deepEqual(errors,[],'Sunshine desk has no runtime/key errors')}
  finally{await browser.close()}
 }
 async function main(){
- await withRole('agent',async(page,calls,issue,publish)=>{
-   await page.goto(origin+'/weave/lifestyles',{waitUntil:'domcontentloaded'})
-   await page.getByRole('link',{name:'Sunshine · Returning staff package →'}).click({timeout:30000})
+ for (const role of ['agent','bridger']) await withRole(role,async(page,calls,issue,publish,setReconciled)=>{
+   await page.goto(origin+'/'+role+'/dashboard',{waitUntil:'domcontentloaded'})
+   const workspace=page.locator('[data-flame-primary-workspace="'+role+'"]')
+   const shortcut=workspace.getByRole('link',{name:'Returning staff package',exact:true})
+   await shortcut.waitFor({timeout:30000})
+   assert.equal(await workspace.getAttribute('data-flame-view'),'conversation','package directly accessible before opening workshop tools')
+   assert.equal(await shortcut.getAttribute('href'),'/weave/lifestyles/sunshine/presence#sunshine-entry-debt')
+   assert((await shortcut.boundingBox()).height>=44,'phone account-package control has a usable touch target')
+   assert(await workspace.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'phone Flame instruments fit width')
+   await shortcut.click({timeout:30000})
+   await page.locator('[data-sunshine-entry-debt]').waitFor({timeout:30000})
+   // Preserve the separate original Lifestyle entrance before paid attainment.
+   if(role==='agent'){
+     await page.goto(origin+'/weave/lifestyles',{waitUntil:'domcontentloaded'})
+     const lifestyleShortcut=page.getByRole('link',{name:'Sunshine · Returning staff package →'})
+     await lifestyleShortcut.click({timeout:30000})
+   }
    const desk=page.locator('[data-sunshine-entry-debt]')
    await desk.getByText('Verified outstanding entry debt:',{exact:false}).waitFor({timeout:30000})
    await desk.getByText('Returning staff package not yet published',{exact:true}).waitFor()
    assert.equal(await desk.getByRole('button',{name:'Request package review'}).count(),0)
    publish();await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByText('Returning staff package published',{exact:true}).waitFor()
+   setReconciled(false);await desk.getByRole('button',{name:'Refresh packages'}).click()
+   await desk.getByText('No reconciled entry loan was found.',{exact:false}).waitFor()
+   assert.equal(await desk.getByRole('button',{name:'Request package review'}).count(),0)
+   await desk.getByText('Returning staff package published',{exact:true}).waitFor()
+   assert.equal(calls.length,0,'unreconciled entry record is explained and not waived')
+   setReconciled(true);await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByRole('button',{name:'Work with Echo at Sunshine'}).click()
    const echo=page.getByRole('region',{name:'Echo workspace conversation'})
    await echo.getByRole('button',{name:'Check my Sunshine package'}).click({timeout:30000})
@@ -64,9 +85,10 @@ async function main(){
    await desk.getByRole('button',{name:'Request package review'}).click()
    await desk.getByText('Awaiting Administrations',{exact:true}).waitFor()
    assert.equal(calls[0].action,'request')
-   issue();await desk.getByRole('button',{name:'Refresh packages'}).click()
+   issue();setReconciled(false);await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByText('Ready to claim',{exact:true}).waitFor()
    assert(await desk.getByRole('button',{name:'Claim staff package'}).isDisabled())
+   setReconciled(true);await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByRole('button',{name:'Work with Echo at Sunshine'}).click()
    await echo.getByRole('button',{name:'Help me claim'}).click()
    await echo.getByText('Administrations has issued your package. Nothing has been claimed.',{exact:true}).waitFor()
@@ -76,6 +98,12 @@ async function main(){
    await desk.getByText('Debt relief recorded',{exact:true}).waitFor()
    assert.equal(calls[1].action,'claim');assert.equal(calls[1].confirmClaim,true)
    assert(await desk.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile desk fits width')
+  })
+  await withRole('client',async(page,calls)=>{
+   await page.goto(origin+'/weave/lifestyles/sunshine/presence#sunshine-entry-debt',{waitUntil:'domcontentloaded'})
+   await page.getByRole('heading',{name:'Describe the next step you need help with'}).waitFor({timeout:30000})
+   assert.equal(await page.locator('[data-sunshine-entry-debt]').count(),0,'client support does not expose staff package')
+   assert.equal(calls.length,0)
   })
   await withRole('admin',async(page,calls)=>{
    await page.goto(origin+'/weave/lifestyles/sunshine/presence',{waitUntil:'domcontentloaded'})
@@ -94,6 +122,6 @@ async function main(){
    assert.equal(calls[1].confirmVerifiedReturningStaff,true)
    assert(await desk.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile admin desk fits width')
   })
-  console.log('PASS: phone Sunshine access before paid Lifestyle, publication gate and confirmation, proof request, admin verification, protected issue, explicit claim, receipt and width.')
+  console.log('PASS: phone Agent and Bridger dashboards reach Sunshine before paid Lifestyle, Client staff-package isolation, publication gate and confirmation, proof request, admin verification, protected issue, explicit claim, receipt and width.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
