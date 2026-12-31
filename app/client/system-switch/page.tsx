@@ -115,7 +115,7 @@ export default function ClientSystemSwitchPage() {
   }, [router])
 
   // Administration can publish new equipment/theme packs without an app deployment.
-  // Keep the Client's current 3D/working state; update only the release settings.
+  // Keep the Client's current workspace; update only the release settings.
   useEffect(()=>{
     if(!data?.verified)return
     const synchronize=async(signal:AbortSignal)=>{
@@ -183,7 +183,7 @@ export default function ClientSystemSwitchPage() {
         <div>
           <p className="text-[9px] font-black uppercase tracking-[.15em] text-amber-200">{arrivedFromEvent?'Arrived from Flame Event · System Switch':'System Switch · Client-owned File Folder'}</p>
           <h1 className="mt-1 text-sm font-black text-white">Your private mechanized operating environment.</h1>
-          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-sky-100/75">Your private File Folder preserves builds, systems, Customer Door and company work. Operate through the machinery or explore the original 3D territory. Shared public places remain separate.</p>
+          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-sky-100/75">Choose an instrument to manage builds, systems and orders. Your records stay private when you publish to Customer Door.</p>
         </div>
         <Link href="/client/system-switch/flame-event" className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-amber-200/35 px-3 py-2 text-[10px] font-bold text-amber-100"><Flame className="h-3.5 w-3.5"/> Return to Burning River</Link>
       </section>}

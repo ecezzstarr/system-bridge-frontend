@@ -60,6 +60,8 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    const ownerConsole=page.locator('[data-mechanized-owner-console]')
    await ownerConsole.waitFor({timeout:45000})
    assert.equal(await ownerConsole.getByText('FF-FIXTURE',{exact:false}).count(),1)
+   const allTools=ownerConsole.getByText('All instruments',{exact:true})
+   await allTools.click()
    assert.ok(await ownerConsole.getByText('1 building',{exact:true}).count()>0)
    assert.ok(await ownerConsole.getByText('2 pieces in inventory',{exact:true}).count()>0)
    assert.equal(await ownerConsole.getByText('Owner: Platform fixture',{exact:true}).count(),1)
@@ -89,10 +91,12 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
      await page.getByRole('button',{name:'Minimize Echo'}).click()
      assert.equal(actions.length,0)
    }
+   await allTools.click()
    if(phone&&process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){
      const line=ownerConsole.locator('[data-standard-operating-line]')
      await line.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/owner-instruments-'+width+'.png'})
    }
+   await ownerConsole.getByRole("button",{name:"Publish and host"}).click()
    const hosting=ownerConsole.locator('[data-website-operating-instrument]')
    await hosting.getByText('Not started',{exact:true}).waitFor()
    assert.equal(await hosting.getByRole('link',{name:'Open public site'}).count(),0)
@@ -111,6 +115,7 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
 
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
    if(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR){fs.mkdirSync(process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR+'/owner-console-'+width+'.png'})}
+   await ownerConsole.getByRole("button",{name:"Inspect machinery"}).click()
    const chamber=ownerConsole.locator('[data-operating-bay="file-folder"]')
    const scene=chamber.locator('[data-operating-scene]')
    await scene.scrollIntoViewIfNeeded()
@@ -155,7 +160,8 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
      }else{
        await page.reload({waitUntil:'domcontentloaded'})
        await ownerConsole.waitFor({timeout:45000})
-       await ownerConsole.locator('[data-machine-station="parts"]').click()
+       await allTools.click()
+    await ownerConsole.locator('[data-machine-station="parts"]').click()
        await bench.waitFor({timeout:45000})
        await pending.waitFor()
        await pending.getByRole('button',{name:'Check receipt'}).click()
@@ -179,10 +185,12 @@ const plans=[{...kitFields,blueprint_key:'operations_board',name:'Operations Boa
    assert.ok(await page.getByText('Basic Interface Part',{exact:true}).count()>0)
    if(width===360){
     await page.locator('.ff-machine-operation-header button').click()
+    await allTools.click()
     await ownerConsole.locator('[data-machine-station="systems"]').click()
     const inside=page.locator('[data-website-operating-instrument]')
     await inside.getByText('Private draft',{exact:true}).waitFor()
     await page.locator('.ff-machine-operation-header button').click()
+    await allTools.click()
     await ownerConsole.locator('[data-machine-station="blueprints"]').click()
     const projectLink=page.getByRole('link',{name:'Use this project in Website Studio'})
     await projectLink.waitFor();assert.equal(await projectLink.getAttribute('href'),'/client/website-studio?project='+projectId)

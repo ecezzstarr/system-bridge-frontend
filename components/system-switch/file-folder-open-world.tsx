@@ -62,6 +62,7 @@ type Props = {
   fileFolderTier?: string
   worldAppearance?: FileFolderWorldAppearance
   embedded?: boolean
+  initialInstrument?: string
   mechanizedConsole?: boolean
   worldApiPath?: string
 }
@@ -151,6 +152,7 @@ export default function FileFolderOpenWorld({
   fileFolderTier = 'standard',
   worldAppearance,
   embedded = false,
+  initialInstrument,
   mechanizedConsole = false,
   worldApiPath = '/api/client/file-folder-world',
 }: Props) {
@@ -194,14 +196,18 @@ export default function FileFolderOpenWorld({
     customer_description:String(initialWorld?.businessFormation?.customer_description||''),
     operating_model:String(initialWorld?.businessFormation?.operating_model||''),
   })
-  const [blueprintSearch,setBlueprintSearch]=useState('')
+  const [blueprintSearch,setBlueprintSearch]=useState(initialDistrict==='blueprint_foundry'?initialInstrument||'':'')
   const [premiumFocusBlueprint,setPremiumFocusBlueprint]=useState('')
   const [premiumFocusMaterial,setPremiumFocusMaterial]=useState('')
   const [premiumShowAllMaterials,setPremiumShowAllMaterials]=useState(false)
   const [boostTargetId,setBoostTargetId]=useState('')
   const [partTargetId,setPartTargetId]=useState('')
   const [partSearch,setPartSearch]=useState('')
-  const [partSelection,setPartSelection]=useState('')
+  const [partSelection,setPartSelection]=useState(initialDistrict==='parts_workshop'?initialInstrument||'':'')
+  const [focusItem,setFocusItem]=useState(initialInstrument)
+  const focusCatalog=(items:any[])=>focusItem&&items.some(item=>item.item_key===focusItem)
+    ? items.filter(item=>item.item_key===focusItem) : items
+  const clearFocus=focusItem&&<button type="button" className="my-2 min-h-11 underline" onClick={()=>setFocusItem(undefined)}>Show all items</button>
   const [buildDrafts,setBuildDrafts]=useState<Record<string,{title:string;purpose:string}>>({})
   const { recordOutput } = usePresenceCamera()
   const buildStateRef=useRef<Map<string,string>>(new Map())
@@ -451,6 +457,7 @@ export default function FileFolderOpenWorld({
   const availableBuildItems = (world?.inventory || []).filter((item: any) => Number(item.quantity || 0) > 0 && itemByKey.has(String(item.item_key)) && isInstallableEquipment(itemByKey.get(String(item.item_key))))
   const buildPartItems = catalogItems.filter(item=>equipmentClass(item)==='part')
   const includedDoorParts = catalogItems.filter(item=>equipmentClass(item)==='included')
+  const focusedDoorPart=includedDoorParts.some(item=>item.item_key===focusItem)
   const buildMarketItems = catalogItems.filter(item=>equipmentClass(item)==='kit')
     .sort((a:any,b:any)=>fileFolderTier==='premium'?Number(b.item_key===premiumFocusMaterial)-Number(a.item_key===premiumFocusMaterial):0)
   const partTarget=activeBuilds.find((build:any)=>build.id===partTargetId)||null
@@ -464,6 +471,7 @@ export default function FileFolderOpenWorld({
   const filteredBlueprints = (world?.blueprints || []).filter((blueprint:any)=>{
     const query=blueprintSearch.trim().toLowerCase()
     if(!query)return true
+    if(initialInstrument&&blueprintSearch===initialInstrument)return blueprint.blueprint_key===initialInstrument
     return [blueprint.blueprint_key,blueprint.name,blueprint.description,blueprint.district,blueprint.system_type]
       .some(value=>String(value||'').toLowerCase().includes(query))
   })
@@ -838,7 +846,7 @@ export default function FileFolderOpenWorld({
                   onChooseBlueprint={key=>{setBlueprintSearch(key);window.requestAnimationFrame(()=>document.getElementById('ff-blueprint-list')?.scrollIntoView({behavior:'smooth',block:'start'}))}}
                 />
               </div>
-              <input value={blueprintSearch} onChange={event=>setBlueprintSearch(event.target.value)} className="mt-4 w-full rounded-xl border border-violet-300/15 bg-black/25 px-4 py-3 text-sm text-white outline-none" placeholder="Search store, payments, AI, streaming, operations, marketplace…"/>
+              <input aria-label="Search blueprints" value={blueprintSearch} onChange={event=>setBlueprintSearch(event.target.value)} className="mt-4 w-full rounded-xl border border-violet-300/15 bg-black/25 px-4 py-3 text-sm text-white outline-none" placeholder="Search store, payments, AI, streaming, operations, marketplace…"/>
               {filteredBlueprints.length===0&&<p role="status" className="mt-5 rounded-xl border border-white/10 p-4 text-sm text-slate-300">No blueprints match this search. <button type="button" onClick={()=>setBlueprintSearch('')} className="mt-2 block text-sky-200">Clear search</button></p>}
               <div id="ff-blueprint-list" className="mt-5 scroll-mt-28 grid gap-3 md:grid-cols-2">
                 {filteredBlueprints.map((blueprint:any) => {
@@ -893,7 +901,8 @@ export default function FileFolderOpenWorld({
                 <button type="button" onClick={()=>setPremiumShowAllMaterials(value=>!value)} className="ml-2 mt-3 rounded-lg border border-[#e6bd79]/40 px-4 py-2.5 text-xs font-bold">{premiumShowAllMaterials?'Show required kit only':'Browse other material kits'}</button>
               </div>}
               <div className="mt-5 grid gap-3 md:grid-cols-2">
-                {buildMarketItems.filter((item:any)=>fileFolderTier!=='premium'||!premiumFocusMaterial||premiumShowAllMaterials||item.item_key===premiumFocusMaterial).map((item:any) => <div key={item.item_key} id={'ff-material-'+item.item_key} tabIndex={-1} className="rounded-2xl border border-emerald-300/10 bg-emerald-400/[0.035] p-5">
+                {clearFocus}
+                {focusCatalog(buildMarketItems).filter((item:any)=>item.item_key===focusItem||fileFolderTier!=='premium'||!premiumFocusMaterial||premiumShowAllMaterials||item.item_key===premiumFocusMaterial).map((item:any) => <div key={item.item_key} id={'ff-material-'+item.item_key} tabIndex={-1} className="rounded-2xl border border-emerald-300/10 bg-emerald-400/[0.035] p-5">
                   <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-emerald-300">{item.category}</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[10px] text-slate-300">{Number(item.price_flame_coin).toLocaleString()} TRX</p></div></div>
                   <div className="mt-3"><EquipmentRender item={item} compact/></div>
                   <p className="mt-3 text-xs leading-5 text-slate-400">{item.description}</p>
@@ -921,6 +930,7 @@ export default function FileFolderOpenWorld({
                   <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#526b61]">Assembly control</p><h4 className="text-lg font-bold">Capability equipment</h4></div>
                   <span className="rounded-md border border-[#9fb3a9] bg-white px-2 py-1.5 text-xs font-semibold">{buildPartItems.length} published modules</span>
                 </div>
+                {focusedDoorPart?clearFocus:<>
                 <div className="grid gap-3 border-b border-[#a7bcb3] p-3 sm:grid-cols-2">
                   <label className="min-w-0 text-sm font-semibold">Active construction
                     <select value={partTarget?.id||''} onChange={e=>setPartTargetId(e.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-[#8ea49c] bg-white p-2.5 text-sm">
@@ -956,7 +966,8 @@ export default function FileFolderOpenWorld({
                   </div>:<p className="text-sm">Choose a published module to inspect it.</p>}
                   </div>
                 </div>
-                {includedDoorParts.length>0&&<div className="border-t border-[#a7bcb3] p-4"><h4 className="font-bold">Customer Door foundation · included</h4><p className="mt-1 text-sm">These required components come with Customer Door formation; they are not optional purchases.</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{includedDoorParts.map(item=><div key={item.item_key} className="min-w-0 rounded border border-[#a7bcb3] bg-white p-2"><EquipmentRender item={item} compact/><p className="mt-1 text-xs font-semibold">{item.name}</p><p className="text-xs">Included · 0 TRX</p></div>)}</div></div>}
+                </>}
+                {includedDoorParts.length>0&&<div className="border-t border-[#a7bcb3] p-4"><h4 className="font-bold">Customer Door foundation · included</h4><p className="mt-1 text-sm">These required components come with Customer Door formation; they are not optional purchases.</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{focusCatalog(includedDoorParts).map(item=><div key={item.item_key} className="min-w-0 rounded border border-[#a7bcb3] bg-white p-2"><EquipmentRender item={item} compact/><p className="mt-1 text-xs font-semibold">{item.name}</p><p className="text-xs">Included · 0 TRX</p></div>)}</div></div>}
               </div>
             </div>
           )}
@@ -978,7 +989,8 @@ export default function FileFolderOpenWorld({
               </div>
               {boostItems.length===0&&<p className="mt-4 rounded-xl border border-amber-200/20 p-4 text-sm text-amber-100">No acceleration boosters are currently published for purchase. Your real-time construction continues normally.</p>}
               <div className="mt-5 grid gap-3 md:grid-cols-2">
-                {boostItems.map((item:any) => <div key={item.item_key} className="rounded-2xl border border-amber-300/12 bg-amber-400/[0.035] p-5">
+                {clearFocus}
+                {focusCatalog(boostItems).map((item:any) => <div key={item.item_key} className="rounded-2xl border border-amber-300/12 bg-amber-400/[0.035] p-5">
                   <div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-white">{item.name}</h4><p className="mt-1 text-[9px] uppercase tracking-wider text-amber-300">Live acceleration</p></div><div className="text-right"><p className="flex items-center gap-1 text-sm font-black text-white"><Coins className="h-3.5 w-3.5 text-amber-300"/>{usd(item.price_flame_coin)}</p><p className="text-[10px] text-slate-300">{Number(item.price_flame_coin).toLocaleString()} TRX</p></div></div>
                   <p className="mt-3 text-xs leading-5 text-slate-400">{item.description}</p>
                   <p className="mt-3 text-sm text-slate-200">You already own: {Number(inventory.get(item.item_key) || 0)}</p>

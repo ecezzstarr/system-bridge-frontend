@@ -142,9 +142,9 @@ assert(entry.includes("sameId(folder.file_number, client.file_number)")&&
 assert(entry.includes("existingTier!=='premium'&&existingTier!=='plus'")&&
   switchApi.includes("existingTier!=='premium'&&existingTier!=='plus'"),
   'Pending Pro enrollment cannot close independently verified Premium and Plus')
-assert(operating.includes("data-premium-file-folder-entrance=\"official-live-world\"")&&
-  operating.includes('<FileFolderPremiumWorld'),
-  'Premium tier reaches the dedicated black/gold real private scene')
+assert(operating.includes('if(!panelOpen)return <ClientMachineConsole')&&
+  operating.includes('tier={workshopTier}')&&!operating.includes('FileFolderPremiumWorld'),
+  'Premium opens its purchased workspace directly in the private directory')
 assert(premium3d.includes('PremiumDistrictLandmark')&&
   premium3d.includes('PremiumCitadelArchitecture')&&
   premium3d.includes('PremiumTerraces')&&

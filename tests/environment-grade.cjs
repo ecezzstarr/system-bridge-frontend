@@ -313,7 +313,7 @@ assert.ok(!supportFileFolderPage.includes('FileFolderOpenWorld'),'Retired staff 
 assert.ok(clientFileFolder.includes("label: 'Business Core'"),'Main File Folder centers the Client-owned business rather than a WEAVE command fiction')
 assert.ok(clientFileFolder.includes('BUILD_LADDER'),'Main File Folder exposes an ordered construction lifecycle')
 assert.ok(clientFileFolder.includes('Blueprint')&&clientFileFolder.includes('Foundation')&&clientFileFolder.includes('Commissioning')&&clientFileFolder.includes('Live operation'),'File Folder construction communicates real build stages')
-assert.ok(clientFileFolder.includes('visibleSurfaceKeys'),'File Folder 3D receives runtime-organized districts')
+assert.ok(clientFileFolder.includes('visible={stationVisible}')&&clientFileFolder.includes('if(!stationVisible(key))return'),'Directory visibility and direct entry use the same filter')
 assert.ok(clientFileFolder3d.includes('ConstructionSite')&&clientFileFolder3d.includes('ScaffoldEnvelope')&&clientFileFolder3d.includes('Crane'),'File Folder world renders real progressive construction sites with scaffolding and cranes')
 assert.ok(clientFileFolder3d.includes('PavedRoad')&&clientFileFolder3d.includes('WaterChannel'),'File Folder territory physically connects districts with roads and water infrastructure')
 assert.ok(clientFileFolder3d.includes('Client-owned Business World'),'File Folder is framed as the Client-owned business world rather than a floating dashboard')
@@ -323,7 +323,7 @@ assert.ok(clientFileFolder3d.includes('CommandHall')&&clientFileFolder3d.include
 assert.ok(clientFileFolder3d.includes('EmbodiedWorldRuntime'),'File Folder world runs embodied navigation')
 assert.ok(clientFileFolder3d.includes("const [x,,z]=systemWorldPosition(index,total)")&&clientFileFolder3d.includes("const from=systemWorldPosition(sourceIndex,liveSystems.length)"),'Persisted system routes terminate at the same radial coordinates as live buildings')
 assert.ok(clientFileFolder3d.includes('AiTerritoryOutpost')&&clientFileFolder3d.includes('WEAVE AI TERRITORY'),'Shared WEAVE AI File Folders occupy visible 3D outposts instead of existing only as text cards')
-assert.ok(clientFileFolder.includes('aiTerritories={aiFileFolders.map(aiFileFolderTerritory)}'),'Client File Folder feeds live AI territory state into the 3D world')
+assert.ok(clientFileFolder.includes('initialAiFileFolders={aiFileFolders}')&&clientFileFolder.includes('setAiFileFolders(aiBody.agents)'),'Workshop receives live AI records without a territory scene')
 assert.ok(clientFileFolder.includes('pollWorld={false}')&&clientFileFolder.includes('pollAi={false}'),'Nested construction interiors reuse the parent File Folder runtime instead of duplicating background polling')
 assert.ok(fileFolderOpenWorld.includes('if(!pollWorld)return')&&fileFolderOpenWorld.includes('if(!pollAi)return'),'Reusable File Folder interiors can disable their own pollers when hosted by the primary territory')
 assert.ok(clientFileFolder3d.includes('isMarket')&&clientFileFolder3d.includes('isMedia')&&clientFileFolder3d.includes('isEnterprise')&&clientFileFolder3d.includes('isIntelligence')&&clientFileFolder3d.includes('isNetwork'),'Completed systems retain distinct architectural silhouettes by function')
@@ -335,7 +335,7 @@ assert.ok(!fileFolderOpenWorld.includes('readOnly')&&!fileFolderOpenWorld.includ
 assert.ok(clientFileFolder.includes('data-file-folder-awareness="compact-build-sequence"'),'Client File Folder keeps construction sequence awareness compact instead of duplicating a tall navigation block')
 assert.ok(!clientFileFolder.includes('studioDistricts.map((item,index)=><button'),'Client wrapper no longer duplicates the detailed construction-site navigation')
 assert.ok(clientFileFolder3d.includes('territoryMode ? "h-full min-h-[540px] sm:min-h-[680px]" : "h-[390px] sm:h-[500px] lg:h-[590px]"'),'File Folder 3D keeps a phone-safe persistent depth while expanding to full territory depth from small screens upward')
-assert.ok(clientFileFolder.includes('data-file-folder-world="persistent-territory-interface"'),'Client File Folder declares the persistent world-as-interface runtime')
+assert.ok(clientFileFolder.includes('if(!panelOpen)return <ClientMachineConsole')&&!/machineMode|ClientFileFolder3D|ff-scene/.test(clientFileFolder),'File Folder has one private operating environment')
 assert.ok(read('app/client/system-switch/page.tsx').includes('data-client-file-folder-entry="crossing-to-open-world"'),'Client File Folder opens directly as the world after gate resolution')
 assert.ok((read('app/client/system-switch/page.tsx').includes('<ClientFileFolderOperatingEnvironment data={data}/>')||
   read('app/client/system-switch/page.tsx').includes('<ClientFileFolderOperatingEnvironment data={data} />'))&&
@@ -693,7 +693,7 @@ assert.ok(clientFileFolderWorldModel.includes('client_business_formations')&&cli
 assert.ok(fileFolderWorldApi.includes("action === 'set_business_formation'")&&fileFolderWorldApi.includes('client_business_formation_defined'),'Client controls the persisted business identity and formation direction')
 assert.ok(fileFolderOpenWorld.includes('data-client-business-formation="owner-controlled"')&&fileFolderOpenWorld.includes('Save business formation'),'Client can define their business from the normal File Folder platform')
 assert.ok(fileFolderOpenWorld.includes("action:'start_build'")&&fileFolderOpenWorld.includes('title:buildDrafts')&&fileFolderOpenWorld.includes('purpose:buildDrafts'),'Client names and purposes each selected business system before formation')
-assert.ok(clientFileFolder.includes('businessName={businessFormation.business_name')&&clientFileFolder3d.includes('businessName?:string'),'Client business identity flows into the 3D world instead of remaining metadata only')
+assert.ok(clientFileFolder.includes('businessFormation.business_name')&&clientFileFolder.includes('name={ownerBusinessName}')&&clientFileFolder3d.includes('businessName?:string'),'Owner directory uses recorded business identity and the shared renderer keeps its input')
 assert.ok(fileFolderOpenWorld.includes('Main File Folder · Client-owned enterprise · WEAVE Flame operations'),'File Folder names itself as Client-owned business formation')
 assert.ok(fileFolderOpenWorld.includes('Systems in Motion')&&fileFolderOpenWorld.includes('outputs'),'Completed Client technology is described through operation and connection')
 assert.ok(clientFileFolder3d.includes('Main File Folder · Client-owned Business World')&&clientFileFolder3d.includes('You decide what systems exist here'),'3D File Folder presents one Client-owned business world organized by WEAVE')
@@ -725,7 +725,7 @@ assert.ok(growthWorldGetSource.includes("growthMotion('snapshot')")&&!growthWorl
 assert.ok(clientFileFolder3d.includes('function PersistedSystemWeave('),'3D File Folder renders each persisted system weave')
 assert.ok(clientFileFolder3d.includes('source_system_id')&&clientFileFolder3d.includes('target_system_id'),'3D weave resolves its real source and target systems')
 assert.ok(clientFileFolder3d.includes('movement_count')&&clientFileFolder3d.includes("activeMovements>0?1.35:.72"),'Recorded movement increases physical weave current')
-assert.ok(clientFileFolderOperatingSource.includes('systemWeaves={Array.isArray(world?.growth?.routes)?world.growth.routes:[]}'),'File Folder feeds persisted route state into the 3D territory')
+assert.ok(clientFileFolderOperatingSource.includes('world={world}')&&clientFileFolderOperatingSource.includes('world?.moduleConnections')&&clientFileFolderOperatingSource.includes('data-file-folder-module-connections'),'Owners see recorded systems and their connections through instruments')
 
 
 assert.ok(growthWorldModelSource.includes('COMPOSITION_RULES')&&growthWorldModelSource.includes('recognizeCompositions'),'Formation Intelligence derives higher-order technology from real Client systems')
