@@ -13,7 +13,7 @@ import type {EquipmentRecord} from '@/lib/file-folder-equipment'
 
 export type MachineStation='command'|'blueprints'|'materials'|'parts'|'formation'|'boost'|'systems'|'connections'|'flame'|'commerce'|'enterprise'|'library'|'sound'
 type Station={key:MachineStation;label:string;equipment:EquipmentRecord;description:string;metric?:string}
-type Props={world:any;selection:DirectorySelection;select:(next:DirectorySelection)=>void;name:string;ownerName:string;fileNumber:string;tier:string;blueprints:number;inventory:number;building:number;systems:number;connections:number;doorState:string;buildPower:number;visible:(key:MachineStation)=>boolean;onEnter:(key:MachineStation,id?:string)=>void;onTerritory:()=>void}
+type Props={world:any;selection:DirectorySelection;select:(next:DirectorySelection)=>void;name:string;ownerName:string;fileNumber:string;tier:string;blueprints:number;inventory:number;building:number;systems:number;connections:number;doorState:string;buildPower:number;visible:(key:MachineStation)=>boolean;onEnter:(key:MachineStation,id?:string)=>void}
 
 export default function ClientMachineConsole(p:Props){
  const stations:Station[]=[
@@ -64,7 +64,6 @@ export default function ClientMachineConsole(p:Props){
    <Link href="/client/website-studio">Website Studio</Link>
    <button type="button" onClick={()=>p.select({id:'website'})}>Publish and host</button>
    <button type="button" aria-expanded={inspect} onClick={()=>setInspect(!inspect)}>Inspect machinery</button>
-   <button type="button" onClick={p.onTerritory}>Explore original territory view</button>
   </footer>
   <details className="ownerIndex"><summary>All instruments</summary>
   {standard&&<section data-standard-operating-line className="ff-standard-line" aria-label="Standard File Folder working mechanisms">

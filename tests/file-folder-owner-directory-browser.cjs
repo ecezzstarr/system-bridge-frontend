@@ -85,13 +85,21 @@ async function checkOwner(browser,tier,width){
  const desk=page.locator('[data-mechanized-owner-console]')
  const search=desk.getByRole('searchbox')
  const back=page.locator('.ff-machine-operation-header button').first()
+ async function assertOnlyOwnerWorkspace(){
+   const privatePage=page.locator('[data-client-private-file-folder="owned-world"]')
+   assert.equal(await privatePage.count(),1)
+   assert.equal(await privatePage.locator('.ff-scene,[data-file-folder-territory],[data-plus-phone-map],[data-premium-file-folder-entrance],[data-plus-file-folder-entrance]').count(),0)
+   assert.doesNotMatch(await privatePage.textContent(),/explore (the )?original (3D )?territory|walk through my territory|return to file folder territory/i)
+ }
  async function open(key){
    await desk.locator('[data-directory-open="'+key+'"]').press('Enter')
    await back.waitFor()
+   await assertOnlyOwnerWorkspace()
  }
  async function returnToDesk(){
    await back.press('Enter')
    await desk.waitFor()
+   await assertOnlyOwnerWorkspace()
    await page.waitForFunction(()=>document.activeElement?.hasAttribute('data-directory-open'))
  }
  async function capture(name){
@@ -99,7 +107,16 @@ async function checkOwner(browser,tier,width){
  }
  await page.goto(origin+'/client/system-switch',{waitUntil:'domcontentloaded'})
  await desk.waitFor()
+ await assertOnlyOwnerWorkspace()
  assert.equal(await desk.getAttribute('data-machine-tier'),tier)
+ assert.match(await desk.innerText(),/FF-FIXTURE/)
+ assert.match(await desk.innerText(),/Owner: Platform fixture/)
+ await desk.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}))
+ await capture('directory')
+ await search.fill('My operations board')
+ await open('formation')
+ await page.locator('[data-file-folder-active-build="'+buildId+'"] [data-equipment-mode="build"]').waitFor()
+ await returnToDesk()
  assert(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches))
  await search.fill('basic interface part')
  await search.blur()

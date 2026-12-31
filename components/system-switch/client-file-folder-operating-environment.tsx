@@ -18,7 +18,6 @@ import {
   ChevronLeft,
   Clock3,
   Eye,
-  FolderOpen,
   Hammer,
   Headphones,
   Home,
@@ -26,12 +25,9 @@ import {
   Plus,
   Store,
   Wallet,
-  X,
 } from 'lucide-react'
 import Link from 'next/link'
-import FileFolderOpenWorld, { FILE_FOLDER_WORKSHOP_DISTRICTS } from '@/components/system-switch/file-folder-open-world'
-import FileFolderPlusRadiantWorld from '@/components/system-switch/file-folder-plus-radiant-world'
-import FileFolderPremiumWorld from '@/components/system-switch/file-folder-premium-world'
+import FileFolderOpenWorld from '@/components/system-switch/file-folder-open-world'
 import {resolveFileFolderAppearance} from '@/lib/file-folder-world-presets'
 import ClientWorkshopWorld from '@/components/system-switch/client-workshop-world'
 import EnterpriseDreamPanel from '@/components/system-switch/enterprise-dream-panel'
@@ -39,13 +35,11 @@ import ClientGrowthWorld from '@/components/system-switch/client-growth-world'
 import { ClientPremiumDJ } from '@/components/system-switch/client-premium-dj'
 import { ClientBridgeAiSupport } from '@/components/system-switch/client-bridge-ai-support'
 import FileFolderPresenceContinuity from '@/components/system-switch/file-folder-presence-continuity'
-import { FileFolderWorkshopInterior } from './file-folder-workshop-interior'
 import type {DirectorySelection} from './owner-directory'
 import ClientMachineConsole,{type MachineStation} from './client-machine-console'
-import { ClientFileFolder3D } from '@/components/system-switch/client-file-folder-3d'
 import { getClientToken } from '@/lib/client-auth'
 import { useEnvironmentOrganizer } from '@/components/world/environment-organizer-provider'
-import { WEAVE_AI_FILE_FOLDERS, aiFileFolderTerritory, type AiFileFolderIdentity } from '@/lib/file-folder-multiplayer-world'
+import { WEAVE_AI_FILE_FOLDERS, type AiFileFolderIdentity } from '@/lib/file-folder-multiplayer-world'
 
 type Surface = 'command' | 'builds' | 'business' | 'enterprise' | 'sound'
 
@@ -405,12 +399,10 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const [surface, setSurface] = useState<Surface>('command')
   const [selection,setSelection]=useState<DirectorySelection>({})
   const [instrument,setInstrument]=useState<string>()
-  const [machineMode,setMachineMode]=useState(true)
   const [machineStation,setMachineStation]=useState<MachineStation>('command')
   const [panelOpen, setPanelOpen] = useState(false)
   const returning=useRef(false)
   useEffect(()=>{
-    if(!machineMode)return
     if(panelOpen){
       returning.current=true
       document.querySelector<HTMLButtonElement>('.ff-machine-operation-header button')?.focus()
@@ -418,17 +410,9 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
       returning.current=false
       document.querySelector<HTMLElement>('.ownerDesk [data-directory-open]')?.focus()
     }
-  },[machineMode,panelOpen])
-  const [walkPlusTerritory,setWalkPlusTerritory]=useState(false)
+  },[panelOpen])
   const tier = data.file_folder_tier
   const workshopTier = tier === 'plus' || tier === 'premium' || tier === 'pro' ? tier : 'standard'
-  const isPlus=data.file_folder_tier==='plus'
-  const [phoneViewport,setPhoneViewport]=useState<boolean|null>(null)
-  const plusPhone=isPlus&&phoneViewport===true
-  const showPlusMap=plusPhone&&!walkPlusTerritory
-  const resolvingPlusViewport=isPlus&&phoneViewport===null
-  const [travelingTo, setTravelingTo] = useState<Surface | null>(null)
-  const travelTimer = useRef<number | null>(null)
   const [world, setWorld] = useState(data.file_folder_world)
   const worldRevision=useRef(0)
   const acceptWorkshopWorld=(next:any)=>{
@@ -436,7 +420,6 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     setWorld((previous:any)=>({...previous,...next}))
   }
   const [aiFileFolders,setAiFileFolders]=useState<AiFileFolderIdentity[]>(WEAVE_AI_FILE_FOLDERS)
-  const [formationOpen, setFormationOpen] = useState(false)
   const [formationDistrict, setFormationDistrict] = useState('workshop_core')
   const [now, setNow] = useState(Date.now())
   const [selectedBlueprintKey, setSelectedBlueprintKey] = useState(
@@ -448,16 +431,6 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const [connectionTargetId,setConnectionTargetId]=useState('')
   const [connectionBusy,setConnectionBusy]=useState(false)
   const [connectionMessage,setConnectionMessage]=useState('')
-
-  useEffect(()=>{
-    if(!isPlus)return
-    // Keep this in sync with the phone rules in file-folder-phone.css.
-    const media=window.matchMedia('(max-width:767px), (max-height:500px) and (max-width:1000px)')
-    const update=()=>setPhoneViewport(media.matches)
-    update()
-    media.addEventListener('change',update)
-    return ()=>media.removeEventListener('change',update)
-  },[isPlus])
 
   useEffect(() => {
     const tick = visiblePoll(() => setNow(Date.now()), 5000)
@@ -492,25 +465,13 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const openFormation = (district: string) => {
     setSelectedBuildId('')
     setFormationDistrict(district)
-    setFormationOpen(true)
     setPanelOpen(true)
   }
 
-  const [insideWorkshop,setInsideWorkshop]=useState(false)
-  const districtTools = useRef<HTMLDivElement>(null)
-  const operateWorkbench = () => {
-    setInsideWorkshop(false)
-    requestAnimationFrame(() => {
-      districtTools.current?.focus({preventScroll:true})
-      districtTools.current?.scrollIntoView({block:'start'})
-    })
-  }
   const enterWorkshopDistrict=(district:string,buildId='')=>{
-    setInsideWorkshop(false)
     setSelectedBuildId(buildId)
     setSelectedSystemId('')
     setFormationDistrict(district)
-    setFormationOpen(true)
     setSurface('builds')
     setPanelOpen(true)
   }
@@ -528,37 +489,14 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   }, [libraryAvailable])
 
   const travelToStudio = (district: string) => {
-    if(machineMode){
-      const station:Partial<Record<string,MachineStation>>={workshop_core:'blueprints',blueprint_foundry:'blueprints',build_market:'materials',parts_workshop:'parts',formation_yard:'formation',boost_bay:'boost',active_systems:'systems',library_district:'library'}
-      setMachineStation(station[district]||'blueprints')
-    }
-    setInsideWorkshop(true)
+    const station:Partial<Record<string,MachineStation>>={workshop_core:'blueprints',blueprint_foundry:'blueprints',build_market:'materials',parts_workshop:'parts',formation_yard:'formation',boost_bay:'boost',active_systems:'systems',library_district:'library'}
+    setMachineStation(station[district]||'blueprints')
     setSelectedBuildId('')
     setSurface('builds')
     setSelectedSystemId('')
     setFormationDistrict(district)
-    setFormationOpen(true)
     setPanelOpen(true)
   }
-
-  const enterSurface = (next: Surface) => {
-    if (travelTimer.current) window.clearTimeout(travelTimer.current)
-    setSurface(next)
-    setSelectedSystemId('')
-    setSelectedBuildId('')
-    if (next === 'builds') setFormationDistrict('workshop_core')
-    setPanelOpen(false)
-    setTravelingTo(next)
-    travelTimer.current = window.setTimeout(() => {
-      setTravelingTo(null)
-      setPanelOpen(true)
-      travelTimer.current = null
-    }, 520)
-  }
-
-  useEffect(() => () => {
-    if (travelTimer.current) window.clearTimeout(travelTimer.current)
-  }, [])
 
   const connectModules=async()=>{
     if(!connectionSourceId||!connectionTargetId||connectionSourceId===connectionTargetId)return
@@ -586,53 +524,19 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const systems = Array.isArray(world?.systems) ? world.systems : []
   const activeBuilds = builds.filter((build: any) => build.status === 'building')
   const activeSystems = systems.filter((system:any)=>system.status==='active')
-  const workshopBuild = activeBuilds.find((build:any)=>build.id===selectedBuildId) || activeBuilds[0]
   const openHostedSystem=(id:string)=>{
     if(!systems.some((system:any)=>system.id===id&&system.status==='active'))return
-    setInsideWorkshop(false)
     setSelectedSystemId(id)
     setSelectedBuildId('')
     setSurface('builds')
-    setFormationOpen(false)
     setPanelOpen(true)
   }
   const openBuild=(id:string)=>{
     if(activeBuilds.some((build:any)=>build.id===id))enterWorkshopDistrict('formation_yard',id)
   }
-  const liveSystemTypes=new Set(activeSystems.map((system:any)=>system.system_type))
-  const marketLevel=liveSystemTypes.has('marketplace_network')
-    ? 3
-    : liveSystemTypes.has('commerce_storefront')
-      ? 2
-      : liveSystemTypes.has('customer_door')
-        ? 1
-        : 0
-  const activeMarketBuild=activeBuilds.find((build:any)=>['marketplace_network','commerce_storefront','customer_door'].includes(build.system_type))
-  const marketBuildProgress=activeMarketBuild?buildProgress(activeMarketBuild,now):0
-  const streamLevel=liveSystemTypes.has('media_network')
-    ? 4
-    : liveSystemTypes.has('streaming_gate')
-      ? 3
-      : liveSystemTypes.has('broadcast_studio')
-        ? 2
-        : liveSystemTypes.has('creator_booth')
-          ? 1
-          : 0
-  const enterpriseLevel=liveSystemTypes.has('distribution_network')
-    ? 4
-    : liveSystemTypes.has('operations_command') || liveSystemTypes.has('enterprise_treasury')
-      ? 3
-      : liveSystemTypes.has('enterprise_hall')
-        ? 2
-        : liveSystemTypes.has('enterprise_door')
-          ? 1
-          : 0
-  const routeCount=Number(world?.growth?.routes?.length||0)
-  const vitalityScore=Number(world?.growth?.vitality?.score||0)
   const enterpriseApproved=Boolean(data.enterprise?.enterprise_status==='approved' && ['lord','lady'].includes(String(data.enterprise?.position||'').toLowerCase()))
-  const territoryPosition=enterpriseApproved ? String(data.enterprise.position).toUpperCase() : 'CLIENT'
   const businessFormation=world?.businessFormation||{}
-  const territoryName=enterpriseApproved
+  const ownerBusinessName=enterpriseApproved
     ? (data.enterprise?.enterprise_name || businessFormation.business_name || 'Enterprise Dream')
     : (businessFormation.business_name || data.client.business_name || data.workshop.title || 'Client Business')
   const selectedSystem = systems.find((system:any)=>system.id===selectedSystemId) || null
@@ -667,31 +571,21 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     if(!surfaces.some(item=>item.key===surface))setSurface((surfaces[0]?.key||'command') as Surface)
   },[surface,isVisible])
 
-  const current = surfaces.find(item => item.key === surface) || surfaces[0] || { key:'command' as Surface,label:'Command Citadel',icon:Home,detail:'',tone:'sky',step:'01' }
-  const CurrentIcon = current.icon
   const selectedMachineLabel:Record<MachineStation,string>={command:'Control room',blueprints:'Blueprint Foundry',materials:'Materials Depot',parts:'Build Parts',formation:'Formation Yard',boost:workshopTier==='standard'?'Boost Bay':'Acceleration Bay',systems:'Part Systems',connections:'System connections',flame:'Flame workspace',commerce:'Orders and earnings',enterprise:'Enterprise and Legion',library:'Formation intelligence',sound:'Sound Room'}
-
-  const surfaceTone: Record<string, { selected: string; icon: string; badge: string }> = {
-    sky: { selected: 'border-sky-300/30 bg-sky-400/10', icon: 'text-sky-300', badge: 'border-sky-300/15 bg-sky-400/5 text-sky-200' },
-    violet: { selected: 'border-violet-300/30 bg-violet-400/10', icon: 'text-violet-300', badge: 'border-violet-300/15 bg-violet-400/5 text-violet-200' },
-    emerald: { selected: 'border-emerald-300/30 bg-emerald-400/10', icon: 'text-emerald-300', badge: 'border-emerald-300/15 bg-emerald-400/5 text-emerald-200' },
-    amber: { selected: 'border-amber-300/30 bg-amber-400/10', icon: 'text-amber-300', badge: 'border-amber-300/15 bg-amber-400/5 text-amber-200' },
-    rose: { selected: 'border-rose-300/30 bg-rose-400/10', icon: 'text-rose-300', badge: 'border-rose-300/15 bg-rose-400/5 text-rose-200' },
-  }
 
   const stationDistrict:Partial<Record<MachineStation,string>>={blueprints:'blueprint_foundry',materials:'build_market',parts:'parts_workshop',formation:'formation_yard',boost:'boost_bay',systems:'active_systems',library:'library_district'}
   const stationSurface=(key:MachineStation):Surface=>stationDistrict[key]?'builds':key==='commerce'?'business':key==='enterprise'?'enterprise':key==='sound'?'sound':'command'
   const stationVisible=(key:MachineStation)=>{
     if(!surfaces.some(item=>item.key===stationSurface(key)))return false
     const district=stationDistrict[key]
-    return !district||isVisible('/client/system-switch#studio:'+district)
+    return !district||studioDistricts.some(item=>item.district===district)
   }
   const openMachineStation=(key:MachineStation,record?:string)=>{
     if(!stationVisible(key))return
     setInstrument(record)
     if(record&&key==='systems'){setMachineStation(key);openHostedSystem(record);return}
     if(record&&key==='formation'){setMachineStation(key);openBuild(record);return}
-    setMachineStation(key);setInsideWorkshop(false);setSelectedBuildId('');setSelectedSystemId('');setFormationOpen(false)
+    setMachineStation(key);setSelectedBuildId('');setSelectedSystemId('')
     const district=stationDistrict[key]
     if(district){enterWorkshopDistrict(district);return}
     setSurface(stationSurface(key));setPanelOpen(true)
@@ -699,185 +593,23 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const machineDoor=world?.customerDoor
   const doorState=!machineDoor?'Not recorded':machineDoor.enabled===false?'Disabled':machineDoor.formation_status==='selling'&&machineDoor.enabled===true?'Selling enabled':machineDoor.formation_status==='funding_gate'?'Funding gate':'Not confirmed open'
   const numericPower=Number(world?.buildFunding?.buildSpeedMultiplier||data.build_funding?.buildSpeedMultiplier||1)
-  if(machineMode&&!panelOpen)return <ClientMachineConsole name={territoryName} ownerName={data.client.name || "File Folder owner"} fileNumber={data.client.file_number} tier={workshopTier}
+  if(!panelOpen)return <ClientMachineConsole name={ownerBusinessName} ownerName={data.client.name || "File Folder owner"} fileNumber={data.client.file_number} tier={workshopTier}
     blueprints={blueprints.length} inventory={(Array.isArray(world?.inventory)?world.inventory:[]).reduce((n:number,item:any)=>n+Math.max(0,Number(item.quantity)||0),0)}
     building={activeBuilds.length} systems={activeSystems.length} connections={(Array.isArray(world?.moduleConnections)?world.moduleConnections:[]).length}
     doorState={doorState} buildPower={Number.isFinite(numericPower)?numericPower:1} visible={stationVisible}
-    world={world} selection={selection} select={setSelection} onEnter={openMachineStation} onTerritory={()=>{setMachineMode(false);setPanelOpen(false)}}/>
+    world={world} selection={selection} select={setSelection} onEnter={openMachineStation}/>
 
   return (
     <section
-      className={machineMode?"ff-machine-operation":"ff-environment weave-system-depth relative h-[calc(100svh-4.5rem)] min-h-[560px] overflow-x-clip overflow-y-auto border-y border-cyan-200/10 bg-[#070b10] shadow-[0_34px_110px_rgba(0,0,0,.42)] sm:h-[calc(100dvh-5.5rem)] sm:min-h-[720px] sm:overflow-clip"}
-      data-file-folder-world="persistent-territory-interface"
+      className="ff-machine-operation"
       data-file-folder-tier={data.file_folder_tier}
-      data-plus-phone-map={showPlusMap?'true':undefined}
-      data-file-folder-panel={panelOpen ? 'interior-open' : 'territory'}
+      data-file-folder-panel="interior-open"
     >
-      {machineMode?<div className="ff-machine-operation-header sticky top-0 z-40"><button type="button" onClick={()=>setPanelOpen(false)}>← File Folder</button><div className="ff-machine-operation-identity"><strong>{surface==='builds'?'Construction instruments':selectedMachineLabel[machineStation]}</strong><span>{territoryName} · Private</span></div>{workshopTier==='standard'&&surface!=='builds'&&<label className="ff-machine-switch"><span>Switch instrument</span><select aria-label="Switch File Folder instrument" value={machineStation} onChange={event=>openMachineStation(event.target.value as MachineStation)}>{(Object.keys(selectedMachineLabel) as MachineStation[]).filter(stationVisible).map(key=><option key={key} value={key}>{selectedMachineLabel[key]}</option>)}</select></label>}</div>:<>
-      <header className="ff-environment-header pointer-events-none absolute inset-x-0 top-0 z-30 border-b border-cyan-100/10 bg-[linear-gradient(180deg,rgba(4,10,16,.96),rgba(4,10,16,.78),transparent)] px-4 py-4 md:px-6 md:py-5">
-        <div className="ff-phone-identity"><span className="ff-brand">W <b>WEAVE</b></span><div><h1>File Folder</h1><p>{territoryName}</p></div><div className="ff-file-badge"><strong>{data.client.file_number}</strong><small>Your File</small></div></div>
-        <div className="flex items-start gap-3 md:gap-4">
-          <div className="hidden rounded-2xl border border-sky-300/15 bg-sky-400/10 p-3 sm:block">
-            <FolderOpen className="h-6 w-6 text-sky-300" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[8px] font-black uppercase tracking-[0.2em] text-amber-200 md:text-[9px] md:tracking-[0.28em]">Main File Folder · {territoryPosition} · {territoryName}</p>
-            <h1 className="mt-1 truncate text-xl font-black text-white md:mt-2 md:text-3xl">{data.workshop.title}</h1>
-            <p className="mt-1 truncate text-[10px] text-slate-400 md:mt-2 md:text-xs">{data.client.name} · {data.client.file_number}</p>
-          </div>
-        </div>
-        <div className="pointer-events-auto mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain border-y border-cyan-100/10 py-2 text-[8px] uppercase tracking-wider text-stone-500 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-3 md:max-w-xl md:grid-cols-3 md:gap-2 md:border-0 md:py-0 md:text-center md:text-[9px]">
-          <div className="flex shrink-0 items-baseline gap-1.5 md:block md:rounded-xl md:border md:border-amber-300/15 md:bg-amber-400/5 md:px-4 md:py-3"><b className="text-base text-amber-100 md:mt-1 md:block md:text-xl">{activeBuilds.length}</b><span className="text-amber-300">Building</span></div>
-          <div className="flex shrink-0 items-baseline gap-1.5 md:block md:rounded-xl md:border md:border-emerald-300/15 md:bg-emerald-400/5 md:px-4 md:py-3"><b className="text-base text-emerald-100 md:mt-1 md:block md:text-xl">{systems.length}</b><span className="text-emerald-300">Live</span></div>
-          <div className="flex shrink-0 items-baseline gap-1.5 md:block md:rounded-xl md:border md:border-violet-300/15 md:bg-violet-400/5 md:px-4 md:py-3"><b className="text-base text-violet-100 md:mt-1 md:block md:text-xl">×{Number(world?.buildFunding?.buildSpeedMultiplier || data.build_funding?.buildSpeedMultiplier || 1).toFixed(2)}</b><span className="text-violet-300">Build power</span></div>
-        </div>
-      </header>
-
-      <div className="ff-scene absolute inset-0">
-        {resolvingPlusViewport ? null : showPlusMap
-          ? <div className="ff-plus-entrance h-full overflow-y-auto overscroll-contain px-2 pt-2"
-              data-plus-file-folder-entrance="official-live-world" inert={panelOpen}>
-              <div className="mx-auto max-w-6xl">
-                <FileFolderPlusRadiantWorld
-                  phoneLayout
-                  appearance={resolveFileFolderAppearance('plus',data.file_folder_world_release?.config)}
-                  districts={FILE_FOLDER_WORKSHOP_DISTRICTS}
-                  onEnter={enterWorkshopDistrict}
-                  onOpenSystem={openHostedSystem}
-                  onOpenBuild={openBuild}
-                  builds={builds}
-                  systemRecords={systems}
-                  now={now}
-                />
-                <button type="button" onClick={()=>setWalkPlusTerritory(true)}
-                  className="mt-3 min-h-11 rounded-lg border border-sky-300/40 bg-slate-900 px-4 text-sm font-semibold text-sky-100">
-                  Walk through my territory
-                </button>
-              </div>
-            </div>
-          : data.file_folder_tier==='premium'
-          ? <div className="h-full overflow-y-auto overscroll-contain px-2 pb-24 pt-2 sm:px-4 md:px-6 md:pt-44" data-premium-file-folder-entrance="official-live-world" inert={panelOpen}>
-              <div className="mx-auto max-w-7xl">
-                <FileFolderPremiumWorld
-                  appearance={resolveFileFolderAppearance('premium',data.file_folder_world_release?.config)}
-                  districts={[
-                    {key:'workshop_core',label:'Business Core'},
-                    {key:'blueprint_foundry',label:'Blueprint Foundry'},
-                    {key:'build_market',label:'Materials Depot'},
-                    {key:'parts_workshop',label:'Parts Workshop'},
-                    {key:'formation_yard',label:'Construction Yard'},
-                    {key:'boost_bay',label:'Acceleration Bay'},
-                    {key:'active_systems',label:'Systems in Motion'},
-                    {key:'library_district',label:'Formation Intelligence'},
-                  ]}
-                  active={formationDistrict}
-                  onEnter={enterWorkshopDistrict}
-                  onOpenCustomerDoor={()=>{setInsideWorkshop(false);setSelectedSystemId('');setSurface('business');setPanelOpen(true)}}
-                  builds={builds}
-                  systemRecords={systems}
-                  blueprints={blueprints}
-                  inventory={Array.isArray(world?.inventory)?world.inventory:[]}
-                  customerDoor={world?.customerDoor}
-                  now={now}
-                />
-              </div>
-            </div>
-          : <ClientFileFolder3D
-          fileFolderTier={data.file_folder_tier}
-          activeSurface={current.key}
-          onSurfaceChange={(next) => enterSurface(next)}
-          navigationEnabled={!panelOpen}
-          onSystemEnter={openHostedSystem}
-          onStudioEnter={district=>travelToStudio(district)}
-          onBuildEnter={openBuild}
-          activeBuilds={activeBuilds.map((build:any)=>({
-            id:build.id,
-            title:build.title,
-            systemType:build.system_type,
-            progress:buildProgress(build,now),
-            speedMultiplier:Number(build.speed_multiplier||1),
-            parts:Array.isArray(build.applied_parts)?build.applied_parts.map((part:any)=>({
-              id:String(part.id||part.item_key||''),
-              itemKey:String(part.item_key||''),
-              name:String(part.name||''),
-              effectType:String(part.effect_type||'component'),
-              effectValue:Number(part.effect_value||0),
-            })):[],
-          }))}
-          liveSystems={activeSystems.map((system:any)=>({
-            id:system.id,
-            title:system.title,
-            systemType:system.system_type,
-            activity:Array.isArray(system.entries)?system.entries.length:0,
-            parts:Array.isArray(system.configuration?.appliedParts)?system.configuration.appliedParts.map((part:any)=>({
-              id:String(part.id||part.item_key||''),
-              itemKey:String(part.item_key||''),
-              name:String(part.name||''),
-              effectType:String(part.effect_type||'component'),
-              effectValue:Number(part.effect_value||0),
-            })):[],
-          }))}
-          premiumSound={Boolean(data.premium_dj_enabled)}
-          visibleSurfaceKeys={surfaces.map(item=>item.key)}
-          marketLevel={marketLevel}
-          marketBuildProgress={marketBuildProgress}
-          streamLevel={streamLevel}
-          enterpriseLevel={enterpriseLevel}
-          enterprisePosition={data.enterprise?.position || 'client'}
-          enterpriseApproved={enterpriseApproved}
-          enterpriseName={data.enterprise?.enterprise_name || null}
-          routeCount={routeCount}
-          vitalityScore={vitalityScore}
-          systemWeaves={Array.isArray(world?.growth?.routes)?world.growth.routes:[]}
-          aiTerritories={aiFileFolders.map(aiFileFolderTerritory)}
-          businessName={businessFormation.business_name || territoryName}
-          businessSector={businessFormation.sector || null}
-          presenceKey={String(data.client.file_number||'')}
-          territoryMode
-        />}
-        {plusPhone&&walkPlusTerritory&&!panelOpen&&<button type="button"
-          onClick={()=>setWalkPlusTerritory(false)}
-          className="absolute left-3 top-3 z-[26] min-h-11 rounded-lg border border-sky-300/40 bg-slate-900 px-3 text-sm font-semibold text-sky-100">
-          Back to Plus File Folder
-        </button>}
-      </div>
-      {!panelOpen&&<button type="button" className="absolute top-40 right-4 z-30 rounded-lg border border-sky-200/40 bg-[#123940] px-3 py-2 text-white" onClick={()=>{setMachineMode(true);setPanelOpen(false)}}>Open mechanized workspace</button>}
-      </>}
-
+      <div className="ff-machine-operation-header sticky top-0 z-40"><button type="button" onClick={()=>setPanelOpen(false)}>← File Folder</button><div className="ff-machine-operation-identity"><strong>{surface==='builds'?'Construction instruments':selectedMachineLabel[machineStation]}</strong><span>{ownerBusinessName} · Private</span></div>{workshopTier==='standard'&&surface!=='builds'&&<label className="ff-machine-switch"><span>Switch instrument</span><select aria-label="Switch File Folder instrument" value={machineStation} onChange={event=>openMachineStation(event.target.value as MachineStation)}>{(Object.keys(selectedMachineLabel) as MachineStation[]).filter(stationVisible).map(key=><option key={key} value={key}>{selectedMachineLabel[key]}</option>)}</select></label>}</div>
       <div
-        className={machineMode?"ff-machine-workspace":`ff-workspace absolute z-40 transition-all duration-500 ease-out
-          inset-x-2 bottom-[4.75rem] max-h-[56dvh]
-          md:inset-y-[7.75rem] md:left-auto md:right-0 md:bottom-auto md:max-h-none
-          ${data.file_folder_tier==='premium'?'md:w-[min(72rem,76vw)]':'md:w-[min(43rem,48vw)]'}
-          ${panelOpen ? 'translate-y-0 opacity-100 md:translate-x-0' : 'pointer-events-none translate-y-[115%] opacity-0 md:translate-y-0 md:translate-x-[110%]'}`}
-        aria-hidden={!panelOpen}
-        inert={!panelOpen}
-      >
-        <div className={machineMode?"ff-machine-frame":"ff-workspace-frame flex h-full max-h-[56dvh] flex-col overflow-hidden border border-cyan-100/12 bg-[#040a12]/92 shadow-[0_30px_100px_rgba(0,0,0,.62)] backdrop-blur-2xl md:max-h-[calc(100dvh-9rem)] md:border-y md:border-l md:border-r-0"}>
-          <div className="ff-workspace-heading flex shrink-0 items-center justify-between gap-3 border-b border-cyan-100/10 bg-[#06101b]/92 px-4 py-3">
-            <div className="min-w-0">
-              <p className="ff-workspace-eyebrow text-[7px] font-black uppercase tracking-[.18em] text-amber-200">Inside the territory</p>
-              <div className="mt-1 flex items-center gap-2">
-                <CurrentIcon className={`h-3.5 w-3.5 ${surfaceTone[current.tone]?.icon || 'text-sky-300'}`} />
-                <p className="truncate text-[10px] font-black uppercase tracking-[.12em] text-white">{current.label}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPanelOpen(false)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/25 text-stone-300 transition hover:border-amber-200/30 hover:text-amber-100"
-              aria-label="Return to File Folder territory"
-            >
-              <X className="h-4 w-4"/>
-            </button>
-          </div>
-          <div className={machineMode?"ff-machine-tools p-3 sm:p-5":"ff-workspace-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 md:p-5"}>
-          {!machineMode&&surface==='builds'&&insideWorkshop&&<FileFolderWorkshopInterior
-            key={formationDistrict} district={formationDistrict} tier={workshopTier}
-            buildCount={activeBuilds.length} liveCount={activeSystems.length}
-            progress={workshopBuild ? buildProgress(workshopBuild,now) : 0}
-            onOperate={operateWorkbench}
-          />}
+        className="ff-machine-workspace">
+        <div className="ff-machine-frame">
+          <div className="ff-machine-tools p-3 sm:p-5">
         <section aria-label="Construction sequence" className="ff-build-sequence border-y border-cyan-100/10 bg-[#06101b]/55 px-2 py-2.5 md:px-4 md:py-3" data-file-folder-awareness="compact-build-sequence">
           <div className="flex items-center gap-3">
             <button onClick={()=>travelToStudio('workshop_core')} className="inline-flex shrink-0 items-center gap-1.5 border-r border-cyan-100/10 pr-3 text-[8px] font-black uppercase tracking-[.12em] text-amber-100 md:gap-2 md:text-[9px] md:tracking-[.14em]">
@@ -896,9 +628,9 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
 
         <div className="mt-3 min-w-0 md:mt-4">
 
-        {surface==='command'&&machineMode&&machineStation==='flame'&&<ClientBridgeAiSupport />}
-        {surface === 'command' && !(machineMode&&machineStation==='flame') && (
-          <div className="space-y-5" data-file-folder-command-station={machineMode?machineStation:undefined}>
+        {surface==='command'&&machineStation==='flame'&&<ClientBridgeAiSupport />}
+        {surface === 'command' && !(machineStation==='flame') && (
+          <div className="space-y-5" data-file-folder-command-station={machineStation}>
             <div className="grid gap-3 lg:grid-cols-[1.4fr_.6fr]">
               <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-5 md:p-7">
                 <p className="text-[9px] font-black uppercase tracking-[0.22em] text-sky-300">Current movement</p>
@@ -990,7 +722,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                       No completed system is active yet.
                     </p>
                   )}
-                  {systems.slice(0, 3).map((system: any) => <LiveSystemCard key={system.id} system={system} onEnter={()=>{setSelectedSystemId(system.id);setSurface('builds');setFormationOpen(false)}} />)}
+                  {systems.slice(0, 3).map((system: any) => <LiveSystemCard key={system.id} system={system} onEnter={()=>{setSelectedSystemId(system.id);setSurface('builds')}} />)}
                 </div>
               </div>
             </div>
@@ -999,7 +731,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                 <p className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-200">System Weaves · Module Connections</p>
                 <h3 className="mt-1 text-lg font-black text-white">Connect existing systems inside this File Folder</h3>
                 <p className="mt-2 text-xs leading-5 text-slate-400">Only active systems in this Client File Folder can be connected. WEAVE validates the source output against the destination input and records the route. A saved contract is not yet live data transfer.</p>
-                {machineMode&&machineStation==='connections'&&systems.filter((system:any)=>system.status==='active').length<2&&<div className="ff-connection-empty mt-4" role="status"><strong>Connect two commissioned systems</strong><p>You need two active systems before recording a connection. Build or inspect your existing systems first.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>openMachineStation('blueprints')} className="min-h-11 rounded-md border border-cyan-200/50 px-3">Blueprint Foundry</button><button type="button" onClick={()=>openMachineStation('systems')} className="min-h-11 rounded-md border border-cyan-200/50 px-3">Part Systems</button></div></div>}
+                {machineStation==='connections'&&systems.filter((system:any)=>system.status==='active').length<2&&<div className="ff-connection-empty mt-4" role="status"><strong>Connect two commissioned systems</strong><p>You need two active systems before recording a connection. Build or inspect your existing systems first.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>openMachineStation('blueprints')} className="min-h-11 rounded-md border border-cyan-200/50 px-3">Blueprint Foundry</button><button type="button" onClick={()=>openMachineStation('systems')} className="min-h-11 rounded-md border border-cyan-200/50 px-3">Part Systems</button></div></div>}
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Source system
                     <select aria-label="Source system" value={connectionSourceId} onChange={event=>setConnectionSourceId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#061111] p-3 text-sm normal-case text-white">
@@ -1039,7 +771,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
               <section className="border-y border-emerald-200/10 bg-emerald-300/[0.02] px-4 py-5" data-formation-intelligence="field-evidence">
               <p className="text-[8px] font-black uppercase tracking-[.2em] text-emerald-300">Field Evidence · World Use</p>
               <h3 className="mt-1 text-lg font-black text-white">Potential is recognized through movement already happening.</h3>
-              <p className="mt-2 max-w-3xl text-[10px] leading-5 text-slate-400">Investment can fund materials, parts, acceleration and larger systems. Recognition remains separate: it comes from customers, visitors and participants actually using what this territory has put into the world.</p>
+              <p className="mt-2 max-w-3xl text-[10px] leading-5 text-slate-400">Investment can fund materials, parts, acceleration and larger systems. Recognition remains separate: it comes from customers, visitors and participants actually using what this business has put into the world.</p>
               <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-5">
                 {[
                   ['Customer orders',world?.growth?.vitality?.fieldEvidence?.customerOrders||0],
@@ -1054,7 +786,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
 
             <section className="border-y border-cyan-200/10 bg-cyan-300/[0.025] px-4 py-5" data-formation-intelligence="capability-composition">
               <div className="flex items-end justify-between gap-3">
-                <div><p className="text-[8px] font-black uppercase tracking-[.2em] text-cyan-300">Formation Intelligence · Emergent capability</p><h3 className="mt-1 text-lg font-black text-white">What this territory can become because its systems are woven.</h3></div>
+                <div><p className="text-[8px] font-black uppercase tracking-[.2em] text-cyan-300">Formation Intelligence · Emergent capability</p><h3 className="mt-1 text-lg font-black text-white">What this business can become because its systems are woven.</h3></div>
                 <span className="text-[8px] font-black uppercase tracking-wider text-slate-500">{(world?.growth?.compositions||[]).filter((item:any)=>item.state==='recognized').length} recognized</span>
               </div>
               <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -1063,9 +795,9 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                   <p className="mt-2 text-[10px] leading-5 text-slate-400">{item.description}</p>
                   <p className="mt-3 text-[9px] text-slate-500">{item.presentSystems.length}/{item.requiredSystems.length} required systems present · {item.requiredConnection?(item.connectionPresent?'authorized weave present':'authorized weave required'):'no weave required'}</p>
                   {item.missingSystems?.length>0&&<p className="mt-2 text-[9px] leading-4 text-amber-100">Missing: {item.missingSystems.map((type:string)=>type.replaceAll('_',' ')).join(' · ')}</p>}
-                  <button onClick={()=>item.nextMovement==='connect'?(machineMode?openMachineStation('connections'):setSurface('command')):travelToStudio('blueprint_foundry')} className="mt-3 inline-flex items-center gap-2 border-b border-cyan-300/30 pb-1 text-[8px] font-black uppercase tracking-[.14em] text-cyan-200">{item.nextMovement==='build'?'Move to Blueprint Foundry':item.nextMovement==='connect'?'Move to System Weaves':'Operate recognized capability'} <ArrowRight className="h-3 w-3"/></button>
+                  <button onClick={()=>item.nextMovement==='connect'?openMachineStation('connections'):travelToStudio('blueprint_foundry')} className="mt-3 inline-flex items-center gap-2 border-b border-cyan-300/30 pb-1 text-[8px] font-black uppercase tracking-[.14em] text-cyan-200">{item.nextMovement==='build'?'Move to Blueprint Foundry':item.nextMovement==='connect'?'Move to System Weaves':'Operate recognized capability'} <ArrowRight className="h-3 w-3"/></button>
                 </div>)}
-                {!(world?.growth?.compositions||[]).length&&<p className="text-xs text-slate-500">Build complementary systems and authorize their movement. Formation Intelligence will recognize larger capabilities from real territory state.</p>}
+                {!(world?.growth?.compositions||[]).length&&<p className="text-xs text-slate-500">Build complementary systems and authorize their movement. Formation Intelligence will recognize larger capabilities from recorded activity.</p>}
               </div>
             </section>
 
@@ -1083,19 +815,18 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
               <>
                 <div className="ff-build-intro flex flex-col gap-3 border-y border-cyan-100/10 bg-[#06101b]/62 px-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-[8px] font-black uppercase tracking-[.2em] text-amber-200">Construction territory active</p>
-                    <p className="mt-1 text-[11px] leading-5 text-stone-400">Blueprint Foundry, Materials Depot, Parts Workshop, Formation Yard, Acceleration Bay and Systems in Motion are one continuous site. Move through the site instead of opening separate dashboard pages.</p>
+                    <p className="text-[8px] font-black uppercase tracking-[.2em] text-amber-200">Construction instruments</p>
+                    <p className="mt-1 text-[11px] leading-5 text-stone-400">Blueprint Foundry, Materials Depot, Parts Workshop, Formation Yard, Acceleration Bay and Systems in Motion are one continuous site.</p>
                   </div>
                   <div className="flex shrink-0 gap-4 text-right text-[8px] uppercase tracking-wider text-stone-500">
                     <span><b className="block text-base text-amber-100">{activeBuilds.length}</b>building</span>
                     <span><b className="block text-base text-emerald-100">{activeSystems.length}</b>live</span>
                   </div>
                 </div>
-                <div ref={districtTools} tabIndex={-1} aria-label="Workshop tools" role="region">
+                <div tabIndex={-1} aria-label="Workshop tools" role="region">
                 <FileFolderOpenWorld
-                  mechanizedConsole={machineMode}
-                  initialInstrument={machineMode?instrument:undefined}
-                  embedded={data.file_folder_tier==='premium'||plusPhone}
+                  mechanizedConsole
+                  initialInstrument={instrument}
                   clientName={data.client.name}
                   fileNumber={data.client.file_number}
                   fileFolderTier={data.file_folder_tier}
@@ -1157,15 +888,6 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
         </div>
       </div>
 
-      {!machineMode && !panelOpen && !showPlusMap && !resolvingPlusViewport && (
-        <div className="ff-world-hint pointer-events-none absolute inset-x-0 bottom-[4.7rem] z-30 flex justify-center px-4">
-          <div className="rounded-full border border-cyan-100/10 bg-[#070b10]/72 px-4 py-2 text-center text-[8px] font-black uppercase tracking-[.14em] text-stone-300 backdrop-blur-xl">
-            {travelingTo
-              ? `Moving to ${surfaces.find(item=>item.key===travelingTo)?.label || 'structure'}`
-              : 'Move through the territory · select a structure to enter its function'}
-          </div>
-        </div>
-      )}
     </section>
   )
 }
