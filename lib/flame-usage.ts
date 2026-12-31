@@ -1,11 +1,12 @@
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHash} from 'node:crypto'
 import {NextResponse} from 'next/server'
 import {getPool,sql} from '@/lib/db'
 import {FLAME_PLANS,FLAME_USAGE_COST,getFlamePlan,flameUsageCost,type FlameUsageKind} from '@/lib/flame-usage-policy'
 
+import {flameTreasuryId} from '@/lib/flame-treasury'
+
 let rateCache:{rate:number;expires:number}|null=null
 let pendingRate:Promise<number>|null=null
-const treasury='be4f0618-d666-4e13-ae8f-13c986784ff7' // existing company settlement identity
 let ready:Promise<void>|null=null
 export function ensureFlameUsage(){
  if(ready)return ready
@@ -97,6 +98,12 @@ export async function readFlamePurchase(userId:string,requestId:string){
  const result=await getPool().query(`SELECT p.id,p.plan_id,p.units,p.usd_cents,p.amount_trx,p.created_at,p.request_id,l.balance_before,l.balance_after FROM weave_flame_usage_purchases p LEFT JOIN LATERAL (SELECT balance_before,balance_after FROM ledger_entries WHERE user_id=p.user_id AND entry_type='fee' AND metadata->>'purchaseId'=p.id::text ORDER BY created_at DESC,id DESC LIMIT 1) l ON true WHERE p.user_id=$1::uuid AND p.request_id=$2::uuid`,[userId,requestId])
  return result.rows[0]||null
 }
+export async function readRecentFlamePurchases(userId:string){
+ await ensureFlameUsage()
+ const result=await getPool().query(`SELECT id,plan_id,units,usd_cents,amount_trx,created_at
+  FROM weave_flame_usage_purchases WHERE user_id=$1::uuid ORDER BY created_at DESC,id DESC LIMIT 10`,[userId])
+ return result.rows
+}
 export async function flameWalletBalance(userId:string){
  const result=await getPool().query('SELECT balance_trx FROM wallets WHERE user_id=$1::uuid AND is_primary=true',[userId])
  return result.rows.length===1&&result.rows[0].balance_trx!=null&&Number.isFinite(Number(result.rows[0].balance_trx))?Number(result.rows[0].balance_trx):null
@@ -105,7 +112,6 @@ export async function buyFlamePack(userId:string,role:string,requestId:string,pl
  const plan=getFlamePlan(planId)
  if(!plan)throw Error('Invalid Flame plan')
  if(role==='admin')throw Error('Administrations is exempt from Flame subscription charges')
- if(userId===treasury)throw Error('Company settlement account is not a subscriber')
  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(requestId))throw Error('Valid purchase reference required')
  await ensureFlameUsage()
  const conn=await getPool().connect()
@@ -114,6 +120,8 @@ export async function buyFlamePack(userId:string,role:string,requestId:string,pl
   await conn.query('SELECT pg_advisory_xact_lock(hashtext($1))',['flame-purchase:'+userId])
   const previous=await conn.query('SELECT id,units,usd_cents,amount_trx,plan_id FROM weave_flame_usage_purchases WHERE user_id=$1::uuid AND request_id=$2::uuid',[userId,requestId])
   if(previous.rows[0]){if(previous.rows[0].plan_id!==plan.id)throw Error('Purchase reference belongs to a different plan');await conn.query('COMMIT');return {purchase:previous.rows[0],replayed:true}}
+  const treasury=flameTreasuryId()
+  if(!treasury||userId===treasury)throw Error('Company settlement wallet unavailable; contact Administrations')
   const quote=quotePlan(plan,await flameLiveRate())
   if(!quote||quote.usdCents!==expectedUsdCents||!Number.isFinite(maxAmountTrx)||maxAmountTrx<=0||quote.amountTrx>maxAmountTrx)throw Error('Price or exchange quote changed; refresh and authorize again')
   // A session can outlive an appointment or activation change. Recheck and
@@ -121,11 +129,13 @@ export async function buyFlamePack(userId:string,role:string,requestId:string,pl
   const current=await conn.query('SELECT role FROM users WHERE id=$1::uuid AND is_active=true FOR SHARE',[userId])
   if(current.rows.length!==1||current.rows[0].role!==role||current.rows[0].role==='admin')
    throw Error('Subscription settlement requires a current eligible account; sign in again')
+  const destination=await conn.query("SELECT role FROM users WHERE id=$1::uuid AND is_active=true FOR SHARE",[treasury])
+  if(destination.rows.length!==1||destination.rows[0].role!=='admin')throw Error('Company settlement wallet unavailable; contact Administrations')
   const amount=quote.amountTrx
   const wallets=await conn.query('SELECT id,user_id,balance_trx FROM wallets WHERE user_id IN ($1::uuid,$2::uuid) AND is_primary=true ORDER BY id FOR UPDATE',[userId,treasury])
   const buyer=wallets.rows.filter(r=>String(r.user_id)===userId),company=wallets.rows.filter(r=>String(r.user_id)===treasury)
   if(buyer.length!==1)throw Error('Subscription settlement wallet unavailable for your account; contact Administrations')
-  if(company.length!==1)throw Error('Company settlement wallet unavailable; contact Administrations')
+  if(company.length!==1||company[0].balance_trx==null)throw Error('Company settlement wallet unavailable; contact Administrations')
   const debit=await conn.query('UPDATE wallets SET balance_trx=balance_trx-$1,updated_at=NOW() WHERE id=$2::uuid AND balance_trx >= $1 RETURNING balance_trx',[amount,buyer[0].id])
   if(debit.rows.length!==1)throw Error('Insufficient wallet balance')
   const credit=await conn.query('UPDATE wallets SET balance_trx=balance_trx+$1,updated_at=NOW() WHERE id=$2::uuid RETURNING balance_trx',[amount,company[0].id])
@@ -134,7 +144,7 @@ export async function buyFlamePack(userId:string,role:string,requestId:string,pl
   await conn.query('INSERT INTO weave_flame_usage_purchases(id,user_id,request_id,units,usd_cents,usd_per_trx,amount_trx,plan_id) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8)',[id,userId,requestId,quote.units,quote.usdCents,quote.usdPerTrx,amount,plan.id])
   await conn.query('INSERT INTO weave_flame_usage_accounts(user_id,units) VALUES($1::uuid,$2) ON CONFLICT(user_id) DO UPDATE SET units=weave_flame_usage_accounts.units+EXCLUDED.units,updated_at=NOW()',[userId,quote.units])
   for(const [owner,before,after] of [[userId,buyer[0].balance_trx,debit.rows[0].balance_trx],[treasury,company[0].balance_trx,credit.rows[0].balance_trx]]){
-   await conn.query("INSERT INTO ledger_entries(id,user_id,entry_type,amount,currency,description,balance_before,balance_after,metadata,created_at) VALUES(gen_random_uuid(),$1::uuid,$2,$3,'Flame Coin','Flame prepaid usage allowance',$4,$5,$6::jsonb,NOW())",[owner,owner===userId?'fee':'earning',amount,before,after,JSON.stringify({source:'flame_usage_purchase',commerce_type:'flame_usage_purchase',purchaseId:id,planId:plan.id,usdCents:quote.usdCents,usdPerTrx:quote.usdPerTrx,units:quote.units})])
+   await conn.query("INSERT INTO ledger_entries(id,user_id,entry_type,amount,currency,description,balance_before,balance_after,metadata,created_at) VALUES(gen_random_uuid(),$1::uuid,$2,$3,'Flame Coin','Flame prepaid usage allowance',$4,$5,$6::jsonb,NOW())",[owner,owner===userId?'fee':'earning',amount,before,after,JSON.stringify({source:'flame_usage_purchase',commerce_type:'flame_usage_purchase',purchaseId:id,settlementAccountFingerprint:createHash('sha256').update('flame-settlement:'+treasury).digest('hex'),planId:plan.id,usdCents:quote.usdCents,usdPerTrx:quote.usdPerTrx,units:quote.units})])
   }
   await conn.query('COMMIT')
   return {purchase:{id,plan_id:plan.id,units:quote.units,usd_cents:quote.usdCents,amount_trx:amount},replayed:false}

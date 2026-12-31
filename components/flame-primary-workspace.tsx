@@ -122,6 +122,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
       onClick={()=>setView(showTools?'conversation':'workshops')} className={'min-h-11 focus-visible:outline-ring '+styles.secondaryAction}>
       <LayoutGrid size={17} aria-hidden="true"/><span>{showTools?'Hide workshop tools':isAdmin?'Open workshop directory':'Other workshop tools'}</span><ChevronDown size={17} aria-hidden="true"/>
      </button>}
+     {!standalone&&!busy&&(role==='agent'||role==='bridger')&&<Link className={styles.secondaryAction} href="/weave/lifestyles/sunshine/presence#sunshine-entry-debt" data-returning-staff-entry="true" prefetch={false}><span>Returning staff package</span></Link>}
     </nav>
    </div>
    <div id={instrumentsId} className={styles.instrumentPanel} hidden={!showInstruments}>

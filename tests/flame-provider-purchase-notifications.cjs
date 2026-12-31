@@ -24,14 +24,17 @@ async function run(){
  let signedIn={id:id(3),role:'client'}
  let purchase
  let buyError=false
+ let settlement='ready',quoteReads=0
  let events=[]
  const route=load('app/api/flame-subscription/route.ts',{
   'next/server':{NextResponse:{json:(data,options)=>({data,...options})}},
   '@/lib/auth-api':{getAuthUser:async()=>signedIn},
+  '@/lib/db':{getPool:()=>({})},
+  '@/lib/flame-treasury':{flameTreasuryState:async()=>settlement},
   '@/lib/flame-provider-notifications':{notifyFlameProviderPurchase:async(...args)=>{events.push('notice');helperCalls.push(args)}},
   '@/lib/flame-usage':{
    buyFlamePack:async()=>{events.push('purchase');if(buyError)throw Error('Insufficient wallet balance');return purchase},
-   readFlamePurchase:async()=>purchase?.purchase,flamePlanQuotes:async()=>[],
+   readFlamePurchase:async()=>purchase?.purchase,readRecentFlamePurchases:async owner=>owner===id(3)?[{id:id(10)}]:[],flamePlanQuotes:async()=>{quoteReads++;return []},
    flameUsageStatus:async()=>({}),flameWalletBalance:async()=>100,
   }
  })
@@ -47,7 +50,12 @@ async function run(){
  assert.equal((await route.POST(req)).status,409)
  buyError=false
  assert.equal(helperCalls.length,0)
- assert.equal((await route.GET({...req,nextUrl:new URL('http://local/')})).status,200)
+ settlement='primary_wallet_unavailable'
+ const unavailable=await route.GET({...req,nextUrl:new URL('http://local/')})
+ assert.equal(unavailable.status,200);assert.equal(unavailable.data.settlementReady,false);assert.equal(quoteReads,0);assert.equal(unavailable.data.walletBalance,100);assert.equal(unavailable.data.purchases[0].id,id(10))
+ settlement='ready'
+ const ready=await route.GET({...req,nextUrl:new URL('http://local/')})
+ assert.equal(ready.status,200);assert.equal(ready.data.settlementReady,true);assert.equal(quoteReads,1)
  assert.equal(helperCalls.length,0,'Ordinary subscription reads do not emit alerts')
  events=[]
  assert.equal((await route.POST(req)).status,200)
