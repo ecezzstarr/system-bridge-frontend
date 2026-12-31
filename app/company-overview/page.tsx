@@ -145,7 +145,7 @@ export default function Home() {
                   <p className="weave-home-loop-label">Company Loop 2 · Country Event</p>
                   <h3>Country Formation</h3>
                   <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Rain and Dance. Another era of the same company: many potentials moving together.</p>
-                  <p className="mt-2 text-xs text-slate-300">December 1, 2026 – February 28, 2027 · West Africa Time</p>
+                  <p className="mt-2 text-xs text-slate-300">December 1, 2026 – February 28, 2027 · UTC+01:00</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-100 hover:text-white">Explore company events <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
                 <div id="loop-3" data-loop-three-opening className="weave-home-loop weave-home-loop-time scroll-mt-28 p-5">
@@ -153,14 +153,14 @@ export default function Home() {
                   <h3>Self Upliftment</h3>
                   <p className="mt-3 text-sm leading-6 text-slate-300">{COMPANY_LOOP_THREE_OPENING}.</p>
                   <p className="mt-2 text-sm font-semibold text-white">Hosted by {COMPANY_LOOP_THREE_HOST}</p>
-                  <p className="mt-2 text-xs text-slate-300">Opens March 1, 2027 · West Africa Time</p>
+                  <p className="mt-2 text-xs text-slate-300">Opens March 1, 2027 · UTC+01:00</p>
                   <p className="mt-2 text-xs text-slate-300">{COMPANY_LOOP_THREE_MOVEMENT}. The host name is not a guarantee of earnings.</p>
                   <Link href="/file-folder-preview" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-amber-100 hover:text-white">Explore the File Folder <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
               </div>
               <section data-burning-river-saturday-entry="true" className="mx-auto mt-6 max-w-4xl rounded-2xl border border-amber-300/35 bg-slate-950/80 p-5 text-left shadow-xl sm:p-6">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-200">Burning River · Every Saturday</p>
-                <h3 className="mt-2 text-xl font-black leading-snug text-white sm:text-2xl">Free Agent and Bridger entry · 8:00–10:00 a.m. WAT</h3>
+                <h3 className="mt-2 text-xl font-black leading-snug text-white sm:text-2xl">Free Agent and Bridger entry · 8:00–10:00 a.m. UTC+01:00</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-200">During the Flame Event, new visitors can open a Stability (Agent) or Hope (Bridger) account without the entry-ticket payment. Registration must be completed within the Saturday window. Standard prices apply at other times.</p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Link href="/register?role=agent" className="inline-flex min-h-11 items-center rounded-lg bg-amber-200 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-100">Join as Agent</Link>

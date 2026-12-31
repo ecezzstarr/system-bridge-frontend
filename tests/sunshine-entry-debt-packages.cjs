@@ -22,6 +22,9 @@ async function main(){
    GRANT SELECT,UPDATE ON users,wallets TO ${role}; GRANT SELECT ON departmental_codes TO ${role};
    GRANT SELECT,INSERT ON ledger_entries,notifications TO ${role};`)
   await db.exec(fs.readFileSync('migrations/20261223_sunshine_entry_debt_packages.sql','utf8').replaceAll('TO weave_app','TO '+role))
+  await db.exec(fs.readFileSync('migrations/20261231_sunshine_returning_staff_publication.sql','utf8').replaceAll('TO weave_app','TO '+role))
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM weave_sunshine_returning_staff_publication')).rows[0].n,0)
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM notifications')).rows[0].n,0)
   const insertUser=async(role,loan)=>{
     const id=randomUUID(),code=randomUUID(),wallet=randomUUID()
     await db.query('INSERT INTO users VALUES($1,$2,true,$3)',[id,role,role+' fixture'])
@@ -33,6 +36,12 @@ async function main(){
     return {id,role}
   }
   const admin=await insertUser('admin'),worker=await insertUser('agent',9),other=await insertUser('bridger',6),client=await insertUser('client',2),newStaff=await insertUser('agent',0)
+  const legacy=await insertUser('bridger',3), inactive=await insertUser('agent',2)
+  await db.query('UPDATE users SET is_active=false WHERE id=$1',[inactive.id])
+  // A pre-existing request must be reviewable and claimable even before publication.
+  const legacyLedger=(await db.query('SELECT id FROM ledger_entries WHERE user_id=$1',[legacy.id])).rows[0].id
+  const legacyPkg=(await db.query(`INSERT INTO weave_sunshine_entry_debt_packages(user_id,original_ledger_id,reason,evidence_reference,requested_amount)
+    VALUES($1,$2,'Returning from an earlier request','legacy prior staff proof',3) RETURNING id`,[legacy.id,legacyLedger])).rows[0].id
   await db.exec('SET ROLE '+role)
   const conn={query:(...args)=>db.query(...args),release:()=>{}}
   const route=load('app/api/sunshine/entry-debt/route.ts',{'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},'@/lib/auth-api':{getAuthUser:async r=>r.actor},'@/lib/db':{getPool:()=>({...conn,connect:async()=>conn})},'@/lib/sunshine-entry-debt':load('lib/sunshine-entry-debt.ts')})
@@ -45,7 +54,7 @@ async function main(){
   assert(!nativeEcho.echoSunshineEntryIntent('Claim my Sunshine package and pay someone'))
   assert(!nativeEcho.echoSunshineEntryIntent('Write a story about my Sunshine package'))
   assert.equal(await inspect(client),null)
-  assert.match(await inspect(worker),/No returning-staff package request/)
+  assert.match(await inspect(worker),/has not yet published availability/)
   // Invoke the actual Echo route; no quota reservation, no provider calls, no proof disclosure.
   const source=fs.readFileSync('app/api/personal-flame/route.ts','utf8')
   const deps=Object.fromEntries([...source.matchAll(/from ['"]([^'"]+)['"]/g)].map(match=>[match[1],{}]))
@@ -72,7 +81,7 @@ async function main(){
   assert.equal((await echoCall(worker,undefined,true)).body.movement,null)
   assert.equal(echoWrites.length,0)
   assert.equal((await echoCall(client)).status,403)
-  const initial=await echoCall(worker);assert.equal(initial.status,200);assert.match(initial.body.movement.summary,/No returning-staff package request/)
+  const initial=await echoCall(worker);assert.equal(initial.status,200);assert.match(initial.body.movement.summary,/has not yet published availability/)
   assert.equal(initial.body.movement.directions[0].href,nativeEcho.ECHO_SUNSHINE_PACKAGE_PATH)
   assert.equal(echoWrites.length,1)
   const call=(actor,body)=>route.POST({actor,json:async()=>body})
@@ -80,6 +89,31 @@ async function main(){
   const request={action:'request',reason:'Returning to the company after migration',evidenceReference:'old account record 123'}
   assert.equal((await call(null,request)).status,401)
   assert.equal((await call(client,request)).status,403)
+  assert.equal((await get(null)).status,401)
+  assert.equal((await get(client)).status,403)
+  assert.equal((await get(admin)).body.published,false)
+  assert.equal((await get(worker)).body.published,false)
+  assert.equal((await call(worker,request)).status,409)
+  assert.equal((await call(worker,{action:'publish',confirmPublication:true})).status,403)
+  assert.equal((await call(client,{action:'publish',confirmPublication:true})).status,403)
+  assert.equal((await call(admin,{action:'publish'})).status,422)
+  assert.equal((await call({...inactive,role:'admin'},{action:'publish',confirmPublication:true})).status,403)
+  assert.equal((await get(admin)).body.packages[0].state,'requested')
+  assert.equal((await call(admin,{action:'issue',id:legacyPkg,note:'Verified earlier staff record',confirmVerifiedReturningStaff:true})).status,200)
+  assert.equal((await call(legacy,{action:'claim',id:legacyPkg,confirmClaim:true})).status,200)
+  assert.equal((await get(legacy)).body.packages[0].state,'claimed')
+  assert.equal((await call(admin,{action:'publish',confirmPublication:true})).status,201)
+  assert.equal((await call(admin,{action:'publish',confirmPublication:true})).body.alreadyRecorded,true)
+  assert.equal((await get(admin)).body.published,true)
+  assert.equal((await get(worker)).body.published,true)
+  const notices=await db.query("SELECT user_id,link,content FROM notifications WHERE title LIKE 'Sunshine%Returning staff package available'")
+  assert.equal(notices.rows.length,4,'one announcement per active Agent/Bridger; clients, inactive accounts and admin excluded')
+  assert(notices.rows.every(n=>n.link===nativeEcho.ECHO_SUNSHINE_PACKAGE_PATH))
+  assert(notices.rows.every(n=>!n.content.includes(request.evidenceReference)&&!n.content.includes('TRX')&&n.content.includes('verify and issue it individually')))
+  assert.equal((await get(worker)).body.packages.length,0,'publication creates no individual package')
+  assert.equal((await db.query('SELECT balance_trx::text FROM wallets WHERE user_id=$1',[worker.id])).rows[0].balance_trx,'-9.00000000')
+  assert.equal((await db.query('SELECT user_id FROM bridger_agentic_purchases WHERE user_id=$1',[worker.id])).rows.length,0)
+  assert.match(await inspect(worker),/Open the package desk/)
   assert.equal((await call(newStaff,request)).status,409)
   assert.equal((await call(worker,{...request,evidenceReference:''})).status,422)
   const created=await call(worker,request);assert.equal(created.status,201,JSON.stringify(created))
@@ -89,7 +123,7 @@ async function main(){
   assert.match((await echoCall(worker)).body.movement.summary,/awaiting Administrations/)
   assert.match((await echoCall(other)).body.movement.summary,/No returning-staff package request/)
   assert(!JSON.stringify(echoWrites).includes(request.evidenceReference))
-  assert.equal((await get(admin)).body.packages[0].requested_amount,'9.000000')
+  assert.equal((await get(admin)).body.packages.find(p=>p.id===id).requested_amount,'9.000000')
   assert.equal((await call(worker,{action:'claim',id,confirmClaim:true})).status,409)
   const issue={action:'issue',id,note:'Verified prior staff record 123',confirmVerifiedReturningStaff:true}
   assert.equal((await call(other,issue)).status,403)
@@ -109,7 +143,7 @@ async function main(){
   const row=(await db.query('SELECT paid_flame_coin::text,acquisition_source,sunshine_package_id FROM bridger_agentic_purchases WHERE user_id=$1',[worker.id])).rows[0]
   assert.equal(row.paid_flame_coin,'0.000000');assert.equal(row.acquisition_source,'sunshine_returning_staff');assert.equal(row.sunshine_package_id,id)
   assert.equal((await get(worker)).body.packages[0].claimed_amount,'4.000000')
-  assert.equal((await db.query("SELECT count(*)::int AS n FROM ledger_entries WHERE metadata->>'source'='sunshine_entry_debt_relief'")).rows[0].n,1)
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM ledger_entries WHERE user_id=$1 AND metadata->>'source'='sunshine_entry_debt_relief'",[worker.id])).rows[0].n,1)
   const purchase=load('lib/agentic-bridger-purchase.ts',{'@/lib/db':{getPool:()=>({...conn,connect:async()=>conn})},'@/lib/weave-receipts':{issueWeaveReceipt:async()=>{throw Error('No paid receipt for sponsored access')}},'@/lib/world/constants':{WORLD_RULES:{AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN:11}}})
   const access=load('lib/weave-lifestyle.ts',{'@/lib/db':{getPool:()=>({...conn,connect:async()=>conn})},'@/lib/agentic-bridger-purchase':purchase,'@/lib/client-monthly-subscription':{},'@/lib/weave-lifestyle-catalog':{}})
   assert.equal((await access.getLifestyleAccess(worker.id)).active,true)
@@ -123,7 +157,7 @@ async function main(){
   assert.equal((await call(other,{action:'claim',id:otherId,confirmClaim:true})).status,409)
   assert.equal((await get(other)).body.packages[0].state,'issued')
   assert.equal((await db.query('SELECT user_id FROM bridger_agentic_purchases WHERE user_id=$1',[other.id])).rows.length,0)
-  console.log('PASS: restricted role; verified returning staff request/issue/claim; owner authorization; partial prior repayment; no spendable bonus; permanent attainment; replay safety.')
+  console.log('PASS: restricted role; explicit, idempotent Administration publication with no automatic financial entitlement; existing claims preserved; verified request/issue/claim; owner authorization; partial prior repayment; no spendable bonus; permanent attainment; replay safety.')
  }finally{await db.exec(`ROLLBACK; RESET ROLE; SET search_path TO public; DROP SCHEMA IF EXISTS ${namespace} CASCADE; DROP ROLE IF EXISTS ${role};`).catch(()=>{});if(embedded)await raw.close();else await raw.end()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

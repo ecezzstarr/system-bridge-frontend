@@ -44,7 +44,7 @@ export const FLAME_EVENT: WeaveEvent = {
   title: 'Flame Event',
   subtitle: 'Burning River · One company, four positions, three months of real work.',
   status: 'planned',
-  // Company Loop 1 opens October 1, 2026 at 00:00 West Africa Time (UTC+1).
+  // Company Loop 1 opens October 1, 2026 at 00:00 UTC+01:00.
   startsAt: '2026-10-01T00:00:00+01:00',
   endsAt: '2026-12-31T23:59:59+01:00',
   loopNumber: 1,

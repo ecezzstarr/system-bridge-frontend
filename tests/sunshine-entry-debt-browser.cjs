@@ -2,7 +2,9 @@ const assert=require('node:assert/strict')
 const {chromium}=require(process.env.WEAVE_PLAYWRIGHT_MODULE||'playwright')
 const origin=process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100'
 const pkg={id:'11111111-1111-4111-8111-111111111111',name:'Returning staff fixture',role:'agent',reason:'Returning after platform migration.',evidence_reference:'Verified previous staff ID ABC',state:'requested',requested_amount:'9.000000',approved_amount:null,claimed_amount:null,reviewer_note:null}
-async function withRole(browser,role,work){
+async function withRole(role,work){
+ const launch=process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--single-process']:['--no-sandbox']}:{}
+ const browser=await chromium.launch(launch)
  const context=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
  await context.addInitScript(role=>{
    localStorage.setItem('ssb_auth_token','presentation-fixture')
@@ -10,6 +12,7 @@ async function withRole(browser,role,work){
    localStorage.setItem('weave_live_sound_user_paused','1')
  },role)
  let record=role==='admin'?{...pkg}:null
+ let published=false
  const calls=[]
  await context.route('**/api/**',route=>{
   const req=route.request(),p=new URL(req.url()).pathname
@@ -23,26 +26,32 @@ async function withRole(browser,role,work){
   if(p==='/api/sunshine/entry-debt'){
    if(req.method()==='POST'){
     const body=req.postDataJSON();calls.push(body)
-    if(body.action==='request')record={...pkg,reason:body.reason,evidence_reference:body.evidenceReference,state:'requested'}
+    if(body.action==='publish'){assert.equal(role,'admin');assert.equal(body.confirmPublication,true);published=true;return route.fulfill({json:{success:true,published}})}
+    if(body.action==='request'){assert.equal(published,true);record={...pkg,reason:body.reason,evidence_reference:body.evidenceReference,state:'requested'}}
     if(body.action==='issue')record={...pkg,state:'issued',approved_amount:'9.000000'}
     if(body.action==='claim')record={...pkg,state:'claimed',approved_amount:'9.000000',claimed_amount:'9.000000'}
     return route.fulfill({json:{success:true,state:record.state}})
    }
-   return route.fulfill({json:{packages:record?[record]:[],debt:{remaining:record?.state==='claimed'?'0.000000':'9.000000',hasDebt:record?.state!=='claimed'}}})
+   return route.fulfill({json:{published,packages:record?[record]:[],debt:{remaining:record?.state==='claimed'?'0.000000':'9.000000',hasDebt:record?.state!=='claimed'}}})
   }
   return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
  })
- try{await work(await context.newPage(),calls,()=>{record={...pkg,state:'issued',approved_amount:'9.000000'}})}
- finally{await context.close()}
+ const page=await context.newPage(),errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',msg=>{if(msg.text().includes('Encountered two children with the same key'))errors.push(msg.text())})
+ try{await work(page,calls,()=>{record={...pkg,state:'issued',approved_amount:'9.000000'}},()=>{published=true});assert.deepEqual(errors,[],'Sunshine desk has no runtime/key errors')}
+ finally{await browser.close()}
 }
 async function main(){
- const browser=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:['--no-sandbox']}:{})
- try{
-  await withRole(browser,'agent',async(page,calls,issue)=>{
+ await withRole('agent',async(page,calls,issue,publish)=>{
    await page.goto(origin+'/weave/lifestyles',{waitUntil:'domcontentloaded'})
    await page.getByRole('link',{name:'Sunshine · Returning staff package →'}).click({timeout:30000})
    const desk=page.locator('[data-sunshine-entry-debt]')
    await desk.getByText('Verified outstanding entry debt:',{exact:false}).waitFor({timeout:30000})
+   await desk.getByText('Returning staff package not yet published',{exact:true}).waitFor()
+   assert.equal(await desk.getByRole('button',{name:'Request package review'}).count(),0)
+   publish();await desk.getByRole('button',{name:'Refresh packages'}).click()
+   await desk.getByText('Returning staff package published',{exact:true}).waitFor()
    await desk.getByRole('button',{name:'Work with Echo at Sunshine'}).click()
    const echo=page.getByRole('region',{name:'Echo workspace conversation'})
    await echo.getByRole('button',{name:'Check my Sunshine package'}).click({timeout:30000})
@@ -68,19 +77,23 @@ async function main(){
    assert.equal(calls[1].action,'claim');assert.equal(calls[1].confirmClaim,true)
    assert(await desk.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile desk fits width')
   })
-  await withRole(browser,'admin',async(page,calls)=>{
+  await withRole('admin',async(page,calls)=>{
    await page.goto(origin+'/weave/lifestyles/sunshine/presence',{waitUntil:'domcontentloaded'})
    const desk=page.locator('[data-sunshine-entry-debt]')
    await desk.getByText('Previous staff proof:',{exact:false}).waitFor({timeout:30000})
+   assert(await desk.getByRole('button',{name:'Publish returning staff package'}).isDisabled())
+   await desk.getByLabel('I authorize publication of the returning staff package opportunity to Agents and Bridgers, without approving individual claims.').check()
+   await desk.getByRole('button',{name:'Publish returning staff package'}).click()
+   await desk.getByText('Returning staff package published',{exact:true}).waitFor()
+   assert.equal(calls[0].action,'publish')
    assert(await desk.getByRole('button',{name:'Issue claimable package'}).isDisabled())
    await desk.getByLabel('Verification reference and decision reason').fill('Verified returning staff identity and previous account.')
    await desk.getByRole('checkbox').check()
    await desk.getByRole('button',{name:'Issue claimable package'}).click()
    await desk.getByText('Ready to claim',{exact:true}).waitFor()
-   assert.equal(calls[0].confirmVerifiedReturningStaff,true)
+   assert.equal(calls[1].confirmVerifiedReturningStaff,true)
    assert(await desk.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile admin desk fits width')
   })
-  console.log('PASS: phone Sunshine access before paid Lifestyle, proof request, admin verification, protected issue, explicit claim, receipt and width.')
- }finally{await browser.close()}
+  console.log('PASS: phone Sunshine access before paid Lifestyle, publication gate and confirmation, proof request, admin verification, protected issue, explicit claim, receipt and width.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

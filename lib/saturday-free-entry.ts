@@ -30,7 +30,7 @@ export function saturdayFreeEntryWindow(now = new Date()): {
 
   if (!active) return { active: false, closesAt: null }
 
-  // Lagos is UTC+01:00 year-round: 10:00 WAT = 09:00 UTC.
+  // Lagos is UTC+01:00 year-round: 10:00 UTC+01:00 = 09:00 UTC.
   const closesAt = new Date(Date.UTC(
     Number(parts.year), Number(parts.month) - 1, Number(parts.day), 9, 0, 0,
   )).toISOString()

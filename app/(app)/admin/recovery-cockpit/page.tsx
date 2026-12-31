@@ -54,7 +54,7 @@ export default function RecoveryCockpitPage(){
     {error?<p role="alert" className={panel}>{error}</p>:!snapshot?<p role="status" className={panel}>Checking application and database compatibility…</p>:<section className={panel} aria-labelledby="recovery-results">
       <h2 id="recovery-results" className="text-lg font-bold">Diagnostic snapshot</h2>
       <p role="status" className="text-sm">{failed?'At least one check needs attention. Do not proceed on this snapshot.':unverified?'Some checks are not verified. Do not treat this snapshot as clearance.':'All listed checks passed at this snapshot. This is not a release approval or a full health check.'}</p>
-      <p className="text-xs">Checked: <time dateTime={snapshot.observedAt}>{new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}).format(new Date(snapshot.observedAt))} WAT</time> · Active release: {snapshot.activeRelease?<code className="break-all">{snapshot.activeRelease}</code>:'Not verified'}</p>
+      <p className="text-xs">Checked: <time dateTime={snapshot.observedAt}>{new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}).format(new Date(snapshot.observedAt))} UTC+01:00</time> · Active release: {snapshot.activeRelease?<code className="break-all">{snapshot.activeRelease}</code>:'Not verified'}</p>
       {app?.status==='passed'&&db?.status!=='passed'&&<p className="text-sm">The application answered but its database was not verified. The two checks are independent.</p>}
       <div className="grid gap-2 sm:grid-cols-2">{snapshot.checks.map(check=><article key={check.id} className="min-w-0 rounded-md border border-[#b69a65] p-3">
         <h3 className="font-semibold">{check.label}</h3>

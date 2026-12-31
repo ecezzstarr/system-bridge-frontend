@@ -26,7 +26,20 @@ const registry=load('lib/company-loops.ts',{'@/lib/db':{sql},'@/lib/company-loop
   assert.match(initial.purpose,/Millions Can Be Made in a Day \(Parade in Motion\)/)
   assert.match(initial.purpose,/opening of Weave of Presence in mechanized form/)
   const before2=(await db.query('SELECT id,title,purpose,stage FROM company_loops WHERE loop_number=2')).rows
-  await db.query("UPDATE company_loops SET purpose=$1 WHERE id=$2",['Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.',initial.id])
+  assert.match(before2[0].purpose,/UTC\+01:00/)
+  assert.match(initial.purpose,/UTC\+01:00/)
+  const oldGenerated2=before2[0].purpose.replace('UTC+01:00',registry.LEGACY_GENERATED_TIME_LABEL)
+  const oldGenerated3=initial.purpose.replace('UTC+01:00',registry.LEGACY_GENERATED_TIME_LABEL)
+  await db.query('UPDATE company_loops SET purpose=$1 WHERE id=$2',[oldGenerated2,before2[0].id])
+  await db.query('UPDATE company_loops SET purpose=$1 WHERE id=$2',[oldGenerated3,initial.id])
+  const authored=(await db.query("INSERT INTO company_loops(loop_number,title,purpose,stage,status,created_by) VALUES (2,'Country Formation',$1,'Movement','published',gen_random_uuid()),(3,'Self Upliftment',$2,'Scheduled','published',gen_random_uuid()) RETURNING id,purpose",[oldGenerated2,oldGenerated3])).rows
+  const archived=(await db.query("INSERT INTO company_loops(loop_number,title,purpose,stage,status) VALUES (2,'Country Formation',$1,'Closing','archived'),(3,'Self Upliftment',$2,'Scheduled','draft') RETURNING id,purpose",[oldGenerated2,oldGenerated3])).rows
+  await registry.ensureCompanyLoopsSchema(sql)
+  const current=(await db.query('SELECT id,purpose FROM company_loops WHERE id=ANY($1::uuid[]) ORDER BY id',[[before2[0].id,initial.id]])).rows
+  for (const row of current) assert.match(row.purpose,/UTC\+01:00/)
+  for(const row of [...authored,...archived]) assert.equal((await db.query('SELECT purpose FROM company_loops WHERE id=$1',[row.id])).rows[0].purpose,row.purpose)
+  await db.query('DELETE FROM company_loops WHERE id=ANY($1::uuid[])',[[...authored,...archived].map(row=>row.id)])
+  await db.query("UPDATE company_loops SET purpose=$1 WHERE id=$2",['Company Loop 3 — Individual Event: Self Upliftment. Begins March 1, 2027 ('+registry.LEGACY_GENERATED_TIME_LABEL+'); the event ending and scroll remain to be authored.',initial.id])
   await db.query("INSERT INTO company_loops(loop_number,title,purpose,functions,stage,status) VALUES (3,'Self Upliftment','Author-defined individual purpose','Author-defined functions','Scheduled','published'),(3,'Self Upliftment','Private draft','Draft functions','Draft','draft'),(1,'Burning River','Preserved Loop 1','Original functions','Closing','published')")
   const beforeAuthored=(await db.query("SELECT id,purpose,functions,status FROM company_loops WHERE purpose IN ('Author-defined individual purpose','Private draft','Preserved Loop 1') ORDER BY id")).rows
   await registry.ensureCompanyLoopsSchema(sql)

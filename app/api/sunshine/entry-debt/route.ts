@@ -1,13 +1,13 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {getPool} from '@/lib/db'
-import {currentEntryDebt} from '@/lib/sunshine-entry-debt'
+import {currentEntryDebt,returningStaffPackagePublished} from '@/lib/sunshine-entry-debt'
 
 export const dynamic='force-dynamic'
 const json=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store','Vary':'Authorization, Cookie'}})
 const staff=(role:string)=>['agent','bridger'].includes(role)
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const link='/weave/lifestyles/sunshine/presence'
+const link='/weave/lifestyles/sunshine/presence#sunshine-entry-debt'
 const publicFields='id,reason,evidence_reference,state,requested_amount::text,approved_amount::text,claimed_amount::text,reviewer_note,created_at,updated_at'
 
 export async function GET(request:NextRequest){
@@ -19,7 +19,7 @@ export async function GET(request:NextRequest){
         FROM weave_sunshine_entry_debt_packages p JOIN users u ON u.id=p.user_id
         WHERE u.is_active=true AND u.role IN ('agent','bridger')
         ORDER BY CASE p.state WHEN 'requested' THEN 0 WHEN 'issued' THEN 1 ELSE 2 END,p.updated_at DESC,p.id LIMIT 100`)
-      return json({packages:rows.rows})
+      return json({packages:rows.rows,published:await returningStaffPackagePublished(getPool())})
     }
     if(!staff(actor.role))return json({error:'Staff entry debt only.'},403)
     const db=await getPool().connect()
@@ -27,8 +27,9 @@ export async function GET(request:NextRequest){
       await db.query('BEGIN')
       const record=await db.query(`SELECT ${publicFields} FROM weave_sunshine_entry_debt_packages WHERE user_id=$1::uuid`,[actor.id])
       const debt=await currentEntryDebt(db,actor.id)
+      const published=await returningStaffPackagePublished(db)
       await db.query('COMMIT')
-      return json({packages:record.rows,debt:debt?{remaining:debt.remaining,hasDebt:debt.hasDebt}:null})
+      return json({packages:record.rows,published,debt:debt?{remaining:debt.remaining,hasDebt:debt.hasDebt}:null})
     }catch(err){await db.query('ROLLBACK');throw err}finally{db.release()}
   }catch{return json({error:'Entry-debt package records are unavailable. No debt was changed.'},503)}
 }
@@ -38,15 +39,16 @@ export async function POST(request:NextRequest){
   if(!actor)return json({error:'Sign in to Sunshine.'},401)
   const body=await request.json().catch(()=>null)
   const action=body?.action
-  if(!['request','issue','decline','claim'].includes(action))return json({error:'Choose a package action.'},422)
-  const administering=action==='issue'||action==='decline'
+  if(!['publish','request','issue','decline','claim'].includes(action))return json({error:'Choose a package action.'},422)
+  const administering=action==='publish'||action==='issue'||action==='decline'
   if(administering?actor.role!=='admin':!staff(actor.role))return json({error:'This position cannot perform that action.'},403)
   const reason=typeof body.reason==='string'?body.reason.trim():''
   const evidence=typeof body.evidenceReference==='string'?body.evidenceReference.trim():''
   const note=typeof body.note==='string'?body.note.trim():''
   if(action==='request'&&(reason.length<12||reason.length>1200||evidence.length<6||evidence.length>240))return json({error:'State your reason (12–1,200 characters) and prior staff evidence reference (6–240 characters).'},422)
-  if(action!=='request'&&!(typeof body.id==='string'&&uuid.test(body.id)))return json({error:'Choose a valid package.'},422)
-  if(administering&&(note.length<12||note.length>1200))return json({error:'Record the review reason (12–1,200 characters).'},422)
+  if(action!=='request'&&action!=='publish'&&!(typeof body.id==='string'&&uuid.test(body.id)))return json({error:'Choose a valid package.'},422)
+  if((action==='issue'||action==='decline')&&(note.length<12||note.length>1200))return json({error:'Record the review reason (12–1,200 characters).'},422)
+  if(action==='publish'&&body.confirmPublication!==true)return json({error:'Confirm availability publication to staff. Individual approval remains required.'},422)
   if(action==='issue'&&body.confirmVerifiedReturningStaff!==true)return json({error:'Verify the previous staff record and authorize entry-debt relief.'},422)
   if(action==='claim'&&body.confirmClaim!==true)return json({error:'Confirm the debt-relief claim.'},422)
   const db=await getPool().connect()
@@ -55,7 +57,23 @@ export async function POST(request:NextRequest){
     const fail=async(message:string,status=409)=>{await db.query('ROLLBACK');return json({error:message},status)}
     const users=await db.query('SELECT id,role FROM users WHERE id=$1::uuid AND is_active=true FOR UPDATE',[actor.id])
     if(users.rows[0]?.role!==actor.role)return await fail('Your position changed. Sign in again.',403)
+    if(action==='publish'){
+      // Only one Administration publication. All subsequent staff can find the opportunity
+      // in Sunshine; the one-time generic notice is not an approval.
+      const result=await db.query(`INSERT INTO weave_sunshine_returning_staff_publication(package_key,published_by)
+        VALUES('returning_staff',$1::uuid) ON CONFLICT(package_key) DO NOTHING RETURNING package_key`,[actor.id])
+      if(!result.rows.length){await db.query('COMMIT');return json({alreadyRecorded:true,published:true})}
+      await db.query(`INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
+        SELECT id,'department_entry','Sunshine · Returning staff package available','Returning through an entry loan? Open Sunshine to request the staff package with prior participation proof. Administrations must verify and issue it individually. No task or new payment is required.','Sunshine',$1
+        FROM users WHERE role IN ('agent','bridger') AND is_active=true`,[link])
+      await db.query('COMMIT');return json({success:true,published:true},201)
+    }
     if(action==='request'){
+      if(!await returningStaffPackagePublished(db)){
+        const recorded=await db.query('SELECT 1 FROM weave_sunshine_entry_debt_packages WHERE user_id=$1::uuid',[actor.id])
+        if(recorded.rows.length){await db.query('COMMIT');return json({alreadyRecorded:true})}
+        return await fail('Administrations has not yet published returning-staff package availability.')
+      }
       const debt=await currentEntryDebt(db,actor.id)
       if(!debt)return await fail('No independently reconciled entry-loan record was found. Ask Administrations to review your record.')
       const existing=await db.query('SELECT user_id FROM bridger_agentic_purchases WHERE user_id=$1::uuid',[actor.id])
