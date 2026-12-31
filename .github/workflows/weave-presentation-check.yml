@@ -25,6 +25,7 @@ on:
       - 'tests/client-company-header-browser.cjs'
       - 'tests/file-folder-owner-earnings-panel-browser.cjs'
       - 'tests/file-folder-design-tour-browser.cjs'
+      - 'tests/file-folder-interactive-account-browser-release.cjs'
       - 'public/weave/file-folder-preview/mechanized/**'
       - 'lib/file-folder-equipment.ts'
       - 'public/weave/file-folder/assets/equipment-photo-atlas.webp'
@@ -42,7 +43,7 @@ permissions:
 jobs:
   presentation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,6 +84,7 @@ jobs:
           node tests/file-folder-transfer-browser.cjs
           node tests/file-folder-manual-submit-browser.cjs
           node tests/file-folder-design-tour-browser.cjs
+          node tests/file-folder-interactive-account-browser-release.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
