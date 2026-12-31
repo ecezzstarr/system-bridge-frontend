@@ -23,6 +23,21 @@ export default function AgentWorkPage(){
       <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Sell and distribute any WEAVE company product made available to your operation, deliver approved services, and complete released physical jobs or other authorized company work. Agility, Electrolyte, Ember and Daisy Pastries are current food products, not the limits of your role. Check each actual assignment, order, availability and work record. Client employment is separate and requires an accepted Legion position through Lifestyle.</p>
     </header>
 
+    <nav id="food" aria-label="Food operations" className="scroll-mt-24 border-y border-emerald-200/25 py-4">
+      <h2 className="text-xl font-bold">Food orders</h2>
+      <p className="mt-1 text-sm leading-6 text-slate-300">Order cartons or request a Daisy quote. Check received stock before supplying an outlet.</p>
+      <div className="mt-3 divide-y divide-white/15">
+        {functions.filter(item=>['/agility','/electrolyte','/ember','/agent/cakes'].includes(item.href)).map(({name,href,icon:Icon})=>
+          <Link key={href} href={href} prefetch={false} className="flex min-h-14 items-center gap-3 font-semibold hover:underline">
+            <Icon aria-hidden size={20} className="text-emerald-300"/>{name}<span aria-hidden className="ml-auto">→</span>
+          </Link>)}
+      </div>
+      <div className="flex flex-wrap gap-x-6 text-sm font-semibold text-emerald-200">
+        <Link className="flex min-h-11 items-center underline" href="/agent/distribution">Stock &amp; distribution</Link>
+        <Link className="flex min-h-11 items-center underline" href="/weave/carrier/food">Carrier orders</Link>
+      </div>
+    </nav>
+
     <section className="grid gap-4 md:grid-cols-2">
       {functions.map(item=>{const Icon=item.icon;return <Link key={item.name} href={item.href} className={`group border p-6 transition hover:-translate-y-0.5 ${item.accent}`}>
         <Icon className="h-7 w-7"/>

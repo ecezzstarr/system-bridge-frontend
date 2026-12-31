@@ -22,6 +22,13 @@ export default function AgentWorld(){
  },[user,router])
  if(!user||user.role!=='agent')return null
  return <FlamePrimaryWorkspace role="agent">
+  <nav className="flex flex-wrap items-center gap-x-5 border-b py-2 text-sm font-semibold [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:underline" aria-label="Direct food access">
+   <Link href="/agility">Agility</Link>
+   <Link href="/electrolyte">Electrolyte</Link>
+   <Link href="/ember">Ember</Link>
+   <Link href="/agent/cakes">Daisy Pastries</Link>
+   <Link href="/agent/distribution">Stock &amp; distribution</Link>
+  </nav>
   <AgentWorkplace userName={user.name}/>
   <details className="weave-company-disclosure" data-weave-company-ui="disclosure"
    onToggle={event=>setAppointmentsOpen(event.currentTarget.open)}>
@@ -29,9 +36,5 @@ export default function AgentWorld(){
    {appointmentsOpen&&<RegionalSystemSwitchGate compact />}
    <ManagerLifestyleEntry inline/>
   </details>
-  <nav className="sr-only focus-within:not-sr-only" aria-label="Direct food access">
-   <Link href="/agility">Agility home</Link>
-   <Link href="/electrolyte">Electrolyte home</Link>
-  </nav>
  </FlamePrimaryWorkspace>
 }

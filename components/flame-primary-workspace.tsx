@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 import {EightPrimaryConsole} from '@/components/eight-primary-console'
@@ -112,6 +113,7 @@ function PrimarySession({role,owner,children,standalone}:{role:string;owner:stri
      <p id={modelDetail} className="sr-only">{hints[activeFlame]} Each model keeps its previous chats.</p>
     </div>
     <nav className={styles.workspaceTools} aria-label="Flame workspace instruments and workshops">
+     {role==='agent'&&!standalone&&!busy&&<Link className={styles.secondaryAction} href="/agent/work#food" prefetch={false}><span>Food</span></Link>}
      <button type="button" aria-expanded={showInstruments} aria-controls={instrumentsId} disabled={busy}
       onClick={()=>setView(showInstruments?'conversation':'instruments')} className={'min-h-11 focus-visible:outline-ring '+styles.secondaryAction}>
       <Boxes size={17} aria-hidden="true"/><span>{showInstruments?'Back to chat':'Flame instruments'}</span>

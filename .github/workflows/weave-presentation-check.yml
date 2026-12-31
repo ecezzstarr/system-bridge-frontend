@@ -14,6 +14,7 @@ on:
       - 'tests/flame-website-browser.cjs'
       - 'tests/flame-provider-income-browser.cjs'
       - 'tests/spatial-operating-browser.cjs'
+      - 'tests/stability-food-entry-browser.cjs'
       - 'tests/loop-three-opening-browser.cjs'
       - 'tests/eight-continuity-browser.cjs'
       - 'lib/operating-machine.ts'
@@ -73,6 +74,7 @@ jobs:
           node tests/eight-continuity-browser.cjs
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
+          node tests/stability-food-entry-browser.cjs
           node tests/security-guard-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs

@@ -300,6 +300,9 @@
  .workspace[data-flame-view] .workspaceTools .secondaryAction span{flex:0 1 auto;overflow-wrap:anywhere}
 }
 @media(max-width:39.99rem){
+ .workspace[data-flame-primary-workspace=agent][data-flame-view] .workspaceTools:has(a) {align-items:stretch}
+ .workspace[data-flame-primary-workspace=agent][data-flame-view] .workspaceTools a.secondaryAction {flex:0 0 3.5rem}
+ .workspace[data-flame-primary-workspace=agent][data-flame-view] .workspaceTools:has(a) button svg {display:none}
  .workbench {padding:.15rem .25rem .35rem}
  .workspace[data-flame-view] {padding:.2rem;gap:.25rem}
  .workspace[data-flame-view] .frontage {padding:.1rem .2rem}
