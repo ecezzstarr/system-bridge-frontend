@@ -34,7 +34,7 @@ export default function SecurityGuardPage(){
   </header>
   {error?<p role="alert">No current observations verified. Do not treat this as clearance.</p>:!snapshot?<p role="status">Checking security signals…</p>:<section aria-labelledby="guard-results" className="space-y-3">
    <h2 id="guard-results" className="text-lg font-bold">Security observations</h2>
-   <p className="text-xs">Checked <time dateTime={snapshot.observedAt}>{new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}).format(new Date(snapshot.observedAt))} WAT</time></p>
+   <p className="text-xs">Checked <time dateTime={snapshot.observedAt}>{new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}).format(new Date(snapshot.observedAt))} UTC+01:00</time></p>
    <p role="status" className="text-sm">{snapshot.checks.some(c=>c.status==='attention')?'One or more signals require review.':snapshot.checks.some(c=>c.status==='unverified')?'Some observations could not be verified.':'No signals in the listed checks. This is not a complete security assessment.'}</p>
    <div className="grid gap-3 sm:grid-cols-2">{snapshot.checks.map(c=><article key={c.id} className="min-w-0 rounded-lg border border-[#b69a65] bg-[#fffdf6] p-4 text-[#142439]">
     <h3 className="font-semibold">{c.label}</h3><p className={'mt-2 inline-block rounded px-2 py-1 text-xs font-medium '+badge[c.status]}>{title[c.status]}</p>

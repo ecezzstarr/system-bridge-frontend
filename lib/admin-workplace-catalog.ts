@@ -72,7 +72,7 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Sunshine staff packages",
     "href": "/weave/lifestyles/sunshine/presence",
-    "description": "Review returning staff entry-debt requests, issue verified one-time packages and track claims."
+    "description": "Publish returning staff package availability, review verified entry-debt requests, issue individual packages and track claims."
   },
   {
     "title": "Departmental Authorization",

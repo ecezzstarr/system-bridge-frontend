@@ -1,7 +1,7 @@
 /**
  * Company Loop 2 is a separate scheduled event. Loop 1's Burning River
  * configuration and history must not be overwritten by this schedule.
- * Times are explicit West Africa Time (Africa/Lagos, UTC+1).
+ * Times are explicit UTC+01:00 (Africa/Lagos).
  */
 export const ONE_NIGERIAN_LOOP = {
   key: 'flame-event-02',
@@ -20,7 +20,7 @@ export const COMPANY_LOOP_THREE_TITLE = 'Self Upliftment' as const
 export const COMPANY_LOOP_THREE_HOST = 'Millions Can Be Made in a Day (Parade in Motion)' as const
 export const COMPANY_LOOP_THREE_MOVEMENT = 'From a river to an individual in a parade in moving in motion of the moment' as const
 export const COMPANY_LOOP_THREE_OPENING = 'The opening of Weave of Presence in mechanized form' as const
-export const COMPANY_LOOP_THREE_PURPOSE = 'Company Loop 3 — Individual Event: Self Upliftment. Hosted by '+COMPANY_LOOP_THREE_HOST+'. '+COMPANY_LOOP_THREE_OPENING+'. '+COMPANY_LOOP_THREE_MOVEMENT+'. Begins March 1, 2027 (West Africa Time); the event ending and scroll remain to be authored.'
+export const COMPANY_LOOP_THREE_PURPOSE = 'Company Loop 3 — Individual Event: Self Upliftment. Hosted by '+COMPANY_LOOP_THREE_HOST+'. '+COMPANY_LOOP_THREE_OPENING+'. '+COMPANY_LOOP_THREE_MOVEMENT+'. Begins March 1, 2027 (UTC+01:00); the event ending and scroll remain to be authored.'
 
 /** Keep the announced opening and host distinct from any income promise or unannounced ending. */
 export function hasCompanyLoopThreeStarted(now:Date = new Date()):boolean {
@@ -75,7 +75,7 @@ export function isOneNigerianLoopActive(now:Date = new Date()):boolean {
   return time >= Date.parse(ONE_NIGERIAN_LOOP.startsAt) && time <= Date.parse(ONE_NIGERIAN_LOOP.endsAt)
 }
 
-/** The event gateway shares the published WAT schedule; it never reuses expired art for Loop 3. */
+/** The event gateway shares the published UTC+01:00 schedule; it never reuses expired art for Loop 3. */
 export function getFlameEventGround(now:Date = new Date()) {
   if (hasCompanyLoopThreeStarted(now)) return 'self-upliftment'
   return isOneNigerianLoopActive(now) ? 'country-formation' : 'burning-river'

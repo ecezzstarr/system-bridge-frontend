@@ -106,4 +106,4 @@ for(const name of ['river','staff','visitor','customer']) assert.ok(gateway.incl
 for(const href of ['worldHref','staffEntrance','customerHref']) assert.ok(gateway.includes('href={'+href+'}'))
 assert.match(read('components/events/position-event-world.tsx'),/<BurningRiverOfficialGateway staff staffHref=/)
 assert.match(read('components/events/flame-event-public-mobile.tsx'),/<BurningRiverOfficialGateway carrierCode=/)
-console.log('Country Formation poster, exact WAT transitions, and shared gateway routes verified')
+console.log('Country Formation poster, exact UTC+01:00 transitions, and shared gateway routes verified')

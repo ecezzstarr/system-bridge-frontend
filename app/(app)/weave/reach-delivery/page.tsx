@@ -162,7 +162,7 @@ export default function ReachDeliveryWorkspace() {
         </div>}
         {view==='regional'&&row.status==='requester_accepted'&&!row.pay_later_amount&&<div className="mt-4 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
           <label className={fieldClass}>Amount to pay later (NGN){field('payLaterAmount','Amount the Client cannot pay now')}</label>
-          <label className={fieldClass}>Agreed due date (WAT)<input className={inputClass} type="date" value={entry.dueDate||''} onChange={e=>update('dueDate',e.target.value)}/></label>
+          <label className={fieldClass}>Agreed due date (UTC+01:00)<input className={inputClass} type="date" value={entry.dueDate||''} onChange={e=>update('dueDate',e.target.value)}/></label>
           <label className={fieldClass}>Written terms the Client will see{field('terms','Explain what is deferred and how to settle')}</label>
           <button disabled={Boolean(busy)} onClick={()=>void act(row,'offer_pay_later',{amount:entry.payLaterAmount,dueDate:entry.dueDate,terms:entry.terms})} className={secondary}>Offer pay-later terms</button>
         </div>}

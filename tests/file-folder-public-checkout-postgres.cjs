@@ -74,7 +74,7 @@ async function main(){
  assert.equal((await db.query('SELECT count(*)::int AS n FROM file_folder_purchases')).rows[0].n,2)
  const month=await sales.getRecordedChatGptMonthlySales(pool,new Date())
  assert.equal(month.referralsCreated,1);assert.equal(month.proofsSubmitted,1);assert.equal(month.proofsAwaitingVerification,1);assert.equal(month.confirmedPurchases,0)
- // Month starts in WAT at 23:00 UTC on the previous day. Verify actual purchases, not referral opens.
+ // Month starts in UTC+01:00 at 23:00 UTC on the previous day. Verify actual purchases, not referral opens.
  await db.query("UPDATE chatgpt_bridge_sessions SET created_at='2026-11-30T23:00:00Z',opened_at='2026-12-01T01:00:00Z' WHERE code=$1",[code])
  await db.query("UPDATE file_folder_purchases SET created_at='2026-11-30T23:00:00Z',confirmed_at='2026-12-31T22:59:59Z',status='confirmed',file_number='FIXTURE' WHERE bridge_code=$1",[code])
  const dec=await sales.getRecordedChatGptMonthlySales(pool,new Date('2026-12-15T12:00:00Z'))
@@ -100,7 +100,7 @@ async function main(){
  assert.equal((await db.query('SELECT context FROM chatgpt_bridge_sessions WHERE code=$1',[k])).rows[0].context,'My site needs a product catalog')
  const oversize=await call({need:'x'.repeat(17000),user_confirmed:true});assert.equal(oversize.body.error.code,-32600)
 
- console.log('Referral preflight, exact expired-proof recovery, attribution, WAT month and restricted crossing issuance passed.')
+ console.log('Referral preflight, exact expired-proof recovery, attribution, UTC+01:00 month and restricted crossing issuance passed.')
  console.log('Restricted-role public checkout: catalog gate / atomic token / retry / unauthorized duplicate / rollback passed.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(db)await db.close();else if(admin)await admin.end()})

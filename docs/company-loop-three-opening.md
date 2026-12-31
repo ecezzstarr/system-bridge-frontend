@@ -6,7 +6,7 @@
 
 Direction authored by Administrations: “From a river to an individual in a parade in moving in motion of the moment.”
 
-The existing West Africa Time transition remains March 1, 2027 at 00:00,
+The existing UTC+01:00 transition remains March 1, 2027 at 00:00,
 immediately following Country Formation. No new closing date, scroll,
 financial rules, targets, guaranteed earnings or operational authority are
 created here. The host name is the event identity, not an earnings forecast.

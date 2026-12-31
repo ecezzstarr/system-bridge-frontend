@@ -1,5 +1,5 @@
 import type {Pool} from 'pg'
-import {currentEntryDebt} from './sunshine-entry-debt'
+import {currentEntryDebt,returningStaffPackagePublished} from './sunshine-entry-debt'
 
 export const ECHO_SUNSHINE_PACKAGE_PATH='/weave/lifestyles/sunshine/presence#sunshine-entry-debt'
 export function echoSunshineEntryIntent(message:string){
@@ -18,6 +18,7 @@ export async function readEchoSunshineEntry(pool:Pick<Pool,'connect'>,userId:str
   const record=await db.query(`SELECT state,approved_amount::text,claimed_amount::text FROM weave_sunshine_entry_debt_packages
      WHERE user_id=$1::uuid`,[userId])
   const debt=await currentEntryDebt(db,userId)
+  const published=await returningStaffPackagePublished(db)
   const attained=await db.query('SELECT 1 FROM bridger_agentic_purchases WHERE user_id=$1::uuid',[userId])
   await db.query('COMMIT')
   const state=record.rows[0]?.state as string|undefined
@@ -31,6 +32,7 @@ export async function readEchoSunshineEntry(pool:Pick<Pool,'connect'>,userId:str
   if(state==='issued')return 'Administrations has issued your package. Open the package desk to review and explicitly claim it.'+remaining+' It covers the remaining verified entry debt and Agentic-Bridger attainment. Nothing has been claimed.'
   if(!debt)return 'I could not verify an entry-loan debt record for this account. Ask Administrations to reconcile your record; there is no confirmed package yet.'
   if(!debt.hasDebt&&attained.rows.length)return 'Your entry debt is already cleared and your Agentic-Bridger access is active. No further package is needed.'
+  if(!published)return 'No returning-staff package request is recorded yet.'+remaining+' Administrations has not yet published availability. You can check Sunshine again; no new payment or work task is required.'
   return 'No returning-staff package request is recorded yet.'+remaining+' Open the package desk, state why you are returning, and provide prior staff proof. Administrations verifies and issues the package. No Sunshine task or additional payment is required.'
  }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}
  finally{db.release()}

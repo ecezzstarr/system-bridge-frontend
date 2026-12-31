@@ -49,9 +49,9 @@ export default function EightStudyPage(){
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[#526a7b]">Scheduled study runs outside the chat. Eight reads selected public source, looks for published research and checks company totals. It records evidence and suggested next steps. It does not edit code, train on conversations, or release changes.</p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <button type="button" onClick={()=>{setSelection(null);setRefresh(n=>n+1)}} disabled={loading} className="min-h-11 rounded-lg border border-[#bca67d] bg-white px-3 text-sm font-semibold disabled:opacity-55">Refresh brief</button>
-        <p role="status" className="text-sm text-[#526a7b]">{loading?'Reading study records…':study?.latest?'Latest saved study: '+date(study.latest.finishedAt)+' WAT':'No completed study saved yet.'}</p>
+        <p role="status" className="text-sm text-[#526a7b]">{loading?'Reading study records…':study?.latest?'Latest saved study: '+date(study.latest.finishedAt)+' UTC+01:00':'No completed study saved yet.'}</p>
       </div>
-      {study?.runningSince&&<p className="mt-2 text-sm">This cycle started at {date(study.runningSince)} WAT. {overdueRun?'No completion was recorded. Check the scheduler run.':'It is not yet complete.'}</p>}
+      {study?.runningSince&&<p className="mt-2 text-sm">This cycle started at {date(study.runningSince)} UTC+01:00. {overdueRun?'No completion was recorded. Check the scheduler run.':'It is not yet complete.'}</p>}
       {stale&&<p role="status" className="mt-2 text-sm font-semibold text-[#744500]">The latest brief is older than the usual study interval. Check the scheduler before relying on it.</p>}
       {error&&<p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
       {study&&!study.latest&&!study.runningSince&&!loading&&<p className="mt-3 text-sm">After deployment, the first authenticated scheduler run must complete before findings appear. A chat message does not start a study.</p>}
@@ -59,7 +59,7 @@ export default function EightStudyPage(){
     {brief&&report&&<>
       <label className="block text-sm font-semibold">Study to inspect
         <select value={brief.slot} onChange={e=>setSelection(Number(e.target.value))} className="mt-1 block min-h-11 max-w-full rounded-lg border bg-white px-3 text-sm">
-          {study?.recent.map(row=><option key={row.slot} value={row.slot}>{date(row.finishedAt)} WAT</option>)}
+          {study?.recent.map(row=><option key={row.slot} value={row.slot}>{date(row.finishedAt)} UTC+01:00</option>)}
         </select>
       </label>
       {Boolean(report.changes?.length)&&<section className={surface} aria-label="Changes since the previous comparable study">

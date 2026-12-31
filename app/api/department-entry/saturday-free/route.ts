@@ -10,6 +10,6 @@ export async function GET() {
     active: window.active,
     closesAt: window.closesAt,
     timeZone: 'Africa/Lagos',
-    schedule: 'Saturday 08:00–10:00 WAT during Burning River',
+    schedule: 'Saturday 08:00–10:00 UTC+01:00 during Burning River',
   }, { headers: { 'Cache-Control': 'no-store, max-age=0' } })
 }

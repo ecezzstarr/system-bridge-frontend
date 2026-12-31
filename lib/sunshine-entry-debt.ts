@@ -1,5 +1,11 @@
 import type {PoolClient} from 'pg'
 
+// Publication opens the application desk, not an individual financial entitlement.
+export async function returningStaffPackagePublished(db:Pick<PoolClient,'query'>) {
+  const result=await db.query("SELECT package_key FROM weave_sunshine_returning_staff_publication WHERE package_key='returning_staff'")
+  return result.rows.length===1
+}
+
 // Only a fully reconciled initial entry-loan debt can be relieved. Other negative
 // balances are not an entitlement. All callers hold the user's primary wallet lock.
 export async function currentEntryDebt(db:PoolClient,userId:string) {

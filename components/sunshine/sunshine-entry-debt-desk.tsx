@@ -10,12 +10,13 @@ const button='min-h-11 rounded-lg border border-border bg-background px-4 py-2 t
 const field='mt-2 w-full min-w-0 rounded-lg border border-border bg-background p-3 text-sm'
 const states={requested:'Awaiting Administrations',issued:'Ready to claim',declined:'Not approved',claimed:'Debt relief recorded',closed:'Debt already cleared'}
 export function SunshineEntryDebtDesk({token,admin}:{token:string;admin:boolean}){
- const [data,setData]=useState<{packages:Package[];debt?:Debt|null}|null>(null)
+ const [data,setData]=useState<{packages:Package[];published:boolean;debt?:Debt|null}|null>(null)
  const [reason,setReason]=useState('')
  const [evidence,setEvidence]=useState('')
  const [notes,setNotes]=useState<Record<string,string>>({})
  const [verified,setVerified]=useState<Record<string,boolean>>({})
  const [claim,setClaim]=useState(false)
+ const [publishConfirmed,setPublishConfirmed]=useState(false)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
@@ -36,6 +37,7 @@ export function SunshineEntryDebtDesk({token,admin}:{token:string;admin:boolean}
      if(!res.ok)throw Error(result.error||'Package action not confirmed')
      setNotice(result.alreadyRecorded?'This action was already recorded.':result.state==='closed'?'Your debt had already been cleared. No payment was added.':'Sunshine package updated.')
      setClaim(false)
+     setPublishConfirmed(false)
      await load()
    }catch(e){setError(e instanceof Error?e.message:'Unable to confirm package change.');await load().catch(()=>{})}
    finally{setBusy(false);lock.current=false}
@@ -48,9 +50,17 @@ export function SunshineEntryDebtDesk({token,admin}:{token:string;admin:boolean}
    {error&&<p role="alert" className="break-words text-sm text-destructive">{error}</p>}
    {notice&&<p role="status" className="text-sm">{notice}</p>}
    {!data&&!error&&<p role="status">Opening package record…</p>}
+   {data&&<div className="space-y-3 rounded-lg border border-border p-3" data-sunshine-package-publication>
+     <p className="text-sm font-semibold">{data.published?'Returning staff package published':'Returning staff package not yet published'}</p>
+     <p className="text-sm text-muted-foreground">{data.published?'Returning staff may request review using proof of previous participation. Every claim still requires individual Administration approval.':admin?'Publish availability to active Agents and Bridgers. They will receive a general notice to check Sunshine; no application is approved and no balance or access changes.':'Administrations has not yet opened new requests. Existing package records can still be reviewed and claimed if already issued.'}</p>
+     {admin&&!data.published&&<div className="space-y-2">
+       <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={publishConfirmed} onChange={e=>setPublishConfirmed(e.target.checked)}/>I authorize publication of the returning staff package opportunity to Agents and Bridgers, without approving individual claims.</label>
+       <button className={button} disabled={busy||!publishConfirmed} onClick={()=>void act({action:'publish',confirmPublication:true})}>Publish returning staff package</button>
+     </div>}
+   </div>}
    {data&&!admin&&<>
      {data.debt?.hasDebt?<p className="text-sm">Verified outstanding entry debt: <strong>{data.debt.remaining} TRX</strong></p>:<p className="text-sm text-muted-foreground">{data.debt?'No outstanding entry debt.':'No reconciled entry loan was found. Do not take another loan to qualify; ask Administrations to review your original record.'}</p>}
-     {data.debt&&!data.packages.length&&<form onSubmit={e=>{e.preventDefault();void act({action:'request',reason,evidenceReference:evidence})}} className="space-y-3">
+     {data.published&&data.debt&&!data.packages.length&&<form onSubmit={e=>{e.preventDefault();void act({action:'request',reason,evidenceReference:evidence})}} className="space-y-3">
        <label className="block text-sm">State why you are returning to Weave and your previous staff participation<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)} minLength={12} maxLength={1200} required rows={4}/></label>
        <label className="block text-sm">Previous staff proof or reference<textarea className={field} value={evidence} onChange={e=>setEvidence(e.target.value)} minLength={6} maxLength={240} required rows={2} placeholder="Previous verified staff ID, account or receipt reference"/></label>
        <p className="text-xs text-muted-foreground">Your reason is shared privately with Administrations. Do not enter passwords or bank details.</p>

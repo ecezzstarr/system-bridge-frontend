@@ -15,7 +15,7 @@ type Signal={
 }
 const timestamp=(value:string)=>new Date(value).toLocaleString('en-NG',{
  dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos',
-})+' WAT'
+})+' UTC+01:00'
 
 export function EightOperationsSignal({active,onReview}:{active:boolean;onReview:()=>void}){
  const [data,setData]=useState<Signal|null>(null)

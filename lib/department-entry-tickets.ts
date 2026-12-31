@@ -96,7 +96,7 @@ async function notifyAdmins(title: string, content: string) {
 /**
  * Issue a zero-cost Saturday entry and one-use departmental code atomically.
  * No payment record is invented and no Paystack checkout is opened.
- * Codes expire at 10:00 WAT on the same Saturday.
+ * Codes expire at 10:00 UTC+01:00 on the same Saturday.
  */
 async function createSaturdayFreeEntryTicket(department: Department, closesAt: string) {
   const accessToken = randomBytes(32).toString('hex')
@@ -136,7 +136,7 @@ async function createSaturdayFreeEntryTicket(department: Department, closesAt: s
 
       await notifyAdmins(
         `Saturday free ${department} entry`,
-        `A visitor received free entry ticket ${ticketNumber} and a one-use ${department} registration code. Offer: Saturday 08:00–10:00 WAT, Burning River. Ticket value: 0 System Switch.`,
+        `A visitor received free entry ticket ${ticketNumber} and a one-use ${department} registration code. Offer: Saturday 08:00–10:00 UTC+01:00, Burning River. Ticket value: 0 System Switch.`,
       )
       return { ticket: { ...ticket, departmental_code: code, departmental_code_status: 'ACTIVE' }, accessToken, rateSource: 'saturday_free_entry' }
     } catch (error: any) {

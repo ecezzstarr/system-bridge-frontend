@@ -40,7 +40,7 @@ const steps = [
 function windowTime(checkedAt: string) {
   return new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Africa/Lagos',
-  }).format(new Date(checkedAt)) + ' WAT'
+  }).format(new Date(checkedAt)) + ' UTC+01:00'
 }
 
 function httpLabel(status: number | null) {

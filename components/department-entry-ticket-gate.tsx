@@ -378,7 +378,7 @@ export function DepartmentEntryTicketGate({
         <DepartmentEntryDocumentation department={department} />
 
         <p className="rounded-xl border border-amber-300/25 bg-amber-300/10 p-3 text-xs leading-5 text-amber-100">
-          Burning River Saturday offer: Agent and Bridger entry is free from 8:00 to 10:00 a.m. (Africa/Lagos). {promotionActive ? 'Free entry is open now.' : 'Outside the window, normal entry tickets apply.'}
+          Burning River Saturday offer: Agent and Bridger entry is free from 8:00 to 10:00 a.m. (UTC+01:00). {promotionActive ? 'Free entry is open now.' : 'Outside the window, normal entry tickets apply.'}
         </p>
         {error && <p className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-xs font-bold text-red-300">{error}</p>}
 
@@ -451,7 +451,7 @@ export function DepartmentEntryTicketGate({
           <div className="mt-5 rounded-xl border border-green-400/30 bg-green-400/10 p-4">
             <p className="text-base font-black text-green-200">Free Saturday Entry</p>
             <p className="mt-2 text-xs leading-5 text-slate-200">
-              No payment is required. Your one-use registration code is ready. Complete registration before 10:00 a.m. West Africa Time.
+              No payment is required. Your one-use registration code is ready. Complete registration before 10:00 a.m. UTC+01:00.
             </p>
           </div>
         ) : (
@@ -551,7 +551,7 @@ export function DepartmentEntryTicketGate({
               <Copy className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-3 text-xs text-slate-400">This code is one-use and belongs to the {department} department.{freeTicket ? ' Free Saturday codes expire at 10:00 a.m. WAT.' : ''}</p>
+          <p className="mt-3 text-xs text-slate-400">This code is one-use and belongs to the {department} department.{freeTicket ? ' Free Saturday codes expire at 10:00 a.m. UTC+01:00.' : ''}</p>
           <Button
             type="button"
             onClick={() => onCodeReady(ticket.departmentalCode!, reconciled && ticket.payerEmail ? {name:ticket.payerName || '',email:ticket.payerEmail} : loanApplicant || undefined)}
