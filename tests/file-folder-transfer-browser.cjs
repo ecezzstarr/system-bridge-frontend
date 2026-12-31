@@ -8,7 +8,7 @@ const catalog = {success:true, fundingAsset:'TRX', depositMethods:['TRX','USDT']
   standard:{minimumTrx:180,maximumTrx:3000}, premium:{requiredTrx:35800},
   pro:{negotiatedMinimumTrx:3000,maximumExclusiveTrx:35800},plus:{checkoutEnabled:false,quoteRequired:true}}
 async function bundle() {
-  const result = await build({bundle:true,write:false,jsx:'automatic',define:{'process.env':'{}'},
+  const result = await build({bundle:true,write:false,outfile:'fixture.js',external:['/weave/*'],jsx:'automatic',define:{'process.env':'{}'},
     stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
       import {createRoot} from 'react-dom/client'
       import Public from './app/file-folder/page'
@@ -22,14 +22,18 @@ async function bundle() {
         export const WeaveLogo=()=>null, FileFolderBusinessPlanner=()=>null, UsdValue=()=>null, useRouter=()=>({})
         export default ${args.path==='next/link'?'(props)=><a {...props}/>':args.path==='next/dynamic'?'()=>()=>null':'()=>null'}`}))
     }}]})
-  return result.outputFiles[0].contents
+  const outputs = new Map(result.outputFiles.map(file=>[require('node:path').basename(file.path),file.contents]))
+  assert.ok(outputs.has('fixture.js'))
+  assert.ok(outputs.has('fixture.css'))
+  return outputs
 }
 async function run() {
-  const script = await bundle()
+  const outputs = await bundle()
   const server = require('node:http').createServer((req,res)=>{
-    if(req.url==='/fixture.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(script)
+    if(req.url==='/fixture.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(outputs.get('fixture.js'))
+    if(req.url==='/fixture.css')return res.writeHead(200,{'Content-Type':'text/css'}).end(outputs.get('fixture.css'))
     if(req.url.startsWith('/api/'))return res.writeHead(404).end()
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<main></main><script src="/fixture.js"></script>')
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<link rel="stylesheet" href="/fixture.css"><main></main><script src="/fixture.js"></script>')
   })
   server.listen(0,'127.0.0.1')
   await require('node:events').once(server,'listening')
