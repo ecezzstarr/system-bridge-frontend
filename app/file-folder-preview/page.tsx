@@ -9,6 +9,8 @@ const FileFolderMechanizedPreview=dynamic(
  () => import('@/components/public/file-folder-mechanized-preview'),
  {ssr:false,loading:()=> <div className="flex h-full min-h-64 items-center justify-center text-sm text-[#fbfdf8]">Preparing the 3D model…</div>}
 )
+import FileFolderInteractiveAccount from '@/components/public/file-folder-interactive-account'
+import compact from './preview-layout.module.css'
 import { ArrowRight, DoorOpen } from 'lucide-react'
 import FileFolderDesignTour from '@/components/public/file-folder-design-tour'
 import { FileFolderBusinessPlanner } from '@/components/public/file-folder-business-planner'
@@ -219,56 +221,61 @@ export default function FileFolderPreviewPage() {
       </nav>
 
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-        <header className="pb-5 pt-7 sm:pb-7 sm:pt-9">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <header className={compact.header}>
+          <div className={compact.identity}>
             <span className="inline-flex rounded-lg bg-[#081426] px-2.5 py-1">
-              <img src="/weave-logo.svg?v=4" width={152} height={41}
-                alt="WEAVE of Presence, System Switch, Bridge of Radiance" className="block h-[41px] w-[152px] object-contain" />
+              <img src="/weave-logo.svg?v=4" width={98} height={27}
+                alt="WEAVE of Presence, System Switch, Bridge of Radiance" className="block h-[27px] w-[98px] object-contain" />
             </span>
-            <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-900 sm:text-xs">Weave of Presence Ltd · Dream Lovely</p>
+            <p className={compact.department}>Dream Lovely · Clients</p>
           </div>
-          <h1 className="mt-3 text-[clamp(1.8rem,5.2vw,3.4rem)] font-semibold leading-[1.09] tracking-tight">File Folder Preview</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700 sm:text-base">Choose the business environment you need. Compare the account, its capabilities, purchase price and the costs of putting your own business into operation.</p>
+          <h1 className={compact.title}>File Folder Preview</h1>
+          <p className={compact.intro}>Choose a tier and try its working account.</p>
         </header>
 
         <section id="inspect" className="scroll-mt-6 pb-8" aria-labelledby="inspect-heading">
-          <h2 id="inspect-heading" className="mb-3 mt-6 text-xl font-semibold">Compare the four File Folder tiers</h2>
-          <div role="group" aria-label="File Folder tiers" className="grid grid-cols-2 gap-1.5 rounded-2xl sm:grid-cols-4 border border-stone-300 bg-[#eeeae0] p-1.5 sm:gap-2">
+          <h2 id="inspect-heading" className="sr-only">Compare the four File Folder tiers</h2>
+          <div role="group" aria-label="File Folder tiers" className={compact.tiers+" grid grid-cols-2 gap-1.5 rounded-2xl sm:grid-cols-4 border border-stone-300 bg-[#eeeae0] p-1.5 sm:gap-2"}>
             {tiers.map(option => (
               <button key={option.id} type="button" aria-label={option.name} aria-pressed={option.id === selected} aria-controls="folder-inspection"
                 onClick={() => { if (option.id !== selected) { setSelected(option.id); setMechanizedTier(null) } }}
-                className="min-h-11 min-w-0 rounded-[.65rem] border border-transparent px-1 py-2 text-center text-xs font-bold hover:border-stone-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-800 aria-pressed:border-[#293a30] aria-pressed:bg-[#293a30] aria-pressed:text-white sm:px-3 sm:text-sm">
+                className="min-h-11 min-w-0 rounded-[.65rem] border border-transparent px-1 py-1 text-center text-xs font-bold hover:border-stone-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-800 aria-pressed:border-[#293a30] aria-pressed:bg-[#293a30] aria-pressed:text-white sm:px-3 sm:text-sm">
                 <span className="block text-sm font-bold">{option.name}</span>
-                <span aria-hidden="true" className="mt-1 block text-xs leading-4 font-normal">{option.id==='standard'?'Build a business':option.id==='pro'?'Coordinate operations':option.id==='premium'?'Construct technology':'Completed systems'}</span>
                 <span aria-hidden="true" className="mt-1 block text-xs font-semibold leading-4">{option.id==='standard'?formatTrx(FILE_FOLDER_PRICING.standardMinimumFlameCoin)+'–'+formatTrx(FILE_FOLDER_PRICING.standardMaximumFlameCoin)+' TRX':option.id==='pro'?'Negotiated':option.id==='premium'?formatTrx(FILE_FOLDER_PRICING.premiumFlameCoin)+' TRX':formatTrx(FILE_FOLDER_PRICING.plusFlameCoin)+' System Switch'}</span>
               </button>
             ))}
           </div>
 
           <article id="folder-inspection" data-file-folder-tier={tier.id} className="mt-3 overflow-hidden rounded-2xl border border-stone-300 bg-[#fffefa] shadow-sm">
-            <div data-file-folder-inspection-copy className="grid gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[1.1fr_.9fr]">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[.17em] text-emerald-900">{tier.name} File Folder</p>
-                <h3 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{tier.subtitle}</h3>
-                <p className="mt-2 text-sm leading-6 text-stone-700">{account.bestFor}</p>
-                <p className="mt-2 text-sm leading-6 text-stone-700">{tier.description}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href={tierCheckout(tier.id)} className={primary}>{tier.id==='standard'?'Buy Standard File Folder':tier.action}<ArrowRight className="size-4" aria-hidden="true"/></Link>
-                  {tier.id==='standard' && <a href="#plan" className={secondary}>Plan business costs</a>}
+            <div className={compact.firstWork}>
+              <div data-file-folder-inspection-copy className={compact.purchase}>
+                <div className={compact.selectedTitle}>
+                  <p className="sr-only">{tier.name} File Folder</p>
+                  <h3>{tier.subtitle}</h3>
                 </div>
-              </div>
-              <section className="rounded-xl border border-stone-300 bg-[#f7f4e9] p-4" aria-label="Purchase price and USD estimate">
-                <p className="text-xs font-bold uppercase tracking-wide text-stone-700">File Folder purchase price</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-stone-950" data-preview-tier-price>{priceLabel}</p>
-                {tier.id==='standard' && <p className="mt-1 text-sm text-stone-700">Choose your starting building power within this range. It affects subsequent construction speed, not automatic sales.</p>}
+              <section className={compact.price+" rounded-xl border border-stone-300 bg-[#f7f4e9]"} aria-label="Purchase price and USD estimate">
+                <p className={compact.priceLabel}>File Folder purchase price</p>
+                <p className={compact.priceValue} data-preview-tier-price>{priceLabel}</p>
                 {pro && <p className="mt-1 text-sm text-stone-700">Normal starting reference {formatTrx(FILE_FOLDER_PRICING.proStartingFlameCoin)} TRX. Negotiated range {formatTrx(FILE_FOLDER_PRICING.proNegotiatedMinimumFlameCoin)} to below {formatTrx(FILE_FOLDER_PRICING.proMaximumExclusiveFlameCoin)} TRX.</p>}
                 {tier.id==='plus' && <p className="mt-1 text-sm text-stone-700">Package references: {formatTrx(FILE_FOLDER_PRICING.plusTrx)} TRX or {formatTrx(FILE_FOLDER_PRICING.plusUsdt)} USDT. Neither is a payment instruction. Public checkout is disabled for Plus; obtain an approved quote.</p>}
-                <p className="mt-3 border-t border-stone-300 pt-3 text-sm font-bold text-emerald-900" aria-live="polite" data-preview-tier-estimate>{estimate}</p>
-                <p className="mt-1 text-xs leading-5 text-stone-600">USD conversion is an estimate, not a payment instruction. Standard and Premium use TRX checkout only when available. Pro and Plus require an approved quote.</p>
+                <p className={compact.estimate} aria-live="polite" data-preview-tier-estimate>{estimate}</p>
+                <p className={compact.priceHelp}>USD estimate only. {pro||tier.id==='plus'?'Approved quote required.':'TRX checkout when available.'}</p>
               </section>
+                <Link href={tierCheckout(tier.id)} className={primary+" "+compact.checkout}>{tier.id==='standard'?'Buy Standard File Folder':tier.action}<ArrowRight className="size-4" aria-hidden="true"/></Link>
+              </div>
+              <div className={compact.workspace}>
+                <FileFolderInteractiveAccount key={tier.id} tier={tier.id} />
+              </div>
             </div>
             <div className="border-t border-stone-300 p-4 sm:p-6">
               <h4 className="text-lg font-semibold">Inside your {tier.name} account</h4>
+              <div className="mt-2 space-y-2 text-sm leading-6 text-stone-700">
+                <p>{account.bestFor}</p>
+                <p>{tier.description}</p>
+                <p>USD conversion is an estimate, not a payment instruction. Standard and Premium use TRX checkout only when available. Pro and Plus require an approved quote.</p>
+                {tier.id==='standard' && <p>Choose your starting building power within this range. It affects subsequent construction speed, not automatic sales.</p>}
+                {tier.id==='standard' && <a href="#plan" className={secondary}>Plan business costs</a>}
+              </div>
               <p className="mt-1 text-sm text-stone-600">Rendered from Weave's actual owner interface using synthetic examples. Standard, Pro and Plus share parts of the private control-room design. Premium also has a dedicated fabrication territory. The capabilities below explain what changes by tier.</p>
               <div className="mt-3 rounded-lg border border-[#9c9a86] bg-[linear-gradient(115deg,#e5e8e5e8,#f6f3e2f2),url('/weave/materials/machined-aluminum.webp')] px-3 py-3" aria-label={tierFlow[tier.id].label}>
                 <p className="text-xs font-bold uppercase tracking-wide text-[#25444a]">{tierFlow[tier.id].label}</p>
@@ -277,7 +284,7 @@ export default function FileFolderPreviewPage() {
                 </ol>
               </div>
               <figure className="mt-3 overflow-hidden rounded-xl border border-stone-300 bg-[#e9e8e0]">
-                <img key={tier.id} src={'/weave/file-folder-preview/account/'+tier.id+'.webp'} alt={account.imageAlt} width={1280} height={tier.id==='standard'?518:tier.id==='premium'?530:352} className="block h-auto w-full object-contain" decoding="async"/>
+                <img key={tier.id} src={'/weave/file-folder-preview/account/'+tier.id+'.webp'} alt={account.imageAlt} width={1280} height={tier.id==='standard'?518:tier.id==='premium'?530:352} className="block h-auto w-full object-contain" loading="lazy" decoding="async"/>
                 <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-300 bg-white p-3 text-xs font-semibold text-stone-700"><span>{tier.name} · Example owner interface. Sample records, not the initial inventory or a live Client. Your name, systems and records depend on your verified account.</span><a href={'/weave/file-folder-preview/account/'+tier.id+'.webp'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">Enlarge account view</a></figcaption>
               </figure>
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
