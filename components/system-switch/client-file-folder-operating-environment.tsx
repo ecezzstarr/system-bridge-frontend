@@ -40,6 +40,7 @@ import { ClientPremiumDJ } from '@/components/system-switch/client-premium-dj'
 import { ClientBridgeAiSupport } from '@/components/system-switch/client-bridge-ai-support'
 import FileFolderPresenceContinuity from '@/components/system-switch/file-folder-presence-continuity'
 import { FileFolderWorkshopInterior } from './file-folder-workshop-interior'
+import type {DirectorySelection} from './owner-directory'
 import ClientMachineConsole,{type MachineStation} from './client-machine-console'
 import { ClientFileFolder3D } from '@/components/system-switch/client-file-folder-3d'
 import { getClientToken } from '@/lib/client-auth'
@@ -402,9 +403,22 @@ function HostedSystem({
 export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
   const { isVisible, orderFor, ready } = useEnvironmentOrganizer()
   const [surface, setSurface] = useState<Surface>('command')
+  const [selection,setSelection]=useState<DirectorySelection>({})
+  const [instrument,setInstrument]=useState<string>()
   const [machineMode,setMachineMode]=useState(true)
   const [machineStation,setMachineStation]=useState<MachineStation>('command')
   const [panelOpen, setPanelOpen] = useState(false)
+  const returning=useRef(false)
+  useEffect(()=>{
+    if(!machineMode)return
+    if(panelOpen){
+      returning.current=true
+      document.querySelector<HTMLButtonElement>('.ff-machine-operation-header button')?.focus()
+    }else if(returning.current){
+      returning.current=false
+      document.querySelector<HTMLElement>('.ownerDesk [data-directory-open]')?.focus()
+    }
+  },[machineMode,panelOpen])
   const [walkPlusTerritory,setWalkPlusTerritory]=useState(false)
   const tier = data.file_folder_tier
   const workshopTier = tier === 'plus' || tier === 'premium' || tier === 'pro' ? tier : 'standard'
@@ -672,8 +686,11 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     const district=stationDistrict[key]
     return !district||isVisible('/client/system-switch#studio:'+district)
   }
-  const openMachineStation=(key:MachineStation)=>{
+  const openMachineStation=(key:MachineStation,record?:string)=>{
     if(!stationVisible(key))return
+    setInstrument(record)
+    if(record&&key==='systems'){setMachineStation(key);openHostedSystem(record);return}
+    if(record&&key==='formation'){setMachineStation(key);openBuild(record);return}
     setMachineStation(key);setInsideWorkshop(false);setSelectedBuildId('');setSelectedSystemId('');setFormationOpen(false)
     const district=stationDistrict[key]
     if(district){enterWorkshopDistrict(district);return}
@@ -686,7 +703,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     blueprints={blueprints.length} inventory={(Array.isArray(world?.inventory)?world.inventory:[]).reduce((n:number,item:any)=>n+Math.max(0,Number(item.quantity)||0),0)}
     building={activeBuilds.length} systems={activeSystems.length} connections={(Array.isArray(world?.moduleConnections)?world.moduleConnections:[]).length}
     doorState={doorState} buildPower={Number.isFinite(numericPower)?numericPower:1} visible={stationVisible}
-    onEnter={openMachineStation} onTerritory={()=>{setMachineMode(false);setPanelOpen(false)}}/>
+    world={world} selection={selection} select={setSelection} onEnter={openMachineStation} onTerritory={()=>{setMachineMode(false);setPanelOpen(false)}}/>
 
   return (
     <section
@@ -696,7 +713,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
       data-plus-phone-map={showPlusMap?'true':undefined}
       data-file-folder-panel={panelOpen ? 'interior-open' : 'territory'}
     >
-      {machineMode?<div className="ff-machine-operation-header"><button type="button" onClick={()=>setPanelOpen(false)}>← Control room</button><div className="ff-machine-operation-identity"><strong>{surface==='builds'?'Construction instruments':selectedMachineLabel[machineStation]}</strong><span>{territoryName} · Private</span></div>{workshopTier==='standard'&&surface!=='builds'&&<label className="ff-machine-switch"><span>Switch instrument</span><select aria-label="Switch File Folder instrument" value={machineStation} onChange={event=>openMachineStation(event.target.value as MachineStation)}>{(Object.keys(selectedMachineLabel) as MachineStation[]).filter(stationVisible).map(key=><option key={key} value={key}>{selectedMachineLabel[key]}</option>)}</select></label>}</div>:<>
+      {machineMode?<div className="ff-machine-operation-header sticky top-0 z-40"><button type="button" onClick={()=>setPanelOpen(false)}>← File Folder</button><div className="ff-machine-operation-identity"><strong>{surface==='builds'?'Construction instruments':selectedMachineLabel[machineStation]}</strong><span>{territoryName} · Private</span></div>{workshopTier==='standard'&&surface!=='builds'&&<label className="ff-machine-switch"><span>Switch instrument</span><select aria-label="Switch File Folder instrument" value={machineStation} onChange={event=>openMachineStation(event.target.value as MachineStation)}>{(Object.keys(selectedMachineLabel) as MachineStation[]).filter(stationVisible).map(key=><option key={key} value={key}>{selectedMachineLabel[key]}</option>)}</select></label>}</div>:<>
       <header className="ff-environment-header pointer-events-none absolute inset-x-0 top-0 z-30 border-b border-cyan-100/10 bg-[linear-gradient(180deg,rgba(4,10,16,.96),rgba(4,10,16,.78),transparent)] px-4 py-4 md:px-6 md:py-5">
         <div className="ff-phone-identity"><span className="ff-brand">W <b>WEAVE</b></span><div><h1>File Folder</h1><p>{territoryName}</p></div><div className="ff-file-badge"><strong>{data.client.file_number}</strong><small>Your File</small></div></div>
         <div className="flex items-start gap-3 md:gap-4">
@@ -1077,6 +1094,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
                 <div ref={districtTools} tabIndex={-1} aria-label="Workshop tools" role="region">
                 <FileFolderOpenWorld
                   mechanizedConsole={machineMode}
+                  initialInstrument={machineMode?instrument:undefined}
                   embedded={data.file_folder_tier==='premium'||plusPhone}
                   clientName={data.client.name}
                   fileNumber={data.client.file_number}
