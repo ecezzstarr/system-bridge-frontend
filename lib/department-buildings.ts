@@ -59,7 +59,7 @@ const hopeWorkrooms = new Map<string, string>([
   ['/bridger/flame-of-hope', 'Rewards'],
 ])
 const sharedWorkrooms: Record<Exclude<NativeDepartment,'hope'>, readonly string[]> = {
-  stability: ['/weave/carrier/food','/weave/lifestyles/support','/communications','/communications?tab=bridgers','/flame'],
+  stability: ['/electrolyte','/ember','/weave/carrier/food','/weave/lifestyles/support','/communications','/communications?tab=bridgers','/flame'],
   'dream-lovely': ['/wallet/deposit-withdraw','/ledger','/receipts','/system-store','/enterprise/legions-notebook','/echo','/flame'],
   administrations: ['/communications','/communications?tab=clients','/company/formation','/weave/lifestyles/support','/authority/workshops','/flame'],
 }

@@ -1,0 +1,8 @@
+/* The legacy slate utilities assume a dark panel. Keep this override
+   inside the light Agent food desks, including their empty states. */
+@layer base {
+  html[data-weave-shell-theme="plus-white-gold"] [data-weave-world-interior] .desk
+    :is(:global(.text-slate-400), :global(.text-slate-500), :global(.text-slate-600), :global(.text-stone-300)) {
+    color: #30495a !important;
+  }
+}

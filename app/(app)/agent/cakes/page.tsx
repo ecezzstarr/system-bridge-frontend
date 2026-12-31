@@ -1,4 +1,5 @@
 'use client'
+import labels from '@/components/weave-food/agent-labels.module.css'
 import { DaisyPricingInfo } from '@/components/weave-food/food-program-info'
 
 import Link from 'next/link'
@@ -30,8 +31,8 @@ export default function AgentCakesPage(){
   const [draft,setDraft]=useState<Draft>(initialDraft)
 
   const load=async()=>{
-    setLoading(true);setError('')
-    try{const r=await fetch('/api/agent/cakes',{headers:headers(),cache:'no-store'});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||'Unable to load Daisy Pastries');setData(b)}
+    setLoading(true);setError('');setData(null)
+    try{const r=await fetch('/api/agent/cakes',{headers:headers(),cache:'no-store',signal:AbortSignal.timeout(15000)});const b=await r.json().catch(()=>({}));if(!r.ok||!b.success||!Array.isArray(b.orders)||!Array.isArray(b.cakeTypes)||!Array.isArray(b.sizes)||!Array.isArray(b.flavors))throw new Error(b.error||'Unable to load Daisy Pastries');setData(b)}
     catch(e){setError(e instanceof Error?e.message:'Unable to load Daisy Pastries')}
     finally{setLoading(false)}
   }
@@ -62,8 +63,13 @@ export default function AgentCakesPage(){
   const chosenType=useMemo(()=>data?.cakeTypes?.find(c=>c.id===draft.cakeType)||null,[data,draft.cakeType])
   const selectedPolicy=useMemo(()=>getDaisyPastriesPricePolicy(draft.sizeOption),[draft.sizeOption])
 
+  if(!loading&&!data)return <main className="space-y-4 p-6">
+    <p role="alert">{error||'Daisy Pastries orders unavailable'}</p>
+    <Button onClick={()=>void load()}>Retry Daisy orders</Button>
+    <Link className="block underline" href="/agent/work#food">All food products</Link>
+  </main>
   if(loading)return <main className="flex min-h-[520px] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-amber-300"/></main>
-  return <main className="mx-auto max-w-7xl space-y-7 px-4 py-8 text-white md:px-7 md:py-12" data-agent-cakes="true" data-daisy-pastries="true">
+  return <main className={labels.desk+" mx-auto max-w-7xl space-y-7 px-4 py-8 text-white md:px-7 md:py-12"} data-agent-cakes="true" data-daisy-pastries="true">
     <DaisyPricingInfo audience="agent"/>
     <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/agent/work" className="text-xs font-black uppercase tracking-wider text-slate-500">← Agent Work</Link><Button onClick={()=>void load()} variant="outline" className="border-white/15 text-white"><RefreshCcw className="mr-2 h-4 w-4"/>REFRESH</Button></div>
 
