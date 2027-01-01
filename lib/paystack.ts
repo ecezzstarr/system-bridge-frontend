@@ -1,9 +1,9 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { getPaystackSecretKey, getPaystackWebhookSigningSecret } from '@/lib/paystack-config'
 
 const PAYSTACK_API = 'https://api.paystack.co'
-export type PaystackInitializeInput = { email: string; amountKobo: number; reference?: string; callbackUrl: string; metadata: Record<string, unknown> }
-export type PaystackTransaction = { status: string; reference: string; amount: number; currency: string; metadata?: unknown; customer?: { email?: string }; channel?: string; paid_at?: string | null }
+export type PaystackInitializeInput = { email: string; amountKobo: number; reference?: string; callbackUrl: string; metadata: Record<string, unknown>; requireLive?:boolean; expectedLiveKeySha256?:string }
+export type PaystackTransaction = { domain?: string; status: string; reference: string; amount: number; currency: string; metadata?: unknown; customer?: { email?: string }; channel?: string; paid_at?: string | null }
 
 async function secretKey() { return getPaystackSecretKey() }
 
@@ -17,9 +17,11 @@ export async function initializePaystackTransaction(input: PaystackInitializeInp
   if (!Number.isSafeInteger(input.amountKobo) || input.amountKobo < 100) throw new Error('Paystack NGN amount must be a positive integer in kobo')
   if (!input.callbackUrl.startsWith('https://')) throw new Error('Paystack callback URL must use HTTPS')
   const reference = input.reference || createPaystackReference()
+  const key=await secretKey()
+  if(input.requireLive&&(!key.startsWith('sk_live_')||!input.expectedLiveKeySha256||createHash('sha256').update(key).digest('hex')!==input.expectedLiveKeySha256))throw new Error('Exact authorized live Paystack merchant required')
   const response = await fetch(PAYSTACK_API + '/transaction/initialize', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + await secretKey(), 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: input.email, amount: input.amountKobo, currency: 'NGN', reference, callback_url: input.callbackUrl, metadata: input.metadata }),
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),

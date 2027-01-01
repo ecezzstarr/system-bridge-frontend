@@ -40,9 +40,10 @@ export function verifiedFileFolderPurchaseTier(purchase:VerifiedFileFolderPurcha
 export type ClientTierOptions={
   clientId:string;fileNumber:string;fallbackFlameCoin?:number|null;
   proActivation?:{status:string}|null
+  readOnly?:boolean
 }
 
-export async function resolveVerifiedClientFileFolderTier(sql:any,options:ClientTierOptions):Promise<FileFolderTier>{
+export async function resolveExplicitVerifiedClientFileFolderTier(sql:any,options:ClientTierOptions):Promise<FileFolderTier|null>{
   const {clientId,fileNumber}=options
   if(!clientId||!fileNumber)throw new Error('Verified Client ownership is required to resolve a File Folder tier')
   const [tables]=await sql`
@@ -55,8 +56,10 @@ export async function resolveVerifiedClientFileFolderTier(sql:any,options:Client
   if(tables?.purchases){
     // Older approved purchases may lack tier/USDT fields. Use a compatible
     // additive schema update rather than dropping the client's prior history.
-    await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS file_folder_tier varchar(20)`
-    await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS amount_usdt numeric(30,8)`
+    if(!options.readOnly){
+      await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS file_folder_tier varchar(20)`
+      await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS amount_usdt numeric(30,8)`
+    }
     const purchases=await sql`
       SELECT status,file_folder_tier,amount_trx,amount_usdt,payment_method
       FROM file_folder_purchases
@@ -113,6 +116,12 @@ export async function resolveVerifiedClientFileFolderTier(sql:any,options:Client
     ?await getProActivationState(clientId,fileNumber):options.proActivation
   if(activation?.status==='active')tier=higherVerifiedFileFolderTier(tier,'pro')
 
+  return tier
+}
+
+/** Existing workspace fallback is presentation only; payment eligibility requires explicit evidence. */
+export async function resolveVerifiedClientFileFolderTier(sql:any,options:ClientTierOptions):Promise<FileFolderTier>{
+  const tier=await resolveExplicitVerifiedClientFileFolderTier(sql,options)
   if(tier)return tier
   const fallback=Number(options.fallbackFlameCoin)
   return getFileFolderTier(fallback)||'standard'

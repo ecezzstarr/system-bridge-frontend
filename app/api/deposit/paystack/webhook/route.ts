@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
         await settleDepartmentEntryPaystackTicket(reference)
       } else if (reference.startsWith('FOLDER-')) {
         await settleFileFolderPaystackPurchase(reference)
-      } else if (/^(ADMIN|AGENT|BRIDGER|CLIENT)-/.test(reference)) {
+      } else if (/^(ADMIN|AGENT|BRIDGER|CLIENT|STANDARD)-/.test(reference)) {
         await settlePaystackDeposit(reference, event.data)
       } else {
         // Keep compatibility with older Paystack references that lack a role prefix.
