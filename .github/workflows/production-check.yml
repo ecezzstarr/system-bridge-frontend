@@ -260,7 +260,9 @@ jobs:
       - name: File Folder authenticated decision notifications PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/file-folder-decision-notifications.cjs
+        run: |
+          node tests/file-folder-decision-notifications.cjs
+          node tests/environment-organizer-integer-order-postgres.cjs
 
       - name: Company branding launch PostgreSQL accounting and deduplication
         env:
@@ -360,9 +362,15 @@ jobs:
           node tests/weave-food-economics-escrow-regression.cjs
           node tests/weave-food-pages-info-regression.cjs
 
+      - name: Client native TRX proof intake and settlement integrity
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/client-trx-funding-postgres.cjs
+
       - name: Remaining regression checks
         run: |
           node tests/client-deposit-world-regression.cjs
+          node tests/client-trx-funding-readiness.cjs
           node tests/wallet-history-regression.cjs
           node tests/host-powershell-security-regression.cjs
           node tests/prospect-market-country-auto.cjs
@@ -479,6 +487,8 @@ jobs:
           node tests/file-folder-module-connections.cjs
           node tests/file-folder-module-connection-api-regression.cjs
           node tests/file-folder-module-runtime.cjs
+          node tests/file-folder-hosted-record-ui-regression.cjs
+          node tests/file-folder-owner-refresh-regression.cjs
 
       - name: Flame Coin payments PostgreSQL settlement
         env:
@@ -493,7 +503,9 @@ jobs:
       - name: Customer Door order notifications and settlement PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/customer-door-notification-handoffs.cjs
+        run: |
+          node tests/customer-door-notification-handoffs.cjs
+          node tests/file-folder-customer-request-intake-postgres.cjs
 
       - name: Legion positions PostgreSQL release regression
         env:
@@ -522,6 +534,14 @@ jobs:
 
       - name: Paystack integration foundation regression
         run: node tests/paystack-integration-regression.cjs
+
+      - name: Standard Paystack wallet checkout real PostgreSQL regression
+        env:
+          PGPASSWORD: weave_qa_only
+          WEAVE_STANDARD_WALLET_TEST_DB: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_standard_wallet_test
+        run: |
+          node -e "const {Client}=require('pg');(async()=>{const c=new Client({connectionString:'postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test'});await c.connect();try{await c.query('CREATE DATABASE weave_standard_wallet_test')}finally{await c.end()}})().catch(e=>{console.error(e);process.exit(1)})"
+          node tests/standard-paystack-wallet-postgres.cjs
 
       - name: Paystack manual credit real PostgreSQL settlement
         env:

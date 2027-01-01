@@ -10,7 +10,7 @@ export default function CustomerDoorCheckout({orderId,amount,currency,offerType=
   const [outcome,setOutcome]=useState('')
   const [receipt,setReceipt]=useState('')
   const exchangeInquiry=offerType==='crypto'
-  const walletPayable=!exchangeInquiry && ['FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'].includes(currency.toUpperCase()) && amount>0
+  const walletPayable=!exchangeInquiry && ['TRX','FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'].includes(currency.toUpperCase()) && amount>0
   const pay=async()=>{
     const token=localStorage.getItem('ssb_auth_token')||localStorage.getItem('token')||''
     if(!token){setOutcome('Sign in to a WEAVE account with sufficient TRX to pay. Visitors can use the Client’s published external payment option.');return}

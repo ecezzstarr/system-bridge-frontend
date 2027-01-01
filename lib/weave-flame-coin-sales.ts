@@ -25,6 +25,16 @@ export function flameCoinMethodEnabled(method:FlameCoinPaymentMethod):boolean {
     case 'btc':return process.env.WEAVE_CRYPTO_PAYMENTS_AUTHORIZED==='true'&&process.env.WEAVE_BTC_WALLET_OWNERSHIP_VERIFIED==='true'&&Boolean(process.env.WEAVE_BTC_RECEIVING_ADDRESS)
   }
 }
+// Only Administrations should receive the individual configured flags.
+// This is configuration readiness, not proof of external authorization.
+export function clientTrxFundingReadiness(){
+ return {
+   enabled:flameCoinMethodEnabled('trx'),
+   vaspAuthorized:process.env.WEAVE_VASP_AUTHORIZED==='true',
+   cryptoPaymentsAuthorized:process.env.WEAVE_CRYPTO_PAYMENTS_AUTHORIZED==='true',
+   tronWalletOwnershipVerified:process.env.WEAVE_TRON_WALLET_OWNERSHIP_VERIFIED==='true',
+ }
+}
 export const flameCoinBankSalesEnabled=()=>flameCoinMethodEnabled('bank')
 export const flameCoinMethodNetwork=(method:FlameCoinPaymentMethod) =>
   method==='trx'?'TRON':method==='usdt'?'TRON-TRC20':method==='btc'?'BITCOIN':null

@@ -7,7 +7,10 @@ const load=(file,dependencies={})=>{
  return exports
 }
 const content=load('lib/file-folder-hosted-website.ts')
-const store=load('lib/file-folder-website-store.ts',{'node:crypto':crypto,'@/lib/file-folder-hosted-website':content})
+const pricing=load('lib/file-folder-pricing.ts')
+const upgrades=load('lib/client-folder-upgrade.ts',{'@/lib/db':{},'@/lib/client-file-folder':{CJ_DORADO_FILE_NUMBER:'fixture-only'}})
+const tiers=load('lib/client-file-folder-tier.ts',{'@/lib/file-folder-pricing':pricing,'@/lib/client-folder-upgrade':upgrades,'@/lib/pro-file-folder-activation':{getProActivationState:()=>assert.fail('Website inspection must use the already-read activation state')}})
+const store=load('lib/file-folder-website-store.ts',{'node:crypto':crypto,'@/lib/file-folder-hosted-website':content,'@/lib/client-file-folder-tier':tiers})
 const pgModule=process.env.WEAVE_DOOR_PGLITE_MODULE,uri=process.env.WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL
 let db,pool,admin
 async function setup(){
@@ -54,6 +57,7 @@ async function main(){
  assert.doesNotMatch(content.renderHostedWebsite(checked.draft,true),/href="https:\/\/example.invalid/)
  await setup()
  const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',staff='33333333-3333-4333-8333-333333333333',inactive='44444444-4444-4444-8444-444444444444',pro='55555555-5555-4555-8555-555555555555'
+ const premium='60000000-0000-4000-8000-000000000001',plusTrx='60000000-0000-4000-8000-000000000002',plusUsdt='60000000-0000-4000-8000-000000000003',wrongPlus='60000000-0000-4000-8000-000000000004',pendingPremium='60000000-0000-4000-8000-000000000005',foreignPurchase='60000000-0000-4000-8000-000000000006'
  await db.exec(`
  CREATE TABLE users(id uuid PRIMARY KEY,role text,is_active boolean,file_number text);
  CREATE TABLE client_file_folders(client_id uuid,file_number text,status text);
@@ -63,18 +67,33 @@ async function main(){
  INSERT INTO users VALUES ('${a}','client',true,'FF-A'),('${b}','client',true,'FF-B'),('${staff}','agent',true,'FF-S'),('${inactive}','client',false,'FF-I'),('${pro}','client',true,'FF-P');
  INSERT INTO client_file_folders VALUES ('${a}','FF-A','active'),('${b}','FF-B','active'),('${staff}','FF-S','active'),('${inactive}','FF-I','active'),('${pro}','FF-P','active');
  INSERT INTO pro_file_folder_activations VALUES ('FF-P','awaiting_signature');
+ CREATE TABLE file_folder_purchases(client_id uuid,file_number text,status text,file_folder_tier text,amount_trx numeric,amount_usdt numeric,payment_method text,confirmed_at timestamptz,created_at timestamptz DEFAULT now());
+ INSERT INTO users VALUES ('${premium}','client',true,'FF-PREMIUM'),('${plusTrx}','client',true,'FF-PLUS-TRX'),('${plusUsdt}','client',true,'FF-PLUS-USDT'),('${wrongPlus}','client',true,'FF-PLUS-WRONG'),('${pendingPremium}','client',true,'FF-PENDING'),('${foreignPurchase}','client',true,'FF-FOREIGN');
+ INSERT INTO client_file_folders VALUES ('${premium}','FF-PREMIUM','active'),('${plusTrx}','FF-PLUS-TRX','active'),('${plusUsdt}','FF-PLUS-USDT','active'),('${wrongPlus}','FF-PLUS-WRONG','active'),('${pendingPremium}','FF-PENDING','active'),('${foreignPurchase}','FF-FOREIGN','active');
+ INSERT INTO pro_file_folder_activations VALUES ('FF-PREMIUM','awaiting_signature'),('FF-PLUS-TRX','payment_required'),('FF-PLUS-USDT','pending_forensics'),('FF-PLUS-WRONG','awaiting_signature'),('FF-PENDING','awaiting_signature'),('FF-FOREIGN','awaiting_signature');
+ INSERT INTO file_folder_purchases(client_id,file_number,status,file_folder_tier,amount_trx,amount_usdt,payment_method,confirmed_at) VALUES
+ ('${premium}','FF-PREMIUM','confirmed','premium',35800,NULL,'trx',now()),
+ ('${plusTrx}','FF-PLUS-TRX','approved','plus',59602,NULL,'trx',now()),
+ ('${plusUsdt}','FF-PLUS-USDT','confirmed','plus',0,20000,'usdt',now()),
+ ('${wrongPlus}','FF-PLUS-WRONG','confirmed','plus',59601,NULL,'trx',now()),
+ ('${pendingPremium}','FF-PENDING','pending_admin_confirmation','premium',35800,NULL,'trx',NULL),
+ ('${premium}','FF-FOREIGN','confirmed','premium',35800,NULL,'trx',now());
  `)
  await db.exec(fs.readFileSync('db/migrations/20261225_standard_website_studio.sql','utf8'))
  await db.exec(`CREATE ROLE weave_web_fixture_app LOGIN;
  GRANT USAGE ON SCHEMA public TO weave_web_fixture_app;
- GRANT SELECT ON users,client_file_folders,pro_file_folder_activations,client_file_folder_platform_projects TO weave_web_fixture_app;
+ GRANT SELECT ON users,client_file_folders,pro_file_folder_activations,client_file_folder_platform_projects,file_folder_purchases TO weave_web_fixture_app;
  GRANT SELECT,INSERT,UPDATE ON client_hosted_websites,client_website_member_sessions,client_website_auth_limits TO weave_web_fixture_app;
  GRANT SELECT,INSERT ON client_website_members TO weave_web_fixture_app;
  SET ROLE weave_web_fixture_app;`)
  const sql=async(strings,...values)=>(await db.query(strings.reduce((acc,part,i)=>acc+(i?'$'+i:'')+part,''),values)).rows
  const owner=await store.resolveWebsiteOwner(sql,a),other=await store.resolveWebsiteOwner(sql,b)
  assert.ok(owner&&other)
- for(const denied of [staff,inactive,pro])assert.equal(await store.resolveWebsiteOwner(sql,denied),null)
+ for(const denied of [staff,inactive,pro,wrongPlus,pendingPremium,foreignPurchase])assert.equal(await store.resolveWebsiteOwner(sql,denied),null)
+ // The restricted role lacks ALTER permission; all higher-tier checks must
+ // read actual purchase evidence without repairing schema or writing records.
+ for(const [id,fileNumber] of [[premium,'FF-PREMIUM'],[plusTrx,'FF-PLUS-TRX'],[plusUsdt,'FF-PLUS-USDT']])
+   assert.deepEqual(await store.resolveWebsiteOwner(sql,id),{clientId:id,fileNumber})
  assert.equal(await store.getWebsiteDraft(sql,owner),null)
  assert.deepEqual(await store.getWebsiteOperatingStatus(sql,owner),{state:'not_started',publicPath:null,membersOpen:false,memberCount:0,unpublishedChanges:false})
  assert.deepEqual(await store.getWebsiteProjectBrief(sql,owner,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),{title:'Private Project Name',purpose:'PRIVATE PROJECT PURPOSE'})
@@ -118,6 +137,8 @@ async function main(){
  const readOwner=q=>route.GET(new Request('https://weave.invalid/api/client/website-studio'+q,{headers:{authorization:'Bearer fixture'}}))
  assert.equal((await readOwner('?view=operating')).status,401)
  identity=staff;assert.equal((await readOwner('?view=operating')).status,403);assert.equal((await route.POST(req({action:'publish',revision:changed.revision,confirm:true}))).status,403)
+ for(const id of [pro,wrongPlus,pendingPremium,foreignPurchase]){identity=id;assert.equal((await readOwner('?view=operating')).status,403)}
+ for(const id of [premium,plusTrx,plusUsdt]){identity=id;const allowed=await readOwner('?view=operating');assert.equal(allowed.status,200);assert.equal((await allowed.json()).operating.state,'not_started')}
  identity=a;shield=true;assert.equal((await readOwner('?view=operating')).status,423);assert.equal((await route.POST(req({action:'publish',revision:changed.revision,confirm:true}))).status,423)
  shield=false;const summary=await (await readOwner('?view=operating')).json();assert.deepEqual(Object.keys(summary).sort(),['operating','success']);assert.equal(summary.operating.unpublishedChanges,true);assert.doesNotMatch(JSON.stringify(summary),/PRIVATE DRAFT|UNPUBLISHED CHANGE|FF-A|11111111-1111/);assert.deepEqual((await (await readOwner('?project=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).json()).project,{title:'Private Project Name',purpose:'PRIVATE PROJECT PURPOSE'});assert.equal((await (await readOwner('?project=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).json()).project,null);assert.equal((await route.POST(req({action:'publish',revision:changed.revision}))).status,400)
  assert.equal((await route.POST(req({action:'save',revision:changed.revision,draft:{...checked.draft,description:'a'.repeat(13000)}}))).status,400)
@@ -220,6 +241,13 @@ async function main(){
  assert.equal((await get(created.slug)).status,404);assert.equal((await getPhoto(created.slug)).status,404)
  assert.equal(await store.resolveWebsiteOwner(sql,a),null)
  assert.equal((await readOwner('?view=operating')).status,403)
- console.log('Website Studio: restricted PostgreSQL owner boundaries, operating summary, native Flame setup and new owner-only private draft, realistic cover publication, private project brief, private draft, explicit publish, separate live snapshot, safe HTML, stale revision, unpublish, suspended owner and maintenance passed.')
+ // Incomplete owner-installed purchase metadata is not repaired by an
+ // inspection request and never grants access based on an unverified amount.
+ await db.exec(`RESET ROLE;ALTER TABLE file_folder_purchases DROP COLUMN amount_usdt;SET ROLE weave_web_fixture_app;`)
+ await assert.rejects(store.resolveWebsiteOwner(sql,premium),/purchase schema requires Administrations review/)
+ identity=premium;assert.equal((await readOwner('?view=operating')).status,503)
+ const [missing]=await sql`SELECT to_regclass('file_folder_purchases') IS NOT NULL AS installed,NOT EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('file_folder_purchases') AND attname='amount_usdt' AND NOT attisdropped) AS still_missing`
+ assert.equal(missing.installed,true);assert.equal(missing.still_missing,true,'inspection never adds missing purchase column')
+ console.log('Website Studio: restricted PostgreSQL owner boundaries, verified Premium/Plus with pending Pro, no DDL on missing metadata, operating summary, native Flame setup and new owner-only private draft, realistic cover publication, private project brief, private draft, explicit publish, separate live snapshot, safe HTML, stale revision, unpublish, suspended owner and maintenance passed.')
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{if(db)await db.close();else if(admin)await admin.end()})

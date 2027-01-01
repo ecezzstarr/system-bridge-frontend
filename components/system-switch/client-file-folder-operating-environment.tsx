@@ -5,9 +5,11 @@ import { buildFormationProgress } from '@/lib/file-folder-world-runtime'
 import { quoteFileFolderBlueprint } from '@/lib/file-folder-build-quote'
 import { institutionalArchetype } from '@/lib/file-folder-institutional-visual'
 import { BuiltSystemRuntime } from './built-system-runtime'
+import ModuleInboxIntake from './module-inbox-intake'
 import { systemOperationalEvidence } from '@/lib/file-folder-capability-graph'
 import { FlameInfrastructureCore } from '@/components/flame-infrastructure-core'
 import { visiblePoll } from '@/lib/visible-poll'
+import {refreshOwnerSnapshot,refreshFolderInstruments} from '@/lib/file-folder-owner-refresh'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -245,6 +247,7 @@ function HostedSystem({
   system,
   onClose,
   onWorldChange,
+  onRefreshRequests,
   onNavigate,
   connections,
   events,
@@ -252,6 +255,7 @@ function HostedSystem({
   system: any
   onClose: () => void
   onWorldChange: (world: any) => void
+  onRefreshRequests: () => Promise<boolean>
   onNavigate: (surface: 'business' | 'enterprise') => void
   connections: unknown
   events: unknown
@@ -282,11 +286,13 @@ function HostedSystem({
         body:JSON.stringify(payload),
       })
       const result=await response.json()
-      if(!response.ok)throw new Error(result.error||'System movement failed')
+      if(!response.ok||result.success!==true)throw new Error(result.error||'System movement failed')
       if(result.world)onWorldChange(result.world)
       setMessage('Recorded in the live system.')
+      return true
     }catch(error:any){
       setMessage(error?.message||'System movement failed')
+      return false
     }finally{
       setBusy('')
     }
@@ -294,15 +300,19 @@ function HostedSystem({
 
   const add=async()=>{
     if(!title.trim())return
-    await act({
+    const submittedTitle=title
+    const submittedBody=body
+    const saved=await act({
       action:'add_system_entry',
       system_id:system.id,
       module_key:moduleKey,
-      title:title.trim(),
-      body:body.trim(),
+      title:submittedTitle.trim(),
+      body:submittedBody.trim(),
     },'add')
-    setTitle('')
-    setBody('')
+    if(saved){
+      setTitle(current=>current===submittedTitle?'':current)
+      setBody(current=>current===submittedBody?'':current)
+    }
   }
 
   return (
@@ -336,6 +346,7 @@ function HostedSystem({
           <p className="col-span-full text-[11px] leading-5 text-slate-400">Snapshot records only. Received events do not establish processing, fulfillment or settlement. A dash means not retrieved or not applicable.</p>
         </div>}
       </div>
+      {system.system_type==='operations_board'&&<ModuleInboxIntake systemId={system.id} events={events} onWorldChange={onWorldChange} onRefresh={onRefreshRequests} onOrders={()=>onNavigate('business')}/>}
       <BuiltSystemRuntime key={system.id} system={system} onNavigate={onNavigate} busy={Boolean(busy)}
         onToggle={entry=>void act({action:'toggle_system_entry',entry_id:entry.id,status:entry.status==='done'?'open':'done'},entry.id)} />
       <div className="grid lg:grid-cols-[240px_1fr]">
@@ -437,22 +448,22 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     return () => tick()
   }, [])
 
+  const refreshOwnerWorld=(signal?:AbortSignal)=>{
+    const revision=worldRevision.current
+    const manualController=signal?undefined:new AbortController()
+    const timeout=manualController?setTimeout(()=>manualController.abort(),10000):undefined
+    return refreshOwnerSnapshot({token:getClientToken()||'',signal:signal||manualController?.signal,stillCurrent:()=>revision===worldRevision.current,apply:next=>setWorld(next)})
+      .finally(()=>{if(timeout)clearTimeout(timeout)})
+  }
   useEffect(() => {
     const refresh = async (signal:AbortSignal) => {
       try {
-        const token = getClientToken()
-        if (!token) return
-        const revision=worldRevision.current
-        const [response,aiResponse] = await Promise.all([
-          fetch('/api/client/file-folder-world', {
-            headers: { Authorization: `Bearer ${token}` },
-            cache: 'no-store',signal,
-          }),
-          fetch('/api/world/ai-file-folders',{cache:'no-store',signal}),
-        ])
-        const [body,aiBody] = await Promise.all([response.json(),aiResponse.json()])
-        if (!signal.aborted && revision===worldRevision.current && response.ok && body.world) setWorld(body.world)
-        if (!signal.aborted && aiResponse.ok && Array.isArray(aiBody.agents)) setAiFileFolders(aiBody.agents)
+        await refreshFolderInstruments(()=>refreshOwnerWorld(signal),async()=>{
+          const aiResponse=await fetch('/api/world/ai-file-folders',{cache:'no-store',signal})
+          if(!aiResponse.ok)return
+          const aiBody=await aiResponse.json()
+          if(!signal.aborted&&Array.isArray(aiBody.agents))setAiFileFolders(aiBody.agents)
+        })
       } catch {
         // Keep the current File Folder visible if a background refresh fails.
       }
@@ -591,7 +602,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
     setSurface(stationSurface(key));setPanelOpen(true)
   }
   const machineDoor=world?.customerDoor
-  const doorState=!machineDoor?'Not recorded':machineDoor.enabled===false?'Disabled':machineDoor.formation_status==='selling'&&machineDoor.enabled===true?'Selling enabled':machineDoor.formation_status==='funding_gate'?'Funding gate':'Not confirmed open'
+  const doorState=!machineDoor?'Not recorded':machineDoor.enabled===false?'Disabled':machineDoor.formation_status==='selling'&&machineDoor.enabled===true?'Selling enabled':machineDoor.formation_status==='ready_for_offer'&&machineDoor.enabled===true?'Open · ready for first offer':machineDoor.formation_status==='funding_gate'?'Funding gate':'Not confirmed open'
   const numericPower=Number(world?.buildFunding?.buildSpeedMultiplier||data.build_funding?.buildSpeedMultiplier||1)
   if(!panelOpen)return <ClientMachineConsole name={ownerBusinessName} ownerName={data.client.name || "File Folder owner"} fileNumber={data.client.file_number} tier={workshopTier}
     blueprints={blueprints.length} inventory={(Array.isArray(world?.inventory)?world.inventory:[]).reduce((n:number,item:any)=>n+Math.max(0,Number(item.quantity)||0),0)}
@@ -810,7 +821,7 @@ export default function ClientFileFolderOperatingEnvironment({ data }: Props) {
         {surface === 'builds' && (
           <div className="space-y-4">
             {selectedSystem ? (
-              <HostedSystem key={selectedSystem.id} onNavigate={next=>{setSelectedSystemId('');setSurface(next)}} system={selectedSystem} onClose={()=>setSelectedSystemId('')} onWorldChange={setWorld} connections={world?.moduleConnections} events={world?.moduleRuntimeEvents} />
+              <HostedSystem key={selectedSystem.id} onNavigate={next=>{setSelectedSystemId('');setSurface(next)}} system={selectedSystem} onClose={()=>setSelectedSystemId('')} onWorldChange={acceptWorkshopWorld} onRefreshRequests={()=>refreshOwnerWorld()} connections={world?.moduleConnections} events={world?.moduleRuntimeEvents} />
             ) : (
               <>
                 <div className="ff-build-intro flex flex-col gap-3 border-y border-cyan-100/10 bg-[#06101b]/62 px-3 py-4 sm:flex-row sm:items-center sm:justify-between">

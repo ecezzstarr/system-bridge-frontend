@@ -25,7 +25,7 @@ if (!callback.includes("method='paystack' AND receipt_data=$1 AND status='approv
   throw new Error('Callback must recognize a previously authenticated webhook credit immediately')
 }
 if (!walletUi.includes("fetch('/api/deposit/paystack'") || !walletUi.includes('window.location.href = data.paymentLink')) throw new Error('Wallet deposit UI is not connected to Paystack checkout')
-for (const token of ['Administration, Agents and Bridgers','Clients use native TRX only','Staff withdraw in NGN','Customer Door orders','PAYSTACK_SECRET_KEY','/api/deposit/paystack/webhook']) {
+for (const token of ['Administration, Agents and Bridgers','Verified Standard File Folder owners may additionally use Paystack','Staff withdraw in NGN','Customer Door orders','PAYSTACK_SECRET_KEY','/api/deposit/paystack/webhook']) {
   if (!docs.toLowerCase().includes(token.toLowerCase())) throw new Error('Missing scoped rollout requirement: ' + token)
 }
 const fileFolderCheckout = read('app/api/bridge/file-folder/purchase/route.ts')
