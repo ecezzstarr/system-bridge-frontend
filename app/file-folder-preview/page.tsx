@@ -115,11 +115,11 @@ const accountDetails: Record<FileFolderTier, {bestFor:string; included:string; n
   },
   premium: {
     bestFor:'An enterprise requiring specialized technologies and substantial system construction.',
-    included:'Premium enterprise environment with Build Zone, Materials Depot, Systems, Live Operations, Participation and Customer Access.',
-    next:'Choose an eligible blueprint, review material requirements and build time, commission constructed systems and use their operating records.',
+    included:'Categorized private owner directory with Blueprint Foundry, Materials Depot, Build Parts, Formation Yard, Part Systems, the first Customer Door and private Sound Room with DJ.',
+    next:'Use the shared published blueprint and parts catalog, review material requirements and build time, and commission specialized systems. Premium begins with faster construction than Standard under the current funding rules.',
     extra:'Blueprint-specific kits, parts, integrations, boosts, metered Flame and business operations. The folder price does not purchase every future technology.',
-    example:'An enterprise constructs a specialized production or service system and connects its output to customer operations.',
-    imageAlt:'Premium account example: dedicated black-and-gold fabrication territory and its district entrances.',
+    example:'An enterprise plans and assembles a production or service system, runs a conceptual line trial and connects supported commissioned systems to customer operations.',
+    imageAlt:'Premium fabrication concept: black-and-gold workshop and machinery illustration, not the current private owner directory.',
   },
   plus: {
     bestFor:'An enterprise that needs a connected set of systems rather than starting each capability from scratch.',
@@ -273,10 +273,10 @@ export default function FileFolderPreviewPage() {
                 <p>{account.bestFor}</p>
                 <p>{tier.description}</p>
                 <p>USD conversion is an estimate, not a payment instruction. Standard and Premium use TRX checkout only when available. Pro and Plus require an approved quote.</p>
-                {tier.id==='standard' && <p>Choose your starting building power within this range. It affects subsequent construction speed, not automatic sales.</p>}
+                {tier.id==='standard' && <p>Every purchase amount in the current Standard range starts at the same minimum construction speed. Additional verified participation may increase build speed. A purchased File Folder does not guarantee sales.</p>}
                 {tier.id==='standard' && <a href="#plan" className={secondary}>Plan business costs</a>}
               </div>
-              <p className="mt-1 text-sm text-stone-600">Rendered from Weave's actual owner interface using synthetic examples. Standard, Pro and Plus share parts of the private control-room design. Premium also has a dedicated fabrication territory. The capabilities below explain what changes by tier.</p>
+              <p className="mt-1 text-sm text-stone-600">All four tiers now use a categorized private owner directory with a shared published build catalog. The images and interactive examples are illustrations using synthetic records, not a guarantee of the current screen layout or of installed systems. The capabilities below explain what changes by tier.</p>
               <div className="mt-3 rounded-lg border border-[#9c9a86] bg-[linear-gradient(115deg,#e5e8e5e8,#f6f3e2f2),url('/weave/materials/machined-aluminum.webp')] px-3 py-3" aria-label={tierFlow[tier.id].label}>
                 <p className="text-xs font-bold uppercase tracking-wide text-[#25444a]">{tierFlow[tier.id].label}</p>
                 <ol className="mt-2 grid gap-1.5 sm:grid-cols-3">
@@ -285,7 +285,7 @@ export default function FileFolderPreviewPage() {
               </div>
               <figure className="mt-3 overflow-hidden rounded-xl border border-stone-300 bg-[#e9e8e0]">
                 <img key={tier.id} src={'/weave/file-folder-preview/account/'+tier.id+'.webp'} alt={account.imageAlt} width={1280} height={tier.id==='standard'?518:tier.id==='premium'?530:352} className="block h-auto w-full object-contain" loading="lazy" decoding="async"/>
-                <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-300 bg-white p-3 text-xs font-semibold text-stone-700"><span>{tier.name} · Example owner interface. Sample records, not the initial inventory or a live Client. Your name, systems and records depend on your verified account.</span><a href={'/weave/file-folder-preview/account/'+tier.id+'.webp'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">Enlarge account view</a></figcaption>
+                <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-300 bg-white p-3 text-xs font-semibold text-stone-700"><span>{tier.name} · {tier.id==='premium'?'Illustrative fabrication concept, not current private navigation.':'Illustrative account reference.'} Sample records, not the initial inventory or a live Client. Your name, systems and records depend on your verified account.</span><a href={'/weave/file-folder-preview/account/'+tier.id+'.webp'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">Enlarge account view</a></figcaption>
               </figure>
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
                 <div>

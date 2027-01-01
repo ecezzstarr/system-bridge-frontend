@@ -260,7 +260,9 @@ jobs:
       - name: File Folder authenticated decision notifications PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/file-folder-decision-notifications.cjs
+        run: |
+          node tests/file-folder-decision-notifications.cjs
+          node tests/environment-organizer-integer-order-postgres.cjs
 
       - name: Company branding launch PostgreSQL accounting and deduplication
         env:
@@ -479,6 +481,8 @@ jobs:
           node tests/file-folder-module-connections.cjs
           node tests/file-folder-module-connection-api-regression.cjs
           node tests/file-folder-module-runtime.cjs
+          node tests/file-folder-hosted-record-ui-regression.cjs
+          node tests/file-folder-owner-refresh-regression.cjs
 
       - name: Flame Coin payments PostgreSQL settlement
         env:
@@ -493,7 +497,9 @@ jobs:
       - name: Customer Door order notifications and settlement PostgreSQL regression
         env:
           WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
-        run: node tests/customer-door-notification-handoffs.cjs
+        run: |
+          node tests/customer-door-notification-handoffs.cjs
+          node tests/file-folder-customer-request-intake-postgres.cjs
 
       - name: Legion positions PostgreSQL release regression
         env:

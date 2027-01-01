@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { resolveVerifiedClientFileFolderTier } from '@/lib/client-file-folder-tier'
 import { hostedWebsiteSlugBase, validateHostedWebsite, validHostedWebsiteSlug, type HostedWebsiteDraft } from '@/lib/file-folder-hosted-website'
 
 export type WebsiteSql = (strings:TemplateStringsArray,...values:any[])=>Promise<any[]>
@@ -19,7 +20,16 @@ export async function resolveWebsiteOwner(sql:WebsiteSql,clientId:string):Promis
   const [table]=await sql`SELECT to_regclass('pro_file_folder_activations') AS name`
   if(table?.name){
     const [activation]=await sql`SELECT status FROM pro_file_folder_activations WHERE file_number=${row.file_number} LIMIT 1`
-    if(activation && activation.status!=='active')return null
+    if(activation && activation.status!=='active'){
+      // A pending Pro enrollment locks only Pro. A separately verified
+      // Premium or Plus owner must retain their existing Website Studio.
+      // Use the canonical entitlement rules in strictly read-only mode.
+      const tier=await resolveVerifiedClientFileFolderTier(sql,{
+        clientId:String(row.id),fileNumber:String(row.file_number),
+        proActivation:{status:String(activation.status)},readOnly:true,
+      })
+      if(tier!=='premium'&&tier!=='plus')return null
+    }
   }
   return {clientId:String(row.id),fileNumber:String(row.file_number)}
 }

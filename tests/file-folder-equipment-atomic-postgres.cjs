@@ -91,17 +91,28 @@ const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0')
  await owner("ALTER TABLE weave_receipts DROP CONSTRAINT synthetic_receipt_failure")
  r=await lib.purchaseFileFolderEquipment(base);assert.equal(r.ok,true);assert.equal(r.replayed,false);await check(90,1)
  const previous=r
+ const receiptCurrency=async receiptNumber=>(await db.query('SELECT currency FROM weave_receipts WHERE receipt_number=$1',[receiptNumber])).rows[0].currency
+ assert.equal(await receiptCurrency(previous.receiptNumber),'TRX','New equipment receipts must match the TRX wallet denomination')
+ // Recreate a historical label on the first synthetic fixture only. Both
+ // verification and exact same-ID retries must work without changing it.
+ await owner("UPDATE weave_receipts SET currency='Flame Coin' WHERE receipt_number='"+previous.receiptNumber+"'")
  const found=await lib.readFileFolderPurchase({clientId:id(1),fileNumber:'FF-A',requestId:id(6)});assert.equal(found.state,'committed');assert.equal(found.receiptNumber,previous.receiptNumber)
  assert.equal((await lib.readFileFolderPurchase({clientId:id(2),fileNumber:'FF-OTHER',requestId:id(6)})).state,'not_confirmed')
  // Simulate response lost: same original ID must recover committed record.
  r=await lib.purchaseFileFolderEquipment({...base,quotedPrice:'10'});assert.equal(r.ok,true);assert.equal(r.replayed,true);assert.equal(r.orderId,previous.orderId);assert.equal(r.receiptNumber,previous.receiptNumber);await check(90,1)
+ assert.equal(await receiptCurrency(previous.receiptNumber),'Flame Coin','Replay must not rewrite the historical receipt label')
  for(const change of [{quantity:2},{quotedPrice:'11'},{itemKey:'door'},{fileNumber:'FF-OTHER'},{quantity:1.2},{quantity:0},{quantity:26},{quotedPrice:'1e1'},{clientId:id(2)}]){
   assert.equal((await lib.purchaseFileFolderEquipment({...base,...change})).ok,false,JSON.stringify(change));await check(90,1)
  }
  await owner("UPDATE weave_file_folder_items SET price_flame_coin=12 WHERE item_key='part'")
  assert.equal((await lib.purchaseFileFolderEquipment(base)).replayed,true)
  assert.equal((await lib.purchaseFileFolderEquipment({...base,requestId:id(7)})).ok,false);await check(90,1)
- assert.equal((await lib.purchaseFileFolderEquipment({...base,requestId:id(7),quotedPrice:'12'})).ok,true);await check(78,2)
+ const second=await lib.purchaseFileFolderEquipment({...base,requestId:id(7),quotedPrice:'12'});assert.equal(second.ok,true);await check(78,2)
+ assert.equal(await receiptCurrency(second.receiptNumber),'TRX')
+ assert.equal(await receiptCurrency(previous.receiptNumber),'Flame Coin')
+ const ui=fs.readFileSync(path.join(root,'components/system-switch/file-folder-open-world.tsx'),'utf8')
+ assert.ok(ui.includes('publicDoorThresholdFlameCoin || 0).toLocaleString()} TRX'))
+ assert.ok(!ui.includes('publicDoorThresholdFlameCoin || 0).toLocaleString()} FC'))
  assert.equal((await lib.purchaseFileFolderEquipment({...base,requestId:id(8),itemKey:'door',quotedPrice:'0'})).ok,false);await check(78,2)
  if(realPool){
   const same={...base,requestId:id(30),quotedPrice:'12'}
