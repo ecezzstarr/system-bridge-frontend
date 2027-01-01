@@ -15,8 +15,9 @@ const helper=load('lib/public-file-folder-directory.ts')
 const market=load('app/market/page.tsx',{'@/lib/client-business-store':{getBusinessDb:()=>sql,ensureClientBusinessStoreSchema:async()=>{},normalizeStoreEnvironmentConfig:c=>c},'@/lib/file-folder-website-store':{listPublishedWebsiteDirectory:async()=>websites},'@/lib/public-file-folder-directory':helper}).default
 const art=load('lib/customer-door-art-direction.ts')
 const story=load('lib/customer-door-story.ts',{'@/lib/customer-door-art-direction':art})
-const service=load('components/public/client-market-environment.tsx',{'./customer-door-story':{CustomerDoorStory:()=>null},'@/lib/customer-door-story':story}).ClientMarketEnvironment
-const offers=[{id:'11111111-1111-4111-8111-111111111111',name:'Product photography',description:'Studio product session.',price:30,currency:'TRX',offer_type:'service'},{id:'22222222-2222-4222-8222-222222222222',name:'Portrait session',description:'Private portrait service.',price:45,currency:'TRX',offer_type:'service'}]
+const coin=load('lib/flame-coin.ts')
+const service=load('components/public/client-market-environment.tsx',{'./customer-door-story':{CustomerDoorStory:()=>null},'@/lib/customer-door-story':story,'@/lib/flame-coin':coin}).ClientMarketEnvironment
+const offers=[{id:'11111111-1111-4111-8111-111111111111',name:'Product photography',description:'Studio product session.',price:30,currency:'System Switch',offer_type:'service'},{id:'22222222-2222-4222-8222-222222222222',name:'Portrait session',description:'Private portrait service.',price:45,currency:'USD',offer_type:'service'}]
 function routeCss(route){
  const context={globalThis:{}}
  vm.runInNewContext(fs.readFileSync('.next/server/app/'+route+'/page_client-reference-manifest.js','utf8'),context)
@@ -47,6 +48,9 @@ const html=(markup,route)=>'<!doctype html><html lang="en" class="overflow-x-hid
    assert.equal(await page.getByText('Fixture Lumen',{exact:true}).count(),0)
    await page.goto(origin+fixturePath+'?service=1')
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+   assert.match(await page.locator('body').innerText(),/30\s+TRX/)
+   assert.match(await page.locator('body').innerText(),/45\s+USD/)
+   assert.doesNotMatch(await page.locator('body').innerText(),/30\s+System Switch/)
    if(process.env.WEAVE_PUBLIC_PHONE_SCREENSHOT_DIR){await page.screenshot({path:process.env.WEAVE_PUBLIC_PHONE_SCREENSHOT_DIR+'/service-entrance-'+width+'.png'})}
    const first=page.locator('[data-public-service-booking=true]').first()
    await first.getByLabel('Preferred service date').fill('2027-01-15')

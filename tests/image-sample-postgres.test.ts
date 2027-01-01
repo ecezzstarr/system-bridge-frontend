@@ -58,7 +58,7 @@ async function main(){
     assert.equal(other.paid,2.5)
     const after=Number((await pool.query('SELECT balance_trx FROM wallets WHERE user_id=$1::uuid',[a])).rows[0].balance_trx)
     assert.equal(after,0.5)
-    await assert.rejects(purchaseSampleLicense(a,'agent','garden-retreat',defaultSampleEdits(findImageSample('garden-retreat')!)),/Not enough System Switch/)
+    await assert.rejects(purchaseSampleLicense(a,'agent','garden-retreat',defaultSampleEdits(findImageSample('garden-retreat')!)),/Not enough TRX/)
     assert.equal(Number((await pool.query('SELECT balance_trx FROM wallets WHERE user_id=$1::uuid',[a])).rows[0].balance_trx),0.5,'Failed checkout never takes money')
 
     const official=await purchaseSampleLicense(adminId,'admin',sample.id,edits)
@@ -70,7 +70,7 @@ async function main(){
     assert.equal(values[0].sales,3)
     assert.equal(values[0].companyEarned,4.5)
     assert.equal(Number((await pool.query('SELECT count(*)::int AS n FROM weave_image_sample_licenses')).rows[0].n),4)
-    console.log('PASS: System Switch image licensing: paid company receipts, commission fee, idempotence, isolation, insufficient balance and daily earnings')
+    console.log('PASS: TRX image licensing: paid company receipts, commission fee, idempotence, isolation, insufficient balance and daily earnings')
   }finally{
     if(pool)await pool.end()
     if(commercePool)await commercePool.end()
