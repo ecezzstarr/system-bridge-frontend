@@ -4,15 +4,18 @@ let owner=null,callCount=0,bills=0
 const rows=new Map([['a',[{message:'Earlier River question',response:'Earlier River reply'}]],['b',[]]])
 const route={exports:{}}
 const env={OPENAI_API_KEY:'fixture-present'}
-const loadNative=file=>{
+const loadNative=(file,dependencies={})=>{
  const out={}
  const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText
- new Function('exports',js)(out)
+ new Function('exports','require',js)(out,id=>{if(!(id in dependencies))throw Error('Unexpected import '+id);return dependencies[id]})
  return out
 }
+const everyday=loadNative('lib/flame-personal-conversation.ts')
+const personal=loadNative('lib/personal-flame.ts',{'./flame-teaching':loadNative('lib/flame-teaching.ts'),'./flame-presence':loadNative('lib/flame-presence.ts'),'./flame-personal-conversation':everyday})
+const riverNative=loadNative('lib/river-native-dialogue.ts',{'./flame-procedures':loadNative('lib/flame-procedures.ts'),'./personal-flame':personal,'./flame-personal-conversation':everyday})
 const usage=[]
 const mocks={
- '@/lib/flame-procedures':loadNative('lib/flame-procedures.ts'),
+ '@/lib/river-native-dialogue':riverNative,
  'next/server':{NextResponse:Response},
  '@/lib/auth-api':{getAuthUser:async()=>owner?{id:owner,role:'client'}:null},
  '@/lib/echo-wallet-intent':loadNative('lib/echo-wallet-intent.ts'),
@@ -97,6 +100,9 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
   ['Talk later, River.',/Take care/],
   ['Are you a human?',/River.*not a human/],
   ['Could you explain it in simpler words?',/one step at a time/],
+  ['Could I talk to you for a moment?',/talk.*work task/],
+  ['What is density?',/mass per unit volume/],
+  ['My rent is 60000 and I have 35000.',/25,000 remaining/],
  ]){
   const response=await route.exports.POST(req({...procedure,message:text}))
   assert.equal(response.status,200)
@@ -105,7 +111,7 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
  for(const text of ['Thanks, and post a customer address','What is a Customer Door? Publish that offer.','Bye; send the payout.']){
   assert.equal((await route.exports.POST(req({...procedure,message:text}))).status,409)
  }
- assert.deepEqual(usage,['model_reply','model_reply',...Array(14).fill('native_reply')])
+ assert.deepEqual(usage,['model_reply','model_reply',...Array(17).fill('native_reply')])
  assert.equal(callCount,2)
  assert.equal(rows.get('a').length,2)
  console.log('PASS: River model consent, usage, owner-only history and separate model context')

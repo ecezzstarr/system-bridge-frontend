@@ -10,6 +10,7 @@ module.exports=async function checkFlameBoards(browser,origin){
     }))
    },role)
    let posts=0
+   let nativePosts=0
    const called={eight:0,echo:0,river:0}
    await context.route('**/api/**',r=>{
     const req=r.request(),endpoint=new URL(req.url()).pathname
@@ -25,10 +26,11 @@ module.exports=async function checkFlameBoards(browser,origin){
      called.river++
      const messages=[{role:'assistant',content:'River’s previous guidance'}]
      if(req.method()==='POST'){
-      posts++;assert.deepEqual(req.postDataJSON(),{message:'How do workshops fit together?',allowProvider:true,units:role==='admin'?0:5})
+      if(req.postDataJSON().mode==='procedure'){nativePosts++;assert.deepEqual(req.postDataJSON(),{message:'What does pH mean?',mode:'procedure',allowProvider:false,units:role==='admin'?0:1});messages.push({role:'assistant',content:'The pH scale describes acidity.'})}
+      else {posts++;assert.deepEqual(req.postDataJSON(),{message:'How do workshops fit together?',allowProvider:true,units:role==='admin'?0:5})}
       messages.push({role:'assistant',content:'River’s new reply'})
      }
-     return r.fulfill({json:{ready:true,units:role==='admin'?0:5,messages}})
+     return r.fulfill({json:{ready:true,units:role==='admin'?0:5,nativeUnits:role==='admin'?0:1,messages}})
     }
     return r.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
    })
@@ -64,6 +66,13 @@ module.exports=async function checkFlameBoards(browser,origin){
    await board.getByRole('button',{name:'Send to River',exact:true}).click()
    await board.getByText('River’s new reply',{exact:true}).waitFor()
    assert.equal(posts,1)
+   await river.fill('What does pH mean?')
+   await board.getByRole('button',{name:'Review River message',exact:true}).click()
+   await board.getByText('This uses', {exact:false}).waitFor()
+   assert.equal(nativePosts,0)
+   await board.getByRole('button',{name:'Send to River',exact:true}).click()
+   await board.getByText('The pH scale describes acidity.',{exact:true}).waitFor()
+   assert.equal(nativePosts,1);assert.equal(posts,1)
    await picker.selectOption('echo')
    await echo.waitFor()
    assert.equal(await echo.inputValue(),'Echo draft')

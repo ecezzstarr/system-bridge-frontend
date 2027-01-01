@@ -5,7 +5,7 @@ export const PERSONAL_FLAME_MAX_MESSAGE = 4000
 import type {FlameMovement} from '@/lib/flame-environment'
 import { flameTeachingReply } from './flame-teaching'
 import { presenceReflectionReply,presencePracticeReply } from './flame-presence'
-import { personalConversationReply, personalSafetyReply } from './flame-personal-conversation'
+import { knownEverydayReply, personalConversationReply, personalSafetyReply } from './flame-personal-conversation'
 export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement; conversationOnly?:boolean }
 
 type FlameIdentity='Echo'|'Eight'|'River'
@@ -104,7 +104,7 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
     const notes=history.filter(m=>m.role==='user'&&m.mode==='native'&&/^note:\s*\S/i.test(m.content)).slice(-10)
     return notes.length ? 'Recent personal notes:\n'+notes.map((m,i)=>(i+1)+'. '+m.content.replace(/^note:\s*/i,'')).join('\n') : 'No recent notes are recorded. Write note: followed by a thought to begin.'
   }
-  return flameTeachingReply(input, history)??flameOrdinaryReply(input,'Echo')
+  return flameTeachingReply(input, history)??flameOrdinaryReply(input,'Echo')??knownEverydayReply(input)
 }
 export function personalFlameModelContext(history: readonly PersonalFlameMessage[], message: string, conversationOnly=false) {
   // Only prior explicitly model-enabled turns; native notes and account records stay out.

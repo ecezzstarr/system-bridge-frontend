@@ -108,3 +108,21 @@ test('personal follow-up stays in recent native context, changes topics, and doe
  later.push({role:'user',mode:'model',conversationOnly:true,content:'private assisted turn about my job'})
  assert.doesNotMatch(personalFlameListeningReply('Where did we stop?',later).text,/discussing study|private assisted turn/)
 })
+
+test('native household budgeting uses only the supplied amounts and personal context',()=>{
+ const history:PersonalFlameMessage[]=[]
+ const say=(content:string)=>{
+  const text=personalFlameListeningReply(content,history).text
+  history.push({role:'user',content,mode:'native',conversationOnly:true},{role:'assistant',content:text,mode:'native',conversationOnly:true})
+  return text
+ }
+ assert.match(say('My rent is ₦82,500 and I have ₦39,750'),/NGN 42,750 remaining/)
+ assert.match(say('I have ₦60,000 now'),/NGN 22,500 remaining/)
+ assert.match(say('I have ₦90,000 now'),/NGN 7,500 left/)
+ assert.doesNotMatch(say('I have $900 now'),/NGN .*remaining|left/)
+ assert.match(say('I need $500 and I have €200'),/different or unclear currencies/)
+ assert.match(say('I need USD 100.25 and I have USD 95.50'),/USD 4.75 remaining/)
+ assert.match(say('New topic'),/instead/)
+ assert.doesNotMatch(say('I have $99 now'),/remaining|covers/)
+ assert.doesNotMatch(personalFlameListeningReply('I have ₦60,000 now',[{role:'user',mode:'native',conversationOnly:false,content:'My rent is ₦82,500 and I have ₦39,750'}]).text,/22,500/)
+})
