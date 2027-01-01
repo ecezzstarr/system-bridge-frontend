@@ -31,9 +31,9 @@ async function withRole(role,work){
     if(body.action==='request'){assert.equal(published,true);record={...pkg,role,reason:body.reason,evidence_reference:body.evidenceReference,state:'requested'}}
     if(body.action==='issue')record={...pkg,state:'issued',approved_amount:'9.000000'}
     if(body.action==='claim')record={...pkg,state:'claimed',approved_amount:'9.000000',claimed_amount:'9.000000'}
-    return route.fulfill({json:{success:true,state:record.state}})
+    return route.fulfill({json:{success:true,state:record.state,needsReconciliation:body.action==='request'&&!reconciled}})
    }
-   return route.fulfill({json:{published,packages:record?[record]:[],debt:reconciled?{remaining:record?.state==='claimed'?'0.000000':'9.000000',hasDebt:record?.state!=='claimed'}:null}})
+   return route.fulfill({json:{published,packages:record?[record]:[],canRequest:published&&(reconciled||role==='bridger'),loanReview:reconciled?'reconciled':role==='bridger'?'needs_reconciliation':'unverified',debt:reconciled?{remaining:record?.state==='claimed'?'0.000000':'9.000000',hasDebt:record?.state!=='claimed'}:null}})
   }
   return route.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
  })
@@ -68,11 +68,17 @@ async function main(){
    publish();await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByText('Returning staff package published',{exact:true}).waitFor()
    setReconciled(false);await desk.getByRole('button',{name:'Refresh packages'}).click()
-   await desk.getByText('No reconciled entry loan was found.',{exact:false}).waitFor()
-   assert.equal(await desk.getByRole('button',{name:'Request package review'}).count(),0)
+   if(role==='bridger'){
+     await desk.getByText('Your opening entry loan is verified.',{exact:false}).waitFor()
+     await desk.getByRole('button',{name:'Request package review'}).waitFor()
+   }else{
+     await desk.getByText('No verified opening entry loan was found.',{exact:false}).waitFor()
+     assert.equal(await desk.getByRole('button',{name:'Request package review'}).count(),0)
+     assert.equal(await desk.getByRole('link',{name:'Open entry-record support'}).getAttribute('href'),'#sunshine-support-case')
+     setReconciled(true);await desk.getByRole('button',{name:'Refresh packages'}).click()
+   }
    await desk.getByText('Returning staff package published',{exact:true}).waitFor()
-   assert.equal(calls.length,0,'unreconciled entry record is explained and not waived')
-   setReconciled(true);await desk.getByRole('button',{name:'Refresh packages'}).click()
+   assert.equal(calls.length,0,'opening the desk never requests or waives a debt')
    await desk.getByRole('button',{name:'Work with Echo at Sunshine'}).click()
    const echo=page.getByRole('region',{name:'Echo workspace conversation'})
    await echo.getByRole('button',{name:'Check my Sunshine package'}).click({timeout:30000})
@@ -85,9 +91,12 @@ async function main(){
    await desk.getByRole('button',{name:'Request package review'}).click()
    await desk.getByText('Awaiting Administrations',{exact:true}).waitFor()
    assert.equal(calls[0].action,'request')
+   if(role==='bridger')await desk.getByText('Proof received.',{exact:false}).waitFor()
    issue();setReconciled(false);await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByText('Ready to claim',{exact:true}).waitFor()
    assert(await desk.getByRole('button',{name:'Claim staff package'}).isDisabled())
+   await desk.getByRole('checkbox').check()
+   assert(await desk.getByRole('button',{name:'Claim staff package'}).isDisabled(),'an issued but unreconciled package is not actionable even after explicit confirmation')
    setReconciled(true);await desk.getByRole('button',{name:'Refresh packages'}).click()
    await desk.getByRole('button',{name:'Work with Echo at Sunshine'}).click()
    await echo.getByRole('button',{name:'Help me claim'}).click()
