@@ -90,10 +90,54 @@ $installerTokens=$null;$installerErrors=$null
 $installerAst=[System.Management.Automation.Language.Parser]::ParseFile($installer,[ref]$installerTokens,[ref]$installerErrors)
 if($installerErrors.Count){throw ($installerErrors.Message -join '; ')}
 $installerSource=Get-Content -LiteralPath $installer -Raw
-foreach($required in @('INSTALL EIGHT RESIDENT','-RunLevel Limited','-LogonType Interactive','-AtLogOn','-OriginProbe -Resident','Worker digest mismatch','Get-ScheduledTask','-MultipleInstances IgnoreNew','Resident worker digest changed')){
+foreach($required in @('INSTALL EIGHT RESIDENT','-RunLevel Limited','-LogonType Interactive','-AtLogOn','-OriginProbe -Resident','Worker digest mismatch','Get-ScheduledTask','-MultipleInstances IgnoreNew','Resident worker digest changed','Resident interpreter digest changed','ExpectedPowerShellSha256','Get-AuthenticodeSignature','-Execute $runtime.path')){
  if(!$installerSource.Contains($required)){throw ('Resident installer guard missing: '+$required)}
 }
 foreach($command in $installerAst.FindAll({param($node) $node -is [System.Management.Automation.Language.CommandAst]},$true)){
  if($command.GetCommandName() -in @('Invoke-Expression','Invoke-Command','Set-ExecutionPolicy','Restart-Computer','iex','New-NetFirewallRule')){throw 'Forbidden resident installer command'}
 }
+# Execute only the pure interpreter validation function with local synthetic
+# mocks. No task registration, executable, policy change or Windows operation.
+$resolveInterpreter=$installerAst.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Resolve-ResidentInterpreter'},$true)
+if(!$resolveInterpreter){throw 'Resident interpreter resolver missing'}
+& {
+ . ([scriptblock]::Create($resolveInterpreter.Extent.Text))
+ function Test-Path {param($LiteralPath,$PathType) return $script:RuntimePresent}
+ function Get-Item {param($LiteralPath,[switch]$Force) return @{Attributes=$script:RuntimeAttributes}}
+ function Get-FileHash {param($LiteralPath,$Algorithm) return @{Hash=$script:RuntimeHash}}
+ function Get-AuthenticodeSignature {param($LiteralPath) return @{Status=$script:RuntimeSignature;SignerCertificate=@{Subject=$script:RuntimePublisher}}}
+ function Get-ExecutionPolicy {param($Scope) if($Scope -eq 'Process'){return $script:ProcessPolicy};return $script:EffectivePolicy}
+ $script:RuntimePresent=$true
+ $script:RuntimeAttributes=[IO.FileAttributes]::Normal
+ $script:RuntimeHash='a'*64
+ $script:RuntimeSignature='Valid'
+ $script:RuntimePublisher='CN=Microsoft Corporation, O=Microsoft Corporation, C=US'
+ $script:ProcessPolicy='Undefined'
+ $script:EffectivePolicy='RemoteSigned'
+ $runtimeHome=Join-Path $PSScriptRoot 'synthetic-ps7'
+ $ps7=Join-Path $runtimeHome 'pwsh.exe'
+ $winps=Join-Path $runtimeHome 'powershell.exe'
+ $good=Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('a'*64)
+ if($good.path-ne$ps7 -or $good.digest-ne('A'*64)){throw 'Reviewed PS7 interpreter was not selected and pinned'}
+ if((Resolve-ResidentInterpreter $runtimeHome Desktop 5 $winps '').path-ne$winps){throw 'Reviewed Windows PowerShell interpreter path changed'}
+ function Assert-Refused([scriptblock]$Action){$refused=$false;try{& $Action|Out-Null}catch{$refused=$true};if(!$refused){throw 'Unsafe runtime accepted'}}
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ''}
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $winps ('a'*64)}
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('b'*64)}
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 6 $ps7 ('a'*64)}
+ $script:RuntimePublisher='CN=Not Microsoft Corporation, O=Other Company'
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('a'*64)}
+ $script:RuntimePublisher='CN=Microsoft Corporation, O=Microsoft Corporation, C=US'
+ $script:RuntimeSignature='NotSigned'
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('a'*64)}
+ $script:RuntimeSignature='Valid';$script:RuntimeAttributes=[IO.FileAttributes]::ReparsePoint
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('a'*64)}
+ $script:RuntimeAttributes=[IO.FileAttributes]::Normal;$script:ProcessPolicy='RemoteSigned'
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('a'*64)}
+ $script:ProcessPolicy='Undefined';$script:EffectivePolicy='Restricted'
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Core 7 $ps7 ('a'*64)}
+ $script:EffectivePolicy='AllSigned'
+ Assert-Refused {Resolve-ResidentInterpreter $runtimeHome Desktop 5 $winps ''}
+}
+Write-Output 'Eight resident: reviewed interpreter pin and policy/refusal fixtures passed.'
 Write-Output 'Eight resident: reconnect/backoff, exact receipt replay, setup refusal, expiry, revocation and local installer parser passed.'

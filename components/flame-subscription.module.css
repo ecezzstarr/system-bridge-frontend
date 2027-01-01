@@ -1,0 +1,124 @@
+.panel{--ink:#142b40;--muted:#42586b;--blue:#163f68;--gold:#a68348;--edge:#c4c9cd;--surface:#fbfaf6;box-sizing:border-box;min-width:0;display:grid;gap:18px;padding:clamp(12px,2.8vw,24px);margin:8px 0;border:1px solid var(--edge);border-radius:20px;background:linear-gradient(140deg,rgba(252,251,247,.93),rgba(228,234,236,.83)),url('/weave/materials/machined-aluminum.webp') center/cover;color:var(--ink);box-shadow:inset 0 1px 2px #fff,inset 0 -1px 1px #b4bcc2,0 8px 22px #19354e12;font-size:15px;line-height:1.5}
+.panel *{box-sizing:border-box;min-width:0}
+.panel :is(p,h2,h3,h4,dt,dd,li,summary,strong,span){overflow-wrap:anywhere;color:var(--ink)}
+.panel p{margin:0;font-size:15px;line-height:1.55}
+.panel h2{margin:0;font-size:clamp(24px,4vw,32px);font-weight:750;line-height:1.18}
+.panel h3{font-size:21px;line-height:1.25;margin:0;font-weight:750}
+.panel h4{font-size:18px;line-height:1.3;margin:0;font-weight:750}
+.header,.brand,.line,.footer,.statusRail{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.header,.line,.footer,.statusRail{justify-content:space-between}
+.brand{flex-wrap:nowrap}
+.emblem{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:13px;border:1px solid #be9d60;background:linear-gradient(145deg,#fff9e9,#e4d2a9);box-shadow:inset 0 1px 1px #fff,0 2px 5px #57360020}
+.emblem svg{color:#755624;width:28px;height:28px}
+.panel .eyebrow{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);font-weight:700!important;letter-spacing:.015em;line-height:1.45}
+.panel :is(.primary,.secondary){display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;padding:10px 15px;border-radius:10px;border:1px solid #a5b3c1;font-size:15px;line-height:1.4;font-weight:700;text-decoration:none;cursor:pointer;white-space:normal;text-align:center}
+.panel .primary{background:linear-gradient(180deg,#245681,#173d64);border-color:#143957;color:#fff;box-shadow:inset 0 1px 0 #ffffff3d,0 2px 5px #153d7523}
+.panel .secondary{background:linear-gradient(180deg,#fff,#e8edf0);color:var(--ink);box-shadow:inset 0 1px 1px #fff}
+.panel :is(button,a,summary):focus-visible{outline:3px solid #146db2;outline-offset:3px}
+.panel button:disabled{background:#e2e6e8!important;border-color:#c6cdd0!important;color:#43515f!important;cursor:not-allowed;box-shadow:none}
+.statusRail{border-block:1px solid #c5ced3;padding:10px 0;font-size:14px;color:var(--muted)}
+.statusRail>span{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+.statusRail>span:first-child{font-weight:700}
+.statusRail i{width:10px;height:10px;border-radius:50%;background:#9b772e;box-shadow:0 0 0 3px #b5843d24;flex:none}
+.statusRail [data-state=ready] i,.statusRail [data-state=exempt] i{background:#287655;box-shadow:0 0 0 3px #28765529}
+.statusRail [data-state=checking] i{background:#3974a1;box-shadow:0 0 0 3px #3974a12a}
+.overview,.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px}
+.readingPlate,.walletPlate,.review,.receipt,.plan,.notice,.group{display:grid;gap:10px;padding:clamp(14px,2vw,20px);border-radius:14px;border:1px solid #c3cdd3;background:var(--surface);box-shadow:inset 0 1px 0 #fff,0 3px 8px #1f385b12}
+.readingPlate{background:linear-gradient(140deg,#fff9ecf0,#f2e6cff0),url('/weave/materials/champagne-brass.webp') center/cover;border-color:#cbbb9a}
+.walletPlate{background:linear-gradient(140deg,#fffffff0,#eff3f4e8),url('/weave/materials/porcelain.webp') center/cover}
+.unitsBalance,.panel .walletBalance{font-size:clamp(23px,4vw,31px);font-weight:800!important;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.2;letter-spacing:-.035em}
+.walletBalance span{font-size:16px;font-weight:700;color:var(--muted);letter-spacing:0}
+.panel .muted{color:var(--muted);font-size:15px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.metrics>div{border-top:1px solid #cabd9f;padding-top:8px}
+.metrics dt{font-size:14px;color:var(--muted)}
+.metrics dd{margin:2px 0 0;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
+.notice{background:#fcf2dc;border-color:#d6bd85;box-shadow:inset 3px 0 #b08a41}
+.notice[data-tone=success],.receipt{background:#eff7f1;border-color:#aac8b5;box-shadow:inset 3px 0 #397957}
+.notice[data-tone=error]{background:#fbeaea;border-color:#d8a7a7;box-shadow:inset 3px 0 #ac4040}
+.notice[data-tone=progress]{background:#eaf1f8;border-color:#a1bbd6;box-shadow:inset 3px 0 #356da3}
+.review{border:2px solid #b7975b;background:#fffaf0;box-shadow:0 4px 14px #4a3e2515}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.outcomes:empty{display:none}
+.outcomes{display:grid;gap:12px}
+.rows{margin:0;display:grid;gap:8px}
+.rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:8px 0;border-bottom:1px solid #c5cdd3}
+.rows dt,.rows dd{font-size:15px;margin:0}
+.rows dd{font-weight:700;font-variant-numeric:tabular-nums}
+.panel .reference{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.processingTrack{height:5px;background:#cddae5;border-radius:6px;overflow:hidden}
+.processingTrack>span{display:block;width:36%;height:100%;background:#245b91;animation:processing 1.5s ease-in-out infinite alternate}
+@keyframes processing{from{transform:translateX(0)}to{transform:translateX(175%)}}
+.group{background:linear-gradient(165deg,#f9faf7,#eff2f3)}
+.plan{gap:10px;background:linear-gradient(145deg,#fff,#f2f4f4);border-top:3px solid #9eb4c5;align-content:start;grid-template-rows:auto auto 1fr auto}
+.plan[data-plan=pro]{border-top-color:#bd9c5d}
+.plan .primary{width:100%;margin-top:auto}
+.planUnits strong{font-size:26px;font-weight:800;letter-spacing:-.025em}
+.panel .quote{font-size:15px;font-weight:650!important;color:#18466c}
+.panel .planState{font-size:14px;color:#754e13;font-weight:700!important}
+.disclosure{border:1px solid #c1ccd1;border-radius:10px;background:#fff;overflow:hidden}
+.disclosure summary{min-height:44px;padding:13px 12px;cursor:pointer;font-size:15px;font-weight:700;line-height:1.4;color:var(--ink)}
+.disclosure summary:hover{background:#eef3f7}
+.detailBody{padding:0 12px 12px;display:grid;gap:10px}
+.detailBody ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.detailBody li{padding:10px;border-block-start:1px solid #c8d2d7}
+.footer{border-top:1px solid #c4ccd1;padding-top:12px}
+.footer>p{flex:1 1 200px}
+@media(max-width:460px){.panel{gap:14px;border-radius:14px}.header{align-items:flex-start}.brand{gap:8px}.emblem{width:40px;height:40px}.emblem svg{width:23px}.group,.plan{padding:13px}.walletPlate,.readingPlate{padding:15px}.footer .secondary{width:100%}.actions .primary{flex:1}.statusRail{gap:4px}}
+@media(prefers-reduced-motion:reduce){.processingTrack>span{animation:none}}
+@media(forced-colors:active){.panel,.panel :is(.primary,.secondary,.notice,.group,.plan,.walletPlate,.readingPlate,.review,.receipt,.disclosure){background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important}.panel :is(p,h2,h3,h4,dt,dd,li,summary,strong,span){color:CanvasText!important}.panel button:disabled{color:GrayText!important;border-color:GrayText!important}.panel :is(button,a,summary):focus-visible{outline-color:Highlight!important}}
+
+
+/* Instrument layout: a compact balance deck, sectional mobile navigation and
+   balanced desktop workbench. Purchase reviews/outcomes deliberately stay outside. */
+.panel{container-type:inline-size}
+.balanceHint{font-size:14px;color:var(--muted)}
+.workspace{display:grid;gap:12px;min-width:0}
+.workspace>.group{align-content:start}
+.sectionPicker{display:none}
+.panel .planDescription{font-size:15px;color:var(--muted)}
+@container (min-width:860px){
+  .workspace{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+  .workspace .plans{grid-template-columns:1fr}
+  .workspace .plan{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-rows:auto;grid-template-areas:"heading heading" "units quote" "description select" "state state";align-items:center;gap:6px 14px;padding:13px}
+  .workspace .plan>.line{grid-area:heading}
+  .workspace .plan>.planUnits{grid-area:units}
+  .workspace .plan>.planDescription{grid-area:description}
+  .workspace .plan>.planState{grid-area:state}
+  .workspace .plan>.quote{grid-area:quote;text-align:right}
+  .workspace .plan>.primary{grid-area:select;justify-self:stretch;margin:0}
+}
+@container (max-width:859px){
+  .sectionPicker{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#e1e7eb;border:1px solid #c0ccd3;border-radius:12px;box-shadow:inset 0 1px 3px #263d5218}
+  .sectionPicker button{min-height:44px;padding:7px 9px;font-size:14px;font-weight:700;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--ink);cursor:pointer;line-height:1.35}
+  .sectionPicker button[aria-pressed=true]{background:linear-gradient(180deg,#fff,#f4f7f8);border-color:#a8b7c2;box-shadow:0 2px 5px #233e5515;color:var(--blue)}
+  .workspace>.group[data-active=false]{display:none}
+  .workspace .plans{grid-template-columns:1fr}
+  .workspace .group{padding:12px;gap:8px}
+  .workspace .plan{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"heading heading" "units units" "description description" "quote select" "state state";align-items:center;gap:5px 8px;padding:11px}
+  .workspace .plan>.line{grid-area:heading}
+  .workspace .plan>.planUnits{grid-area:units}
+  .workspace .plan>.planDescription{grid-area:description}
+  .workspace .plan>.quote{grid-area:quote;text-align:left;font-size:14px}
+  .workspace .plan>.planState{grid-area:state}
+  .workspace .plan>.primary{grid-area:select;margin:0;padding:8px 6px;font-size:14px}
+  .workspace .planUnits strong{font-size:22px}
+  .panel .planDescription{font-size:14px;line-height:1.4}
+}
+@container (max-width:460px){
+  .overview{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .readingPlate,.walletPlate{padding:11px 9px;gap:6px;align-content:start}
+  .readingPlate .eyebrow,.walletPlate .eyebrow{font-size:14px;line-height:1.3;display:block}
+  .walletPlate .eyebrow svg{display:none}
+  .unitsBalance,.walletBalance{font-size:clamp(20px,6cqw,25px);line-height:1.25;letter-spacing:-.025em}
+  .walletBalance span{display:block;font-size:14px}
+  .walletPlate>.muted{font-size:14px;line-height:1.4}
+  .metrics{gap:6px}
+  .metrics dt{font-size:14px;line-height:1.25}
+  .metrics dd{font-size:19px}
+  .balanceHint{font-size:14px;line-height:1.3}
+  .statusRail{padding:8px 0}
+  .workspace .plan>.line{gap:7px}
+  .workspace .plan>.line h4{font-size:17px}
+  .workspace .plan>.line strong{font-size:14px}
+}

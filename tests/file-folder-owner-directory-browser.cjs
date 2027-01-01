@@ -20,12 +20,14 @@ const out=process.env.WEAVE_EQUIPMENT_SCREENSHOT_DIR
 const path=require('node:path')
 if(out)fs.mkdirSync(out,{recursive:true})
 
+async function readable(locator,minSize,minWeight=0){const s=await locator.first().evaluate(el=>{const c=getComputedStyle(el); return {size:parseFloat(c.fontSize),weight:parseFloat(c.fontWeight)}});assert(s.size>=minSize,JSON.stringify(s));assert(s.weight>=minWeight,JSON.stringify(s));}
+
 async function checkOwner(browser,tier,width){
  const phone=width<741
  const context=await browser.newContext({viewport:{width,height:phone?844:1000},reducedMotion:'reduce',hasTouch:phone,isMobile:phone})
  const owner={...user,file_folder_tier:tier}
  const sound=['premium','plus'].includes(tier)
- const locked=tier==='standard'&&width===390
+ const locked=tier==='standard'&&width===393
  const world={
    items:parts,blueprints:plans,inventory:[{...parts[1],quantity:1},{...parts[3],quantity:1}],
    builds:[{id:buildId,title:'My operations board',blueprint_key:'operations_board',system_type:'operations_board',status:'building',
@@ -112,6 +114,14 @@ async function checkOwner(browser,tier,width){
  assert.match(await desk.innerText(),/FF-FIXTURE/)
  assert.match(await desk.innerText(),/Owner: Platform fixture/)
  await desk.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}))
+ await readable(desk.locator('.ownerMast h1'),20,750)
+ await readable(desk.locator('.ownerMast small'),14,650)
+ await readable(desk.locator('.ownerStatus'),15,600)
+ await readable(search,16)
+ await readable(desk.locator('article h2'),20,750)
+ await readable(desk.locator('article p'),16)
+ await readable(desk.locator('article button'),16,700)
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await capture('directory')
  await search.fill('My operations board')
  await open('formation')
@@ -154,11 +164,11 @@ async function checkOwner(browser,tier,width){
  await desk.getByLabel('Class',{exact:true}).selectOption('Parts')
  await desk.getByLabel('Level',{exact:true}).selectOption('Attached')
  await desk.getByRole('heading',{name:'Basic Interface Part'}).waitFor()
- for(const i of width===390?[1,0,1]:[1]){
+ for(const i of width===393?[1,0,1]:[1]){
    await search.fill(parts[i].name)
    if(i===1){
      await desk.locator('[data-connected=false]').waitFor()
-     if(width===390&&tier==='standard'){
+     if(width===393&&tier==='standard'){
        await search.blur()
        await desk.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}))
        await capture('compatible')
@@ -169,7 +179,7 @@ async function checkOwner(browser,tier,width){
    await returnToDesk()
    assert.equal(await search.inputValue(),parts[i].name)
  }
- if(width===390){
+ if(width===393){
    for(const i of [1,0]){
      await search.fill(plans[i].name)
      await open('blueprints')
@@ -194,7 +204,7 @@ async function checkOwner(browser,tier,width){
  for(const [key,name] of Object.entries(stations)){
    await search.fill(name)
    await desk.locator('[data-directory-open="'+key+'"]').waitFor()
-   if(width===390){await open(key);await returnToDesk();console.log('OPEN',tier,key)}
+   if(width===393){await open(key);await returnToDesk();console.log('OPEN',tier,key)}
  }
  await search.fill('Sound Room')
  assert.equal(await desk.locator('[data-directory-open="sound"]').count(),sound?1:0)
@@ -233,7 +243,7 @@ async function checkOwner(browser,tier,width){
 }
 
 ;(async()=>{
- for(const tier of ['standard','pro','premium','plus'])for(const width of [390,320,1280]){
+ for(const tier of ['standard','pro','premium','plus'])for(const width of [393,320,1280]){
    console.log('Testing',tier,width)
    const browser=await chromium.launch(process.env.WEAVE_BROWSER_EXECUTABLE?{
      executablePath:process.env.WEAVE_BROWSER_EXECUTABLE,args:process.env.WEAVE_BROWSER_EXTRA_ARGS==='serverless'?

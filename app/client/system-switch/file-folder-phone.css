@@ -416,3 +416,19 @@
   color:CanvasText!important;background:Canvas!important;border-color:CanvasText!important;box-shadow:none
  }
 }
+
+/* Private File Folder reading scale. The public customer website is unaffected. */
+main.weave-file-folder-page[data-client-private-file-folder="owned-world"]{--ff-reading-small:.875rem;--ff-reading-label:.9375rem;--ff-reading-body:1rem;--ff-reading-title:1.25rem;font-size:var(--ff-reading-body);font-weight:500;overflow-wrap:anywhere}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ff-page-back,.ff-page-actions>summary,.ff-page-actions nav :is(button,a),.ff-machine-links a,.ff-machine-secondary,.ff-machine-operation-header button,.ff-machine-echo-link){font-size:var(--ff-reading-label);font-weight:750;line-height:1.4;min-height:44px;white-space:normal}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ff-page-actions nav p,.ff-machine-section-title p,.ff-hosting-photo-frame p,.ff-machine-owner,.ff-machine-operation-identity span,.ff-machine-console[data-machine-tier="standard"] .ff-machine-host [data-website-operating-instrument]>p){font-size:var(--ff-reading-small)!important;line-height:1.5;font-weight:550}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ff-machine-operation-header strong,.ff-machine-operation[data-file-folder-tier="standard"] .ff-machine-operation-identity strong,.ff-machine-section-title h2){font-size:var(--ff-reading-title)!important;font-weight:800;line-height:1.32}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ff-machine-tools p,.ff-workspace-scroll p){font-size:var(--ff-reading-body);line-height:1.55}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] .ff-machine-tools :is([class~="text-[7px]"],[class~="text-[8px]"],[class~="text-[9px]"],[class~="text-[10px]"],[class~="text-[11px]"],.text-xs){font-size:var(--ff-reading-small)!important;line-height:1.45!important;letter-spacing:normal;font-weight:550!important}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] .ff-machine-tools .text-sm{font-size:var(--ff-reading-label)!important;line-height:1.45!important}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] .ff-machine-tools :is(input,textarea,select,button){min-height:44px;max-width:100%;font-size:var(--ff-reading-label);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ff-machine-direct-rail button,.ff-machine-console[data-machine-tier="standard"] .ff-standard-primary-rail :is(button,a),.ff-standard-line .ff-machine-instrument-control,.ff-hosting-photo-frame strong,.ff-machine-station-text strong){font-size:var(--ff-reading-label);line-height:1.4;font-weight:750;white-space:normal;overflow-wrap:anywhere}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ff-standard-line .ff-machine-instrument-control small,.ff-machine-direct-rail button small,.ff-machine-station-text span){font-size:var(--ff-reading-small);line-height:1.45;overflow-wrap:anywhere}
+/* Global exhibition headings otherwise force weight 600 !important. */
+html[data-weave-shell-theme] .weave-file-folder-page[data-client-private-file-folder="owned-world"] :is(.ownerMast h1,.ownerPane article h2,.ff-machine-tools h2,.ff-machine-tools h3,.ff-machine-tools h4,.ff-machine-section-title h2,[data-system-switch-client-continuation] h1,[data-global-file-folder-release] h2){font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:800!important;line-height:1.32!important;letter-spacing:-.018em}
+.weave-file-folder-page[data-client-private-file-folder="owned-world"] .ownerPane article p{font-weight:550;line-height:1.55}
+@media(max-width:374px){.weave-file-folder-page[data-client-private-file-folder="owned-world"] .ff-standard-line .ff-machine-direct-rail{grid-template-columns:minmax(0,1fr)}}
