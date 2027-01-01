@@ -257,7 +257,7 @@ function RegionalDailyWork(){
       </section>
       <section id="regional-panel-support" data-regional-work-support-queue="private" className={activePanel==='support'?'rounded-xl border border-amber-300/20 bg-slate-950/70 p-5':'hidden'}>
         <h2 className="text-xl font-bold">Manager Work Support · Approved advances and conversations</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-300">One-to-one obstacles belong to their real employee. Guidance is a conversation; financial support requires a written offer, worker acceptance and confirmed funding. System Switch credit is restricted to approved Prospect Market purchases, with recovery from eligible verified platform earnings. Food stock funding in NGN requires separate Administrations verification and repayment evidence.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-300">One-to-one obstacles belong to their real employee. Guidance is a conversation; financial support requires a written offer, worker acceptance and confirmed funding. TRX credit is restricted to approved Prospect Market purchases, with recovery from eligible verified platform earnings. Food stock funding in NGN requires separate Administrations verification and repayment evidence.</p>
         {data.supportAvailable?<div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Cases needing action</p><p className="mt-2 text-2xl font-bold">{waitingSupport.length}</p></div>
           <div className="rounded-xl border border-white/10 p-4"><p className="text-sm text-slate-300">Used support awaiting recovery</p><p className="mt-2 text-2xl font-bold"><UsdValue trx={data.summary?.outstandingSystemSwitchSupport} /></p><p className="mt-2 text-sm text-slate-300">NGN stock repayment: ₦{format(data.summary?.outstandingNgnSupport)} · separately verified</p></div>
@@ -267,7 +267,7 @@ function RegionalDailyWork(){
           {waitingSupport.slice(0,18).map(c=><article key={c.id} className="rounded-xl border border-white/15 p-4">
             <p className="font-semibold">{c.worker_name} · {label(c.purpose)}</p>
             <p className="mt-1 text-sm text-slate-300">Stage: {label(c.status)}{c.task_reference?' · '+c.task_reference:''}</p>
-            {c.currency&&<p className="mt-1 text-sm text-amber-100">Used and unpaid: {format(c.outstanding)} {c.currency==='NGN'?'NGN':'System Switch'} · Reserved unused: {format(c.unused)}</p>}
+            {c.currency&&<p className="mt-1 text-sm text-amber-100">Used and unpaid: {format(c.outstanding)} {c.currency==='NGN'?'NGN':'TRX'} · Reserved unused: {format(c.unused)}</p>}
             <Link href={'/weave/lifestyles/support?caseId='+encodeURIComponent(c.id)} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-cyan-200/30 px-4 py-2 text-sm font-semibold text-cyan-100">Open case · reply or take authorized action</Link>
           </article>)}
         </div>

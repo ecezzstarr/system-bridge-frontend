@@ -74,7 +74,7 @@ export async function POST(request:NextRequest) {
   const user=await getAuthUser(request)
   if (!user || user.role!=='bridger')return NextResponse.json({success:false,error:'Bridger authentication required'},{status:403,headers:noStore})
   if (!FLAME_OF_HOPE_ENABLED() || !await eventOpen())return NextResponse.json({success:false,error:'Flame of Hope food claims are not active'},{status:403,headers:noStore})
-  // The official current System Switch/NGN quote is evaluated on the server.
+  // The official current TRX/NGN quote is evaluated on the server.
   const rate=await getTrxPaymentNgnRate()
   if (!Number.isFinite(rate.rateNgnPerTrx) || rate.rateNgnPerTrx<=0) return NextResponse.json({success:false,error:'Official reference rate unavailable'},{status:503,headers:noStore})
   await ensureFlameOfHopeFoodSchema()
@@ -98,7 +98,7 @@ export async function POST(request:NextRequest) {
     const choices=eligibleFood(spent,rate.rateNgnPerTrx)
     if (!choices.length){
       await db.query('ROLLBACK')
-      return NextResponse.json({success:false,error:'You have not yet spent System Switch equal to five times the eligible food product price this week.'},{status:409,headers:noStore})
+      return NextResponse.json({success:false,error:'You have not yet spent TRX equal to five times the eligible food product price this week.'},{status:409,headers:noStore})
     }
     // The surprise contains one of the *unlocked* physical foods, not credits.
     const chosen=choices[randomInt(choices.length)]
@@ -120,7 +120,7 @@ export async function POST(request:NextRequest) {
     claimed=created.rows[0]
     await db.query(
       "INSERT INTO notifications(user_id,type,title,content,from_user_name,link) VALUES($1::uuid,'reward','Flame of Hope · food reward reserved',$2,'WEAVE · Hope','/bridger/flame-of-hope')",
-      [user.id,'Your weekly mystery box contains '+chosen.label+'. Administrations will coordinate preparation and fulfilment. No System Switch payout was made.'],
+      [user.id,'Your weekly mystery box contains '+chosen.label+'. Administrations will coordinate preparation and fulfilment. No TRX payout was made.'],
     )
     await db.query('COMMIT')
   } catch(error){
@@ -132,7 +132,7 @@ export async function POST(request:NextRequest) {
     await notifyAdminOrder({
       orderId:String(claimed.id),event:'placed',department:'bridger',
       subject:'Flame of Hope · food fulfilment',
-      detail:'A Bridger unlocked '+claimed.product_id+' through verified weekly System Switch spending. Arrange food preparation and recipient handoff; the box is not an automatic dispatch.',
+      detail:'A Bridger unlocked '+claimed.product_id+' through verified weekly TRX spending. Arrange food preparation and recipient handoff; the box is not an automatic dispatch.',
       adminPath:'/admin/flame-of-hope',actorId:user.id,actorName:user.name||'Bridger',
     })
   } catch(error) {console.error('[flame-of-hope] Administrations notification error',error)}

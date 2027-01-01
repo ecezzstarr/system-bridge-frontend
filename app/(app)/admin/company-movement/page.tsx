@@ -1,4 +1,5 @@
 'use client'
+import { displayCurrencyName } from '@/lib/flame-coin'
 import {StabilityWorkYield} from '@/components/stability-work-yield'
 import { UsdValue } from '@/components/usd-value'
 import Link from 'next/link'
@@ -133,11 +134,11 @@ export default function CompanyMovementPage(){
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-amber-200">Hope · Studio Commerce</p>
-          <h2 className="mt-2 text-xl font-bold text-white">Video Studio · Company System Switch Sales</h2>
+          <h2 className="mt-2 text-xl font-bold text-white">Video Studio · Company TRX Sales</h2>
           <p className="mt-2 text-sm text-slate-300">Only completed wallet purchases are counted here. Company credits are not independently reconciled cash or NGN profit.</p>
         </div>
         <div className="min-w-[160px] rounded-xl border border-amber-200/30 bg-[#0b1921] p-4">
-          <p className="text-xs text-slate-300">Total earned · System Switch</p>
+          <p className="text-xs text-slate-300">Total earned · TRX</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-amber-100">
             {sec('videoFilters')?.available&&sec('videoBundles')?.available
               ?formatMoney(Number(sec('videoFilters')?.rows[0]?.earned_system_switch||0)+
@@ -173,10 +174,10 @@ export default function CompanyMovementPage(){
           {[
             ['Bridgers purchasing',value('prospects','purchasing_bridgers')],
             ['Video filter licenses sold',value('videoFilters','licenses')],
-            ['Video filters earned · System Switch',money('videoFilters','earned_system_switch')],
+            ['Video filters earned · TRX',money('videoFilters','earned_system_switch')],
             ['Video Studio packages sold',value('videoBundles','packages')],
-            ['Studio packages earned · System Switch',money('videoBundles','earned_system_switch')],
-            ['System Switch spent',money('prospects','spent_flame_coin')],
+            ['Studio packages earned · TRX',money('videoBundles','earned_system_switch')],
+            ['TRX spent',money('prospects','spent_flame_coin')],
             ['Candidates in sold packages',value('prospectContacts','candidates_in_sold_packages')],
             ['Prospect contacts attempted',value('outreach','attempted')],
             ['Responses recorded',value('outreach','responded')],
@@ -220,7 +221,7 @@ export default function CompanyMovementPage(){
         <h2 className="text-xl font-black">A Time · Payments and Exceptions</h2>
         <dl className="mt-3 grid grid-cols-2 gap-3">
           {[
-            ['Approved wallet credits · System Switch',money('wallet','credited_flame_coin')],
+            ['Approved wallet credits · TRX',money('wallet','credited_flame_coin')],
             ['Pending deposit records',value('wallet','pending_deposits')],
             ['Rejected deposit records',value('wallet','rejected_deposits')],
             ['Paid food orders not fulfilled',value('foodQueue','paid_unfulfilled')],
@@ -278,7 +279,7 @@ export default function CompanyMovementPage(){
       {!sec('ledger')?.available?<p className="mt-3 text-amber-200">Ledger source unavailable.</p>:
       !sec('ledger')?.rows.length?<p className="mt-3 text-slate-400">No ledger events recorded in this period.</p>:
       <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{sec('ledger')?.rows.map((r,i)=><div key={i} className="rounded-lg border border-white/10 p-3">
-        <p className="text-xs text-slate-400">{String(r.entry_type||'Unclassified')} · {String(r.currency||'Unspecified')}</p>
+        <p className="text-xs text-slate-400">{String(r.entry_type||'Unclassified')} · {displayCurrencyName(String(r.currency||'Unspecified'))}</p>
         <p className="mt-1 text-xl font-bold tabular-nums">{formatNumber(r.events)} entries</p>
       </div>)}</div>}
     </section>

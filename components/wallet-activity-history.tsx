@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import { useUsdValue } from '@/components/usd-value'
-import { isTrxCurrency } from '@/lib/flame-coin'
+import { isTrxCurrency, displayMonetaryWording } from '@/lib/flame-coin'
 import {getClientToken} from '@/lib/client-auth'
 import {visiblePoll} from '@/lib/visible-poll'
 import {walletHistoryStatus,walletHistoryAmount,type WalletHistoryEntry,type WalletHistoryKind} from '@/lib/wallet-history'
@@ -25,7 +25,7 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
     <details>
       <summary className="cursor-pointer list-none">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{kind==='activity'?(row.description||row.entry_type||'Wallet record'):kind==='deposit'?method(row.method)+' deposit':method(row.method)+' withdrawal'}</p><p className="mt-1 text-xs text-muted-foreground">{date(row.created_at)}</p></div>
+          <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{kind==='activity'?(isTrxCurrency(row.currency)?displayMonetaryWording(row.description||row.entry_type||'Wallet record'):row.description||row.entry_type||'Wallet record'):kind==='deposit'?method(row.method)+' deposit':method(row.method)+' withdrawal'}</p><p className="mt-1 text-xs text-muted-foreground">{date(row.created_at)}</p></div>
           <p className="break-all text-right font-semibold tabular-nums">{amount}</p>
         </div>
         <p className="mt-2 text-xs font-medium text-muted-foreground">{walletHistoryStatus(kind,row)} · View details</p>
@@ -40,7 +40,7 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
         {row.reference&&<Detail label="Payment reference" value={row.reference}/>}
         {row.purchase_id&&<><Detail label="Flame purchase receipt" value={row.purchase_id}/><Detail label="Recorded purchase price" value={row.purchase_usd_cents!=null?walletHistoryAmount(Number(row.purchase_usd_cents)/100,'USD'):'Not recorded'}/><Detail label="Usage units" value={row.purchase_units||'Not recorded'}/></>}
       </dl>
-      {kind==='deposit'&&row.events&&row.events.length>0&&<div className="mt-4 border-t border-border pt-3"><h4 className="text-sm font-semibold">Recent linked ledger events</h4><div className="mt-2 space-y-2">{row.events.map(event=><div key={event.id} className="rounded-lg bg-muted/40 p-2"><p className="break-words text-sm">{event.description||'Recorded deposit event'}</p><p className="mt-1 text-xs text-muted-foreground">{date(event.created_at)} · {walletHistoryAmount(event.amount,event.currency)}</p></div>)}</div></div>}
+      {kind==='deposit'&&row.events&&row.events.length>0&&<div className="mt-4 border-t border-border pt-3"><h4 className="text-sm font-semibold">Recent linked ledger events</h4><div className="mt-2 space-y-2">{row.events.map(event=><div key={event.id} className="rounded-lg bg-muted/40 p-2"><p className="break-words text-sm">{isTrxCurrency(event.currency)?displayMonetaryWording(event.description||'Recorded deposit event'):event.description||'Recorded deposit event'}</p><p className="mt-1 text-xs text-muted-foreground">{date(event.created_at)} · {walletHistoryAmount(event.amount,event.currency)}</p></div>)}</div></div>}
       <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={()=>void copy(row.id)} className="rounded-lg border border-border px-3 py-2 text-xs">{copied===row.id?'Copied':'Copy record ID'}</button>{row.purchase_id&&<button type="button" onClick={()=>void copy(row.purchase_id!)} className="rounded-lg border border-border px-3 py-2 text-xs">{copied===row.purchase_id?'Copied':'Copy receipt'}</button>}{row.reference&&<button type="button" onClick={()=>void copy(row.reference!)} className="rounded-lg border border-border px-3 py-2 text-xs">{copied===row.reference?'Copied':'Copy reference'}</button>}</div>
       {copied==='unavailable'&&<p role="status" className="mt-2 text-xs text-muted-foreground">Clipboard unavailable. The full reference is shown above.</p>}
     </details>

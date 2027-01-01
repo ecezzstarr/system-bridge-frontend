@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { displayMonetaryWording } from '@/lib/flame-coin'
 import { AGENT_CONTENT, BRIDGER_CONTENT, TERMS_SECTIONS } from '@/lib/weave-terms'
 
 interface Props {
@@ -65,11 +66,12 @@ export function TermsAcceptanceModal({ role, userName, onAccepted }: Props) {
             <p className="text-sm text-slate-300 leading-relaxed">{content.positionSummary}</p>
           </div>
 
+          <p className="rounded-lg border border-slate-700 p-3 text-xs text-slate-300">Currency clarification: historical monetary references to System Switch in these terms mean recorded TRX-denominated wallet units. System Switch remains the app and crossing. No agreed amounts or obligations are changed.</p>
           <div className="space-y-2">
             {TERMS_SECTIONS.map((section) => (
               <div key={section.title}>
                 <p className="text-xs font-bold text-white">{section.title}</p>
-                <p className="text-xs text-slate-400 leading-relaxed">{section.body}</p>
+                <p className="text-xs text-slate-400 leading-relaxed">{displayMonetaryWording(section.body)}</p>
               </div>
             ))}
           </div>

@@ -1,6 +1,6 @@
 /**
- * Compatibility conversion helpers for NGN -> Weave System Switch.
- * System Switch is pegged 1:1 to TRX, so its NGN value follows TRX/NGN.
+ * Compatibility conversion helpers for NGN -> Weave TRX.
+ * Wallet units are denominated in TRX, with NGN value following the TRX/NGN reference rate.
  */
 import { ngnToFlameCoin } from './flame-coin'
 import { WORLD_RULES } from './world/constants'
@@ -19,7 +19,7 @@ export function getExchangeRateInfo() {
     inverse: 1 / rate,
     source: 'Configured TRX/NGN Reference Rate',
     currency: 'NGN',
-    target: 'System Switch',
-    peg: '1 System Switch = 1 TRX',
+    target: 'TRX',
+    peg: 'TRX-denominated wallet units',
   }
 }

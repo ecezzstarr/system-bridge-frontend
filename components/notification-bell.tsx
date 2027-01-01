@@ -1,4 +1,5 @@
 'use client'
+import { displayFinancialNotice } from '@/lib/flame-coin'
 import { visiblePoll } from '@/lib/visible-poll'
 import { fetchJsonWithTimeout } from '@/lib/fetch-with-timeout'
 import { useState, useEffect, useRef } from 'react'
@@ -190,12 +191,12 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
             notifications.map(notification=><article className="weave-notice-record" data-unread={!notification.is_read} key={notification.id}>
               <div className="weave-notice-icon"><MessageCircle className="h-4 w-4" aria-hidden="true"/></div>
               <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-bold">{notification.title}{!notification.is_read&&<span className="sr-only"> (unread)</span>}</p>
-                <p data-allow-truncate="true" className="weave-notice-summary weave-notice-muted mt-1 line-clamp-2 break-words text-xs leading-5">{notification.content}</p>
+                <p className="break-words text-sm font-bold">{displayFinancialNotice(notification.type,notification.title)}{!notification.is_read&&<span className="sr-only"> (unread)</span>}</p>
+                <p data-allow-truncate="true" className="weave-notice-summary weave-notice-muted mt-1 line-clamp-2 break-words text-xs leading-5">{displayFinancialNotice(notification.type,notification.content||'')}</p>
                 <p className="weave-notice-muted mt-1 text-xs">{new Date(notification.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Link href={`/notifications?open=${encodeURIComponent(notification.id)}`} onClick={()=>setIsOpen(false)} className="weave-notice-control weave-notice-primary">View message</Link>
-                  {!notification.is_read&&<button type="button" disabled={pending} onClick={()=>markAsRead(notification.id)} aria-label={`Mark ${notification.title} as read`} className="weave-notice-control"><Check className="h-4 w-4" aria-hidden="true"/> Read</button>}
+                  {!notification.is_read&&<button type="button" disabled={pending} onClick={()=>markAsRead(notification.id)} aria-label={`Mark ${displayFinancialNotice(notification.type,notification.title)} as read`} className="weave-notice-control"><Check className="h-4 w-4" aria-hidden="true"/> Read</button>}
                 </div>
               </div>
             </article>)}

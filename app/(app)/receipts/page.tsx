@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ReceiptText, ArrowLeft } from 'lucide-react'
+import { displayCurrencyName, displayMonetaryWording, isTrxCurrency } from '@/lib/flame-coin'
 import { useAuth } from '@/lib/auth-provider'
 
 type Receipt = {
@@ -31,7 +32,7 @@ export default function ReceiptsPage() {
       <div className="p-4 md:p-6">
         {loading ? <p className="text-sm text-slate-400">Loading receipts…</p> : receipts.length === 0 ? <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-slate-500">No WEAVE receipts have been issued to this account yet.</div> :
         <div className="space-y-2">{receipts.map(r=><article key={r.id} className="rounded-2xl border border-white/10 bg-white/[0.025] p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-mono text-[10px] font-bold text-cyan-200">{r.receipt_number}</p><p className="mt-1 text-sm font-black text-white">{r.description || r.source.replaceAll('_',' ')}</p><p className="mt-1 text-[9px] uppercase tracking-[0.12em] text-slate-500">{r.kind} · {r.status} · {new Date(r.created_at).toLocaleString()}</p></div><p className="text-lg font-black text-white">{Number(r.amount).toLocaleString(undefined,{maximumFractionDigits:8})} <span className="text-xs text-slate-400">{r.currency}</span></p></div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-mono text-[10px] font-bold text-cyan-200">{r.receipt_number}</p><p className="mt-1 text-sm font-black text-white">{isTrxCurrency(r.currency)?displayMonetaryWording(r.description || r.source.replaceAll('_',' ')):r.description || r.source.replaceAll('_',' ')}</p><p className="mt-1 text-[9px] uppercase tracking-[0.12em] text-slate-500">{r.kind} · {r.status} · {new Date(r.created_at).toLocaleString()}</p></div><p className="text-lg font-black text-white">{Number(r.amount).toLocaleString(undefined,{maximumFractionDigits:8})} <span className="text-xs text-slate-400">{displayCurrencyName(r.currency)}</span></p></div>
         </article>)}</div>}
       </div>
     </section>

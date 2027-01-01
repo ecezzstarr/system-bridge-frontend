@@ -39,7 +39,7 @@ export default function AdminFlameOfHope(){
   return <main className="mx-auto max-w-5xl px-4 py-8 text-white">
     <Link href="/admin/dashboard" className="text-sm text-amber-200">Administrations · A Time</Link>
     <h1 className="mt-4 text-3xl font-black">Flame of Hope · Food Fulfilment</h1>
-    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Bridgers unlock one Electrolyte or Ember reward after spending at least five times the official food retail value in qualified System Switch services during a Nigeria-time calendar week. Claiming does not prove physical delivery. Arrange stock, a real contact and collection or shipping before marking fulfilled.</p>
+    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Bridgers unlock one Electrolyte or Ember reward after spending at least five times the official food retail value in qualified TRX services during a Nigeria-time calendar week. Claiming does not prove physical delivery. Arrange stock, a real contact and collection or shipping before marking fulfilled.</p>
     <button type="button" onClick={()=>void load()} className="mt-5 min-h-11 rounded-xl border border-white/20 px-4 text-sm font-bold">Refresh claims</button>
     {loading&&<p className="mt-4 text-sm text-slate-400">Loading reward records...</p>}
     {error&&<p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}

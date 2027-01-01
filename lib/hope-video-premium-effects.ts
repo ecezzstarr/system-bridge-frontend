@@ -105,7 +105,7 @@ export async function prepareHopeVideoEffect(filter:HopeVideoFilter):Promise<Pre
       lastSegmentAt:0,lastFaceAt:0,faceLandmarks:null,havePersonMask:false}
   }catch(error){
     console.warn('[WEAVE Hope premium vision] asset/model could not be prepared',error)
-    throw new Error('This device could not load the live vision effect. No System Switch has been charged. Check your connection or use a supported browser.')
+    throw new Error('This device could not load the live vision effect. No TRX has been charged. Check your connection or use a supported browser.')
   }
 }
 

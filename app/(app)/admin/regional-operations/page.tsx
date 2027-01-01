@@ -170,7 +170,7 @@ export default function AdminRegionalOperations(){
               <h4 className="font-bold text-amber-100">One-to-one Work Support</h4>
               {report.supportAvailable?<>
                 <p className="mt-2 text-slate-200">Cases awaiting resolution: <strong>{m.support_cases_pending??0}</strong></p>
-                <p className="mt-2 text-slate-200">Outstanding used System Switch advances: <strong>{Number(m.support_due_system_switch||0).toLocaleString('en-NG')}</strong></p>
+                <p className="mt-2 text-slate-200">Outstanding used TRX advances: <strong>{Number(m.support_due_system_switch||0).toLocaleString('en-NG')}</strong></p>
                 <p className="mt-1 text-slate-200">Outstanding independently verified NGN stock repayments: <strong>₦{Number(m.support_due_ngn||0).toLocaleString('en-NG')}</strong></p>
               </>:<p role="alert" className="mt-2 text-amber-200">Financial support records are unavailable; do not infer zero outstanding.</p>}
               <Link href="/weave/lifestyles/support" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-amber-200/30 px-4 py-2 text-sm font-semibold text-amber-100">Open Administrations Support and verification records</Link>

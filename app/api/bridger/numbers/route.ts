@@ -274,7 +274,7 @@ export async function POST(request:NextRequest){
     if(!assigned){
       await client.query('ROLLBACK')
       return NextResponse.json({
-        error:'That number changed state before assignment. Your System Switch was not charged. Refresh the Number Bay.',
+        error:'That number changed state before assignment. Your TRX was not charged. Refresh the Number Bay.',
         gate:'stock_changed',
       },{status:409})
     }

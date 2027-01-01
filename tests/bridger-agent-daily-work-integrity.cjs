@@ -32,7 +32,7 @@ const checks=[
  [src.email,'data-bridger-email-outreach-steps','Email outreach help'],
  [src.email,'data.providerConfigured&&data.sender','Email actual provider readiness'],
  [src.river,'!ownWhatsAppReady||!state?.enabled||!state.providerReady','River provider and owner settings prerequisites'],
- [src.numbers,'System Switch','Number Bay pricing names'],
+ [src.numbers,'The charged TRX was returned by Administrations.','Number Bay refund denomination'],
  [src.social,'data-social-outreach-actual-delivery','Real publishing and authorization workflow'],
  [src.dist,'data-agent-distribution-quick-start','Agent real distribution guide'],
  [src.dist,'/api/agility/stock?scope=distribution','Combined stock loading explicit'],
@@ -57,5 +57,5 @@ const checks=[
  [read('app/api/agent/commissions/route.ts'),'getAuthUser','Commission role access'],
 ]
 for(const [body,fragment,desc] of checks)assert(body.includes(fragment),desc)
-assert(!src.numbers.includes(' FC<'),'Old FC names absent from Number Bay')
+assert(!src.numbers.includes(' FC<')&&!src.numbers.includes('The charged System Switch'),'Old monetary labels absent from Number Bay')
 console.log('PASS: '+checks.length+' workflow checks, all Agent and Bridger route links, priced services, provider readiness, receipts, stock, consent and truthful records')

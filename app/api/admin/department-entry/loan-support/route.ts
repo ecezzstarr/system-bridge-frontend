@@ -68,7 +68,7 @@ export async function PATCH(request: NextRequest) {
         success: true,
         request: { id, status: decision.status },
         message: status === 'approved'
-          ? 'Loan approved. A one-use registration code has been released; the ticket amount will be an initial negative System Switch balance.'
+          ? 'Loan approved. A one-use registration code has been released; the ticket amount will be an initial negative TRX balance.'
           : 'Loan declined with the recorded reason.',
       })
     }

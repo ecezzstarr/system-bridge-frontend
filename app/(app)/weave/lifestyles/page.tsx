@@ -181,7 +181,7 @@ export default function WeaveLifestylesPage() {
                     {agenticAttainmentPending ? 'Attaining Agentic-Bridger…' : `Attain Agentic-Bridger · ${usd(11)} once`}
                   </button>
                 )}
-                <Link href="/wallet/deposit-withdraw" className="inline-flex min-h-11 items-center rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-xs font-black text-white">Fund System Switch Wallet</Link>
+                <Link href="/wallet/deposit-withdraw" className="inline-flex min-h-11 items-center rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-xs font-black text-white">Fund TRX Wallet</Link>
 
               </div>
               {agenticAttainmentError && <p role="alert" className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[.08] px-4 py-3 text-xs leading-5 text-rose-200">{agenticAttainmentError}</p>}

@@ -126,7 +126,7 @@ export function DepartmentEntryLoanRequestsPanel() {
           </h2>
           <p className="mt-1 text-xs leading-5 text-slate-400">
             Administrations can approve or decline Agent and Bridger entry loans, or request follow-up.
-            Approval releases one registration code and records the exact ticket amount as a negative System Switch
+            Approval releases one registration code and records the exact ticket amount as a negative TRX
             balance when the applicant registers. It does not verify payment or record ticket revenue.
           </p>
         </div>

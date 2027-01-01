@@ -224,9 +224,9 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
     "description": "Audit recorded subscription payment states."
   },
   {
-    "title": "System Switch Sales",
+    "title": "TRX Sales",
     "href": "/admin/weave-flame-coin-sales",
-    "description": "Manage confirmed System Switch purchase operations."
+    "description": "Manage confirmed TRX purchase operations."
   },
   {
     "title": "TRX Sales",
@@ -434,7 +434,7 @@ export const ADMIN_SPACES:readonly AdminSpace[]=[
   {
     "title": "Branding Business & Image Templates",
     "href": "/admin/image-branding",
-    "description": "Curate original image and material templates, review Agent/Bridger/Client business formation, ads and verified System Switch license earnings."
+    "description": "Curate original image and material templates, review Agent/Bridger/Client business formation, ads and verified TRX license earnings."
   },
   {
     "title": "Visual Systems · Open World Scene Workshop",

@@ -62,7 +62,7 @@ export default function AdministrationsBrandingWorkshop(){
             {n:String((totals?.roles||[]).reduce((a,v)=>a+Number(v.launch_count),0)),l:'Saved business plans'},
             {n:String(totals?.campaigns?.prepared||0),l:'Prepared advertisements'},
             {n:String(totals?.campaigns?.reported_shared||0),l:'Shares self-reported'},
-            {n:String(totals?.licenses?.company_earned_system_switch||0),l:'Verified sample-license System Switch'},
+            {n:String(totals?.licenses?.company_earned_system_switch||0),l:'Verified sample-license TRX'},
           ].map(x=><div key={x.l} className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><strong className="block text-2xl text-cyan-100">{x.n}</strong><span className="mt-2 block text-xs leading-5 text-slate-300">{x.l}</span></div>)}
         </div>
         <p className="text-xs leading-6 text-slate-400">Actual company earnings come from completed paid production licenses. Advertisements, prospect expectations, off-platform customer payments, and reported sharing are not verified sales.</p>

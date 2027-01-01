@@ -255,7 +255,7 @@ export default function BridgerNumbersPage(){
       </div>
       {o.admin_message&&<p className="mt-3 text-xs leading-5 text-slate-300">{o.admin_message}</p>}
       {o.status==='delivered'&&o.phone_e164&&<p className="mt-3 font-mono text-lg font-black text-emerald-200">{o.phone_e164}</p>}
-      {o.status==='cancelled'&&<p className="mt-3 text-xs text-slate-500">Order cancelled. The charged System Switch was returned by Administrations.</p>}
+      {o.status==='cancelled'&&<p className="mt-3 text-xs text-slate-500">Order cancelled. The charged TRX was returned by Administrations.</p>}
      </article>
     })
    }

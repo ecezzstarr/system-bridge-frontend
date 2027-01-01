@@ -104,7 +104,7 @@ export async function getOwnerPresenceSnapshot(clientId:string,fileNumber:string
     })),
     ...settlements.rows.map(row=>({
       id:String(row.id),kind:'settlement' as const,title:'Customer Door funds settled',
-      detail:String(row.credited_flame_coin)+' System Switch · receipt '+String(row.receipt_number),
+      detail:String(row.credited_flame_coin)+' TRX · receipt '+String(row.receipt_number),
       at:new Date(row.created_at).toISOString(),verified:true,
     })),
     ...systems.rows.map(row=>({

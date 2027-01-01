@@ -173,7 +173,7 @@ export async function POST(request:NextRequest){
           updated_at=NOW()`,[user.id,basis==='NGN'?capital:0,basis==='TRX'?capital:0,basis,product,visibility])
       return json({success:true,managerSupportEnabled:visibility,managerAssigned:Boolean(managerId),
         savingsGoalSwitch:SUNSHINE_ENROLLMENT_TARGET_SS,applicationFeeSwitch:0,
-        notice:'Savings stay in your bank; no System Switch is paid for Sunshine enrollment.'})
+        notice:'Savings stay in your bank; no TRX is paid for Sunshine enrollment.'})
     }
     if(action==='record_living_money'){
       const interest=Number(body.netInterestCreditedNgn)

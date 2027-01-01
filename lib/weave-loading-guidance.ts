@@ -58,7 +58,7 @@ const AGENT_TRAINING: readonly WeaveLoadingBrief[] = [
   {
     eyebrow: "STABILITY · YOUR INSTRUMENTS",
     title: "From useful work to a business of your own.",
-    body: "Order stock, follow payments and supply your outlets. Creative Studio supports image layouts and paid video work, with an Agent Studio fee of up to 1.5 System Switch. Review the displayed fee before production; attached Bridger commissions have their own records.",
+    body: "Order stock, follow payments and supply your outlets. Creative Studio supports image layouts and paid video work, with an Agent Studio fee of up to 1.5 TRX. Review the displayed fee before production; attached Bridger commissions have their own records.",
     movement: "Choose a product or creative service → agree the work → deliver",
   },
   {

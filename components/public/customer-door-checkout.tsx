@@ -13,7 +13,7 @@ export default function CustomerDoorCheckout({orderId,amount,currency,offerType=
   const walletPayable=!exchangeInquiry && ['FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'].includes(currency.toUpperCase()) && amount>0
   const pay=async()=>{
     const token=localStorage.getItem('ssb_auth_token')||localStorage.getItem('token')||''
-    if(!token){setOutcome('Sign in to a WEAVE account with sufficient System Switch to pay. Visitors can use the Client’s published external payment option.');return}
+    if(!token){setOutcome('Sign in to a WEAVE account with sufficient TRX to pay. Visitors can use the Client’s published external payment option.');return}
     setBusy(true);setOutcome('')
     try{
       const r=await fetch(`/api/public/store/orders/${encodeURIComponent(orderId)}/pay`,{method:'POST',headers:{Authorization:`Bearer ${token}`}})

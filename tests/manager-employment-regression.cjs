@@ -39,7 +39,7 @@ assert.ok(engine.includes('DISTRIBUTION_MANAGER_CORE_DUTY')&&engine.includes('Di
 assert.ok(team.includes('GREATEST(me.probation_started_at')&&team.includes('GREATEST(a.hired_at')&&team.includes('getDistributionEmploymentPeriod'),'Count only referrals after employee start within the Manager-anchored employment month')
 assert.ok(api.includes("body?.action === 'buy_agentic_bridger'")&&api.includes("body?.action !== 'accept_document'"),'Distribution Manager API preserves one-time Agentic purchase while separating document acceptance')
 assert.ok(!api.includes('agent_position_free') && api.includes("body.action !== 'buy_agentic_bridger'") && api.includes("await subscribeManagerContinuance(user.id)"))
-assert.ok(api.includes('Attain Agentic-Bridger with one payment of 11 System Switch to enable Lifestyle and submit a Distribution Manager application.'),'Bridger employment access follows the permanent one-time Agentic-Bridger purchase, not monthly Continuance')
+assert.ok(api.includes('Attain Agentic-Bridger with one payment of 11 TRX to enable Lifestyle and submit a Distribution Manager application.'),'Bridger employment access follows the permanent one-time Agentic-Bridger purchase, not monthly Continuance')
 assert.ok(!authLayout.includes('Manager Entry')&&!authLayout.includes('Manager Employment Registration'),'Normal login/register does not create a separate Manager identity entrance')
 assert.ok(managerLogin.includes("redirect('/login')")&&managerRegister.includes("redirect('/login')"),'Legacy Manager auth URLs return to normal WEAVE login')
 assert.ok(entry.includes('/weave/lifestyles')&&entry.includes('Lifestyle')&&!entry.includes('href="/manager/dashboard"'),'Role worlds enter the Lifestyle layer instead of bypassing it into Distribution Manager')

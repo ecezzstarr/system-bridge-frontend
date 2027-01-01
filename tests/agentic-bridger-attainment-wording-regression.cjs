@@ -28,6 +28,6 @@ assert.ok(!listing.includes('renewContinuance')&&!listing.includes('continuanceR
 assert.ok(page.includes('A Bridger attains Agentic-Bridger by paying <UsdValue trx={11} /> once'),'Agentic-Bridger page presents one-time attainment')
 assert.ok(catalog.includes('Employment still requires its own approval'),'Attainment does not imply being hired')
 assert.ok(manager.includes('Pay ${usd(11)} once to attain Agentic-Bridger'),'Manager employment prerequisite uses correct wording')
-assert.ok(managerAPI.includes('one-time payment of 11 System Switch attains Agentic-Bridger'),'Manager API communicates same prerequisite')
+assert.ok(managerAPI.includes('one-time payment of 11 TRX attains Agentic-Bridger'),'Manager API communicates same prerequisite')
 assert.ok(!listing.includes('recurring Bridger subscription is required'),'No obsolete recurring Bridger fee is advertised')
 console.log('Agentic-Bridger one-time attainment and Lifestyle access wording regression passed')

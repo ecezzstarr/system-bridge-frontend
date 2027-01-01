@@ -12,7 +12,7 @@ export const SYSTEM_SWITCH_ACCOUNTING_CODE = FLAME_COIN_CODE
 /** Map old receipt and ledger labels only at presentation time. */
 export function displayCurrencyName(value: string | null | undefined): string {
   const code = String(value || '').trim().toUpperCase().replace(/[\s-]+/g, '_')
-  return ['FLAME_COIN', 'FLAMECOIN', 'SYSTEM_SWITCH', 'TRX'].includes(code) ? SYSTEM_SWITCH_NAME : String(value || '')
+  return ['FLAME_COIN', 'FLAMECOIN', 'SYSTEM_SWITCH', 'FC', 'TRX'].includes(code) ? SYSTEM_SWITCH_NAME : String(value || '')
 }
 
 export function trxToFlameCoin(trxAmount: number): number {
@@ -47,3 +47,23 @@ export const isTrxCurrency = (value: string | null | undefined) => displayCurren
 export const isStaffCurrencyRole = (role: string | null | undefined) => role === "admin" || role === "bridger" || role === "agent"
 export const ngnToTrxUnits = ngnToFlameCoin
 export const trxUnitsToNgn = flameCoinToNgn
+
+/** Display company-authored financial descriptions without altering stored
+ * text or treating an app name as a currency. Do not use on arbitrary URLs
+ * or customer-authored descriptions. */
+export function displayMonetaryWording(text: string): string {
+  return text
+    .replace(/\b1 System Switch = 1 TRX\b/gi, 'Wallet units are denominated in TRX')
+    .replace(/\bSystem Switch is the internal wrapper for TRX value\b/gi, 'Weave records wallet value in TRX')
+    .replace(/(\b\d[\d,.]*\s+(?:more\s+)?)System Switch\b/gi, '$1TRX')
+    .replace(/\bSystem Switch (balance|wallet|credit|amount|price|fee|spending|earnings|purchase)\b/gi, 'TRX $1')
+    .replace(/\bFlame Coins?\b/gi, 'TRX')
+}
+
+/** Historical company-issued financial notifications, not user conversation. */
+export function displayFinancialNotice(type: string, text: string): string {
+  return ['flame_coin_purchase', 'commission', 'referral_bonus', 'department_entry',
+    'deposit', 'withdrawal', 'payment', 'wallet', 'wallet_credit'].includes(type)
+    ? displayMonetaryWording(text.replace(/\bPurchased System Switch credited\b/gi, 'Purchased TRX credited'))
+    : text
+}

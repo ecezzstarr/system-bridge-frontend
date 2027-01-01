@@ -110,7 +110,7 @@ export default function ReferralMovementPage() {
         <p>1 · Share your stable referral entrance.</p>
         <p>2 · The person completes verified Agent or Bridger registration.</p>
         <p>3 · WEAVE records attribution once.</p>
-        <p>4 · ₦500 converts at the current System Switch rate and enters your wallet.</p>
+        <p>4 · ₦500 converts at the current TRX rate and enters your wallet.</p>
       </div>
     </section>
   </>

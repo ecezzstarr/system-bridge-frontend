@@ -65,7 +65,7 @@ export async function requestEntryLoanSupport(accessToken: string, input: {
     return { error: 'Loan support is only available for an unpaid, active entry ticket.', statusCode: 409 } as const
   }
 
-  if (input.acceptsDeduction !== true) return { error: 'Agree to the initial negative System Switch balance before requesting entry credit.', statusCode: 422 } as const
+  if (input.acceptsDeduction !== true) return { error: 'Agree to the initial negative TRX balance before requesting entry credit.', statusCode: 422 } as const
 
   await ensureEntryLoanSupportSchema()
   const existing = await sql`
@@ -191,7 +191,7 @@ async function decideEntryLoan(input: EntryLoanDecisionInput) {
       }
       const principal = Number(record.price_flame_coin)
       if (!Number.isFinite(principal) || principal <= 0)
-        throw new Error('Ticket has no valid System Switch price')
+        throw new Error('Ticket has no valid TRX price')
       // Code and loan approval must commit together, once, for the SAME ticket.
       const code = generateCode(record.department)
       await db.query(`

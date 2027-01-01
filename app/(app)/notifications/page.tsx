@@ -1,4 +1,5 @@
 'use client'
+import { displayFinancialNotice } from '@/lib/flame-coin'
 import Link from 'next/link'
 import {Suspense,useCallback,useEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowUpRight,Bell,CheckCheck,Inbox,RefreshCw} from 'lucide-react'
@@ -133,10 +134,10 @@ function NotificationInboxContent(){
             aria-pressed={active?.id===item.id}
             className={`w-full border-b border-white/10 p-4 text-left transition hover:bg-cyan-100/10 ${selectedId===item.id?'bg-cyan-100/10':'bg-transparent'}`}>
             <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 break-words text-sm font-bold text-white">{!item.is_read&&<span className="mr-2 inline-block h-2 w-2 rounded-full bg-cyan-300" aria-label="Unread"/>}{item.title}</p>
+              <p className="min-w-0 break-words text-sm font-bold text-white">{!item.is_read&&<span className="mr-2 inline-block h-2 w-2 rounded-full bg-cyan-300" aria-label="Unread"/>}{displayFinancialNotice(item.type,item.title)}</p>
               <span className="shrink-0 text-[10px] text-slate-400">{new Date(item.created_at).toLocaleDateString('en-NG')}</span>
             </div>
-            <p data-allow-truncate="true" className="weave-notice-summary mt-2 line-clamp-2 break-words text-xs leading-5 text-slate-300">{item.content||'Open to view this notification.'}</p>
+            <p data-allow-truncate="true" className="weave-notice-summary mt-2 line-clamp-2 break-words text-xs leading-5 text-slate-300">{displayFinancialNotice(item.type,item.content||'Open to view this notification.')}</p>
             <p className="mt-2 text-[11px] font-bold text-cyan-200">View message →</p>
           </button>)}
           {!items.length&&<div className="p-10 text-center text-sm text-slate-400"><Bell className="mx-auto mb-3 h-8 w-8"/> {loading?'Loading notifications…':error?'Messages unavailable. Refresh to retry.':'No messages yet'}</div>}
@@ -147,14 +148,14 @@ function NotificationInboxContent(){
         {active?<>
           <button type="button" onClick={backToMessages} className="weave-notice-control mb-4 lg:hidden"><ArrowLeft className="h-4 w-4"/> Back to messages</button>
           <p className="text-[10px] font-bold uppercase tracking-[.2em] text-cyan-200">Full message · {active.type.replaceAll('_',' ')}</p>
-          <h2 ref={messageTitle} tabIndex={-1} className="mt-4 break-words text-xl font-black sm:text-2xl">{active.title}</h2>
+          <h2 ref={messageTitle} tabIndex={-1} className="mt-4 break-words text-xl font-black sm:text-2xl">{displayFinancialNotice(active.type,active.title)}</h2>
           <p className="mt-3 text-xs text-slate-400">{active.from_user_name||'WEAVE'} · {new Date(active.created_at).toLocaleString('en-NG')}</p>
           <div className="my-6 border-t border-white/10"/>
           {active.type==='company_announcement_image'&&<div className="mb-5" data-company-announcement-image>
             {announcementImage?.id===active.id?<img src={announcementImage.url} alt={active.title+' · Company announcement'} className="max-h-[70vh] w-full rounded-xl object-contain"/>:
               <p className="text-sm text-slate-400">{imageError||'Opening announcement image…'}</p>}
           </div>}
-          <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-100">{active.content||'No additional message was provided.'}</p>
+          <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-100">{displayFinancialNotice(active.type,active.content||'No additional message was provided.')}</p>
           <div className="mt-8 flex flex-wrap gap-3 border-t border-white/10 pt-5">
             {(()=>{const destination=notificationDestination(active,user.role);return <Link href={destination.href} className="weave-notice-control weave-notice-primary"><ArrowUpRight className="h-4 w-4"/>{destination.label}</Link>})()}
             {!active.is_read&&<button type="button" disabled={pendingRead} onClick={()=>void markRead([active.id])} className="min-h-12 rounded-xl border border-white/20 px-4 text-xs font-bold">Mark as read</button>}

@@ -722,7 +722,7 @@ export function HUD({
                         placeholder={WORLD_RULES.FILE_FOLDER_STANDARD_MIN_FLAME_COIN.toString()}
                         className="w-full bg-transparent py-3 text-lg font-bold text-white outline-none"
                       />
-                      <span className="text-xs text-white/35">System Switch / TRX</span>
+                      <span className="text-xs text-white/35">TRX</span>
                     </div>
                     {depositFlow.tier !== null &&
                       depositFlow.tier < WORLD_RULES.FILE_FOLDER_PREMIUM_PRICE_FLAME_COIN &&

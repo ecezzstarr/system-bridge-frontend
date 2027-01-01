@@ -38,7 +38,7 @@ const eventNames:Record<string,string>={
   bridge_payment_submitted:'Bridge payment submitted',
   bridge_deposit_verified:'Bridge File Folder verified'
 }
-const money=(value:number|null|undefined)=>value==null?'Not available':Number(value).toLocaleString('en-NG',{maximumFractionDigits:2})+' System Switch'
+const money=(value:number|null|undefined)=>value==null?'Not available':Number(value).toLocaleString('en-NG',{maximumFractionDigits:2})+' TRX'
 const date=(value:string|null|undefined)=>value?new Date(value).toLocaleDateString('en-NG',{year:'numeric',month:'short',day:'numeric'}):'Not yet'
 const panel='rounded-2xl border border-[#c9b789]/25 bg-[#122330] p-4 sm:p-6'
 const field='mt-2 w-full min-h-11 rounded-xl border border-white/20 bg-[#081722] px-4 py-3 text-sm text-white placeholder:text-slate-400'

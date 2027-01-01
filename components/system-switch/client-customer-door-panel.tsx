@@ -1,4 +1,5 @@
 'use client'
+import { displayCurrencyName } from '@/lib/flame-coin'
 import { UsdValue } from '@/components/usd-value'
 
 import { useMemo, useState } from 'react'
@@ -390,7 +391,7 @@ export default function ClientCustomerDoorPanel({
         <div className="text-right">
           {buildFunding.publicDoorUnlocked?<p className="text-xs font-black uppercase tracking-wider text-emerald-300">Public funding gate cleared</p>:<>
             <p className="text-xs font-black uppercase tracking-wider text-amber-300">Public funding gate</p>
-            <p className="mt-1 text-sm text-white">{Number(buildFunding.requiredToOpenPublicDoorFlameCoin||0).toLocaleString()} more System Switch</p>
+            <p className="mt-1 text-sm text-white">{Number(buildFunding.requiredToOpenPublicDoorFlameCoin||0).toLocaleString()} more TRX</p>
             <Link href="/client/deposit" className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-slate-950"><Zap className="h-3.5 w-3.5"/>Add build power</Link>
           </>}
         </div>
@@ -541,7 +542,7 @@ export default function ClientCustomerDoorPanel({
         <ul className="mt-3 grid gap-3 sm:grid-cols-2">
           {data.privateDrafts.map((item:any)=><li key={item.id} className="rounded-xl border border-white/10 p-3">
             <div className="flex items-start justify-between gap-3"><strong className="break-words text-sm text-white">{item.name}</strong><span className="text-xs text-amber-200">Draft</span></div>
-            <p className="mt-1 text-xs text-sky-200">{item.offer_type} · {item.price} {item.currency}</p>
+            <p className="mt-1 text-xs text-sky-200">{item.offer_type} · {item.price} {displayCurrencyName(item.currency)}</p>
             <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-300">{item.description}</p>
           </li>)}
         </ul>
@@ -549,11 +550,11 @@ export default function ClientCustomerDoorPanel({
 
       <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5">
         <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] uppercase tracking-[0.2em] text-slate-500">Public offer windows</p><p className="mt-2 text-2xl font-black">{data.items?.length||0}</p></div><Store className="h-5 w-5 text-sky-300"/></div>
-        <div className="mt-4 space-y-2">{data.items?.slice(0,7).map((item:any)=><div key={item.id} className="rounded-xl border border-white/5 bg-white/[0.025] p-3"><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold text-white">{item.name}</p><p className="text-[10px] text-sky-300">{item.price} {item.currency}</p></div><p className="mt-1 text-[9px] uppercase tracking-wider text-slate-600">{item.offer_type||'product'}</p></div>)}</div>
+        <div className="mt-4 space-y-2">{data.items?.slice(0,7).map((item:any)=><div key={item.id} className="rounded-xl border border-white/5 bg-white/[0.025] p-3"><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold text-white">{item.name}</p><p className="text-[10px] text-sky-300">{item.price} {displayCurrencyName(item.currency)}</p></div><p className="mt-1 text-[9px] uppercase tracking-wider text-slate-600">{item.offer_type||'product'}</p></div>)}</div>
       </div>
       <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5">
         <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] uppercase tracking-[0.2em] text-slate-500">Public customer movement</p><p className="mt-2 text-2xl font-black">{data.orders?.length||0}</p></div><Building2 className="h-5 w-5 text-emerald-300"/></div>
-        <div className="mt-4 space-y-2">{data.orders?.slice(0,7).map((order:any)=><div key={order.id} className="rounded-xl border border-white/5 bg-white/[0.025] p-3 text-[10px] text-slate-400"><p className="font-semibold text-slate-200">{order.customer_name} · {order.amount} {order.currency}</p><p className="mt-1">Payment: {order.payment_status||'awaiting_payment'} · Order: {order.status}</p>
+        <div className="mt-4 space-y-2">{data.orders?.slice(0,7).map((order:any)=><div key={order.id} className="rounded-xl border border-white/5 bg-white/[0.025] p-3 text-[10px] text-slate-400"><p className="font-semibold text-slate-200">{order.customer_name} · {order.amount} {displayCurrencyName(order.currency)}</p><p className="mt-1">Payment: {order.payment_status||'awaiting_payment'} · Order: {order.status}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {order.payment_reference&&['awaiting_payment','payment_reported'].includes(order.payment_status)&&
               <button disabled={Boolean(busy)} onClick={()=>void updateOrder(order.id,'payment_received')}

@@ -22,7 +22,7 @@ export type InterestPeriod='daily'|'monthly'|'annual'
 export function calculateSunshineSupport(netInterestNgn:number,rateNgnPerSystemSwitch:number){
   if(!Number.isFinite(netInterestNgn)||netInterestNgn<=0||netInterestNgn>1e12||
     !Number.isFinite(rateNgnPerSystemSwitch)||rateNgnPerSystemSwitch<=0)
-    throw new Error('Interest and verified NGN/System Switch quotation must be positive')
+    throw new Error('Interest and verified NGN/TRX quotation must be positive')
   const exactInterestSwitch=netInterestNgn/rateNgnPerSystemSwitch
   const bankInterestSwitch=round6(exactInterestSwitch)
   // Round the advance and fee down against unrounded interest so a quotation

@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
         continuanceActive:owned,continuanceDue:all.length-owned,continuanceSuspended:0,
         bridgeAiActive:all.filter((b:any)=>b.bridge_ai_status==='templates_opened').length
       },
-      membershipRule:'No Bridger subscription. Agentic-Bridger is a permanent one-time attainment (11 System Switch normally, or an approved Sunshine returning-staff package).'
+      membershipRule:'No Bridger subscription. Agentic-Bridger is a permanent one-time attainment (11 TRX normally, or an approved Sunshine returning-staff package).'
     },{headers:{'Cache-Control':'private, no-store'}})
   } catch (error) {
     console.error('[admin bridger list] error',error)

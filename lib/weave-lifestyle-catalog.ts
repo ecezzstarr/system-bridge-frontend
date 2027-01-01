@@ -35,7 +35,7 @@ export const WEAVE_LIFESTYLE_CATALOG = {
     route: '/weave/lifestyles/agentic-bridger',
     parent: ACE_LIFESTYLE,
     roles: ['bridger'],
-    summary: 'Agentic-Bridger is attained once for 11 System Switch. Agents use the same purchase for Lifestyle and Carrier Door access. The Bridger specialization enables Lifestyle access and eligibility for activities such as Ace, Distribution Manager applications and Legion opportunities. Employment still requires its own approval.',
+    summary: 'Agentic-Bridger is attained once for 11 TRX. Agents use the same purchase for Lifestyle and Carrier Door access. The Bridger specialization enables Lifestyle access and eligibility for activities such as Ace, Distribution Manager applications and Legion opportunities. Employment still requires its own approval.',
     environments: [
       { label: 'Prospect Market', href: '/weave/market/prospects', purpose: 'Pick ₦300–₦10,000 profile jobs or start a ₦300 job for an assigned number; submit evidence for Mandate confirmation and Forensics credit.' },
       { label: 'Email Outreach', href: '/bridger/email-outreach', purpose: 'Carry Prospect movement through email.' },

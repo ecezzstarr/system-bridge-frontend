@@ -25,7 +25,7 @@ async function finalizeProspectPurchase(input:{
       activity:'prospect_package_purchase',
       baseAmount:input.priceTrx,
       sourceId:input.packageId,
-      description:`Agent Prospect share from Bridger purchase of ${input.priceTrx} System Switch`,
+      description:`Agent Prospect share from Bridger purchase of ${input.priceTrx} TRX`,
     }):null
 
     if(commissionMovement?.agentExpected&&!commissionMovement.agentShare){

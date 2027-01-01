@@ -99,6 +99,9 @@ test('appointed Eight POST replies as Eight without tools or model traffic',asyn
     ['What is the difference between merging and deploying?',/merge updates GitHub main.*exact checked commit/],
     ['Explain the Weave One Training Workshop.',/private Weave One training.*not evidence of answer quality/],
     ['What does a rollback mean?',/does not reverse a database migration/],
+    ['What does pH mean?',/acidity|acidic/i],
+    ['What is 29 times 14?',/= 406/],
+    ['I need someone to talk to',/What’s on your mind/],
   ] as const){
     const response=await post(input)
     assert.equal(response.status,200)
@@ -107,5 +110,5 @@ test('appointed Eight POST replies as Eight without tools or model traffic',asyn
     assert.match(body.message,expected)
     assert.equal(body.codeBlocks.length,0)
   }
-  assert.equal(recorded,7)
+  assert.equal(recorded,10)
 })

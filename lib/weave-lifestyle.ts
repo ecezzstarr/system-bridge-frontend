@@ -142,7 +142,7 @@ export async function requireLifestyleAccess(userId: string) {
     const position = access.role ? `${access.role[0]?.toUpperCase()}${access.role.slice(1)}` : 'WEAVE'
     const reason = ['agent','bridger'].includes(access.role)
 
-      ? 'Attain Agentic-Bridger with a one-time 11 System Switch payment to enable Lifestyle access and eligible job applications' : `${position} monthly subscription is required to enter Lifestyle`
+      ? 'Attain Agentic-Bridger with a one-time 11 TRX payment to enable Lifestyle access and eligible job applications' : `${position} monthly subscription is required to enter Lifestyle`
     const error = new Error(reason) as Error & { status?: number; lifestyleAccess?: LifestyleAccess }
     error.status = 403
     error.lifestyleAccess = access

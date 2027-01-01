@@ -74,7 +74,7 @@ export function RegionalEntryLoanDesk({ token }: { token: string }) {
           </h2>
           <p className="mt-1 text-sm leading-6 text-slate-300">
             Review visitors requesting Agent or Bridger entry without immediate funds.
-            Approval releases a one-use registration code. Their new System Switch balance
+            Approval releases a one-use registration code. Their new TRX balance
             begins negative by the exact ticket amount; this does not count as paid revenue.
           </p>
         </div>

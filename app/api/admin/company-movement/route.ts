@@ -170,7 +170,7 @@ export async function GET(request:NextRequest) {
       "COUNT(*) FILTER (WHERE status='pending')::int AS pending_deposits, "+
       "COUNT(*) FILTER (WHERE status='rejected')::int AS rejected_deposits "+
       "FROM deposits")
-    // Settled System Switch wallet purchases for permanent Hope video filters.
+    // Settled TRX wallet purchases for permanent Hope video filters.
     // This is earned platform credit, not independently reconciled NGN cash.
     const videoFilters=await read('videoFilters',['weave_hope_video_filter_purchases'],
       "SELECT COUNT(*)::int AS licenses,COUNT(DISTINCT bridger_id)::int AS paying_bridgers, "+
@@ -216,8 +216,8 @@ export async function GET(request:NextRequest) {
         folders:'Confirmed unique File Folder sale keys across current and historical rails',
         wallet:'Approved deposits with verified_at in selected period; pending is the current all-time queue',
         ledger:'Entry counts by type and currency, not revenue or cash balances',
-        videoFilters:'Settled individual Hope video-filter wallet purchases denominated in System Switch; not cash reconciliation',
-        videoBundles:'Settled Hope Studio bundle purchases denominated in System Switch, with permanent grants; not bank-cash reconciliation'
+        videoFilters:'Settled individual Hope video-filter wallet purchases denominated in TRX; not cash reconciliation',
+        videoBundles:'Settled Hope Studio bundle purchases denominated in TRX, with permanent grants; not bank-cash reconciliation'
       }
     },{headers})
   }catch(error){
