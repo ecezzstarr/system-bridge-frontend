@@ -149,9 +149,22 @@ process crash, the server's existing expiry records the missing result.
    powershell -NoProfile -File .\install-eight-resident.ps1 -WorkerPath .\weave-laptop-worker.ps1 -ExpectedWorkerSha256 '<reviewed SHA-256>'
    ```
 
+   If the reviewed laptop uses PowerShell 7 instead of Windows PowerShell, run
+   the installer from that exact Microsoft-signed PowerShell 7 executable and
+   include the **independently reviewed SHA-256 of that executable**:
+
+   ```powershell
+   & '<reviewed local PowerShell 7 executable path>' -NoProfile -File .\install-eight-resident.ps1 -WorkerPath .\weave-laptop-worker.ps1 -ExpectedWorkerSha256 '<reviewed worker SHA-256>' -ExpectedPowerShellSha256 '<reviewed PowerShell 7 SHA-256>'
+   ```
+
+   The installer does not change script policy, install an interpreter or switch
+   to Windows PowerShell if PowerShell 7 was explicitly used. It rejects a
+   temporary process policy override, unsupported local policy, unsigned
+   interpreter, or digest mismatch before registering a task.
+
    This creates a named limited Windows scheduled task for this signed-in
    account, not a system service, startup before login, firewall change, or
-   stored Windows password. The task verifies the pinned worker on launch.
+   stored Windows password. The task verifies both the pinned interpreter and worker on launch; a changed interpreter needs fresh local review. It does not silently replace an existing task.
    It refuses existing installations. Stop it from Task Scheduler or revoke
    the laptop in Computer Workshop; revocation stops authorized exchange on
    the next request. Registering a task does not prove that it is connected.

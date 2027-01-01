@@ -66,3 +66,27 @@
  .assemblyPair .coupling{font-size:12px}
  .ownerDesk>footer{gap:0 10px}
 }
+
+/* Owner operating instruments: readable labels and long-form controls. */
+.ff-machine-console.ownerDesk{font:500 1rem/1.55 var(--weave-font-body,system-ui,sans-serif);color:#172638;background:#f6f5ef}
+.ownerMast>header{background:linear-gradient(110deg,#fffef8,#e0e5e5);align-items:flex-start}
+.ownerMast>header small{font-size:.875rem;text-transform:none;letter-spacing:.015em;font-weight:750}
+.ownerMast>header h1,.ownerPane article h2{font-size:clamp(1.25rem,2.2vw,1.65rem);font-weight:800;line-height:1.32}
+.ownerMast>header span,.ownerStatus{font-size:.9375rem;font-weight:650;line-height:1.45}
+.ownerMast>header a{font-size:.9375rem;line-height:1.35;min-height:44px;overflow-wrap:anywhere}
+.ownerGrid>nav{top:128px;background:linear-gradient(120deg,#e6ebef,#ebe9e1)}
+.ownerDesk .ownerGrid>nav button{font-size:.9375rem;font-weight:750;line-height:1.35}
+.ownerDesk :is(button,input,select,summary,a){scroll-margin-top:220px}
+.ownerSearch,.ownerPane>label select,.ownerFilters select{font:650 1rem/1.4 var(--weave-font-body,system-ui,sans-serif);min-height:46px}
+.ownerSearch input{font-size:1rem;font-weight:550;line-height:1.4}
+.ownerFilters label,.ownerPane>label{font-size:.9375rem;letter-spacing:.015em;text-transform:none;font-weight:750;line-height:1.35}
+.ownerPane article{background:linear-gradient(115deg,#fffef8f0,#ebeeecdd),url('/weave/materials/machined-aluminum.webp')}
+.ownerDesk .ownerPane article p{font-size:1rem;line-height:1.55;font-weight:550}
+.ownerPane article button{font-size:1rem;font-weight:750;line-height:1.35;min-height:44px}
+.ownerDesk>footer>*,.ownerIndex summary{font-size:1rem;line-height:1.35;font-weight:700;min-height:44px;padding:10px 0}
+.assemblyPair>:is(div:first-child,button){font-size:.9375rem;line-height:1.4}
+.assemblyPair .coupling{font-size:.875rem;line-height:1.4}
+.assemblyView summary,.assemblyView details button,.assemblyView p,.assemblyView label{font-size:1rem;line-height:1.5}
+.assemblyView select{font-size:1rem;line-height:1.4}
+@media(max-width:740px){.ownerMast>header small{font-size:.875rem}.ownerDesk .ownerPane article h2{font-size:1.25rem}.ownerDesk .ownerPane article p{font-size:1rem}.ownerDesk .mobileCategory span{font-size:.875rem;line-height:1.35}.ownerDesk .mobileCategory select{font-size:1rem;line-height:1.35}.assemblyPair .coupling{font-size:.875rem}}
+@media(max-width:374px){.ownerPane article{grid-template-columns:minmax(0,1fr)}.ownerPane article button{width:100%}.ownerMast>header nav{margin-left:0}.ownerMast>header{flex-wrap:wrap}.ownerMast>header>div{min-width:0;flex:1}.ownerMast>header a{padding:8px}}

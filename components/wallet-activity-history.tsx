@@ -1,6 +1,8 @@
 'use client'
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
+import {ArrowDownToLine,ArrowUpFromLine,Wallet,ChevronDown,RefreshCw,Info,Search} from 'lucide-react'
+import styles from './wallet-luxury.module.css'
 import { useUsdValue } from '@/components/usd-value'
 import { isTrxCurrency, displayMonetaryWording } from '@/lib/flame-coin'
 import {getClientToken} from '@/lib/client-auth'
@@ -12,7 +14,7 @@ const method=(v:string|null|undefined)=>v==='paystack'?'Paystack':v==='tron'?'TR
 const tabs: {id:WalletHistoryKind;label:string}[]=[{id:'deposit',label:'Deposits'},{id:'withdrawal',label:'Withdrawals'},{id:'activity',label:'Activity'}]
 type Page={key:string;limited:boolean;entries:WalletHistoryEntry[];nextCursor:string|null;readAt:string}
 function Detail({label,value}:{label:string;value:string}){
-  return <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-all text-sm font-medium">{value}</dd></div>
+  return <div className={styles.detail}><dt>{label}</dt><dd>{value}</dd></div>
 }
 function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
   const usd=useUsdValue()
@@ -21,16 +23,22 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
   const originalCurrency=kind==='withdrawal'?(row.method==='opay'?'NGN':'TRX'):row.method==='paystack'?'NGN':String(row.currency||'')
   const original=originalCurrency&&row.original_amount!=null?walletHistoryAmount(row.original_amount,originalCurrency):null
   const amount=kind==='activity'?walletHistoryAmount(row.amount,row.currency||'recorded units'):original||walletHistoryAmount(row.amount_trx,'TRX')
-  return <article className="min-w-0 rounded-xl border border-border bg-background p-3 sm:p-4">
+  const status=walletHistoryStatus(kind,row)
+  // Recorded credit and provider evidence stay distinct from withdrawal approval.
+  const tone=status==='Wallet credited'||status==='Paystack verified · wallet credited'||status==='Administrations credited · Paystack proof reconciled'?'success':
+    /Rejected|failure recorded/i.test(status)?'danger':/Awaiting|pending|unconfirmed|review required|unavailable|unverified|not independently confirmed|not found/i.test(status)?'warning':'neutral'
+  const Icon=kind==='deposit'?ArrowDownToLine:kind==='withdrawal'?ArrowUpFromLine:Wallet
+  return <article className={styles.record}>
     <details>
-      <summary className="cursor-pointer list-none">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{kind==='activity'?(isTrxCurrency(row.currency)?displayMonetaryWording(row.description||row.entry_type||'Wallet record'):row.description||row.entry_type||'Wallet record'):kind==='deposit'?method(row.method)+' deposit':method(row.method)+' withdrawal'}</p><p className="mt-1 text-xs text-muted-foreground">{date(row.created_at)}</p></div>
-          <p className="break-all text-right font-semibold tabular-nums">{amount}</p>
+      <summary className={styles.recordSummary}>
+        <div className={styles.recordHead}>
+          <span className={styles.recordIcon} aria-hidden="true"><Icon/></span>
+          <div className={styles.recordIdentity}><p className={styles.recordTitle}>{kind==='activity'?(isTrxCurrency(row.currency)?displayMonetaryWording(row.description||row.entry_type||'Wallet record'):row.description||row.entry_type||'Wallet record'):kind==='deposit'?method(row.method)+' deposit':method(row.method)+' withdrawal'}</p><p className={styles.recordDate}>{date(row.created_at)}</p></div>
+          <p className={styles.recordAmount}>{amount}</p>
         </div>
-        <p className="mt-2 text-xs font-medium text-muted-foreground">{walletHistoryStatus(kind,row)} · View details</p>
+        <div className={styles.recordFoot}><span className={styles.statusChip} data-tone={tone}>{status}</span><span className={styles.detailsCue}>View details <ChevronDown aria-hidden="true"/></span></div>
       </summary>
-      <dl className="mt-3 grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
+      <dl className={styles.detailGrid}>
         <Detail label="Record ID" value={row.id}/>
         <Detail label="Created" value={date(row.created_at)}/>
         {(kind!=='activity'||isTrxCurrency(row.currency))&&<Detail label="Current USD equivalent (not historical cost)" value={usd(kind==='activity'?row.amount:row.amount_trx)}/>}
@@ -40,12 +48,13 @@ function Record({row,kind}:{row:WalletHistoryEntry;kind:WalletHistoryKind}){
         {row.reference&&<Detail label="Payment reference" value={row.reference}/>}
         {row.purchase_id&&<><Detail label="Flame purchase receipt" value={row.purchase_id}/><Detail label="Recorded purchase price" value={row.purchase_usd_cents!=null?walletHistoryAmount(Number(row.purchase_usd_cents)/100,'USD'):'Not recorded'}/><Detail label="Usage units" value={row.purchase_units||'Not recorded'}/></>}
       </dl>
-      {kind==='deposit'&&row.events&&row.events.length>0&&<div className="mt-4 border-t border-border pt-3"><h4 className="text-sm font-semibold">Recent linked ledger events</h4><div className="mt-2 space-y-2">{row.events.map(event=><div key={event.id} className="rounded-lg bg-muted/40 p-2"><p className="break-words text-sm">{isTrxCurrency(event.currency)?displayMonetaryWording(event.description||'Recorded deposit event'):event.description||'Recorded deposit event'}</p><p className="mt-1 text-xs text-muted-foreground">{date(event.created_at)} · {walletHistoryAmount(event.amount,event.currency)}</p></div>)}</div></div>}
-      <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={()=>void copy(row.id)} className="rounded-lg border border-border px-3 py-2 text-xs">{copied===row.id?'Copied':'Copy record ID'}</button>{row.purchase_id&&<button type="button" onClick={()=>void copy(row.purchase_id!)} className="rounded-lg border border-border px-3 py-2 text-xs">{copied===row.purchase_id?'Copied':'Copy receipt'}</button>}{row.reference&&<button type="button" onClick={()=>void copy(row.reference!)} className="rounded-lg border border-border px-3 py-2 text-xs">{copied===row.reference?'Copied':'Copy reference'}</button>}</div>
-      {copied==='unavailable'&&<p role="status" className="mt-2 text-xs text-muted-foreground">Clipboard unavailable. The full reference is shown above.</p>}
+      {kind==='deposit'&&row.events&&row.events.length>0&&<div className={styles.linkedEvents}><h4>Recent linked ledger events</h4><div>{row.events.map(event=><div key={event.id} className={styles.event}><p>{isTrxCurrency(event.currency)?displayMonetaryWording(event.description||'Recorded deposit event'):event.description||'Recorded deposit event'}</p><p className={styles.subtle}>{date(event.created_at)} · {walletHistoryAmount(event.amount,event.currency)}</p></div>)}</div></div>}
+      <div className={styles.recordActions}><button type="button" onClick={()=>void copy(row.id)} className={styles.secondary}>{copied===row.id?'Copied':'Copy record ID'}</button>{row.purchase_id&&<button type="button" onClick={()=>void copy(row.purchase_id!)} className={styles.secondary}>{copied===row.purchase_id?'Copied':'Copy receipt'}</button>}{row.reference&&<button type="button" onClick={()=>void copy(row.reference!)} className={styles.secondary}>{copied===row.reference?'Copied':'Copy reference'}</button>}</div>
+      {copied==='unavailable'&&<p role="status" className={styles.subtle}>Clipboard unavailable. The full reference is shown above.</p>}
     </details>
   </article>
 }
+
 export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='deposit',watchedReference,onCredit}:{
   refreshVersion?:number;onRefresh?:()=>void;initialKind?:WalletHistoryKind
   watchedReference?:string;onCredit?:(credited:true)=>void
@@ -91,26 +100,25 @@ export function WalletActivityHistory({refreshVersion=0,onRefresh,initialKind='d
     return()=>{live=false;window.clearTimeout(timeout);controller.abort()}
   },[kind,search,cursor,key,refresh,refreshVersion,watchedReference,onCredit])
   function choose(next:WalletHistoryKind){setKind(next);setTrail([null]);setSearch('');setDraft('')}
-  return <section data-client-tron-deposits data-wallet-activity-history="true" className="mt-4 min-w-0 border-t border-border pt-4 text-foreground">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">My financial history</h2><p className="mt-1 text-xs text-muted-foreground">Tap a record for details.</p></div><button type="button" onClick={()=>{setRefresh(v=>v+1);onRefresh?.()}} className="rounded-lg border border-border px-3 py-2 text-xs">Refresh</button></div>
-    <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-muted/50 p-1" aria-label="History category">{tabs.map(tab=><button type="button" key={tab.id} aria-pressed={kind===tab.id} onClick={()=>choose(tab.id)} className={'min-h-11 min-w-0 break-words rounded-lg px-1 text-xs font-medium sm:text-sm '+(kind===tab.id?'bg-background text-foreground shadow-sm':'text-muted-foreground')}>{tab.label}</button>)}</div>
-    <details className="mt-1">
-      <summary className="cursor-pointer py-3 text-sm underline">{search?'Edit active search':'Search records'}</summary>
-    <form className="mt-3 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setSearch(draft.trim());setTrail([null]);setRefresh(v=>v+1)}}>
-      <input aria-label="Search by record ID or payment reference" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)} placeholder={kind==='withdrawal'?'Search record ID':'Search ID or reference'} className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"/>
-      <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm">Search</button>
-      {search&&<button type="button" onClick={()=>{setDraft('');setSearch('');setTrail([null])}} className="rounded-lg border border-border px-3 py-2 text-sm">Clear</button>}
-    </form>
+  return <section data-client-tron-deposits data-wallet-activity-history="true" className={styles.history}>
+    <div className={styles.historyHead}><div><p className={styles.eyebrow}>Financial record</p><h2>My financial history</h2><p className={styles.subtle}>Tap a record for its status, receipt and details.</p></div><button type="button" onClick={()=>{setRefresh(v=>v+1);onRefresh?.()}} className={styles.secondary}><RefreshCw aria-hidden="true"/>Refresh</button></div>
+    <div className={styles.historyTabs} aria-label="History category">{tabs.map(tab=><button type="button" key={tab.id} aria-pressed={kind===tab.id} onClick={()=>choose(tab.id)} className={styles.historyTab}>{tab.label}</button>)}</div>
+    <details className={styles.searchPanel}>
+      <summary><Search aria-hidden="true"/>{search?'Edit active search':'Search records'} <ChevronDown aria-hidden="true"/></summary>
+      <form className={styles.searchForm} onSubmit={e=>{e.preventDefault();setSearch(draft.trim());setTrail([null]);setRefresh(v=>v+1)}}>
+        <input aria-label="Search by record ID or payment reference" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)} placeholder={kind==='withdrawal'?'Search record ID':'Search ID or reference'} className={styles.field}/>
+        <div className={styles.actionRow}><button type="submit" className={styles.secondary}>Search</button>{search&&<button type="button" onClick={()=>{setDraft('');setSearch('');setTrail([null])}} className={styles.secondary}>Clear</button>}</div>
+      </form>
     </details>
-    {kind==='withdrawal'&&<p className="mt-3 text-xs text-muted-foreground">Approval alone does not confirm payout.</p>}
-    {kind==='activity'&&<p className="mt-3 text-xs text-muted-foreground">Zero amounts mark events without a transfer.</p>}
-    {current?.limited&&<p role="status" className="mt-3 text-sm">Basic records only. Some payment details and credit checks are unavailable. Search by record ID.</p>}
-    {error&&errorKey===key&&<p role="alert" className="mt-3 text-sm text-destructive">{error}{current?' Showing last retrieved records.':''}</p>}
-    <div className="mt-3 space-y-2" aria-live="polite">
-      {!current?error&&errorKey===key?null:<p className="text-sm text-muted-foreground">Loading records…</p>:current.entries.length?current.entries.map(row=><Record key={kind+':'+row.id} row={row} kind={kind}/>):<p className="py-5 text-sm text-muted-foreground">{search?'No matching records.':'No recorded entries in this category.'}</p>}
+    {kind==='withdrawal'&&<p className={styles.subtle}>Approval alone does not confirm payout.</p>}
+    {kind==='activity'&&<p className={styles.subtle}>Zero amounts mark events without a transfer.</p>}
+    {current?.limited&&<div role="status" className={styles.notice} data-tone="warning"><Info aria-hidden="true"/><p>Basic records only. Some payment details and credit checks are unavailable. Search by record ID.</p></div>}
+    {error&&errorKey===key&&<div role="alert" className={styles.notice} data-tone="danger"><Info aria-hidden="true"/><p>{error}{current?' Showing last retrieved records.':''}</p></div>}
+    <div className={styles.recordList} aria-live="polite">
+      {!current?error&&errorKey===key?null:<p className={styles.empty}>Loading records…</p>:current.entries.length?current.entries.map(row=><Record key={kind+':'+row.id} row={row} kind={kind}/>):<p className={styles.empty}>{search?'No matching records.':'No recorded entries in this category.'}</p>}
     </div>
-    {current&&<div className="mt-4 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Page {trail.length} · {current.entries.length} records</span><div className="flex gap-2"><button type="button" disabled={trail.length===1} onClick={()=>setTrail(v=>v.slice(0,-1))} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Newer</button><button type="button" disabled={!current.nextCursor} onClick={()=>{if(current.nextCursor)setTrail(v=>[...v,current.nextCursor])}} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-40">Older</button></div></div>}
-    {current&&<p className="mt-2 text-xs text-muted-foreground">Last retrieved: {date(current.readAt)}</p>}
-    <Link href="/ledger" className="mt-3 inline-block text-sm font-medium underline underline-offset-4">Open full financial record</Link>
+    {current&&<div className={styles.historyPager}><span>Page {trail.length} · {current.entries.length} records</span><div className={styles.actionRow}><button type="button" disabled={trail.length===1} onClick={()=>setTrail(v=>v.slice(0,-1))} className={styles.secondary}>Newer</button><button type="button" disabled={!current.nextCursor} onClick={()=>{if(current.nextCursor)setTrail(v=>[...v,current.nextCursor])}} className={styles.secondary}>Older</button></div></div>}
+    {current&&<p className={styles.subtle}>Last retrieved: {date(current.readAt)}</p>}
+    <Link href="/ledger" className={styles.linkButton}>Open full financial record</Link>
   </section>
 }

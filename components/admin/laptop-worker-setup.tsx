@@ -100,7 +100,7 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
      <pre className="overflow-x-auto rounded-xl bg-black/25 p-3 text-xs text-cyan-100"><code>powershell -NoProfile -File .\weave-laptop-worker.ps1 -OriginProbe -Resident</code></pre>
      <p className="text-xs leading-6 text-slate-300">Keep it running or download the separately reviewed local startup installer. Local Windows setup and owner approval are required once.</p>
      <a className={button} href="/host/install-eight-resident.ps1" download="install-eight-resident.ps1"><Download size={16}/>Download resident startup installer</a>
-     <p className="text-xs leading-6 text-slate-300">The installer checks the reviewed worker SHA-256, starts under the paired normal Windows account, and asks for a separate local installation confirmation. Signing in is required after a reboot.</p>
+     <p className="text-xs leading-6 text-slate-300">The installer checks the reviewed worker and the same Microsoft-signed PowerShell interpreter you run it with. For PowerShell 7, pass its reviewed SHA-256 with ExpectedPowerShellSha256. It never changes the script policy. Local installation confirmation and signing in after reboot are required.</p>
     </div>
    </div>
    <div className="space-y-4 rounded-2xl border border-white/10 p-5">

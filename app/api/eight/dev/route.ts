@@ -323,6 +323,10 @@ export async function POST(request: NextRequest) {
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)
     if (!workshop.authorized || String(workshop.session.user.id) !== String(userId)) return NextResponse.json({error:'Appointed Code Workshop operator required'},{status:403})
+    if(!assisted&&/^(?:(?:please\s+)?(?:check|show|review|report|inspect) (?:the |our )?(?:(?:company|weave|a time) (?:operations|operating brief|revenue|income|sales pipeline)|operating brief|revenue pipeline)|how (?:is the company doing|can weave earn (?:more )?(?:income|revenue))|what should we (?:work on(?: today| next| now)?|do to increase revenue)|where should we work today)[.!?]*$/i.test(command.trim())){
+      const {readEightOperationsReply}=await import('@/lib/eight-operations-report')
+      return NextResponse.json({mode:'native',...await readEightOperationsReply()},{headers:privateResponse})
+    }
     if(!assisted&&/^(?:please\s+)?(?:check|show|report) flame (?:provider income|usage|revenue)[.!?]*$/i.test(command.trim())){
       const {getPool}=await import('@/lib/db'),{readFlameProviderRevenue,readFlameProviderActivities}=await import('@/lib/flame-provider-report')
       const [income,usage]=await Promise.all([readFlameProviderRevenue(getPool()).catch(()=>null),readFlameProviderActivities(getPool()).catch(()=>null)])

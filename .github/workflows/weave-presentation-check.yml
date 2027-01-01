@@ -18,8 +18,11 @@ on:
       - 'tests/stability-food-entry-browser.cjs'
       - 'tests/loop-three-opening-browser.cjs'
       - 'tests/eight-continuity-browser.cjs'
+      - 'tests/eight-operations-browser.cjs'
       - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
+      - 'tests/shared-shell-readability-browser.cjs'
+      - 'tests/wallet-luxury-full-route-browser.cjs'
       - 'tests/security-guard-browser.cjs'
       - 'tests/standard-website-studio-browser.cjs'
       - 'tests/public-file-folder-phone-browser.cjs'
@@ -46,7 +49,7 @@ permissions:
 jobs:
   presentation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,12 +79,16 @@ jobs:
           node tests/spatial-operating-browser.cjs
           node tests/loop-three-opening-browser.cjs
           node tests/eight-continuity-browser.cjs
+          node tests/eight-operations-browser.cjs
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
           node tests/stability-food-entry-browser.cjs
           node tests/security-guard-browser.cjs
           node tests/sunshine-entry-debt-browser.cjs
           node tests/mobile-notification-browser.cjs
+          mkdir -p presentation-results
+          WEAVE_SHELL_SCREENSHOTS=presentation-results node tests/shared-shell-readability-browser.cjs
+          WEAVE_WALLET_SCREENSHOT_DIR=presentation-results node tests/wallet-luxury-full-route-browser.cjs
           node tests/standard-website-studio-browser.cjs
           node tests/public-file-folder-phone-browser.cjs
           node tests/client-company-header-browser.cjs
