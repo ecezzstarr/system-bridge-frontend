@@ -41,3 +41,33 @@ The purchase options appear as **enquiry choices**, even when not permitted to a
 Run `node tests/flame-coin-prospect-purchases.cjs`, `npm run build`, and integration tests for existing/old bank orders, all five methods, fiat precision, BTC/USDT/TRX network proof, invalid proof, quote address checks, insufficient reserve, duplicate transaction hash, concurrent credits, missing registered account, fee/revenue reconciliation and chargebacks.
 
 This is a source change on a feature branch, not a declaration that production bank or crypto payments are activated.
+
+
+## Native Windows Client TRX funding
+
+The protected Windows launcher constructs a new process environment instead of
+inheriting arbitrary ambient payment settings. To avoid silently keeping the
+Client deposit form disabled after an appropriately authorized configuration,
+the launcher accepts a `clientTrxFunding` object with exactly three boolean
+fields:
+
+- `vaspAuthorized`
+- `cryptoPaymentsAuthorized`
+- `tronWalletOwnershipVerified`
+
+Omit the object (the default) or keep unverified fields false. Only after
+Administrations independently establishes the requirements above may the
+owner separately configure the verified values through the protected
+canonical Windows launcher. No browser switch or automatic enabling is
+provided; the configuration does not itself prove legal authorization or
+wallet custody. No other payment rail is enabled by this setting.
+
+Administrations' existing Client Deposit Requests page exposes the three
+configuration flags and effective readiness without secrets. The Client
+wallet uses a current authorized response to display the receiving address,
+shows the difference between loading, denied funding, and network or API
+unavailability, and allows a safe refresh. When an existing submission is
+interrupted, retain its original transaction hash, inspect wallet history
+and never send a second payment merely to retry submission. Submission
+remains a pending record; the independent exact transfer, receipt and
+ownership verification before wallet credit is unchanged.

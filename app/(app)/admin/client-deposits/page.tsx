@@ -27,6 +27,7 @@ export default function AdminClientDepositsPage() {
   const [recent, setRecent] = useState<Deposit[]>([])
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
+  const [funding,setFunding]=useState<{enabled:boolean;vaspAuthorized:boolean;cryptoPaymentsAuthorized:boolean;tronWalletOwnershipVerified:boolean}|null>(null)
 
   const headers = () => ({
     'Content-Type': 'application/json',
@@ -40,10 +41,12 @@ export default function AdminClientDepositsPage() {
       const res = await fetch('/api/admin/client-deposits', { headers: headers(), cache: 'no-store' })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Unable to load Client deposits')
+      setFunding(data.funding??null)
       setPending(data.pending || [])
       setRecent(data.recent || [])
       setMessage('')
     } catch (error) {
+      setFunding(null)
       setMessage(error instanceof Error ? error.message : 'Unable to load Client deposits')
     } finally {
       setBusy('')
@@ -89,13 +92,24 @@ export default function AdminClientDepositsPage() {
           <p className="text-sm font-black uppercase tracking-[0.18em] text-emerald-300">Administrations · Client Funding</p>
           <h1 className="mt-2 text-3xl font-black md:text-5xl">Client Deposit Requests</h1>
           <p className="mt-3 max-w-3xl text-base leading-7 text-slate-300">
-            Clients can fund their wallets by sending TRX to the Company wallet. Review the Client, File Number, amount and transaction hash here before approving or rejecting the request.
+            Review the Client, File Number, amount and original transaction hash before approving or rejecting an existing request. Only issue new payment instructions when TRX funding is authorized.
           </p>
         </div>
         <button onClick={() => void load()} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm font-bold">
           <RefreshCw className={`h-4 w-4 ${busy === 'load' ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </header>
+
+      <section aria-label="Client TRX funding readiness" className="rounded-2xl border border-cyan-300/15 bg-black/20 p-5">
+        <h2 className="text-lg font-bold">Client TRX funding readiness</h2>
+        <p role="status" className="mt-2 text-sm text-slate-300">{funding===null?'Configuration status unavailable. Refresh to check before issuing instructions.':funding.enabled?'Enabled in the protected server configuration. Independently verify each submitted receipt.':'New deposits disabled. Do not direct Clients to send funds until the required approvals are verified.'}</p>
+        {funding&&<ul className="mt-3 grid gap-2 text-sm text-slate-300 sm:grid-cols-3">
+          <li>Virtual asset authorization: {funding.vaspAuthorized?'Configured':'Not configured'}</li>
+          <li>Crypto payment authorization: {funding.cryptoPaymentsAuthorized?'Configured':'Not configured'}</li>
+          <li>Company TRON wallet ownership: {funding.tronWalletOwnershipVerified?'Configured':'Not configured'}</li>
+        </ul>}
+        <p className="mt-3 text-xs text-slate-400">These are protected configuration flags, not legal or custody evidence. Existing requests remain available for review. No authorization is changed here.</p>
+      </section>
 
       {message && <div className="rounded-xl border border-cyan-300/15 bg-cyan-300/[0.05] p-4 text-base text-cyan-100">{message}</div>}
 

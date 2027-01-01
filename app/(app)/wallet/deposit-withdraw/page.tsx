@@ -40,6 +40,8 @@ export default function WalletDepositWithdrawPage() {
   const [withdrawAddress, setWithdrawAddress] = useState('')
   const [flameCoinRate, setFlameCoinRate] = useState<number | null>(null)
   const [companyTrxWallet, setCompanyTrxWallet] = useState('')
+  const [clientFundingState,setClientFundingState]=useState<'loading'|'blocked'|'unavailable'|'ready'>('loading')
+  const [fundingRetry,setFundingRetry]=useState(0)
   const [depositTxHash, setDepositTxHash] = useState('')
   const [platformFeePercent, setPlatformFeePercent] = useState(5)
   const [withdrawBankName, setWithdrawBankName] = useState('')
@@ -94,18 +96,27 @@ export default function WalletDepositWithdrawPage() {
   const fetchBalance=()=>{if(user?.id)refreshBalance(user.id,sessionToken)}
 
   useEffect(() => {
-    if (embedded || user?.role !== 'client') return
-    // Only an authorized Client funding route may disclose payment instructions.
-    const token=localStorage.getItem('ssb_auth_token')
     setCompanyTrxWallet('')
-    fetch('/api/deposit/tron',{cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{}})
-      .then(res => res.json())
-      .then(data => {
-        if (!data.success || !data.fundingEnabled) return
-        setCompanyTrxWallet(data.companyTrxWallet || '')
+    setClientFundingState('loading')
+    if (embedded || user?.role !== 'client') return
+    if(!sessionToken){setClientFundingState('unavailable');return}
+    // Only the current owner-authorized Client funding route discloses instructions.
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),12000)
+    let active=true
+    fetch('/api/deposit/tron',{cache:'no-store',signal:controller.signal,headers:{Authorization:'Bearer '+sessionToken}})
+      .then(async res => {
+        const data=await res.json().catch(()=>null)
+        if(!active)return
+        if(!res.ok || !data?.success){setClientFundingState('unavailable');return}
+        if(!data.fundingEnabled){setClientFundingState('blocked');return}
+        if(typeof data.companyTrxWallet!=='string'||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(data.companyTrxWallet)){setClientFundingState('unavailable');return}
+        setCompanyTrxWallet(data.companyTrxWallet);setClientFundingState('ready')
       })
-      .catch(() => {})
-  }, [embedded,user,isOpayRole])
+      .catch(()=>{if(active)setClientFundingState('unavailable')})
+      .finally(()=>clearTimeout(timeout))
+    return ()=>{active=false;clearTimeout(timeout);controller.abort()}
+  }, [embedded,user?.id,user?.role,sessionToken,fundingRetry])
 
   // Paystack redirects back only after server-side verification is attempted.
   useEffect(() => {
@@ -164,21 +175,29 @@ export default function WalletDepositWithdrawPage() {
   }
 
   const handleTronDeposit=async()=>{
-    if(user.role!=='client'||!companyTrxWallet||loading)return
+    if(user.role!=='client'||!companyTrxWallet||clientFundingState!=='ready'||!sessionToken||loading||depositLock.current)return
     const amountTrx=Number(amount),txHash=depositTxHash.trim().toLowerCase()
-    if(!Number.isFinite(amountTrx)||amountTrx<=0||Math.abs(Math.round(amountTrx*1e6)-amountTrx*1e6)>0.000001||! /^[0-9a-f]{64}$/.test(txHash)){
-      setMessage('Enter the exact TRX transfer amount (up to 6 decimals) and 64-character transaction hash.');return
+    if(!Number.isFinite(amountTrx)||amountTrx<=0||amountTrx>1_000_000_000||Math.abs(Math.round(amountTrx*1e6)-amountTrx*1e6)>0.000001||! /^[0-9a-f]{64}$/.test(txHash)){
+      setMessage('Enter the exact TRX transfer amount (up to 6 decimals) and 64-character transaction hash. Do not send another payment.');return
     }
+    depositLock.current=true
     setLoading(true);setMessage('')
     try{
-      const token=localStorage.getItem('ssb_auth_token')
-      const response=await fetch('/api/deposit/tron',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({amountTrx,txHash})})
-      const data=await response.json()
-      if(!response.ok||!data.success)throw Error(data.error||'Unable to submit deposit.')
+      const response=await fetch('/api/deposit/tron',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionToken},body:JSON.stringify({amountTrx,txHash})})
+      const data=await response.json().catch(()=>null)
+      if(!data){throw Error('Deposit request outcome is unknown. Check your history. Keep the original transaction hash and do not send another payment.')}
+      if(!response.ok||!data.success){
+        if(response.status===503){setFundingRetry(n=>n+1)}
+        throw Error((typeof data.error==='string'?data.error:'Unable to submit deposit.')+' Keep the original transaction hash; do not send another payment.')
+      }
+      if(typeof data.depositId!=='string'||data.status!=='pending'||Number(data.amountTrx)!==amountTrx){throw Error('Deposit request outcome is unknown. Check your history. Keep the original transaction hash and do not send another payment.')}
       setMessage('Deposit submitted. Pending blockchain and Administrations confirmation. No TRX has been credited yet.')
       setAmount('');setDepositTxHash('');fetchClientDeposits()
-    }catch(error){setMessage(error instanceof Error?error.message:'Unable to submit deposit. Check history before retrying.')}
-    finally{setLoading(false)}
+    }catch(error){
+      const text=error instanceof Error?error.message:''
+      setMessage(text.includes('do not send another payment')||text.includes('Do not send another payment')?text:'Deposit request outcome is unknown. Check your history. Keep the original transaction hash and do not send another payment.')
+      fetchClientDeposits()
+    }finally{depositLock.current=false;setLoading(false)}
   }
 
   const copyPlatformWallet = () => {
@@ -353,10 +372,12 @@ export default function WalletDepositWithdrawPage() {
       </div>}
           {activeTab==='deposit' && user.role==='client' && <section className="min-w-0 rounded-xl bg-background text-foreground">
             <h2 className="text-xl font-bold">Deposit TRX (TRON)</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Send native TRX only on the TRON network. Your wallet is valued in USD at the current TRX rate. Submit the exact transfer details for verification before wallet credit.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Native TRX only on the TRON network. Your wallet is valued in USD at the current TRX rate. Send a transfer only when the Company receiving address is available in this account; submit the exact transfer details for verification before wallet credit.</p>
             <div className="mt-5 rounded-lg border border-slate-700 p-4">
               <p className="text-xs text-muted-foreground">Company TRON wallet</p>
-              <p className="mt-2 break-all font-mono text-sm">{companyTrxWallet||'Company TRX funding is unavailable until payment authorization and receiving wallet are confirmed. Do not send payment.'}</p>
+              <p role="status" className="mt-2 break-all font-mono text-sm">{clientFundingState==='ready'?companyTrxWallet:clientFundingState==='loading'?'Checking authorized receiving instructions…':clientFundingState==='blocked'?'Company TRX funding is disabled until payment authorization and receiving wallet ownership are verified. Do not send payment.':'Unable to confirm deposit availability. Do not send payment until the receiving address is confirmed.'}</p>
+              {clientFundingState!=='ready'&&<Button type="button" variant="outline" className="mt-3" onClick={()=>setFundingRetry(n=>n+1)} disabled={clientFundingState==='loading'}>Refresh deposit availability</Button>}
+              {clientFundingState!=='ready'&&<p className="mt-3 text-xs text-muted-foreground">If you already transferred TRX, keep the original transaction hash and contact Administrations for reconciliation. Do not send another payment.</p>}
               {companyTrxWallet&&<Button type="button" variant="outline" className="mt-3 gap-2" onClick={copyPlatformWallet}><Copy className="h-4 w-4"/>Copy address</Button>}
             </div>
             <div className="mt-5 grid gap-4">
@@ -364,7 +385,7 @@ export default function WalletDepositWithdrawPage() {
               {Number(amount)>0&&<p className="text-sm text-muted-foreground">Current USD equivalent: {usd(Number(amount))}</p>}
               <label className="grid min-w-0 gap-2 text-sm font-semibold">TRON transaction hash<input className={withdrawalFields} type="text" value={depositTxHash} onChange={e=>setDepositTxHash(e.target.value)} maxLength={64} autoCapitalize="none" autoCorrect="off" spellCheck={false}/></label>
               {message&&<p role="status" className="rounded-lg border border-slate-600 p-3 text-sm">{message}</p>}
-              <Button type="button" disabled={loading||!companyTrxWallet||!amount||!depositTxHash} onClick={()=>void handleTronDeposit()}>{loading?'Submitting…':'Submit TRX deposit for verification'}</Button>
+              <Button type="button" disabled={loading||clientFundingState!=='ready'||!companyTrxWallet||!amount||!depositTxHash} onClick={()=>void handleTronDeposit()}>{loading?'Submitting…':'Submit TRX deposit for verification'}</Button>
             </div>
           </section>}
           {activeTab === 'withdraw' && withdrawalFace}
