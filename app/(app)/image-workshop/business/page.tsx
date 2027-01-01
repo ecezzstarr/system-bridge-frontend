@@ -172,7 +172,7 @@ export default function WeaveBrandingBusinessStarter(){
         <div className="space-y-4 rounded-3xl border border-white/10 bg-[#102033] p-4 sm:p-6">
           <h2 className="text-xl font-bold">Example advertising image</h2>
           {preview&&<img src={preview} alt={sample?.name+' licensed-image example'} className="max-h-[60vh] w-full rounded-xl border border-white/15 object-contain"/>}
-          <p className="text-xs leading-5 text-slate-300">Watermarked example only. Customize and pay the displayed System Switch license fee before commercial delivery. No provider API.</p>
+          <p className="text-xs leading-5 text-slate-300">Watermarked example only. Customize and pay the displayed TRX license fee before commercial delivery. No provider API.</p>
           <h3 className="text-lg font-bold">Advertising message</h3>
           <pre className="whitespace-pre-wrap rounded-xl bg-[#071622] p-4 text-sm leading-6 text-slate-200">{proposedAd||'Save a real business offer to prepare customer-facing advertising text.'}</pre>
           <button className={btn} type="button" disabled={!proposedAd} onClick={()=>void copy(proposedAd)}><Copy size={16}/>Copy advertising text</button>

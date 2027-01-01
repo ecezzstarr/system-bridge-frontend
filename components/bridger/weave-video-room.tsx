@@ -400,7 +400,7 @@ export default function WeaveVideoRoom({callId,role,guestAccess,inviteLink,onClo
       const response=await fetch('/api/hope/video-filters',{cache:'no-store',headers:getAuthHeaders()})
       const data=await response.json().catch(()=>({}))
       if(!response.ok||!Array.isArray(data.owned)||!data.owned.includes(filter.id)){
-        throw new Error('Purchase this System Switch effect before applying it to a call.')
+        throw new Error('Purchase this TRX effect before applying it to a call.')
       }
     }
     const previous=selectedFilterRef.current
@@ -510,6 +510,6 @@ export default function WeaveVideoRoom({callId,role,guestAccess,inviteLink,onClo
     {!ended&&<button onClick={()=>void endCall()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#9a3232] px-4 font-semibold text-white"><PhoneOff className="h-5 w-5"/> End call</button>}
     {error&&<p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
     {relayReady===false&&<p className="text-xs leading-5 text-[#76582d]">Network limitation: WEAVE TURN relay is not configured. Some mobile networks will not connect until Administrations adds TURN service.</p>}
-    <p className="flex items-start gap-2 text-xs leading-5 text-[#5d6a6e]"><ShieldCheck size={16} className="mt-0.5 shrink-0"/> Call media is encrypted by WebRTC and is not recorded by this feature. The link is private, but anyone holding an unused invitation can join. AI is not part of this video call. Basic calling is free; optional Studio effects and packages require a separately confirmed System Switch purchase.</p>
+    <p className="flex items-start gap-2 text-xs leading-5 text-[#5d6a6e]"><ShieldCheck size={16} className="mt-0.5 shrink-0"/> Call media is encrypted by WebRTC and is not recorded by this feature. The link is private, but anyone holding an unused invitation can join. AI is not part of this video call. Basic calling is free; optional Studio effects and packages require a separately confirmed TRX purchase.</p>
   </section>
 }

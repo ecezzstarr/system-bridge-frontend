@@ -211,7 +211,7 @@ export default function AgentCreativeStudio() {
           <ImagePlus className="h-5 w-5 text-amber-200" />Use a real product, location, work or customer photo
           <input type="file" className="hidden" accept="image/*" onChange={selectPhoto} />
         </label>
-        <p className="text-xs leading-5 text-slate-400">Choose Product photo, Portrait or Minimal for new real-photo layouts. The image is composed locally on your device; this layout tool does not generate new AI imagery, upload the photo, or deduct System Switch. Use photos you have permission to publish.</p>
+        <p className="text-xs leading-5 text-slate-400">Choose Product photo, Portrait or Minimal for new real-photo layouts. The image is composed locally on your device; this layout tool does not generate new AI imagery, upload the photo, or deduct TRX. Use photos you have permission to publish.</p>
         <button onClick={saveImage} disabled={!ready} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-200 px-4 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">
           <Download className="h-5 w-5" />SAVE HIGH-RESOLUTION PNG · FREE
         </button>

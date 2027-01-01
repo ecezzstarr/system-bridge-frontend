@@ -376,7 +376,7 @@ export async function POST(request: NextRequest) {
     await notifyAdministrationsActivity({
       event:'staff_registration',eventId:userId,
       title:role==='agent'?'New Agent registered':'New Bridger registered',
-      content:name+' entered WEAVE as '+role+' using an authorized Entry Ticket'+(registrationLoanValue>0?' with a recorded negative System Switch entry-loan balance.':' with verified entry. ')+' Open the company movement register for this new position.',
+      content:name+' entered WEAVE as '+role+' using an authorized Entry Ticket'+(registrationLoanValue>0?' with a recorded negative TRX entry-loan balance.':' with verified entry. ')+' Open the company movement register for this new position.',
       adminPath:'/admin/company-movement',actorId:userId,actorName:name,
     })
 

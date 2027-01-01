@@ -38,7 +38,7 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
     ['Standard','180–3,000 TRX','$45.00–$750.00 USD','Buy Standard File Folder','/file-folder?tier=standard','standard'],
     ['Pro','Negotiated quote','$1,625.00 USD','Ask about a Pro offer','/support','pro'],
     ['Premium','35,800 TRX','$8,950.00 USD','Continue to Premium checkout','/file-folder?tier=premium','premium'],
-    ['Plus','60,000 System Switch','$14,900.50 USD','View Plus quote requirements','/file-folder?tier=plus','plus'],
+    ['Plus','59,602 TRX','$14,900.50 USD','View Plus quote requirements','/file-folder?tier=plus','plus'],
    ]
    for(const [name,price,estimate,action,href,tier] of matrix){
     await chooser.getByRole('button',{name,exact:true}).click()

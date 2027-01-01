@@ -22,7 +22,7 @@ assert.ok(auth.includes("role:'legion'")&&auth.includes('baseRole:user.role'),'A
 assert.ok(lifestyle.includes('title="LEGION"')&&lifestyle.includes('exclusive employment'),'Lifestyle catalog exposes Legion as Client enterprise employment')
 assert.ok(legionPage.includes('Apply to be Legion')&&legionPage.includes('Accept exclusive Legion employment'),'Eligible Agents and Bridgers can apply or accept Client invitations')
 assert.ok(legionPage.includes('Agents and Bridgers qualify through the one-time Agentic-Bridger purchase'),'Both staff roles see the shared eligibility rule')
-assert.ok(legionApi.includes("['agent','bridger'].includes(baseRole)")&&legionApi.includes('Attain Agentic-Bridger once for 11 System Switch'),'Legion applies shared access only to Agent and Bridger roles')
+assert.ok(legionApi.includes("['agent','bridger'].includes(baseRole)")&&legionApi.includes('Attain Agentic-Bridger once for 11 TRX'),'Legion applies shared access only to Agent and Bridger roles')
 assert.ok(clientMarket.includes("u.role IN ('agent','bridger')")&&clientMarket.includes("EXISTS(SELECT 1 FROM bridger_agentic_purchases abp WHERE abp.user_id=u.id)"),'Client recruitment requires paid access for both staff roles')
 assert.ok(clientMarket.includes("getAgenticBridgerPurchase(String(application.applicant_user_id))")&&clientMarket.includes('The applicant must own Agentic-Bridger'),'Client acceptance checks current ownership for either staff role')
 assert.ok(clientRecruitment.includes('Search available people')&&clientRecruitment.includes('Offer employment terms'),'Client Legion Quarter has search and bilateral employment offer controls')

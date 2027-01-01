@@ -13,7 +13,7 @@ export const FLAME_OF_HOPE_PRODUCTS = [
 export type HopeRewardId = typeof FLAME_OF_HOPE_PRODUCTS[number]['id']
 
 export function foodThreshold(priceNgn:number,rateNgnPerSystemSwitch:number) {
-  if (!Number.isFinite(rateNgnPerSystemSwitch) || rateNgnPerSystemSwitch <= 0)throw new Error('System Switch reference price unavailable')
+  if (!Number.isFinite(rateNgnPerSystemSwitch) || rateNgnPerSystemSwitch <= 0)throw new Error('TRX reference price unavailable')
   if (!Number.isFinite(priceNgn) || priceNgn <= 0)throw new Error('Food price unavailable')
   // Round *up* to six units of account, never round a qualification shortfall away.
   return Math.ceil(((priceNgn * 5) / rateNgnPerSystemSwitch) * 1_000_000) / 1_000_000

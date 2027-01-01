@@ -29,3 +29,21 @@ Compatibility keys and table columns such as FLAME_COIN, flameCoinBalance,
 amount_flame_coin and balance_trx are retained; they do not represent a new token.
 A Weave wallet credit is a recorded company liability, not an on-chain transfer.
 Withdrawals are requests until external payout is confirmed.
+
+
+## Platform-wide display alignment
+
+System Switch remains the product, gate, and app name. Do not use it as
+a monetary unit. Use TRX for the recorded number of wallet units, live USD
+equivalents where the existing verified quote is available, and the real
+currency of a separately denominated contract or transfer (including NGN,
+GBP and USDT). Never label a recorded USDT amount as USD. Older receipt and
+wallet labels are normalized only at the point of display; the original
+transaction, quote, ledger currency, reference and acceptance version remain
+unaltered. Current terms clarify the legacy denomination without changing
+the agreed amounts or obligations.
+
+Plus is not quoted at 60,000 TRX: 60,000 is the assigned product entitlement
+value, while 59,602 TRX and 20,000 USDT are separate fixed package references.
+A displayed reference is not an instruction to pay or a live exchange quote.
+Do not change purchase or verification logic in a wording-only update.

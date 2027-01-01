@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, ArrowDownLeft, Lock, Unlock } from 'lucide-react'
 import { useUsdValue } from '@/components/usd-value'
-import { displayCurrencyName } from '@/lib/flame-coin'
+import { displayCurrencyName, displayMonetaryWording } from '@/lib/flame-coin'
 import { cn } from '@/lib/utils'
 
 export interface TransactionItemProps {
@@ -43,7 +43,7 @@ export function TransactionItem({ type, amount, currency, description, date, bal
         </div>
         <div>
           <p className="font-medium capitalize">{type.replace(/_/g, ' ')}</p>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="text-sm text-muted-foreground">{legacy ? displayMonetaryWording(description) : description}</p>
         </div>
       </div>
       <div className="text-right">

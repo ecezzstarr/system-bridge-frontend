@@ -74,7 +74,7 @@ export function Loop1AgentLoginAd({ open, onOpenChange, onOpenContinuance }: Pro
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Prospect Purchase Return</p>
                 <p className="mt-2 text-6xl font-black text-emerald-300">30%</p>
                 <p className="mt-2 text-sm leading-6 text-slate-300">
-                  Credited as System Switch when the eligible Prospect-package purchase is completed.
+                  Credited as TRX when the eligible Prospect-package purchase is completed.
                 </p>
               </div>
             </div>

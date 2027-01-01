@@ -11,7 +11,7 @@ export type DoorPaymentResult = {
 
 let schemaReady:Promise<void>|null=null
 
-/** Every settlement is a transfer of already funded System Switch, never a mint.
+/** Every settlement is a transfer of already funded TRX, never a mint.
  * Legacy 'received' order status is not proof: only a settlement row proves
  * the money moved to the Client's Main Wallet.
  */
@@ -86,7 +86,7 @@ export async function settleCustomerDoorPayment(input:{
     if(!input.adminId || input.adminId!==input.fundingUserId
       ||!input.verifiedReference ||input.verifiedReference.trim().length<8
       || !validFlameAmount(input.creditedFlameCoin)){
-      return {success:false,error:'Verified WEAVE funds, valid external reference and credited System Switch amount are required',status:400}
+      return {success:false,error:'Verified WEAVE funds, valid external reference and credited TRX amount are required',status:400}
     }
   }
   await ensureCustomerDoorSettlementSchema()
@@ -141,7 +141,7 @@ export async function settleCustomerDoorPayment(input:{
     const internal=input.source==='weave_wallet'
     if(internal && !['FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'].includes(currency)){
       await conn.query('ROLLBACK')
-      return {success:false,error:'This offer is not priced in System Switch; select verified external payment instead',status:409}
+      return {success:false,error:'This offer is not priced in TRX; select verified external payment instead',status:409}
     }
     if(order.client_id===input.fundingUserId){
       await conn.query('ROLLBACK')
@@ -237,7 +237,7 @@ export async function settleCustomerDoorPayment(input:{
       INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
       VALUES ($1::uuid,'customer_door_payment','Customer Door sale credited',
        $2,'WEAVE Customer Door','/client/system-switch#business')
-    `,[order.client_id,'Order '+order.id+' paid. '+flame+' System Switch credited to your Main Client Wallet. Receipt '+receiptNumber])
+    `,[order.client_id,'Order '+order.id+' paid. '+flame+' TRX credited to your Main Client Wallet. Receipt '+receiptNumber])
     await conn.query('COMMIT');committed=true
     return {success:true,orderId:order.id,clientId:order.client_id,settlementId,
       amountFlameCoin:flame,clientBalanceAfter:balanceAfter,receiptNumber}

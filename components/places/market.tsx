@@ -11,7 +11,7 @@ export default function MarketPlace() {
       {/* Header */}
       <div className="mb-4">
         <h1 className="text-xl font-bold text-white mb-1">Marketplace</h1>
-        <p className="text-xs text-slate-400">Buy and sell digital assets with System Switch</p>
+        <p className="text-xs text-slate-400">Buy and sell digital assets with TRX</p>
       </div>
 
       {/* Market Grid - Mobile optimized */}

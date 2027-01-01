@@ -3,7 +3,7 @@ import { issueWeaveReceipt } from '@/lib/weave-receipts'
 import { WORLD_RULES } from '@/lib/world/constants'
 
 // A Bridger keeps their normal position without any recurring subscription.
-// A single 11 System Switch payment attains Agentic-Bridger permanently.
+// A single 11 TRX payment attains Agentic-Bridger permanently.
 // Attainment enables Lifestyle access but does not appoint anyone to employment.
 export const AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN = WORLD_RULES.AGENTIC_BRIDGER_ONE_TIME_FLAME_COIN
 

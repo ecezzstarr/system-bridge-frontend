@@ -4,7 +4,7 @@ import {SUNSHINE_BANK_PRODUCTS} from '@/lib/sunshine-bank-products'
 /**
  * Sunshine is an elective savings-and-work-continuity program, not an account
  * custodian. Users can enroll before reaching their savings target.
- * System Switch is an internal value unit, not a blockchain deposit or a bank.
+ * Weave wallet units are denominated in TRX; internal credit is not an on-chain deposit or a bank balance.
  */
 export const SUNSHINE_ENROLLMENT_TARGET_SS=1_000_000
 export const SUNSHINE_WITHDRAWAL_TARGET=2

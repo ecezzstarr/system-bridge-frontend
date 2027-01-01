@@ -1,4 +1,5 @@
 'use client'
+import { displayCurrencyName } from '@/lib/flame-coin'
 import Link from 'next/link'
 import {useCallback,useEffect,useState} from 'react'
 import {useAuth} from '@/lib/auth-provider'
@@ -7,7 +8,7 @@ type SupportCase={id:string;worker_id:string;manager_id:string;worker_name:strin
 type Message={id:string;message:string;author_id:string;author_name:string;created_at:string}
 type Workspace={cases:SupportCase[];managers:Person[];kinds:string[];team:Person[];candidates:Person[]}
 const money=(v:unknown)=>Number(v||0).toLocaleString('en-NG',{maximumFractionDigits:2})
-const purposeLabel=(p:string)=>p==='food_stock'?'Food stock (NGN)':p==='system_switch'?'System Switch credit':'Work guidance'
+const purposeLabel=(p:string)=>p==='food_stock'?'Food stock (NGN)':p==='system_switch'?'TRX credit':'Work guidance'
 export default function CompanySupportWorkspace(){
  const {user,token}=useAuth()
  const [state,setState]=useState<Workspace>({cases:[],managers:[],kinds:[],team:[],candidates:[]})
@@ -107,7 +108,7 @@ export default function CompanySupportWorkspace(){
    <p className="text-[10px] font-black uppercase tracking-[.18em] text-amber-200">Weave of Presence · A Time · Company work</p>
    <h1 className="mt-2 text-2xl font-black sm:text-3xl">Manager Support & Work Continuity</h1>
    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-200">Speak privately about a task that cannot be completed. Record the obstacle, agree on the next action, and follow an authorized advance through funding and verified recovery.</p>
-   <p className="mt-2 text-xs text-amber-100">System Switch is a restricted, recoverable internal credit funded by a real wallet for eligible Bridger Prospect Market purchases only. NGN food-stock support requires independently verified supplier funding. Nothing is automatically withdrawn from external customer or bank accounts.</p>
+   <p className="mt-2 text-xs text-amber-100">TRX-denominated support is a restricted, recoverable internal credit funded by a real wallet for eligible Bridger Prospect Market purchases only. NGN food-stock support requires independently verified supplier funding. Nothing is automatically withdrawn from external customer or bank accounts.</p>
   </header>
   {loading&&<p className="text-sm text-slate-300">Opening verified support assignments…</p>}
   {error&&<p role="alert" className="rounded-xl border border-rose-300/30 p-3 text-sm text-rose-200">{error}</p>}
@@ -120,10 +121,10 @@ export default function CompanySupportWorkspace(){
    </select></label>
    <label className="mt-3 block text-sm font-bold">Support category<select value={staffPurpose} onChange={event=>setStaffPurpose(event.target.value)} className="mt-2 w-full rounded-lg border border-white/20 bg-slate-900 p-3 text-sm">
       <option value="guidance">Private guidance · no money</option>
-      {staffRole==='bridger'&&<option value="system_switch">Restricted System Switch · Bridger Prospect Market</option>}
+      {staffRole==='bridger'&&<option value="system_switch">Restricted TRX · Bridger Prospect Market</option>}
       {staffRole==='agent'&&<option value="food_stock">NGN stock funding · Agent company food</option>}
     </select></label>
-    {staffPurpose!=='guidance'&&<label className="mt-3 block text-sm font-bold">Proposed funding amount ({staffPurpose==='food_stock'?'NGN':'System Switch'})<input type="number" min="0.000001" max="1000000" className="mt-2 w-full rounded-lg border border-white/20 bg-slate-900 p-3 text-sm" value={staffAmount} onChange={event=>setStaffAmount(event.target.value)}/></label>}
+    {staffPurpose!=='guidance'&&<label className="mt-3 block text-sm font-bold">Proposed funding amount ({staffPurpose==='food_stock'?'NGN':'TRX'})<input type="number" min="0.000001" max="1000000" className="mt-2 w-full rounded-lg border border-white/20 bg-slate-900 p-3 text-sm" value={staffAmount} onChange={event=>setStaffAmount(event.target.value)}/></label>}
     <label className="mt-3 block text-sm font-bold">Company task or customer reference<input value={staffReference} maxLength={200} onChange={event=>setStaffReference(event.target.value)} placeholder="Existing task, prospect or stock order reference" className="mt-2 w-full rounded-lg border border-white/20 bg-slate-900 p-3 text-sm"/></label>
     <label className="mt-3 block text-xs font-bold">Instruction, check-in or issue<textarea maxLength={1800} rows={3} className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" placeholder="What needs attention and what should the employee do next?" value={staffNote} onChange={e=>setStaffNote(e.target.value)}/></label>
    <button disabled={busy||!staffId||staffNote.trim().length<15||(staffPurpose!=='guidance'&&(!Number.isFinite(Number(staffAmount))||Number(staffAmount)<=0||Number(staffAmount)>1000000))} onClick={()=>void act('start_case',{workerId:staffId,description:staffNote,purpose:staffPurpose,amount:staffPurpose==='guidance'?0:Number(staffAmount),taskReference:staffReference})} className="mt-3 min-h-11 rounded-lg bg-cyan-300 px-4 text-xs font-black text-slate-950 disabled:opacity-40">Open private support case · no funds issued yet</button>
@@ -136,10 +137,10 @@ export default function CompanySupportWorkspace(){
      <option value="">Choose assigned manager</option>{state.managers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
     </select></label>
     <label className="text-xs font-bold">Support needed<select className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" value={purpose} onChange={e=>setPurpose(e.target.value)}>
-     <option value="guidance">Guidance · no money</option>{user?.role==='bridger'&&<option value="system_switch">Restricted System Switch · Prospect Market only</option>}{user?.role==='agent'&&<option value="food_stock">Company food stock · verified NGN</option>}
+     <option value="guidance">Guidance · no money</option>{user?.role==='bridger'&&<option value="system_switch">Restricted TRX · Prospect Market only</option>}{user?.role==='agent'&&<option value="food_stock">Company food stock · verified NGN</option>}
     </select></label>
     <label className="text-xs font-bold">Task or order reference<input className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" placeholder="Customer order, prospect or job ID" value={reference} onChange={e=>setReference(e.target.value)}/></label>
-    {purpose!=='guidance'&&<label className="text-xs font-bold">Requested amount ({purpose==='food_stock'?'₦':'System Switch'})<input type="number" min=".000001" step="any" className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" value={amount} onChange={e=>setAmount(e.target.value)}/></label>}
+    {purpose!=='guidance'&&<label className="text-xs font-bold">Requested amount ({purpose==='food_stock'?'₦':'TRX'})<input type="number" min=".000001" step="any" className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" value={amount} onChange={e=>setAmount(e.target.value)}/></label>}
    </div>
    <label className="mt-3 block text-xs font-bold">What needs help?<textarea rows={3} maxLength={1800} className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" placeholder="Explain the task, what you have already done and the obstacle." value={description} onChange={e=>setDescription(e.target.value)}/></label>
    <button disabled={busy||!managerId||description.trim().length<15} onClick={()=>void act('create',{managerId,purpose,description,taskReference:reference,amount:purpose==='guidance'?0:Number(amount)})} className="mt-3 min-h-11 rounded-lg bg-cyan-300 px-5 text-sm font-black text-slate-950 disabled:opacity-40">Send support request</button>
@@ -177,9 +178,9 @@ export default function CompanySupportWorkspace(){
      <p className="mt-1 text-xs text-slate-300">Manager: {active.manager_name} · Status: {active.status}</p>
      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-100">{active.description}</p>
      {active.task_reference&&<p className="mt-1 text-xs text-amber-200">Task reference: {active.task_reference}</p>}
-     <p className="mt-2 text-xs">Requested: {active.purpose==='guidance'?'Guidance':money(active.requested_amount)+(active.purpose==='food_stock'?' NGN':' System Switch')}</p>
+     <p className="mt-2 text-xs">Requested: {active.purpose==='guidance'?'Guidance':money(active.requested_amount)+(active.purpose==='food_stock'?' NGN':' TRX')}</p>
      {active.terms&&<div className="mt-3 rounded-lg border border-amber-200/25 p-3"><p className="text-xs font-black text-amber-100">Written support terms · {active.offered_amount?money(active.offered_amount):'Guidance only'}</p><p className="mt-2 whitespace-pre-wrap text-xs leading-5">{active.terms}</p></div>}
-     {active.principal!=null&&<div className="mt-3 space-y-1 text-sm font-bold text-cyan-100"><p>Committed support: {money(active.principal)} {active.currency}</p><p>Used: {money(active.spent)} · Repaid: {money(active.repaid)} · Outstanding: {money(due)}</p>{active.currency==='SYSTEM_SWITCH'&&<p>Restricted available for Prospect Market: {money(unused)}</p>}</div>}
+     {active.principal!=null&&<div className="mt-3 space-y-1 text-sm font-bold text-cyan-100"><p>Committed support: {money(active.principal)} {displayCurrencyName(active.currency)}</p><p>Used: {money(active.spent)} · Repaid: {money(active.repaid)} · Outstanding: {money(due)}</p>{active.currency==='SYSTEM_SWITCH'&&<p>Restricted available for Prospect Market: {money(unused)}</p>}</div>}
     </header>
     <div className="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/40 p-3">
      {messages.map(m=><div key={m.id} className={'rounded-lg border p-3 '+(m.author_id===user?.id?'border-cyan-200/30 bg-cyan-200/10':'border-white/10')}>
@@ -191,7 +192,7 @@ export default function CompanySupportWorkspace(){
     <button disabled={busy||message.trim().length<2} onClick={()=>void act('message',{message})} className="min-h-11 rounded-lg border border-cyan-200/50 px-5 text-sm font-bold disabled:opacity-40">Send private reply</button>
     {canOffer&&<div className="space-y-2 border-t border-white/15 pt-4">
      <h3 className="font-bold">Offer authorized support</h3>
-     {active.purpose!=='guidance'&&<label className="block text-xs">Principal ({active.purpose==='food_stock'?'NGN':'System Switch'})<input type="number" min=".000001" step="any" value={offerAmount} onChange={e=>setOfferAmount(e.target.value)} className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3"/></label>}
+     {active.purpose!=='guidance'&&<label className="block text-xs">Principal ({active.purpose==='food_stock'?'NGN':'TRX'})<input type="number" min=".000001" step="any" value={offerAmount} onChange={e=>setOfferAmount(e.target.value)} className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3"/></label>}
      <label className="block text-xs">Repayment and task agreement<textarea rows={4} maxLength={1600} value={terms} onChange={e=>setTerms(e.target.value)} className="mt-1 w-full rounded-lg border border-white/20 bg-slate-900 p-3" placeholder="State the supported service, principal, currency, zero-interest terms, recovery from eligible earnings, and dispute process."/></label>
      <button disabled={busy} onClick={()=>void act('offer',{amount:active.purpose==='guidance'?0:Number(offerAmount),terms})} className="min-h-11 rounded-lg bg-cyan-300 px-4 text-xs font-bold text-slate-950 disabled:opacity-40">Send offer for worker acceptance</button>
     </div>}
@@ -201,7 +202,7 @@ export default function CompanySupportWorkspace(){
      <div className="flex flex-wrap gap-2"><button onClick={()=>void act('accept',{consentToRecovery:active.purpose==='guidance'||acceptRecovery})} disabled={busy||(active.purpose!=='guidance'&&!acceptRecovery)} className="min-h-11 rounded-lg bg-emerald-300 px-4 text-xs font-black text-slate-950">Accept terms</button><button disabled={busy} onClick={()=>void act('decline')} className="min-h-11 rounded-lg border border-white/25 px-4 text-xs">Decline</button></div>
     </div>}
     {(isManager||isAdmin)&&active.status==='accepted'&&active.purpose==='system_switch'&&<div className="border-t border-white/15 pt-4">
-     <p className="text-xs text-amber-100">Funding reserves credit from your own funded System Switch wallet. It will be usable only for approved Prospect Market purchases, not as a withdrawable wallet deposit. Repayment begins after use.</p>
+     <p className="text-xs text-amber-100">Funding reserves credit from your own funded TRX wallet. It will be usable only for approved Prospect Market purchases, not as a withdrawable wallet deposit. Repayment begins after use.</p>
      <button onClick={()=>void act('fund')} disabled={busy} className="mt-2 min-h-11 rounded-lg bg-amber-200 px-4 text-xs font-black text-slate-950">Fund accepted advance from my wallet</button>
     </div>}
     {(isManager||isAdmin)&&active.currency==='SYSTEM_SWITCH'&&unused>0&&<button disabled={busy} onClick={()=>void act('refund_unused')} className="min-h-11 rounded-lg border border-amber-200/35 px-4 text-xs text-amber-100">Return unused reserved support to the funder</button>}

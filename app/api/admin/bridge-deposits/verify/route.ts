@@ -195,7 +195,7 @@ async function verifyBridgeRadiancePurchase({
       await notifyUser(String(purchase.bridger_id), {
         type: 'client_deposit_rejected',
         title: 'Public movement File Folder payment rejected',
-        content: `Administrations rejected ${purchase.buyer_name || purchase.buyer_email || 'a Prospect'}'s ${Number(purchase.amount_trx).toLocaleString()} System Switch File Folder payment. No File Number was issued.`,
+        content: `Administrations rejected ${purchase.buyer_name || purchase.buyer_email || 'a Prospect'}'s ${Number(purchase.amount_trx).toLocaleString()} TRX File Folder payment. No File Number was issued.`,
         link: '/bridger/presence',
         fromUserId: admin.id,
         fromUserName: 'WEAVE Administrations',
@@ -314,7 +314,7 @@ async function verifyBridgeRadiancePurchase({
     await notifyUser(bridgerId, {
       type: 'client_deposit_approved',
       title: 'Public movement Client crossed',
-      content: `Administrations approved ${prospectName}'s ${Number(confirmed.amount_trx).toLocaleString()} System Switch ${tierLabel} File Folder. File Number ${fileNumber} was issued.`,
+      content: `Administrations approved ${prospectName}'s ${Number(confirmed.amount_trx).toLocaleString()} TRX ${tierLabel} File Folder. File Number ${fileNumber} was issued.`,
       link: '/bridger/presence',
       fromUserId: admin.id,
       fromUserName: 'WEAVE Administrations',

@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 import type { AuthUser } from '@/lib/auth-api'
 
 /** Company Support: assigned, auditable human conversations and funded advances.
- * System Switch is an internal ledger unit, not a publicly traded cryptoasset.
+ * Weave records wallet liabilities in TRX units; internal credits are not on-chain transfers.
  * Naira stock aid is tracked separately; off-platform customer payments are
  * NEVER treated as automatic repayments.
  */
@@ -226,7 +226,7 @@ export async function recoverSupportAdvanceFromEarning(db:PoolClient,workerId:st
   }
   return recovered
 }
-/** Apply only an approved, fully funded System Switch reserve to an eligible
+/** Apply only an approved, fully funded TRX reserve to an eligible
  * Prospect Market purchase. Caller owns a SQL transaction and locks the
  * market package before this call. No general wallet spending is authorized.
  */
@@ -243,7 +243,7 @@ export async function consumeProspectSupport(db:PoolClient,workerId:string,price
  if(!advance)return null
  await db.query('UPDATE weave_company_support_advances SET spent=spent+$2,updated_at=now() WHERE id=$1::uuid',[advance.id,price])
  await db.query(`INSERT INTO weave_company_support_messages(case_id,author_id,message)
-   VALUES($1::uuid,$2::uuid,$3)`,[advance.case_id,workerId,'Used '+price+' System Switch from funded work support on prospect package '+sourceId])
+   VALUES($1::uuid,$2::uuid,$3)`,[advance.case_id,workerId,'Used '+price+' TRX from funded work support on prospect package '+sourceId])
  return {advanceId:String(advance.id),caseId:String(advance.case_id),price}
 }
 export {uuid}

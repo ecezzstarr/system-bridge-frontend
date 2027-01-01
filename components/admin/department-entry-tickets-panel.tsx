@@ -106,7 +106,7 @@ export function DepartmentEntryTicketsPanel() {
           </div>
 
           <p className="mt-3 text-sm font-bold text-white">
-            {ticket.price_usd != null ? '$'+Number(ticket.price_usd).toFixed(2)+' USD' : Number(ticket.price_flame_coin).toLocaleString()+' System Switch'} · ₦{Number(ticket.amount_ngn).toLocaleString()}
+            {ticket.price_usd != null ? '$'+Number(ticket.price_usd).toFixed(2)+' USD' : Number(ticket.price_flame_coin).toLocaleString()+' TRX'} · ₦{Number(ticket.amount_ngn).toLocaleString()}
           </p>
 
           <div className="mt-2 space-y-1 text-xs text-slate-400">

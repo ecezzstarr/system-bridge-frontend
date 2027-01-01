@@ -15,7 +15,7 @@ type Case={
 type DepartmentNotice={type:string;title:string;content:string;link:string;created_at:string}
 type State={support:Case[];creditReleaseEnabled:boolean;managerCanReview:boolean;
   departmentNotices?:DepartmentNotice[];departmentLabels?:string[]}
-const switchFmt=(v:number)=>Number(v||0).toLocaleString('en-NG',{maximumFractionDigits:6})+' System Switch'
+const switchFmt=(v:number)=>Number(v||0).toLocaleString('en-NG',{maximumFractionDigits:6})+' TRX'
 const naira=(v:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(v)
 
 export function SunshineAdvanceDesk({enrolled,managerId}:{enrolled:boolean;managerId:string|null}){
@@ -55,7 +55,7 @@ export function SunshineAdvanceDesk({enrolled,managerId}:{enrolled:boolean;manag
       const d=await r.json()
       if(!r.ok)throw new Error(d.error||'Sunshine request not accepted')
       setNotice(action==='request'?'Interest-linked support request recorded; no money has yet been issued.':
-        action==='fund'?'Funded System Switch credited from manager wallet.':
+        action==='fund'?'Funded TRX credited from manager wallet.':
         action==='repay'?'Repayment verified in the company ledger.':'Sunshine finance status updated.')
       setConfirmed(false)
       await refresh()
@@ -71,13 +71,13 @@ export function SunshineAdvanceDesk({enrolled,managerId}:{enrolled:boolean;manag
     <h2 className="text-2xl font-bold">Sunshine · Interest-backed work support</h2>
     <p className="mt-2 max-w-4xl text-sm leading-7 text-slate-200">
       An authorized Regional Manager may advance up to 70% of independently verified daily, monthly or annual net bank interest.
-      After the bank credits that interest, the original System Switch advance is returned to the funder,
-      and Weave receives 10% of the verified interest in System Switch. The remaining 20% is the user's interest
+      After the bank credits that interest, the original TRX advance is returned to the funder,
+      and Weave receives 10% of the verified interest in TRX. The remaining 20% is the user's interest
       before exchange movements or separate withdrawal charges. The 10% share of bank interest equals approximately 14.29% of the 70% amount advanced per interest period, so daily financing may be especially costly. No bank funds are held or automatically debited by Weave.
     </p>
     <p className="mt-2 text-xs leading-6 text-amber-100">
       This is a credit contract, not free earnings. Quotes are calculated from a live NGN/TRX rate,
-      but internal System Switch credit is distinct from cash. Every funded advance requires independently
+      but internal TRX credit is distinct from cash. Every funded advance requires independently
       verified bank interest, explicit acceptance, sufficient funded manager balance, approved company
       treasury, and active lending authorization. Funding is disabled until those conditions are met.
     </p>
@@ -179,7 +179,7 @@ export function SunshineAdvanceDesk({enrolled,managerId}:{enrolled:boolean;manag
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Support · {c.interestPeriod} interest{c.workerName?' · '+c.workerName:''}</h3>
             <span className="rounded-full border border-amber-200/30 px-3 py-1 text-xs font-semibold text-amber-100">{c.status.replaceAll('_',' ')}</span></div>
           <p className="mt-2 text-sm text-amber-100">Requested Weave purchase: <strong>{c.purchaseDetail||"Product not specified"}</strong> · {c.purchaseKind?.replaceAll("_"," ")||"Weave product"}. This request is not itself proof of a completed order.</p>
-          <p className="mt-2 text-sm text-slate-300">Verified-interest basis: {naira(c.expectedNetInterestNgn)} · Recorded rate: ₦{c.rateNgnPerSwitch.toLocaleString('en-NG')} / System Switch</p>
+          <p className="mt-2 text-sm text-slate-300">Verified-interest basis: {naira(c.expectedNetInterestNgn)} · Recorded rate: ₦{c.rateNgnPerSwitch.toLocaleString('en-NG')} / TRX</p>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[['Bank interest value',c.bankInterestSwitch],['70% support',c.advanceSwitch],['Weave 10% share',c.companyFeeSwitch],['Total repayment',c.totalRepaymentSwitch]].map(([label,value])=>
               <div key={String(label)} className="rounded-lg border border-white/10 p-3">
@@ -203,7 +203,7 @@ export function SunshineAdvanceDesk({enrolled,managerId}:{enrolled:boolean;manag
           {isAssignedManager&&c.status==='terms_accepted'&&<button type="button"
             disabled={busy||!data.creditReleaseEnabled} onClick={()=>void act('fund',{id:c.id})}
             className="mt-4 min-h-11 rounded-lg border border-amber-200/40 px-4 py-2 text-sm font-bold text-amber-100 disabled:opacity-40">
-            Fund from my verified System Switch wallet
+            Fund from my verified TRX wallet
           </button>}
           {adminReview&&c.status==='funded'&&<div className="mt-4">
             <p className="text-xs text-slate-300">Verify the bank actually credited the interest; otherwise do not mark payment due.</p>
@@ -227,7 +227,7 @@ export function SunshineAdvanceDesk({enrolled,managerId}:{enrolled:boolean;manag
     </div>
     <div className="mt-5 flex flex-wrap gap-3 text-sm text-cyan-200">
       <Link href="/weave/lifestyles/support">Open company work assistance</Link>
-      <Link href="/wallet">View System Switch wallet and withdrawal requirements</Link>
+      <Link href="/wallet">View TRX wallet and withdrawal requirements</Link>
     </div>
   </section>
 }

@@ -91,7 +91,7 @@ export async function POST(request:NextRequest){
      (purpose==='system_switch'&&workerRole!=='bridger')||
      !Number.isFinite(amount)||(purpose==='guidance'&&amount!==0)||
      (purpose!=='guidance'&&(amount<=0||amount>1000000)))
-    return fail('Choose guidance, Bridger prospect-work System Switch, or Agent food-stock support with a valid amount',422)
+    return fail('Choose guidance, Bridger prospect-work TRX, or Agent food-stock support with a valid amount',422)
    const created=await db.query(`INSERT INTO weave_company_support_cases(worker_id,manager_id,purpose,description,task_reference,requested_amount)
      VALUES($1::uuid,$2::uuid,$3,$4,$5,$6) RETURNING *`,
      [workerId,user.id,purpose,description,taskReference||null,amount])
@@ -108,7 +108,7 @@ export async function POST(request:NextRequest){
    if(!uuid(managerId)||!(await managerAssignedTo(user.id,managerId)))return fail('Choose your assigned active manager',403)
    if(!['guidance','system_switch','food_stock'].includes(purpose)||description.length<15)return fail('Describe the obstacle and support type')
    if((purpose==='system_switch'&&user.role!=='bridger')||(purpose==='food_stock'&&user.role!=='agent'))
-     return fail('System Switch advance is for assigned Bridger Prospect work; NGN food-stock support is for verified Agents. Other services require guidance until a restricted funding workflow is approved.',422)
+     return fail('TRX advance is for assigned Bridger Prospect work; NGN food-stock support is for verified Agents. Other services require guidance until a restricted funding workflow is approved.',422)
    if(!Number.isFinite(amount)||amount<0||(purpose==='guidance'&&amount!==0)
      ||(purpose!=='guidance'&&(amount<=0||amount>1000000)))return fail('Enter a valid amount for the requested support')
    const created=await db.query(`INSERT INTO weave_company_support_cases(worker_id,manager_id,purpose,description,task_reference,requested_amount)
@@ -140,7 +140,7 @@ export async function POST(request:NextRequest){
    if(item.status!=='open')return fail('Only open cases can be offered support',409)
    const amount=Number(body.amount||0),terms=limitText(body.terms,1600)
    const recoveryDisclosure=item.purpose==='system_switch'
-     ?'INTERNAL SYSTEM SWITCH CREDIT: The agreed amount is reserved from the funder wallet for eligible Prospect Market purchases only. Unused reserves can be returned to the funder. On verified use, the worker owes only the amount actually spent. Up to the full amount of each future eligible platform commission or referral earning may automatically repay the outstanding used principal, until paid. No interest; no unrelated wallet deposits, salary, external customer receipts or third-party funds are collected.'
+     ?'INTERNAL TRX CREDIT: The agreed amount is reserved from the funder wallet for eligible Prospect Market purchases only. Unused reserves can be returned to the funder. On verified use, the worker owes only the amount actually spent. Up to the full amount of each future eligible platform commission or referral earning may automatically repay the outstanding used principal, until paid. No interest; no unrelated wallet deposits, salary, external customer receipts or third-party funds are collected.'
      :item.purpose==='food_stock'
        ?'REAL NGN STOCK SUPPORT: A support offer is not proof of funding. Administrations must independently verify actual supplier funding before any stock advance is active. Platform wallet earnings are not converted or seized for NGN repayment. Repayments require separately verified real-world money received, with an auditable reference. No automatic access to external bank accounts or customer cash.'
        :'Guidance only: No money is advanced or repayable.'
@@ -168,7 +168,7 @@ export async function POST(request:NextRequest){
   }
   if(action==='fund'){
    if(!manager&&!admin)return fail('Only the approved manager or Administrations can provide verified funding',403)
-   if(item.purpose!=='system_switch')return fail('Only System Switch ledger credits can be funded by wallet transfer. Stock needs independently verified real-world funding.',422)
+   if(item.purpose!=='system_switch')return fail('Only TRX ledger credits can be funded by wallet transfer. Stock needs independently verified real-world funding.',422)
    const conn=await db.connect()
    try{
     await conn.query('BEGIN')
@@ -177,7 +177,7 @@ export async function POST(request:NextRequest){
     if(current?.status!=='accepted'||!current.accepted_at)throw new Error('The worker must accept the offer before funding')
     const amount=Number(current.offered_amount)
     if(amount<=0)throw new Error('Invalid agreed principal')
-    // The funder pays from their existing, funded System Switch wallet.
+    // The funder pays from their existing, funded TRX wallet.
     // Nobody may mint platform credits or debit a third party.
     const wallets=await conn.query(`SELECT id,user_id,balance_trx FROM wallets
       WHERE user_id=ANY($1::uuid[]) AND is_primary=true ORDER BY user_id FOR UPDATE`,[[user.id,current.worker_id]])
@@ -193,7 +193,7 @@ export async function POST(request:NextRequest){
        JSON.stringify({commerce_type:'company_support_reserve',case_id:caseId,reference})])
     await conn.query("UPDATE weave_company_support_cases SET status='funded',funded_at=now(),funding_reference=$2,updated_at=now() WHERE id=$1::uuid",[caseId,reference])
     await conn.query('COMMIT')
-    await notifySupport(current.worker_id,'Restricted work credit funded','Your manager funded a restricted System Switch reserve for eligible prospect purchases. Repayment begins only when support is used.')
+    await notifySupport(current.worker_id,'Restricted work credit funded','Your manager funded a restricted TRX reserve for eligible prospect purchases. Repayment begins only when support is used.')
     return ok({funded:true,amount,reference})
    }catch(e){await conn.query('ROLLBACK').catch(()=>{});return fail(e instanceof Error?e.message:'Funding failed',409)}
    finally{conn.release()}
@@ -246,7 +246,7 @@ export async function POST(request:NextRequest){
     await conn.query('BEGIN')
     const rec=await conn.query("SELECT * FROM weave_company_support_advances WHERE case_id=$1::uuid AND currency='SYSTEM_SWITCH' AND status='active' FOR UPDATE",[caseId])
     const a=rec.rows[0]
-    if(!a)throw new Error('There is no funded System Switch reserve to release')
+    if(!a)throw new Error('There is no funded TRX reserve to release')
     if(!admin&&String(a.funder_id)!==user.id)throw new Error('Only the original funder or Administrations can return this reserve')
     const unused=Number(a.principal)-Number(a.spent)-Number(a.refunded)
     if(unused<=0)throw new Error('No unused reserved credit remains')

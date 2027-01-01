@@ -130,7 +130,7 @@ export default function ClientBuildCatalogAdminPage() {
           <ShoppingBag className="h-5 w-5 text-emerald-300" />
           <h2 className="text-xl font-black">Build Market components</h2>
         </div>
-        <p className="mt-2 text-base text-slate-400">These are the things Clients spend System Switch on before starting builds.</p>
+        <p className="mt-2 text-base text-slate-400">These are the things Clients spend TRX on before starting builds.</p>
 
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           {items.map((item, index) => (

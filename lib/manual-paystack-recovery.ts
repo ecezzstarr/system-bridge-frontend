@@ -68,7 +68,7 @@ export async function manualCreditStuckPaystack(input: ManualPaystackInput) {
       refuse('This deposit is already processed. Refresh the page; no second credit is permitted.')
     }
     if (!['admin','agent','bridger','client'].includes(String(deposit.owner_role))) {
-      refuse('This account is not eligible for a System Switch wallet deposit.')
+      refuse('This account is not eligible for a TRX wallet deposit.')
     }
     const amountNgn = Number(deposit.amount_usd)
     const flameCoin = Number(deposit.amount_trx)
@@ -160,14 +160,14 @@ export async function manualCreditStuckPaystack(input: ManualPaystackInput) {
           type:'deposit_approved',
           title:'Administrations confirmed your Paystack payment',
           content:'Your ₦'+n.amountNgn.toLocaleString()+' payment was manually confirmed and '
-            +n.flameCoin.toLocaleString()+' System Switch credited to your Weave wallet.',
+            +n.flameCoin.toLocaleString()+' TRX credited to your Weave wallet.',
           link:'/wallet/deposit-withdraw',fromUserName:'WEAVE Administrations',
         }),
         notifyAdministrators({
           type:'paystack_manual_credit_audit',
           title:'Paystack manual approval credited · '+n.role,
           content:n.ownerName+' · ₦'+n.amountNgn.toLocaleString()
-            +' · '+n.flameCoin.toLocaleString()+' System Switch. '
+            +' · '+n.flameCoin.toLocaleString()+' TRX. '
             +'Reference '+n.reference+'. Deposit '+n.depositId
             +'. Approved by Administrations '+input.adminId+'.',
           link:'/admin/control-center#deposits',fromUserName:'WEAVE Finance',

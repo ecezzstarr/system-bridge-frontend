@@ -13,6 +13,6 @@ export async function GET(request: NextRequest) {
     layer: 'WEAVE Lifestyle',
     entitlement: access.source,
     separateLifestyleCharge: false,
-    rule: ['agent','bridger'].includes(access.role) ? 'Agents and Bridgers have no recurring subscription. Agentic-Bridger costs 11 System Switch once and permanently opens eligible Lifestyle jobs.' : 'WEAVE position rules determine Lifestyle access.',
+    rule: ['agent','bridger'].includes(access.role) ? 'Agents and Bridgers have no recurring subscription. Agentic-Bridger costs 11 TRX once and permanently opens eligible Lifestyle jobs.' : 'WEAVE position rules determine Lifestyle access.',
   })
 }

@@ -13,8 +13,8 @@ function currentTerms(text, currency = true) {
     .replace(/\bBridge Radiance\b/g, 'Bridge of Radiance')
     .replace(/\bBRIDGE RADIANCE\b/g, 'BRIDGE OF RADIANCE')
   return currency ? named
-    .replace(/\bFlame Coins?\b/g, 'System Switch')
-    .replace(/\bFLAME COINS?\b/g, 'SYSTEM SWITCH') : named
+    .replace(/\bFlame Coins?\b/g, 'TRX')
+    .replace(/\bFLAME COINS?\b/g, 'TRX') : named
 }
 function sources(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

@@ -182,7 +182,7 @@ export async function POST(request:NextRequest){
     if(market.source!=='live')return fail('Live TRX/NGN price unavailable; no financial support quote can be created',503)
     const quote=calculateSunshineSupport(interest,market.rateNgnPerTrx)
     if(quote.maximumAdvanceSwitch<10)
-      return fail('Calculated maximum support is below 10 System Switch',422)
+      return fail('Calculated maximum support is below 10 TRX',422)
     const created=await db.query(`INSERT INTO weave_sunshine_support_advances
       (request_id,user_id,manager_id,bank_product,interest_period,expected_net_interest_ngn,
        rate_ngn_per_switch,bank_interest_switch,maximum_advance_switch,company_fee_switch,
@@ -278,7 +278,7 @@ export async function POST(request:NextRequest){
       const pending=await tx.query(`SELECT COALESCE(SUM(amount_trx),0)::numeric AS reserved
         FROM withdrawal_requests WHERE user_id=$1::uuid AND status='pending'`,[user.id])
       if(Number(funder.balance_trx)-Number(pending.rows[0]?.reserved||0)<advance)
-        throw new Error('Manager funded wallet lacks available System Switch')
+        throw new Error('Manager funded wallet lacks available TRX')
       await tx.query('UPDATE wallets SET balance_trx=balance_trx-$2,updated_at=now() WHERE id=$1::uuid',[funder.id,advance])
       await tx.query('UPDATE wallets SET balance_trx=balance_trx+$2,updated_at=now() WHERE id=$1::uuid',[borrower.id,advance])
       await tx.query(`INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,
@@ -347,7 +347,7 @@ export async function POST(request:NextRequest){
       const reserved=await tx.query(`SELECT COALESCE(SUM(amount_trx),0)::numeric AS reserved FROM withdrawal_requests
         WHERE user_id=$1::uuid AND status='pending'`,[user.id])
       if(Number(from.balance_trx)-Number(reserved.rows[0]?.reserved||0)<due)
-        throw new Error('Available System Switch is insufficient for consented repayment')
+        throw new Error('Available TRX is insufficient for consented repayment')
       for(const [wallet,delta] of [[from,-due],[funder,principal],[treasury,companyFee]] as const){
         if(delta!==0)await tx.query('UPDATE wallets SET balance_trx=balance_trx+$2,updated_at=now() WHERE id=$1::uuid',[wallet.id,delta])
       }

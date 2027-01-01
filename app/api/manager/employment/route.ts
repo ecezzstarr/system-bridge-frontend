@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       continuanceNgn:MANAGER_CONTINUANCE_NGN,
       positionSubscriptionNgn:POSITION_MONTHLY_SUBSCRIPTION_NGN,
       subscriptionRule:
-        'A one-time payment of 11 System Switch attains Agentic-Bridger, which enables Lifestyle access and eligibility to apply for Distribution Manager employment. Appointment requires Administrations verification. There is no monthly staff subscription.',
+        'A one-time payment of 11 TRX attains Agentic-Bridger, which enables Lifestyle access and eligibility to apply for Distribution Manager employment. Appointment requires Administrations verification. There is no monthly staff subscription.',
       coreDuty:DISTRIBUTION_MANAGER_CORE_DUTY,
     },
   }, { headers:{ 'Cache-Control':'private, no-store' } })
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     if (user.role === 'agent' && body.action !== 'buy_agentic_bridger') return NextResponse.json({success:false,error:'Confirm the purchase in Lifestyle.'},{status:409})
     const result=await subscribeManagerContinuance(user.id)
     if(!result.success){
-      if(result.reason==='insufficient_balance') return NextResponse.json({...result,error:'You need 11 System Switch for one-time Agentic-Bridger attainment.'},{status:402})
+      if(result.reason==='insufficient_balance') return NextResponse.json({...result,error:'You need 11 TRX for one-time Agentic-Bridger attainment.'},{status:402})
       return NextResponse.json({success:false,error:'Agentic-Bridger could not be purchased.'},{status:500})
     }
     return NextResponse.json({success:true,result,state:await getManagerEmploymentState(user.id)})
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success:false,
         error:
-          'Attain Agentic-Bridger with one payment of 11 System Switch to enable Lifestyle and submit a Distribution Manager application.',
+          'Attain Agentic-Bridger with one payment of 11 TRX to enable Lifestyle and submit a Distribution Manager application.',
       }, { status:403 })
     }
     if (result.reason === 'already_applied') return NextResponse.json({success:false,error:'An application is already recorded. Refresh your verification status.'},{status:409})

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { ChevronDown, Shield, UserCheck, User, Wallet, TrendingUp, FileText, Info, Camera, Loader2 } from "lucide-react"
 import { useAuth } from "@/lib/auth-provider"
 import { ClientBuildPull } from "@/components/world/client-build-pull"
+import { displayMonetaryWording } from '@/lib/flame-coin'
 import {
   AGENT_CONTENT,
   BRIDGER_CONTENT,
@@ -179,7 +180,7 @@ export default function ProfilePage() {
                   {AGENT_CONTENT.calculations.map((c, i) => (
                     <li key={i} className="text-sm text-slate-300 flex gap-2">
                       <span className="text-emerald-400 flex-shrink-0">•</span>
-                      {c}
+                      {displayMonetaryWording(c)}
                     </li>
                   ))}
                 </ul>
@@ -197,7 +198,7 @@ export default function ProfilePage() {
             <>
               <div>
                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Participation</h3>
-                <p className="text-sm text-slate-300 leading-relaxed">{BRIDGER_CONTENT.action}</p>
+                <p className="text-sm text-slate-300 leading-relaxed">{displayMonetaryWording(BRIDGER_CONTENT.action)}</p>
               </div>
 
               <div>
@@ -208,7 +209,7 @@ export default function ProfilePage() {
                   {BRIDGER_CONTENT.earnings.map((e, i) => (
                     <li key={i} className="text-sm text-slate-300 flex gap-2">
                       <span className="text-emerald-400 flex-shrink-0">•</span>
-                      {e}
+                      {displayMonetaryWording(e)}
                     </li>
                   ))}
                 </ul>
@@ -317,12 +318,13 @@ export default function ProfilePage() {
             )}
           </div>
           <div className="space-y-3">
+            <p className="mb-3 text-xs text-slate-300">Historical currency wording in these terms refers to recorded TRX-denominated wallet units. System Switch is the app; your agreed amounts remain unchanged.</p>
             {TERMS_SECTIONS.map((section) => (
               <div key={section.title}>
                 <p className="text-xs font-bold text-white flex items-center gap-1.5">
                   <FileText className="h-3 w-3 text-slate-500" /> {section.title}
                 </p>
-                <p className="text-xs text-slate-400 leading-relaxed mt-0.5">{section.body}</p>
+                <p className="text-xs text-slate-400 leading-relaxed mt-0.5">{displayMonetaryWording(section.body)}</p>
               </div>
             ))}
           </div>

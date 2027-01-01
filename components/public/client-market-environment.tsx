@@ -1,3 +1,4 @@
+import { displayCurrencyName } from '@/lib/flame-coin'
 import Link from 'next/link'
 import { CustomerDoorStory } from './customer-door-story'
 import { customerDoorOfferAction, type CustomerDoorStoryRelease } from '@/lib/customer-door-story'
@@ -244,7 +245,7 @@ export function ClientMarketEnvironment({
                   <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/25 text-[10px] font-black">{String(index+1).padStart(2,'0')}</span><span className="text-[9px] font-black uppercase tracking-[0.2em] text-sky-300">{action.kind}</span></div>
                   <h3 className="mt-4 text-2xl font-black">{item.name}</h3>
                   {item.description&&<p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{item.description}</p>}
-                  {item.price!=null&&<p className="mt-5 text-xl font-black">{Number(item.price).toLocaleString()} <span className="text-sm text-slate-500">{item.currency}</span></p>}
+                  {item.price!=null&&<p className="mt-5 text-xl font-black">{Number(item.price).toLocaleString()} <span className="text-sm text-slate-500">{displayCurrencyName(item.currency)}</span></p>}
                 </div>
                 <form action={`/api/public/store/${encodeURIComponent(slug)}/orders`} method="POST" data-public-service-booking={item.offer_type==='service'?true:undefined} className="rounded-2xl border border-white/10 bg-black/25 p-4">
                   <input name="item_id" value={item.id} type="hidden"/>

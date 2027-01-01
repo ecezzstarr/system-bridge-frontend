@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success:true, credited:result.credited, depositId:result.depositId,
           flameCoin:result.flameCoin,
-          message:'Administrations confirmed the Paystack charge and credited '+result.flameCoin.toLocaleString()+' System Switch once.',
+          message:'Administrations confirmed the Paystack charge and credited '+result.flameCoin.toLocaleString()+' TRX once.',
         },{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
       } catch (error) {
         if (error instanceof ManualPaystackCreditError) {

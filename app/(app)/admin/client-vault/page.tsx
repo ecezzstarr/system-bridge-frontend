@@ -53,7 +53,7 @@ export default function ClientVaultAuthorityEnginePage() {
     const response=await fetch('/api/admin/client-vault/credit',{
       method:'POST',
       headers:{...headers,'Content-Type':'application/json'},
-      body:JSON.stringify({client_id:selected.id,amount:numeric,reference:'Admin Client Vault',note:reason||'Administrations System Switch credit'}),
+      body:JSON.stringify({client_id:selected.id,amount:numeric,reference:'Admin Client Vault',note:reason||'Administrations TRX credit'}),
     })
     const data=await response.json()
     setMessage(response.ok?`Vault credit recorded. New balance: ${data.balance} ${displayCurrencyName(data.currency)}`:data.error||data.message||'Credit failed')

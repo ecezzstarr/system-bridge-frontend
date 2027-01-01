@@ -507,7 +507,7 @@ function UserManagementSection() {
                 <th className="px-2 py-3">Account</th>
                 <th className="px-2 py-3">Department</th>
                 <th className="px-2 py-3">Assigned Agent</th>
-                <th className="px-2 py-3">System Switch</th>
+                <th className="px-2 py-3">TRX</th>
                 <th className="px-2 py-3">Standing</th>
                 <th className="px-2 py-3">Actions</th>
               </tr>
@@ -885,7 +885,7 @@ function DepositApprovalSection({ user }: { user: any }) {
                     <Button size="sm" disabled={manualBusy || !manualConfirmed || manualNote.trim().length < 12 ||
                       (manualTransactionId.trim() !== '' && !/^[0-9]{1,40}$/.test(manualTransactionId.trim()))}
                       onClick={() => void creditAfterManualConfirmation(deposit)}>
-                      {manualBusy ? 'Crediting wallet...' : 'Approve and credit ' + Number(deposit.flame_coin).toLocaleString() + ' System Switch'}
+                      {manualBusy ? 'Crediting wallet...' : 'Approve and credit ' + Number(deposit.flame_coin).toLocaleString() + ' TRX'}
                     </Button>
                     <Button size="sm" variant="outline" disabled={manualBusy} onClick={closeManualCredit}>Cancel</Button>
                   </div>
@@ -895,7 +895,7 @@ function DepositApprovalSection({ user }: { user: any }) {
                 <div className="mt-3 rounded-lg border border-sky-300/15 bg-black/25 p-3 text-xs leading-5 text-slate-300" role="status">
                   <p className="font-bold text-sky-100">Paystack evidence · {inspections[deposit.id].paymentStatus} · {inspections[deposit.id].mode} mode</p>
                   <p className="mt-1">{inspections[deposit.id].guidance}</p>
-                  <p className="mt-1">Prior ledger credits: {inspections[deposit.id].credits} · Recorded System Switch: {inspections[deposit.id].creditedAmount.toLocaleString()} · Refund events: {inspections[deposit.id].refunds}</p>
+                  <p className="mt-1">Prior ledger credits: {inspections[deposit.id].credits} · Recorded TRX: {inspections[deposit.id].creditedAmount.toLocaleString()} · Refund events: {inspections[deposit.id].refunds}</p>
                   <p className="mt-1 font-semibold">{inspections[deposit.id].canResolve ? 'Eligible for Paystack-verified reconciliation.' : 'No automatic wallet credit permitted until evidence is resolved.'}</p>
                 </div>
               )}

@@ -27,7 +27,7 @@ export default function HopeVideoStudioPage(){
       <div className="relative mt-7 grid gap-3 sm:grid-cols-3">
         <div className="flex items-start gap-3 rounded-xl border border-[#d9c9a9] bg-white/70 p-3"><Layers3 size={19} className="shrink-0 text-[#926c32]"/><p className="text-xs leading-5"><strong className="block text-sm">28 premium effects</strong>Backgrounds, color treatments and face masks</p></div>
         <div className="flex items-start gap-3 rounded-xl border border-[#d9c9a9] bg-white/70 p-3"><Sparkles size={19} className="shrink-0 text-[#926c32]"/><p className="text-xs leading-5"><strong className="block text-sm">Three Studio packages</strong>Permanent collections at a reduced price</p></div>
-        <div className="flex items-start gap-3 rounded-xl border border-[#d9c9a9] bg-white/70 p-3"><ShieldCheck size={19} className="shrink-0 text-[#926c32]"/><p className="text-xs leading-5"><strong className="block text-sm">Verified checkout</strong>System Switch payment recorded before access</p></div>
+        <div className="flex items-start gap-3 rounded-xl border border-[#d9c9a9] bg-white/70 p-3"><ShieldCheck size={19} className="shrink-0 text-[#926c32]"/><p className="text-xs leading-5"><strong className="block text-sm">Verified checkout</strong>TRX payment recorded before access</p></div>
       </div>
     </div>
     <HopeVideoFilterShop/>

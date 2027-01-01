@@ -459,7 +459,7 @@ export function DepartmentEntryTicketGate({
         <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-white/10 bg-black/25 p-3">
             <p className="text-[9px] uppercase tracking-widest text-slate-500">Ticket Price</p>
-            <p className="mt-1 text-xl font-black text-white">{ticket.priceUsd != null ? '$'+ticket.priceUsd.toFixed(2)+' USD' : ticket.priceFlameCoin+' System Switch'}</p>
+            <p className="mt-1 text-xl font-black text-white">{ticket.priceUsd != null ? '$'+ticket.priceUsd.toFixed(2)+' USD' : ticket.priceFlameCoin+' TRX'}</p>
             <p className="mt-1 text-[10px] text-slate-500">{ticket.priceUsd == null ? ticket.priceFlameCoin+' TRX value' : 'Payable in naira'}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/25 p-3">

@@ -1,4 +1,5 @@
 'use client'
+import { displayCurrencyName } from '@/lib/flame-coin'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Lock } from 'lucide-react'
@@ -35,7 +36,7 @@ export function EscrowList({ escrows }: EscrowListProps) {
             <div key={record.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
               <div>
                 <p className="font-medium">
-                  {record.amount} {record.currency}
+                  {record.amount} {displayCurrencyName(record.currency)}
                 </p>
                 <p className="text-sm text-muted-foreground">{record.reason || 'Escrow locked'}</p>
               </div>

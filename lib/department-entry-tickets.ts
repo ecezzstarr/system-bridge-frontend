@@ -136,7 +136,7 @@ async function createSaturdayFreeEntryTicket(department: Department, closesAt: s
 
       await notifyAdmins(
         `Saturday free ${department} entry`,
-        `A visitor received free entry ticket ${ticketNumber} and a one-use ${department} registration code. Offer: Saturday 08:00–10:00 UTC+01:00, Burning River. Ticket value: 0 System Switch.`,
+        `A visitor received free entry ticket ${ticketNumber} and a one-use ${department} registration code. Offer: Saturday 08:00–10:00 UTC+01:00, Burning River. Ticket value: 0 TRX.`,
       )
       return { ticket: { ...ticket, departmental_code: code, departmental_code_status: 'ACTIVE' }, accessToken, rateSource: 'saturday_free_entry' }
     } catch (error: any) {
@@ -297,7 +297,7 @@ export async function submitDepartmentEntryPayment(
   const ticket = rows[0]
   await notifyAdmins(
     `${ticket.department} ticket payment awaiting verification`,
-    `${input.payerName} submitted OPay payment evidence for ${ticket.ticket_number}: ₦${Number(ticket.amount_ngn).toLocaleString()} for ${Number(ticket.price_flame_coin)} System Switch.`
+    `${input.payerName} submitted OPay payment evidence for ${ticket.ticket_number}: ₦${Number(ticket.amount_ngn).toLocaleString()} for ${Number(ticket.price_flame_coin)} TRX.`
   )
 
   return ticket

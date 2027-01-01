@@ -201,7 +201,7 @@ export default function FileFolderPreviewPage() {
   const formatTrx = (n:number) => n.toLocaleString('en-US')
   const priceLabel = tier.id==='standard'
     ? formatTrx(FILE_FOLDER_PRICING.standardMinimumFlameCoin)+'–'+formatTrx(FILE_FOLDER_PRICING.standardMaximumFlameCoin)+' TRX'
-    : pro ? 'Negotiated quote' : tier.id==='plus' ? formatTrx(FILE_FOLDER_PRICING.plusFlameCoin)+' System Switch' : formatTrx(paymentTrx.premium)+' TRX'
+    : pro ? 'Negotiated quote' : tier.id==='plus' ? formatTrx(FILE_FOLDER_PRICING.plusTrx)+' TRX' : formatTrx(paymentTrx.premium)+' TRX'
   const estimate = tier.id==='standard' && standardUsd!==null && standardMaxUsd!==null
     ? '≈ '+formatPreviewUsd(standardUsd)+'–'+formatPreviewUsd(standardMaxUsd)+' USD'
     : pro && proStartUsd!==null ? 'Typical starting reference ≈ '+formatPreviewUsd(proStartUsd)+' USD'
@@ -241,7 +241,7 @@ export default function FileFolderPreviewPage() {
                 onClick={() => { if (option.id !== selected) { setSelected(option.id); setMechanizedTier(null) } }}
                 className="min-h-11 min-w-0 rounded-[.65rem] border border-transparent px-1 py-1 text-center text-xs font-bold hover:border-stone-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-800 aria-pressed:border-[#293a30] aria-pressed:bg-[#293a30] aria-pressed:text-white sm:px-3 sm:text-sm">
                 <span className="block text-sm font-bold">{option.name}</span>
-                <span aria-hidden="true" className="mt-1 block text-xs font-semibold leading-4">{option.id==='standard'?formatTrx(FILE_FOLDER_PRICING.standardMinimumFlameCoin)+'–'+formatTrx(FILE_FOLDER_PRICING.standardMaximumFlameCoin)+' TRX':option.id==='pro'?'Negotiated':option.id==='premium'?formatTrx(FILE_FOLDER_PRICING.premiumFlameCoin)+' TRX':formatTrx(FILE_FOLDER_PRICING.plusFlameCoin)+' System Switch'}</span>
+                <span aria-hidden="true" className="mt-1 block text-xs font-semibold leading-4">{option.id==='standard'?formatTrx(FILE_FOLDER_PRICING.standardMinimumFlameCoin)+'–'+formatTrx(FILE_FOLDER_PRICING.standardMaximumFlameCoin)+' TRX':option.id==='pro'?'Negotiated':option.id==='premium'?formatTrx(FILE_FOLDER_PRICING.premiumFlameCoin)+' TRX':formatTrx(FILE_FOLDER_PRICING.plusTrx)+' TRX'}</span>
               </button>
             ))}
           </div>

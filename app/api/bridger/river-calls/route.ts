@@ -41,7 +41,7 @@ export async function POST(request:NextRequest) {
   if(sourceOutreachId&&!ID_RE.test(sourceOutreachId))return NextResponse.json({error:'Invalid owned prospect reference'},{status:400})
   if(body.confirmedRequestedCall!==true || consentSource.length<8)
     return NextResponse.json({error:'Record how this person requested or agreed to an AI phone call before dialing'},{status:400})
-  if(!twilioConfigured()||!aiConfigured())return NextResponse.json({error:'River live calling is not configured. No System Switch charged.'},{status:503})
+  if(!twilioConfigured()||!aiConfigured())return NextResponse.json({error:'River live calling is not configured. No TRX charged.'},{status:503})
   await ensureRiverCallSchema()
   const pool=getPool(),client=await pool.connect()
   const token=newWebhookToken()
@@ -97,6 +97,6 @@ export async function POST(request:NextRequest) {
   }catch(e){
     console.error('[river voice dial]',e)
     try{await refundUnconnectedCall(id)}catch(err){console.error('[river voice refund requires reconciliation]',err)}
-    return NextResponse.json({error:'The provider did not accept the call. Any charged System Switch is being reconciled; check the call ledger.',callId:id},{status:503})
+    return NextResponse.json({error:'The provider did not accept the call. Any charged TRX is being reconciled; check the call ledger.',callId:id},{status:503})
   }
 }

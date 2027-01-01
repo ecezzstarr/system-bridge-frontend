@@ -101,7 +101,7 @@ export async function purchaseSampleLicense(userId:string,role:string,sampleId:s
     const fee=role==='admin'?0:Number(feeRow?.export_fee??WEAVE_IMAGE_SAMPLE_DEFAULT_FEE)
     const balance=walletRow?Number(walletRow.balance_trx):0
     if(fee>0&&(!walletRow||balance<fee))throw new SampleBusinessError('INSUFFICIENT_SYSTEM_SWITCH',
-      'Not enough System Switch to license and export this finished design. Deposit or choose the free classic layout maker.',402)
+      'Not enough TRX to license and export this finished design. Deposit or choose the free classic layout maker.',402)
     if(fee>0){
       await client.query('UPDATE wallets SET balance_trx=balance_trx-$1,updated_at=now() WHERE id=$2::uuid',[fee,walletRow.id])
     }
