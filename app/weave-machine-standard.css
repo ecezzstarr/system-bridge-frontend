@@ -20,7 +20,7 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not
 }
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"]:not(:has([data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control],[data-kingdom-active="true"],[data-system-switch-gate],[data-public-hosted-site])) :is(.weave-company-intro,.weave-company-card,.weave-company-disclosure,.weave-environment-panel,.weave-reading-surface,[data-slot="card"]):not(:where([data-public-weave-world] *,[data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)):not(:has(canvas,[data-public-weave-world],[data-file-folder-world],[data-plus-file-folder-world])) {
   background:var(--weave-industry-panel)!important;
-  border-color:#aeb7b1!important;
+  border-color:var(--weave-industry-seam)!important;
   border-block-end-color:#9a8967!important;
   box-shadow:var(--weave-machine-bevel)!important;
 }
@@ -39,6 +39,16 @@ html[data-weave-shell-theme="plus-white-gold"] :is(.weave-company-action[data-ki
   outline:2px solid #146185;outline-offset:3px
 }
 
+/* A strip of silk sits outside the reading area. Keep the active display,
+   uploaded customer artwork, and privately branded storefronts untouched. */
+@media (forced-colors:none) {
+  html[data-weave-shell-theme="plus-white-gold"]:not(:has([data-public-hosted-site],[data-kingdom-active="true"],[data-system-switch-gate],[data-flame-event-location],[data-public-flame-preview-world],[data-flame-event-control]))
+    [data-weave-machine-surface]:not(:where([data-file-folder-world] *,[data-plus-file-folder-world] *,[data-public-mechanized-file-folder] *)) {
+    border-block-start: 1.125rem solid #0d254e;
+    border-image: var(--weave-silk) 87 0 0 / 1.125rem 0 0 stretch;
+  }
+}
+
 /* Explicit company-owned catalogues; not customer sites or media artwork. */
 html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"] :is([data-weave-machine-surface="lifestyle"],[data-weave-machine-surface="carrier"],[data-weave-machine-surface="public-market"],[data-weave-machine-surface="system-store"]){
   color:var(--weave-industry-ink);
@@ -48,7 +58,7 @@ html[data-weave-theme="dark-blue"][data-weave-shell-theme="plus-white-gold"] :is
 }
 html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-section] {
   background:var(--weave-machine-bed)!important;
-  border:1px solid #a2b0ab;
+  border:1px solid var(--weave-industry-seam);
   border-radius:.7rem;
   box-shadow:var(--weave-machine-seat);
   padding:clamp(.65rem,2vw,1.2rem);
@@ -57,7 +67,7 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [dat
 html[data-weave-shell-theme="plus-white-gold"] [data-weave-machine-surface] [data-weave-machine-module] {
   background:var(--weave-industry-panel)!important;
   color:var(--weave-industry-ink)!important;
-  border:1px solid #a7b4af!important;
+  border:1px solid var(--weave-industry-seam)!important;
   border-block-end:3px solid #9a8967!important;
   box-shadow:var(--weave-machine-bevel);
   min-width:0;

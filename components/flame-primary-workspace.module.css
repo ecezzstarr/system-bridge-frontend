@@ -320,7 +320,9 @@
  .workspace[data-flame-view] .workspaceTools .secondaryAction[aria-expanded=true] {outline:2px solid Highlight}
 }
 
-.workspace[data-flame-view='conversation']:has(:global([aria-label='Conversation tools']),:global([aria-label='Confirm Echo operation']),:global([aria-label='Review workshop operation']),:global([aria-label='Approve assisted draft'])) {
+/* The closed toggle also has this label. Allow document scrolling only
+   while the tray or an approval panel actually needs the extra space. */
+.workspace[data-flame-view='conversation']:has(:global([aria-label='Conversation tools'][aria-expanded='true']),:global([aria-label='Confirm Echo operation']),:global([aria-label='Review workshop operation']),:global([aria-label='Approve assisted draft'])) {
  height:auto;min-height:var(--flame-workbench-height,calc(100dvh - 9rem));
 }
 

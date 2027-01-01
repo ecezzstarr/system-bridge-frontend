@@ -69,6 +69,18 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:100000})
    const grounds=page.locator('[data-weave-professional-home]')
    await grounds.waitFor({timeout:50000})
+   assert(await imageHas(grounds,'ivory-fibre.webp'))
+   assert(await imageHas(grounds.locator('header'),'navy-laurel.webp'))
+   const stitches=grounds.locator('[data-loop-art]')
+   assert.deepEqual(await stitches.evaluateAll(links=>links.map(el=>el.dataset.loopArt)),['river','furnace','parade'])
+   assert(await stitches.evaluateAll(links=>links.every(el=>getComputedStyle(el,'::before').backgroundImage.includes('loop-stitches.webp'))))
+   await page.evaluate(async()=>{
+    await Promise.all(['ivory-fibre','navy-laurel','loop-stitches'].map(async name=>{
+     const image=new Image()
+     image.src='/weave/materials/'+name+'.webp'
+     await image.decode()
+    }))
+   })
    assert.equal(await grounds.locator('canvas, a[href="/company-grounds/3d"]').count(),0,'Homepage uses a professional, non-3D entrance')
    if(width===1280)assert(await imageHas(grounds.locator('[data-home-signature]'),'machined-aluminum.webp'))
    assert(await noPageOverflow(page))
@@ -145,8 +157,23 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    await page.screenshot({path:path.join(output,`material-admin-department-${width}.png`),fullPage:true})
    await board.getByRole('button',{name:'Hide workshop tools'}).click()
    await page.evaluate(()=>window.scrollTo(0,0))
+   if(width===360){
+    await page.setViewportSize({width:320,height:viewport.height})
+    const field=board.locator('[data-flame-composer-input]')
+    await field.waitFor()
+    await page.waitForFunction(()=>{
+     const root=document.querySelector('[data-flame-primary-workspace]')
+     const field=root?.querySelector('[data-flame-composer-input]')
+     return root?.style.getPropertyValue('--flame-workbench-height')&&
+       root.getBoundingClientRect().bottom<=innerHeight+1&&field?.getBoundingClientRect().bottom<=innerHeight+1
+    },null,{timeout:10000})
+    assert(await noPageOverflow(page))
+    await page.setViewportSize(viewport)
+   }
    const model=board.getByRole('combobox',{name:'Flame model'})
    assert(await imageHas(board,'machined-aluminum.webp'))
+   assert(await imageHas(board,'champagne-brass.webp'),'a real brass joint edges the brushed dashboard')
+   assert(!(await imageHas(board,'ivory-fibre.webp')),'the printed card stock stays outside the operating enclosure')
    for(const name of ['eight','echo','river']){
     await model.selectOption(name)
     const identity=board.locator('[data-flame-identity="'+name+'"]')
