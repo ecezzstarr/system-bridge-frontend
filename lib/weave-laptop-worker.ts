@@ -109,13 +109,14 @@ export function cleanLaptopSnapshot(value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))throw new LaptopError('A laptop status report is required',400)
  const source=value as Record<string,unknown>
  const result:Record<string,boolean|number|string>={}
- for(const key of ['windows','wslInstalled','ubuntuInstalled','dockerInstalled','composeInstalled','setupAllowed','administrator','originProbeAllowed','sourceRehearsalAllowed']){
+ for(const key of ['windows','wslInstalled','ubuntuInstalled','dockerInstalled','composeInstalled','setupAllowed','administrator','originProbeAllowed','sourceRehearsalAllowed','residentWorker']){
   if(typeof source[key]==='boolean')result[key]=source[key]
  }
  for(const key of ['logicalProcessors','memoryGiB','freeDiskGiB']){
   if(typeof source[key]==='number'&&Number.isFinite(source[key])&&source[key]>=0&&source[key]<=1048576)
    result[key]=Math.round(source[key]*10)/10
  }
+ if(result.residentWorker===true&&(result.setupAllowed!==false||result.administrator!==false||result.originProbeAllowed!==true||result.sourceRehearsalAllowed===true))delete result.residentWorker
  if(typeof source.sourceRevision==='string'&&/^[a-f0-9]{40}$/.test(source.sourceRevision))result.sourceRevision=source.sourceRevision
  if(typeof source.sourcePlanSha==='string'&&/^[a-f0-9]{64}$/.test(source.sourcePlanSha))result.sourcePlanSha=source.sourcePlanSha
  return result
