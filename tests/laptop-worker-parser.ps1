@@ -35,3 +35,65 @@ $refused=$false
 try{Run-Operation 'run_anything'|Out-Null}catch{$refused=$true}
 if(-not $refused){throw 'Unknown operation accepted'}
 Write-Output 'Laptop PowerShell: parser, fixed dispatch, local opt-in, administrator gate, restart and timeout checks passed'
+
+# Exercise the actual resident state machine with synthetic exchange failures.
+$residentStep=$ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-ResidentStep'},$true)
+if(!$residentStep){throw 'Resident connection step missing'}
+. ([scriptblock]::Create($residentStep.Extent.Text))
+$script:Mode='offline';$script:HttpStatus=0;$script:Sent=@();$script:RunCount=0
+$script:TestJob=[pscustomobject]@{id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';lease=('a'*64);operation='inspect_origin'}
+function Resident-Snapshot {return @{windows=$true;residentWorker=$true;setupAllowed=$false;administrator=$false;originProbeAllowed=$true}}
+function Resident-HttpStatus($Record){return $script:HttpStatus}
+function Run-Operation([string]$Operation){
+ $script:RunCount++
+ if($Operation -notin @('inspect','inspect_origin')){throw 'Resident dispatched setup'}
+ return @{status='succeeded';code='origin_checked';originEvidence=@{loopback=@{status='unverified';release=$null;checks=$null};canonical=@{status='unverified';release=$null;checks=$null}}}
+}
+function Send-Weave([hashtable]$Body){
+ $script:Sent+=@(($Body|ConvertTo-Json -Depth 8 -Compress))
+ if($script:Mode -eq 'offline'){throw 'Synthetic connection failure'}
+ if($script:Mode -eq 'reject'){throw 'Synthetic server refusal'}
+ if($script:Mode -eq 'job'){return [pscustomobject]@{success=$true;job=$script:TestJob}}
+ if($Body.action -eq 'result'){return [pscustomobject]@{success=$true;accepted=$true}}
+ return [pscustomobject]@{success=$true;job=$null}
+}
+$state=@{pending=$null;failures=0}
+foreach($delay in @(5,10,20,40,60,60)){
+ $step=Invoke-ResidentStep $state
+ if($step.stop -or $step.delay -ne $delay -or $step.event-ne'connection_waiting'){throw 'Resident retry delay/cap differs'}
+}
+$script:Mode='idle';$step=Invoke-ResidentStep $state
+if($step.event-ne'heartbeat' -or $state.failures-ne0){throw 'Resident failed to reconnect or reset backoff'}
+$script:Mode='job';$step=Invoke-ResidentStep $state
+if($step.event-ne'receipt_pending' -or $script:RunCount-ne1 -or $null-eq$state.pending){throw 'Read-only operation not dispatched exactly once'}
+$script:Mode='offline'
+$step=Invoke-ResidentStep $state;$first=$script:Sent[-1]
+$step=Invoke-ResidentStep $state
+if($script:Sent[-1]-cne$first -or $script:RunCount-ne1 -or $null-eq$state.pending){throw 'Lost receipt retried an operation or changed receipt'}
+$script:Mode='idle';$step=Invoke-ResidentStep $state
+if($step.event-ne'receipt_accepted' -or $null-ne$state.pending -or $script:RunCount-ne1){throw 'Receipt did not recover'}
+$script:Mode='job';$script:TestJob.operation='install_linux';$step=Invoke-ResidentStep $state
+if($state.pending.code-ne'local_setup_required' -or $script:RunCount-ne1){throw 'Resident accepted setup'}
+$script:Mode='reject';$script:HttpStatus=409;$step=Invoke-ResidentStep $state
+if($step.event-ne'receipt_refused' -or $null-ne$state.pending -or $step.stop -or $script:RunCount-ne1){throw 'Expired receipt was retried or counted as success'}
+$script:HttpStatus=401;$step=Invoke-ResidentStep $state
+if(!$step.stop -or $step.event-ne'authorization_refused'){throw 'Revoked pairing keeps retrying'}
+$script:HttpStatus=403;$step=Invoke-ResidentStep $state
+if(!$step.stop){throw 'Forbidden pairing keeps retrying'}
+$script:HttpStatus=400;$step=Invoke-ResidentStep $state
+if(!$step.stop){throw 'Permanent protocol error keeps retrying'}
+$script:HttpStatus=429;$step=Invoke-ResidentStep $state
+if($step.stop -or $step.event-ne'connection_waiting'){throw 'Temporary throttling cannot recover'}
+# Parse the local startup installer without registering any task.
+$installer=Join-Path $PSScriptRoot '../public/host/install-eight-resident.ps1'
+$installerTokens=$null;$installerErrors=$null
+$installerAst=[System.Management.Automation.Language.Parser]::ParseFile($installer,[ref]$installerTokens,[ref]$installerErrors)
+if($installerErrors.Count){throw ($installerErrors.Message -join '; ')}
+$installerSource=Get-Content -LiteralPath $installer -Raw
+foreach($required in @('INSTALL EIGHT RESIDENT','-RunLevel Limited','-LogonType Interactive','-AtLogOn','-OriginProbe -Resident','Worker digest mismatch','Get-ScheduledTask','-MultipleInstances IgnoreNew','Resident worker digest changed')){
+ if(!$installerSource.Contains($required)){throw ('Resident installer guard missing: '+$required)}
+}
+foreach($command in $installerAst.FindAll({param($node) $node -is [System.Management.Automation.Language.CommandAst]},$true)){
+ if($command.GetCommandName() -in @('Invoke-Expression','Invoke-Command','Set-ExecutionPolicy','Restart-Computer','iex','New-NetFirewallRule')){throw 'Forbidden resident installer command'}
+}
+Write-Output 'Eight resident: reconnect/backoff, exact receipt replay, setup refusal, expiry, revocation and local installer parser passed.'

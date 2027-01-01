@@ -93,7 +93,15 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
      <details className="text-xs text-slate-300"><summary className="cursor-pointer">Worker SHA-256</summary><code className="mt-2 block break-all">{state.installerSha256}</code></details>
     </>:<p className="text-sm text-amber-100">Worker download is unavailable until this release is installed.</p>}
     <pre className="overflow-x-auto rounded-xl bg-black/25 p-3 text-xs text-cyan-100"><code>powershell -NoProfile -File .\weave-laptop-worker.ps1 -Pair</code></pre>
-    <p className="text-xs leading-6 text-slate-300">After pairing, run the same command without <code>-Pair</code> to reconnect. Windows may require local approval under its existing script policy. The worker does not change execution policy, open Windows firewall ports or add automatic startup.</p>
+    <p className="text-xs leading-6 text-slate-300">After pairing, run the same command without <code>-Pair</code> to reconnect. Windows may require local approval under its existing script policy. The ordinary worker does not change execution policy, open Windows firewall ports or add automatic startup.</p>
+    <div className="space-y-2 rounded-xl border border-cyan-200/20 p-3">
+     <p className="text-sm font-semibold">Eight resident connection</p>
+     <p className="text-xs leading-6 text-slate-300">Run the reviewed worker under the already paired normal Windows account. It reconnects after temporary network loss and restores checks without ChatGPT. The resident worker cannot install software, edit files, restart Windows or release the company.</p>
+     <pre className="overflow-x-auto rounded-xl bg-black/25 p-3 text-xs text-cyan-100"><code>powershell -NoProfile -File .\weave-laptop-worker.ps1 -OriginProbe -Resident</code></pre>
+     <p className="text-xs leading-6 text-slate-300">Keep it running or download the separately reviewed local startup installer. Local Windows setup and owner approval are required once.</p>
+     <a className={button} href="/host/install-eight-resident.ps1" download="install-eight-resident.ps1"><Download size={16}/>Download resident startup installer</a>
+     <p className="text-xs leading-6 text-slate-300">The installer checks the reviewed worker SHA-256, starts under the paired normal Windows account, and asks for a separate local installation confirmation. Signing in is required after a reboot.</p>
+    </div>
    </div>
    <div className="space-y-4 rounded-2xl border border-white/10 p-5">
     <h3 className="text-lg font-bold">2. Connect with a one-time code</h3>
@@ -117,6 +125,7 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
    </select></label>
    {device&&<div className="space-y-3">
     <p className="text-sm text-slate-300">{device.online?'Worker connected':'Worker offline or connection expired'} · Last report {device.last_seen_at?new Date(device.last_seen_at).toLocaleString():'not received'} · Connection expires {new Date(device.expires_at).toLocaleDateString()}</p>
+    {device.snapshot.residentWorker===true&&<p role="status" className="text-xs leading-6 text-cyan-100">{device.online?'Independent Eight resident connection · read-only checks':'Last reported resident connection; currently offline or expired'}. Only fresh reports certify connection.</p>}
     {device.owned&&<p className="text-xs break-all">Owner-paired device: <code>{device.id}</code></p>}
     <p className="text-xs">Origin inspection: {state?.originDeviceId===device.id&&state.originInspectionAvailable&&state.activeWindowsRelease?'appointed':'not appointed or schema/release missing'}.</p>
     <div className="grid gap-3 sm:grid-cols-3">

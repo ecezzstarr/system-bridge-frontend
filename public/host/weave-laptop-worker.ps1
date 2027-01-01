@@ -5,13 +5,15 @@ Outbound HTTPS only. Fixed checks and optional Linux/Docker setup. No web shell.
 Run with -Pair once; add -AllowSetup only to permit the two installation actions.
 Add -OriginProbe only to permit fixed, read-only origin checks.
 Keep this window running. Ctrl+C disconnects the running worker.
+-Resident with -OriginProbe provides a bounded read-only reconnection mode.
 #>
 [CmdletBinding()]
-param([switch]$Pair,[switch]$AllowSetup,[switch]$Once,[switch]$Training,[switch]$OriginProbe,[switch]$SourceRehearsal)
+param([switch]$Pair,[switch]$AllowSetup,[switch]$Once,[switch]$Training,[switch]$OriginProbe,[switch]$SourceRehearsal,[switch]$Resident)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 if($env:OS -ne 'Windows_NT'){throw 'This worker is for a Windows laptop.'}
 if($SourceRehearsal -and ($Pair -or $Training -or $AllowSetup -or $OriginProbe)){throw 'Source rehearsal uses an existing pair and must run alone.'}
+if($Resident -and (-not $OriginProbe -or $Pair -or $AllowSetup -or $Once -or $Training -or $SourceRehearsal)){throw 'Resident mode requires an existing pair, -OriginProbe and no other operation modes.'}
 $Api='https://weavingsystem.online/api/system/laptop-worker'
 $Root=Join-Path $env:LOCALAPPDATA 'Weave\LaptopWorker'
 $CredentialFile=Join-Path $Root 'connection.xml'
@@ -55,6 +57,63 @@ function Protect-LocalDirectory {
   [IO.Directory]::SetAccessControl($Root,$acl)
  }
 }
+# Resident uses a cheap Windows-only snapshot. It never starts WSL or Docker.
+function Resident-Snapshot {
+ $memory=0.0;$disk=0.0
+ try{$memory=[math]::Round((Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize/1MB,1)}catch{}
+ try{$drive=$env:SystemDrive.TrimEnd(':');$disk=[math]::Round((Get-PSDrive -Name $drive).Free/1GB,1)}catch{}
+ return @{windows=$true;logicalProcessors=[Environment]::ProcessorCount;memoryGiB=$memory;freeDiskGiB=$disk;
+  setupAllowed=$false;administrator=$false;originProbeAllowed=$true;residentWorker=$true}
+}
+function Resident-HttpStatus($Record){
+ try{ return [int]$Record.Exception.Response.StatusCode }catch{return 0}
+}
+# The state contains only a local pending receipt and finite backoff.
+# A lost response never dispatches the same operation again. An identical
+# receipt may be retried; the server's existing one-use lease remains authoritative.
+function Invoke-ResidentStep([hashtable]$State){
+ try{
+  if($null -ne $State.pending){
+   $accepted=Send-Weave $State.pending
+   if(!$accepted.accepted){throw 'Receipt was not acknowledged.'}
+   $State.pending=$null
+   $State.failures=0
+   return @{stop=$false;delay=15;event='receipt_accepted'}
+  }
+  $response=Send-Weave @{action='poll';snapshot=(Resident-Snapshot)}
+  $State.failures=0
+  if($null -eq $response.job){return @{stop=$false;delay=15;event='heartbeat'}}
+  $job=$response.job
+  if($job.id -isnot [string] -or $job.id -notmatch '^[a-fA-F0-9-]{36}$' -or $job.lease -isnot [string] -or $job.lease -notmatch '^[a-f0-9]{64}$' -or $job.operation -notin @('inspect','inspect_origin','install_linux','install_docker')){
+   return @{stop=$true;delay=0;event='protocol_refused'}
+  }
+  # Resident is restricted locally even if the server incorrectly sends a setup job.
+  if($job.operation -in @('inspect','inspect_origin')){
+   try{$outcome=Run-Operation $job.operation}catch{$outcome=@{status='failed';code='operation_failed'}}
+  }else{$outcome=@{status='failed';code='local_setup_required'}}
+  $receipt=@{action='result';jobId=$job.id;lease=$job.lease;status=$outcome.status;code=$outcome.code;snapshot=(Resident-Snapshot)}
+  if($outcome.ContainsKey('originEvidence')){$receipt.originEvidence=$outcome.originEvidence}
+  $State.pending=$receipt
+  # Submit only this receipt on the next step; never poll while unresolved.
+  return @{stop=$false;delay=0;event='receipt_pending'}
+ }catch{
+  $status=Resident-HttpStatus $_
+  if($status -in @(401,403)){return @{stop=$true;delay=0;event='authorization_refused'}}
+  if($status -eq 409 -and $null -ne $State.pending){
+   # The server refused this lease. Do not claim that the check succeeded,
+   # resubmit a different result or requeue the original operation.
+   $State.pending=$null;$State.failures=0
+   return @{stop=$false;delay=15;event='receipt_refused'}
+  }
+  if($status -ge 400 -and $status -lt 500 -and $status -notin @(408,429)){
+   return @{stop=$true;delay=0;event='protocol_refused'}
+  }
+  $State.failures=[math]::Min(5,([int]$State.failures+1))
+  $delay=[math]::Min(60,5*[math]::Pow(2,$State.failures-1))
+  return @{stop=$false;delay=[int]$delay;event='connection_waiting'}
+ }
+}
+
 function Read-Wsl([string]$FixedArguments){
  if(-not(Test-Path -LiteralPath $Wsl)){return @{ok=$false;text=''}}
  $start=[Diagnostics.ProcessStartInfo]::new()
@@ -221,6 +280,11 @@ if($Pair){
  $paired=$null;$secureToken=$null
  Write-Output 'Laptop paired. Its device credential is protected by this Windows account.'
 }
+if($Resident){
+ if(Is-Administrator){throw 'Resident mode runs only under the paired normal Windows account.'}
+ if(-not(Test-Path -LiteralPath $CredentialFile)){throw 'Resident connection must be paired locally first.'}
+ Protect-LocalDirectory
+}
 if(-not(Test-Path -LiteralPath $CredentialFile)){throw 'Run once with -Pair and a fresh connection code from Weave.'}
 $connection=Import-Clixml -LiteralPath $CredentialFile
 if($connection -isnot [PSCredential]){throw 'Invalid local connection file.'}
@@ -276,6 +340,28 @@ if($Training){
  }finally{if(-not $process.HasExited){$process.Kill()};$process.Dispose();$script:Token=''}
  return
 }
+if($Resident){
+ $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+ $mutex=[Threading.Mutex]::new($false,('Local\WeaveEightResident-'+$sid))
+ $owned=$false
+ try{
+  try{$owned=$mutex.WaitOne(0)}catch [Threading.AbandonedMutexException]{$owned=$true}
+  if(!$owned){throw 'A resident worker is already running in this Windows session.'}
+  $state=@{pending=$null;failures=0}
+  Write-Output 'Eight resident worker: authorized checks only; automatically reconnects after temporary network failure.'
+  do{
+   $step=Invoke-ResidentStep $state
+   if($step.event -in @('authorization_refused','protocol_refused','receipt_refused')){
+    Write-Warning ('Eight resident: '+$step.event+'. Review the Computer Workshop; no operation is repeated.')
+   }
+   if(-not $step.stop -and $step.delay -gt 0){Start-Sleep -Seconds $step.delay}
+  }while(-not $step.stop)
+ }finally{
+  if($owned){$mutex.ReleaseMutex()};$mutex.Dispose();$script:Token=''
+ }
+ return
+}
+
 Write-Output 'Weave laptop worker is running. Keep this window open. Ctrl+C stops it.'
 if($AllowSetup){Write-Output 'Linux and Docker setup permitted for this run.'}
 if($OriginProbe){Write-Output 'Read-only origin inspection permitted; no release or host change authorized.'}

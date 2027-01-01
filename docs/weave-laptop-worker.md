@@ -123,3 +123,89 @@ Next bounded step: owner-appointed disposable worktree, exact source SHA,
 approved file-scoped diff, fixed allowlisted test command with isolated credentials
 and no production paths. Return actual test receipt; separately review and approve
 merge and release.
+
+## Independent Eight resident connection
+
+The existing interactive runner stops after a temporary exchange error. A
+reviewed **resident** worker uses the same authenticated pairing and fixed
+read-only operations, and reconnects after temporary network loss without
+ChatGPT. It uses a lightweight Windows-only snapshot, retries at 5, 10, 20,
+40 and at most 60 seconds, and stops on revoked/expired authorization or
+permanent protocol refusal. A pending result is retained in memory and the
+identical receipt is sent before any further polling. An expired or refused
+lease is not success; the original job is not retried/requeued. After a
+process crash, the server's existing expiry records the missing result.
+
+1. Verify the worker digest in the existing Computer Workshop. Pair locally
+   under the normal Windows account as above. Stop other laptop workers first.
+2. Run the reviewed worker with `-OriginProbe -Resident` (no `-Pair`, setup,
+   training, source rehearsal or elevation). It is an independent connection,
+   not a remote desktop, general command shell or permission to release.
+3. Optionally review the separately downloaded `install-eight-resident.ps1`.
+   From a normal PowerShell session, pass the exact downloaded worker path and
+   the SHA-256 shown by the Workshop. Type the local confirmation when asked:
+
+   ```powershell
+   powershell -NoProfile -File .\install-eight-resident.ps1 -WorkerPath .\weave-laptop-worker.ps1 -ExpectedWorkerSha256 '<reviewed SHA-256>'
+   ```
+
+   This creates a named limited Windows scheduled task for this signed-in
+   account, not a system service, startup before login, firewall change, or
+   stored Windows password. The task verifies the pinned worker on launch.
+   It refuses existing installations. Stop it from Task Scheduler or revoke
+   the laptop in Computer Workshop; revocation stops authorized exchange on
+   the next request. Registering a task does not prove that it is connected.
+4. From a phone, verify the **fresh** resident heartbeat, then request existing
+   CHECK LAPTOP or CHECK WEAVE ORIGIN operations. A stale/offline status is
+   explicit. The local worker cannot repair ChatGPT's own client connection,
+   run setup, restart the computer, apply arbitrary commands, modify wallet
+   records or deploy. Source and release work retain the existing exact owner
+   approval and rehearsal gates.
+
+If the physical laptop loses power, Windows is signed out, or both internet
+paths are unavailable, no remote website can reach it. Its existing Weave
+recovery tasks remain separate. Complete local enrollment and verify fresh
+heartbeats before depending on this mechanism away from home.
+
+## Locally armed release supervision (separate from the resident worker)
+
+The existing Release Workshop needs an exact checked package, backup, isolated
+rehearsal, operator handoff and locally verified cutover. The separately
+reviewed `selfhost/windows-release-supervisor.ps1` is for a local operator to
+continue an already staged app-only release without an active ChatGPT session.
+It is **not** an automatic build, downloader, migration tool, or permission to
+run server-supplied shell commands. The operator prepares the existing
+account-only release stage, independently reviews its two fixed local app-only
+scripts and prepares a JSON plan named `approved-app-release-plan.json` in
+that stage. Its fields are:
+
+- `targetSha`, `previousSha`: exact 40-character Git revisions.
+- `workflowRun`, `artifactId`, `archiveBytes`, `archiveSha256`,
+  `manifestFiles`: the existing verified package receipt.
+- `rehearsalSha256`, `cutoverSha256`: digests of the staged
+  `checked-app-only-rehearsal.ps1` and `checked-app-only-cutover.ps1`.
+- `recoveryKeyDirectory`: existing separate DPAPI recovery vault directory
+  name, `release-recovery-key-<seven hex>`.
+- `rehearsalBackupDirectory`: existing authenticated local backup directory
+  under the stage, `rehearsal-backup-YYYYMMDD`.
+- `powershellSha256`, `psqlSha256`: reviewed existing local runtime binaries.
+
+Review and locally approve the exact plan hash. Run the supervisor independently
+in the owner's normal Windows session (or a separately owner-approved local
+task), with the existing base installation path, exact target, plan hash, and
+`ARM APP RELEASE <plan-sha256>` as the approval. There is no new server
+endpoint to submit scripts or choose a file path. Only the two exact checked
+scripts for that locally armed stage run. It requires current local/public
+readiness and safe charging, an authenticated backup, successful isolated
+rehearsal, and the exact already-running Release Workshop ledger handoff
+before the existing cutover script may run. The ledger is read-only.
+One-use local start markers prevent repeated work if the supervisor or a
+command is interrupted; inspect recovery evidence before another attempt.
+It never verifies A Time's final receipt on behalf of an absent operator;
+when local and public readiness match the target, Administrations verifies
+the release in the Workshop. Failed or uncertain operations require review.
+
+This requires a single local commissioning session and a deliberately armed
+plan for every release. It cannot remotely repair a ChatGPT desktop connector
+that was never connected to it. Actual Windows installation and release
+rehearsal are separate approval/test steps, not proved by source tests.
