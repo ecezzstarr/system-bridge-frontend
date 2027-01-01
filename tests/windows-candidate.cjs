@@ -70,3 +70,21 @@ test('origin device appointment is exact, protected and canonical-only', () => {
   assert.throws(()=>configuration({...input,originLaptopDeviceId:id,windowsReleaseLedger:true},sha,root))
   assert.throws(()=>configuration({...canonical,originLaptopDeviceId:id,windowsReleaseLedger:false},sha,root))
 })
+
+
+test('Flame treasury is an explicit native setting and cannot be inherited or guessed', () => {
+  const id='10000000-0000-4000-8000-000000000001'
+  const old=process.env.FLAME_TREASURY_USER_ID
+  try{
+    process.env.FLAME_TREASURY_USER_ID=id
+    assert.equal(configuration(input,sha,root).FLAME_TREASURY_USER_ID,undefined)
+    assert.equal(configuration({...input,flameTreasuryUserId:id},sha,root).FLAME_TREASURY_USER_ID,id)
+    const canonical={...input,canonicalOrigin:'https://weavingsystem.online',windowsReleaseLedger:true}
+    assert.equal(configuration({...canonical,flameTreasuryUserId:id},sha,root).FLAME_TREASURY_USER_ID,id)
+    for(const invalid of [null,'',true,123,'TFT8e4EbMTvfQUGBHSz6LWTi4wokRBBz32',id+'\n',id+' '+id,'http://example.invalid']){
+      assert.throws(()=>configuration({...canonical,flameTreasuryUserId:invalid},sha,root))
+    }
+    assert.throws(()=>configuration({...canonical,windowsReleaseLedger:false,flameTreasuryUserId:id},sha,root))
+    assert.throws(()=>configuration({...input,canonicalOrigin:'https://weavingsystem.online',flameTreasuryUserId:id},sha,root))
+  }finally{if(old===undefined)delete process.env.FLAME_TREASURY_USER_ID;else process.env.FLAME_TREASURY_USER_ID=old}
+})

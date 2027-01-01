@@ -44,6 +44,13 @@ function configuration(input, revision, root) {
   const model = input.eightLocalCodeModel
   assert.ok(model === undefined || (typeof model === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}$/.test(model)),
     'Invalid local model name')
+  // Only the protected native launcher may appoint an exact internal treasury
+  // identity. The app independently verifies its active role and primary wallet.
+  const flameTreasury = input.flameTreasuryUserId
+  assert.ok(flameTreasury === undefined || (typeof flameTreasury === 'string'
+    && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(flameTreasury)
+    && (origin === loopback || input.windowsReleaseLedger === true)),
+    'Flame treasury requires an exact identity and canonical release ledger opt-in')
   const githubRead = optionalGitHubToken(input.githubReadToken)
   const githubPackage = optionalGitHubToken(input.githubWindowsPackageToken)
   return { ...(input.windowsReleaseLedger ? { WEAVE_WINDOWS_RELEASE_LEDGER:'1' } : {}),
@@ -53,6 +60,7 @@ function configuration(input, revision, root) {
     ...(model ? { WEAVE_EIGHT_LOCAL_CODE_MODEL:model } : {}),
     ...(githubRead ? { WEAVE_GITHUB_READ_TOKEN:githubRead } : {}),
     ...(githubPackage ? { WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN:githubPackage } : {}),
+    ...(flameTreasury ? { FLAME_TREASURY_USER_ID:flameTreasury } : {}),
     NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(input.port),
     NEXTAUTH_URL: origin, NEXTAUTH_URL_INTERNAL: loopback, WEAVE_PUBLIC_ORIGIN: origin,
     NEXTAUTH_SECRET: input.authSecret,
