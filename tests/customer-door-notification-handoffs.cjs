@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript')
 const engine=process.env.WEAVE_DOOR_PGLITE_MODULE
 const uri=process.env.WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL
-async function run(){
+async function run(walletCurrency){
  let db,owner
  if(engine){const {PGlite}=require(engine);const memory=new PGlite();db={exec:s=>memory.exec(s),query:(...a)=>memory.query(...a),end:()=>memory.close()}}
  else {
@@ -29,7 +29,7 @@ async function run(){
   await db.query("INSERT INTO users VALUES($1,'client',true),($2,'agent',true),($3,'bridger',true),($4,'admin',true)",[seller,buyer,other,admin])
   await db.query('INSERT INTO wallets(user_id,is_primary,balance_trx) VALUES($1,true,10),($2,true,100),($3,true,2),($4,true,40)',[seller,buyer,other,admin])
   await db.query("INSERT INTO client_business_stores VALUES($1,$2,'TEST-DOOR',false,'test-door',true,'selling','Fixture Door')",[store,seller])
-  await db.query("INSERT INTO client_store_items VALUES($1,$2,true,20,'FC','product')",[item,store])
+  await db.query("INSERT INTO client_store_items VALUES($1,$2,true,20,$3,'product')",[item,store,walletCurrency])
   const sql=async(strings,...values)=>(await db.query(strings.reduce((a,s,i)=>a+(i?'$'+i:'')+s,''),values)).rows
   const load=(path,deps)=>{
     const mod={exports:{}}
@@ -93,7 +93,25 @@ async function run(){
   serviceForm.set('service_preferred_date','2027-02-30')
   assert.equal((await place(new Request('https://example.test/api/public/store/test-door/orders',{method:'POST',body:serviceForm}),{params:Promise.resolve({slug:'test-door'})})).status,400)
   assert.equal((await db.query("SELECT COUNT(*)::int n FROM client_store_orders WHERE item_id=$1",[service])).rows[0].n,1)
-  console.log('Customer Door routes: owner placement, actual balanced settlement, replay privacy, buyer fulfillment, treasury exclusion, and Admin handoffs passed')
+  // Both UI and server must accept the same exact internal TRX denominations.
+  // External currency offers and crypto enquiries remain outside the wallet rail.
+  const gateUI=fs.readFileSync('components/public/customer-door-checkout.tsx','utf8')
+  const gateLedger=fs.readFileSync('lib/customer-door-settlement.ts','utf8')
+  const allowed=["TRX","FLAME COIN","SYSTEM SWITCH","FLAME_COIN","FC"]
+  assert.ok(gateUI.includes("['TRX','FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'].includes(currency.toUpperCase())"))
+  assert.ok(gateLedger.includes("!['TRX','FLAME COIN','SYSTEM SWITCH','FLAME_COIN','FC'].includes(currency)"))
+  for(const currency of ['USD','USDT','NGN']){
+    assert.ok(!allowed.includes(currency))
+    await db.query('UPDATE client_store_items SET currency=$1 WHERE id=$2',[currency,item])
+    assert.equal((await payOrder(await makeOrder(),buyer)).status,409)
+  }
+  await db.query("UPDATE client_store_items SET currency='TRX',offer_type='crypto' WHERE id=$1",[item])
+  assert.equal((await payOrder(await makeOrder(),buyer)).status,409,'TRX crypto enquiry is not an internal trade')
+  await db.query("UPDATE client_store_items SET currency='TRX',offer_type='product' WHERE id=$1",[item])
+  await db.query("INSERT INTO withdrawal_requests(user_id,status,amount_trx) VALUES($1,'pending',79)",[buyer])
+  assert.equal((await payOrder(await makeOrder(),buyer)).status,409,'Reserved wallet funds remain protected')
+  assert.deepEqual((await db.query('SELECT balance_trx::int AS amount FROM wallets ORDER BY user_id')).rows.map(r=>r.amount),[45,80,2,25])
+  console.log(walletCurrency+' Customer Door routes: actual balanced transfer, legacy/replay privacy, external currency and crypto denial, reserved funds, and unchanged Admin handoffs passed')
  }finally{await db.end();if(owner)await owner.end()}
 }
-run().catch(error=>{console.error(error);process.exitCode=1})
+run('TRX').then(()=>run('FC')).catch(error=>{console.error(error);process.exitCode=1})

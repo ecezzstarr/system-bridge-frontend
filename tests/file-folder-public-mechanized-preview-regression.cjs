@@ -83,4 +83,28 @@ assert(room.includes('detailed surface="floor"')&&room.includes('detailed surfac
  surfaces.includes('preparedWorkshopMaps')&&surfaces.includes('THREE.SRGBColorSpace')&&
  surfaces.includes('if(detailed)return <WorkshopDetailMaterial'),
  'Close-range room materials use bounded shared maps and retain legacy tier material elsewhere')
+// The preview explains capabilities and current construction incentives, not
+// the removed private territory or an unsubstantiated per-price speed claim.
+const load=require('./helpers/load-ts-module.cjs')
+const {WORLD_RULES}=load('lib/world/constants.ts')
+const {FILE_FOLDER_PRICING}=load('lib/file-folder-pricing.ts')
+const threshold=WORLD_RULES.FILE_FOLDER_PUBLIC_DOOR_THRESHOLD_FLAME_COIN
+const initialMultiplier=amount=>Math.min(WORLD_RULES.CLIENT_BUILD_SPEED_MAX,Math.max(WORLD_RULES.CLIENT_BUILD_SPEED_MIN,amount/threshold))
+assert.equal(initialMultiplier(FILE_FOLDER_PRICING.standardMinimumFlameCoin),WORLD_RULES.CLIENT_BUILD_SPEED_MIN)
+assert.equal(initialMultiplier(FILE_FOLDER_PRICING.standardMaximumFlameCoin),WORLD_RULES.CLIENT_BUILD_SPEED_MIN)
+assert(initialMultiplier(FILE_FOLDER_PRICING.premiumFlameCoin)>initialMultiplier(FILE_FOLDER_PRICING.standardMaximumFlameCoin))
+assert(page.includes('Every purchase amount in the current Standard range starts at the same minimum construction speed')&&
+ page.includes('Additional verified participation may increase build speed'))
+assert(purchase.includes('TRX · starting build funding')&&
+ purchase.includes('Every price in the Standard range starts at the same minimum construction speed')&&
+ !purchase.includes('TRX · building power'))
+
+assert(page.includes('categorized private owner directory with a shared published build catalog')&&
+ page.includes('private Sound Room with DJ')&&page.includes('Premium begins with faster construction than Standard'))
+assert(page.includes('Illustrative fabrication concept, not current private navigation')&&
+ !page.includes('dedicated fabrication territory')&&!page.includes('Choose your starting building power within this range'))
+assert(read('components/system-switch/client-file-folder-operating-environment.tsx').includes('if(!panelOpen)return <ClientMachineConsole'))
+assert(read('app/api/client/system-switch/route.ts').includes("premium_dj_enabled:fileFolderTier==='premium'||fileFolderTier==='plus'"))
+assert(read('lib/client-file-folder-world.ts').includes('WHERE b.published=true')&&
+ read('lib/client-file-folder-world.ts').includes('FROM weave_file_folder_items'))
 console.log('Four-tier public mechanized File Folder preview, material maps and purchase safeguards: OK')

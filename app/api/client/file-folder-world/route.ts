@@ -22,6 +22,7 @@ import { recordSystemEvent } from '@/lib/system-events'
 import { ensureClientBusinessStoreSchema } from '@/lib/client-business-store'
 import { validateFileFolderModuleConnection } from '@/lib/file-folder-module-connections'
 import { ensureFileFolderModuleRuntimeSchema, getModuleRuntimeReadiness } from '@/lib/file-folder-module-runtime'
+import { acceptFileFolderCustomerRequest } from '@/lib/file-folder-customer-request-intake'
 
 function clean(value: unknown, max = 4000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
@@ -157,6 +158,18 @@ export async function POST(request: NextRequest) {
     if (ctx.error) return ctx.error
 
     const body = await request.json()
+    // Manual owner request intake is a deterministic work-queue operation,
+    // not a Flame invocation or financial movement. Keep it outside usage
+    // reservations; server-resolved ownership and the exact destination apply.
+    if(clean(body.action,80)==='accept_customer_request'){
+      if(ctx.proRole)return NextResponse.json({success:false,error:'Only the active Client owner can accept requests into this Operations Board.'},{status:403})
+      const systemId=clean(body.system_id,80),eventId=clean(body.event_id,80)
+      if(!isUuid(systemId)||!isUuid(eventId))return NextResponse.json({success:false,error:'Choose a valid received request and destination system.'},{status:400})
+      const intake=await acceptFileFolderCustomerRequest({
+        clientId:String(ctx.client.id),fileNumber:String(ctx.client.file_number),systemId,eventId,
+      })
+      return NextResponse.json(intake,{status:intake.success?200:intake.status,headers:{'Cache-Control':'private, no-store'}})
+    }
     const action = resolveFileFolderFlameAction(clean(body.action, 80))
     if (!action) return NextResponse.json({ error: 'Unknown File Folder Flame action' }, { status: 400 })
     // Equipment repair must not use the separate generic Flame reservation:

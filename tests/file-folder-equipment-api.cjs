@@ -42,11 +42,17 @@ async function run(action,item,{token='fixture',active=true,owned=true,snapshotF
   '@/lib/client-vault':{resolveClientToken:async token=>token?client:null},'@/lib/client-money-environment':{ensureClientMoneyEnvironment:nop},
   '@/lib/client-file-folder-world':{ensureFileFolderWorldSchema:nop,getFileFolderWorldSnapshot:async()=>{if(snapshotFailure)throw Error('Synthetic snapshot failure after confirmed purchase');return {inventory:[]}}},
   '@/lib/client-build-economy':{CLIENT_BUILD_SPEED_MAX:5},'@/lib/weave-interaction-motion':{fileFolderMotion:()=>({kind:'river'})},
-  '@/lib/system-events':{},'@/lib/client-business-store':{},'@/lib/file-folder-module-connections':{},'@/lib/file-folder-module-runtime':{ensureFileFolderModuleRuntimeSchema:nop}
+  '@/lib/system-events':{},'@/lib/client-business-store':{},'@/lib/file-folder-module-connections':{},'@/lib/file-folder-module-runtime':{ensureFileFolderModuleRuntimeSchema:nop},
+  '@/lib/file-folder-customer-request-intake':{acceptFileFolderCustomerRequest:async input=>{
+    assert.equal(input.clientId,client);assert.equal(input.fileNumber,folder)
+    assert.equal(input.systemId,build);assert.equal(input.eventId,'33333333-3333-4333-8333-333333333333')
+    mutations.push({query:'explicit owner intake'})
+    return {success:true,entryId:'fixture_entry',sourceOrderId:'fixture_order',alreadyRecorded:false}
+  }}
  }
  const exports={}
  vm.runInNewContext(code,{exports,require:id=>{assert.ok(id in deps,id);return deps[id]},console})
- const req={nextUrl:{pathname:'/api/client/file-folder-world',searchParams:new URLSearchParams(checkOnly?'purchaseRequestId=33333333-3333-4333-8333-333333333333':'')},headers:{get:()=>token?'Bearer '+token:null},json:async()=>({action,item_key:item?.item_key||'unknown',build_id:build,quantity:1,quoted_price:String(item?.price_flame_coin??''),request_id:'33333333-3333-4333-8333-333333333333'})}
+ const req={nextUrl:{pathname:'/api/client/file-folder-world',searchParams:new URLSearchParams(checkOnly?'purchaseRequestId=33333333-3333-4333-8333-333333333333':'')},headers:{get:()=>token?'Bearer '+token:null},json:async()=>({action,item_key:item?.item_key||'unknown',build_id:build,system_id:build,event_id:'33333333-3333-4333-8333-333333333333',quantity:1,quoted_price:String(item?.price_flame_coin??''),request_id:'33333333-3333-4333-8333-333333333333'})}
  const response=checkOnly?await exports.GET(req):await exports.POST(req)
  return {...response,mutations,reads,meter}
 }
@@ -58,6 +64,8 @@ async function run(action,item,{token='fixture',active=true,owned=true,snapshotF
   const r=await run('purchase_item',item);assert.equal(r.status,409);assert.equal(r.mutations.length,0)
  }
  const unauth=await run('purchase_item',parts.part,{token:''});assert.equal(unauth.status,401);assert.equal(unauth.mutations.length,0)
+ const anonIntake=await run('accept_customer_request',null,{token:''});assert.equal(anonIntake.status,401);assert.equal(anonIntake.mutations.length,0);assert.equal(anonIntake.meter,0)
+ const manualIntake=await run('accept_customer_request',null);assert.equal(manualIntake.status,200);assert.equal(manualIntake.body.success,true);assert.equal(manualIntake.body.entryId,'fixture_entry');assert.equal(manualIntake.mutations.length,1);assert.equal(manualIntake.mutations[0].query,'explicit owner intake');assert.equal(manualIntake.meter,0)
  const wrong=await run('apply_build_item',parts.route);assert.equal(wrong.status,409);assert.equal(wrong.mutations.length,0);assert.equal(wrong.body.gate,'module_compatibility')
  const inactive=await run('apply_build_item',parts.part,{active:false});assert.equal(inactive.status,409);assert.equal(inactive.mutations.length,0)
  const purchased=await run('purchase_item',parts.part);assert.equal(purchased.status,200);assert.equal(purchased.mutations.length,1);assert.equal(purchased.mutations[0].query,'atomic purchase');assert.equal(purchased.meter,0);assert.equal(purchased.body.purchase.state,'committed');assert.equal(purchased.mutations[0].values[0],3)
