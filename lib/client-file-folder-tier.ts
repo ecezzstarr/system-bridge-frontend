@@ -40,9 +40,11 @@ export function verifiedFileFolderPurchaseTier(purchase:VerifiedFileFolderPurcha
 export type ClientTierOptions={
   clientId:string;fileNumber:string;fallbackFlameCoin?:number|null;
   proActivation?:{status:string}|null
+  /** Inspection surfaces must only read owner-installed entitlement records. */
+  readOnly?:boolean
 }
 
-export async function resolveVerifiedClientFileFolderTier(sql:any,options:ClientTierOptions):Promise<FileFolderTier>{
+export async function resolveExplicitVerifiedClientFileFolderTier(sql:any,options:ClientTierOptions):Promise<FileFolderTier|null>{
   const {clientId,fileNumber}=options
   if(!clientId||!fileNumber)throw new Error('Verified Client ownership is required to resolve a File Folder tier')
   const [tables]=await sql`
@@ -53,10 +55,19 @@ export async function resolveVerifiedClientFileFolderTier(sql:any,options:Client
   `
   let tier:FileFolderTier|null=null
   if(tables?.purchases){
-    // Older approved purchases may lack tier/USDT fields. Use a compatible
-    // additive schema update rather than dropping the client's prior history.
-    await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS file_folder_tier varchar(20)`
-    await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS amount_usdt numeric(30,8)`
+    if(options.readOnly){
+      // A restricted inspection surface must never require table ownership or
+      // repair incomplete verified-payment metadata during a Client request.
+      const [installed]=await sql`SELECT COUNT(*)=2 AS ready FROM pg_catalog.pg_attribute
+        WHERE attrelid=to_regclass('public.file_folder_purchases') AND attnum>0 AND NOT attisdropped
+          AND attname IN ('file_folder_tier','amount_usdt')`
+      if(installed?.ready!==true)throw new Error('Verified File Folder purchase schema requires Administrations review')
+    }else{
+      // Preserve the existing additive legacy compatibility for callers that
+      // already own the schema repair workflow.
+      await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS file_folder_tier varchar(20)`
+      await sql`ALTER TABLE file_folder_purchases ADD COLUMN IF NOT EXISTS amount_usdt numeric(30,8)`
+    }
     const purchases=await sql`
       SELECT status,file_folder_tier,amount_trx,amount_usdt,payment_method
       FROM file_folder_purchases
@@ -113,6 +124,12 @@ export async function resolveVerifiedClientFileFolderTier(sql:any,options:Client
     ?await getProActivationState(clientId,fileNumber):options.proActivation
   if(activation?.status==='active')tier=higherVerifiedFileFolderTier(tier,'pro')
 
+  return tier
+}
+
+/** Existing workspace fallback is presentation only; payment eligibility requires explicit evidence. */
+export async function resolveVerifiedClientFileFolderTier(sql:any,options:ClientTierOptions):Promise<FileFolderTier>{
+  const tier=await resolveExplicitVerifiedClientFileFolderTier(sql,options)
   if(tier)return tier
   const fallback=Number(options.fallbackFlameCoin)
   return getFileFolderTier(fallback)||'standard'

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import {useRef,useState,type FormEvent} from 'react'
+import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 
 import {isStaffCurrencyRole} from '@/lib/flame-coin'
@@ -17,40 +17,72 @@ function toKobo(amount:string):number|null{
 
 export function EchoDepositCard({onRecorded}:{onRecorded?:(reference:string)=>void}){
   const {user,token}=useAuth()
-  if(user?.role==='client')return <Link href="/wallet/deposit-withdraw" className="inline-flex min-h-11 items-center underline">Open TRX deposit</Link>
+  if(user?.role==='client')return <><StandardPaystackWalletOption onRecorded={onRecorded}/><Link href="/wallet/deposit-withdraw" className="inline-flex min-h-11 items-center underline">Open TRX deposit</Link></>
   if(!user?.id||!token||!isStaffCurrencyRole(user.role))return <p role="status">Deposit setup is unavailable for this position.</p>
   return <PaystackDeposit key={user.id} token={token} onRecorded={onRecorded}/>
 }
 
-function PaystackDeposit({token,onRecorded}:{token:string;onRecorded?:(reference:string)=>void}){
+/** Show only proven Standard ownership; never infer entitlement from the UI. */
+export function StandardPaystackWalletOption({onRecorded}:{onRecorded?:(reference:string)=>void}){
+  const {user,token}=useAuth()
+  const [state,setState]=useState<{ownerId:string;eligible:boolean;available:boolean;reason:string}|null>(null)
+  const [version,setVersion]=useState(0)
+  useEffect(()=>{
+    setState(null)
+    if(user?.role!=='client'||!user.id||!token)return
+    const controller=new AbortController()
+    fetch('/api/deposit/standard-paystack',{cache:'no-store',signal:controller.signal,headers:{Authorization:'Bearer '+token}})
+      .then(async res=>{const data=await res.json();if(res.ok&&data.success===true&&typeof data.eligible==='boolean'&&typeof data.available==='boolean'&&!controller.signal.aborted)setState({...data,ownerId:user.id})})
+      .catch(()=>{})
+    return ()=>controller.abort()
+  },[user?.id,user?.role,token,version])
+  if(!state?.eligible||!token||!user?.id||state.ownerId!==user.id)return null
+  return <section aria-label="Standard Paystack wallet deposit" className="my-3 min-w-0 space-y-3 rounded-xl border border-border bg-background p-4">
+    <h2 className="text-lg font-semibold">Deposit with Paystack</h2>
+    <p className="text-sm">Pay naira to Weave; verified funds are recorded in your existing Main TRX Wallet. No separate account or on-chain purchase.</p>
+    {state.available?<PaystackDeposit key={user.id} token={token} standardOwnerId={user.id} onRecorded={onRecorded}/>:<>
+      <p role="status" className="text-sm">{state.reason==='wallet_unavailable'?'Your primary wallet needs attention.':state.reason==='payment_configuration_unavailable'?'Paystack configuration is not verified.':'This deposit method is awaiting verified merchant and applicable regulatory authorization.'} Do not send a payment yet.</p>
+      <button type="button" onClick={()=>setVersion(v=>v+1)} className="min-h-11 rounded-lg border px-3 font-semibold">Check deposit availability</button>
+    </>}
+  </section>
+}
+
+function PaystackDeposit({token,onRecorded,standardOwnerId}:{token:string;onRecorded?:(reference:string)=>void;standardOwnerId?:string}){
   const [amount,setAmount]=useState('')
   const [review,setReview]=useState<number|null>(null)
-  const [checkout,setCheckout]=useState<{url:string;reference:string;kobo:number}|null>(null)
+  const [checkout,setCheckout]=useState<{url:string;reference:string;kobo:number;trx?:number}|null>(null)
   const [error,setError]=useState('')
   const [uncertain,setUncertain]=useState(false)
   const [busy,setBusy]=useState(false)
   const lock=useRef(false)
+  const requestId=useRef<string|null>(null)
+  const attemptKey=standardOwnerId?'weave-standard-deposit-attempt:'+standardOwnerId:null
+  useEffect(()=>{if(attemptKey&&sessionStorage.getItem(attemptKey))setUncertain(true)},[attemptKey])
   function reviewAmount(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const value=toKobo(amount)
     if(value===null){setError('Enter ₦1 to ₦100,000,000 with no more than two decimal places.');return}
     setError('');setReview(value)
+    if(standardOwnerId)requestId.current=crypto.randomUUID()
   }
   async function initialize(){
     if(review===null||checkout||uncertain||lock.current)return
+    if(standardOwnerId&&(!requestId.current||!attemptKey))return
+    if(attemptKey&&requestId.current)sessionStorage.setItem(attemptKey,requestId.current)
     lock.current=true;setBusy(true);setError('')
     let checkHistory=false,reference=''
     try{
       const response=await fetch('/api/deposit/paystack',{
         method:'POST',cache:'no-store',signal:AbortSignal.timeout(15000),
         headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({amount:review/100}),
+        body:JSON.stringify({amount:review/100,...(standardOwnerId?{requestId:requestId.current}:{})}),
       })
-      const result=checkoutResult(response.status,await response.json().catch(()=>null),review)
-      if(result.state==='blocked'){setError(result.message);return}
+      const data=await response.json().catch(()=>null)
+      const result=checkoutResult(response.status,data,review)
+      if(result.state==='blocked'){if(attemptKey)sessionStorage.removeItem(attemptKey);setError(result.message);return}
       if(result.state==='unknown'){setUncertain(true);checkHistory=true;return}
       reference=result.reference
-      setCheckout({url:result.url,reference:result.reference,kobo:review});checkHistory=true
+      setCheckout({url:result.url,reference:result.reference,kobo:review,trx:typeof data?.trxAmount==='number'&&Number.isFinite(data.trxAmount)?data.trxAmount:undefined});checkHistory=true
     }catch{
       setUncertain(true);checkHistory=true
     }finally{
@@ -62,11 +94,13 @@ function PaystackDeposit({token,onRecorded}:{token:string;onRecorded?:(reference
     {checkout?<>
       <p role="status" className="text-sm">Checkout ready · {naira.format(checkout.kobo/100)}</p>
       <p className="break-all text-xs">Reference: {checkout.reference}</p>
+      {standardOwnerId&&checkout.trx!==undefined&&<p className="text-sm">Internal wallet credit after verification: {checkout.trx.toLocaleString(undefined,{maximumFractionDigits:6})} TRX</p>}
       <a href={checkout.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold">Open secure Paystack checkout</a>
       <p className="text-sm">If you paid, wait for verification. Do not pay twice.</p>
     </>:uncertain?<>
       <p role="alert" className="text-sm">{checkoutUnconfirmed}</p>
       <Link href="/wallet/deposit-withdraw" prefetch={false} className="text-sm underline">Open official wallet</Link>
+      {attemptKey&&<button type="button" onClick={()=>{sessionStorage.removeItem(attemptKey);requestId.current=null;setUncertain(false);setReview(null);setAmount('')}} className="min-h-11 rounded-lg border px-3">I checked my history; start a new deposit</button>}
     </>:review!==null?<>
       <p className="text-sm">Amount: <strong>{naira.format(review/100)}</strong>. Destination: <strong>Your Weave Main Wallet</strong>.</p>
       <p className="text-sm">You’ll authorize payment on Paystack.</p>

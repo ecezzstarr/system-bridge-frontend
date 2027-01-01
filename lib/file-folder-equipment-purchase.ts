@@ -74,7 +74,7 @@ export async function purchaseFileFolderEquipment(input:PurchaseInput){
   const receiptNumber='WEAVE-PUR-'+randomUUID().toUpperCase()
   const metadata=JSON.stringify({itemKey:input.itemKey,quantity:input.quantity,unitPrice:input.quotedPrice,balanceAfter:d.balance_trx,fileNumber:input.fileNumber,requestId:input.requestId})
   await db.query(`INSERT INTO weave_receipts(receipt_number,user_id,kind,source,source_id,amount,currency,status,description,metadata)
-    VALUES($1,$2::uuid,'purchase','file_folder_build_market',$3,$4::numeric,'Flame Coin','completed',$5,$6::jsonb)`,[receiptNumber,input.clientId,orderId,d.total,input.quantity+' × '+item.name,metadata])
+    VALUES($1,$2::uuid,'purchase','file_folder_build_market',$3,$4::numeric,'TRX','completed',$5,$6::jsonb)`,[receiptNumber,input.clientId,orderId,d.total,input.quantity+' × '+item.name,metadata])
   await db.query('COMMIT');committed=true
   return {ok:true,replayed:false,orderId:String(orderId),receiptNumber,balanceAfter:String(d.balance_trx),requestId:input.requestId} as const
  }catch{

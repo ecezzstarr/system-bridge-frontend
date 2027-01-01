@@ -6,6 +6,7 @@ import { ngnToFlameCoin, isStaffCurrencyRole } from '@/lib/flame-coin'
 import { createPaystackReference, initializePaystackTransaction } from '@/lib/paystack'
 import { getPaystackConfig } from '@/lib/paystack-config'
 import { notifyDepositSubmitted } from '@/lib/deposit-notifications'
+import {standardPaystackWalletAvailability} from '@/lib/standard-paystack-wallet-eligibility'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,10 +40,18 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await getAuthUser(request)
   if (!user) return NextResponse.json({error:'Unauthorized'},{status:401})
-  if (!isStaffCurrencyRole(user.role)) return NextResponse.json({error:'Paystack wallet funding is reserved for staff. Clients fund wallets in TRX only.'},{status:403})
+  const standardClient=user.role==='client'
+  if (!isStaffCurrencyRole(user.role)&&!standardClient) return NextResponse.json({error:'Paystack wallet funding is not available for this position.'},{status:403})
   let providerAttempted=false
   try {
+    if(standardClient){
+      const availability=await standardPaystackWalletAvailability(user.id)
+      if(!availability.eligible)return NextResponse.json({checkoutState:'not_created',error:'Paystack funding requires an active verified Standard File Folder.'},{status:403})
+      if(!availability.available)return NextResponse.json({checkoutState:'not_created',error:'Standard Paystack deposit is unavailable. No checkout was created.'},{status:503})
+    }
     const body = await request.json()
+    const requestId=standardClient&&typeof body?.requestId==='string'?body.requestId.toLowerCase():null
+    if(standardClient&&(!requestId||! /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(requestId)))return NextResponse.json({checkoutState:'not_created',error:'A valid unique checkout request is required.'},{status:400})
     const amountNgn = Number(body?.amount)
     const amountKobo = Math.round(amountNgn * 100)
     if (!Number.isFinite(amountNgn) || amountNgn < 1 || amountNgn > 100000000 ||
@@ -54,13 +63,14 @@ export async function POST(request: NextRequest) {
     if(rateSource!=='live') return NextResponse.json({checkoutState:'not_created',error:'Live TRX/NGN rate unavailable. No checkout was created. Try again later.'},{status:503})
     const flameCoin=ngnToFlameCoin(amountNgn,rateNgnPerTrx)
     if (!Number.isFinite(flameCoin)||flameCoin<=0) return NextResponse.json({error:'This amount cannot produce a valid TRX credit.'},{status:400})
-    const reference=createPaystackReference(user.role.toUpperCase())
+    const reference=standardClient?`STANDARD-${requestId}`:createPaystackReference(user.role.toUpperCase())
     const pool=getPool()
     const config=await getPaystackConfig()
     const origin=(config.publicOrigin||process.env.WEAVE_PUBLIC_ORIGIN||new URL(request.url).origin).replace(/\/$/,'')
     if (!origin.startsWith('https://')) throw new Error('WEAVE_PUBLIC_ORIGIN must use HTTPS')
+    if(standardClient&&(!config.configured||config.mode!=='live'||!config.verifiedAt||!config.secretKey.startsWith('sk_live_')||origin!=='https://weavingsystem.online'))return NextResponse.json({checkoutState:'not_created',error:'Standard Paystack configuration is unavailable.'},{status:503})
     // One statement prevents an orphaned pending request if the ledger write fails.
-    const inserted=await pool.query(
+    const insertSql=
       `WITH request AS (
          INSERT INTO deposits(user_id,amount_usd,amount_trx,status,method,currency,receipt_data,created_at,updated_at)
          VALUES($1::uuid,$2,$3,'pending','paystack','NGN',$4,NOW(),NOW()) RETURNING id
@@ -68,20 +78,36 @@ export async function POST(request: NextRequest) {
        INSERT INTO ledger_entries(user_id,entry_type,amount,currency,description,metadata)
        SELECT $1::uuid,'deposit',0,'TRX','Paystack deposit pending payment verification',
          $5::jsonb || jsonb_build_object('deposit_id',request.id) FROM request
-       RETURNING metadata->>'deposit_id' AS id`,
-      [user.id,amountNgn,flameCoin,reference,JSON.stringify({payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,status:'pending'})],
-    )
+       RETURNING metadata->>'deposit_id' AS id`
+    const params=[user.id,amountNgn,flameCoin,reference,JSON.stringify({payment_method:'Paystack',reference,ngn_amount:amountNgn,amount_kobo:amountKobo,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,status:'pending',...(standardClient?{funding_scope:'standard_internal_wallet',request_id:requestId}: {})})]
+    // Serialize a Standard checkout reference across requests. Never issue two
+    // provider charge links for the same attempt, including interrupted requests.
+    let inserted
+    if(standardClient){
+      const conn=await pool.connect()
+      try{
+        await conn.query('BEGIN')
+        await conn.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[reference])
+        const prior=await conn.query("SELECT id,user_id FROM deposits WHERE method='paystack' AND receipt_data=$1",[reference])
+        if(prior.rowCount){
+          await conn.query('COMMIT')
+          return NextResponse.json({checkoutState:'unknown',error:'This checkout was already recorded. Review your wallet history before creating a new payment.'},{status:409})
+        }
+        inserted=await conn.query(insertSql,params)
+        await conn.query('COMMIT')
+      }catch(error){await conn.query('ROLLBACK').catch(()=>{});throw error}finally{conn.release()}
+    }else inserted=await pool.query(insertSql,params)
     try {
       providerAttempted=true
       const checkout=await initializePaystackTransaction({
-        email:user.email,amountKobo:amountKobo,reference,
+        email:user.email,amountKobo:amountKobo,reference,requireLive:standardClient,...(standardClient?{expectedLiveKeySha256:process.env.WEAVE_STANDARD_PAYSTACK_MERCHANT_KEY_SHA256}:{}),
         callbackUrl:origin+'/api/deposit/paystack/verify',
-        metadata:{deposit_id:inserted.rows[0].id,user_id:user.id,user_role:user.role,flame_coin_amount:flameCoin,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,custom_fields:[{display_name:'Weave deposit ID',variable_name:'weave_deposit_id',value:inserted.rows[0].id},{display_name:'TRX credit',variable_name:'flame_coin_amount',value:String(flameCoin)}]},
+        metadata:{deposit_id:inserted.rows[0].id,user_id:user.id,user_role:user.role,...(standardClient?{funding_scope:'standard_internal_wallet'}:{}),flame_coin_amount:flameCoin,rate_ngn_per_trx:rateNgnPerTrx,rate_source:rateSource,custom_fields:[{display_name:'Weave deposit ID',variable_name:'weave_deposit_id',value:inserted.rows[0].id},{display_name:standardClient?'Weave internal TRX-denominated credit':'TRX credit',variable_name:'flame_coin_amount',value:String(flameCoin)}]},
       })
       await notifyDepositSubmitted({
         depositorId:user.id,
         depositorName:user.name||user.username||user.email,
-        role:user.role==='admin'?'Administrations':user.role==='bridger'?'Bridger':'Agent',
+        role:standardClient?'Standard Client':user.role==='admin'?'Administrations':user.role==='bridger'?'Bridger':'Agent',
         depositId:String(inserted.rows[0].id),
         rail:'PAYSTACK',
         amountLabel:'₦'+amountNgn.toLocaleString(),

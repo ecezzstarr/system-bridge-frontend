@@ -4,7 +4,7 @@
 
 Paystack is used to fund staff TRX wallets:
 - Administration, Agents and Bridgers use Paystack instead of the manual OPay deposit process.
-- Clients use native TRX only for new wallet deposits and withdrawals, with USD valuation. Previously initiated Paystack payments remain reconcilable.
+- Clients use native TRX for deposits and withdrawals with USD valuation. Verified Standard File Folder owners may additionally use Paystack for NGN funding of the same internal TRX-denominated wallet only after the separate registered-wallet merchant and applicable legal authorization have been verified. Previously initiated Paystack payments remain reconcilable.
 
 Staff withdraw in NGN via OPay; clients withdraw in TRX. Customer Door orders, food, stock, subscriptions and other unrelated commerce flows remain outside this change. Department Entry Tickets use a separate Paystack checkout and never credit a wallet. New File Folder purchases use TRX only. Existing Paystack purchase references may still be reconciled.
 
@@ -182,3 +182,9 @@ self-host deployment and a release identity check are required.
 New File Folder purchases accept TRX only. Preserve verification callbacks for already-issued Paystack File Folder references; do not create new ones. Staff entry tickets still use the Paystack gateway in NGN, apart from existing approved free or loan pathways.
 
 Before releasing to a split-owner PostgreSQL host, apply migrations/20261211_staff_entry_payment_runtime.sql as the database owner. The runtime must keep its existing DML privileges and must not own the shared codes or Paystack config table. Configure the company Paystack key and canonical HTTPS origin in the Administrations Paystack Integration Workshop; use a private test environment to check settlement before advertising live payment.
+
+### Standard Client wallet deposits
+
+Clients pay NGN externally to Weave and receive corresponding internal accounting value after authenticated payment matching. This is not purchase or custody of native TRX; actual withdrawal is external and remains a separate authorization process. No second NGN/service wallet. Paystack lists wallets among businesses requiring registered-business documents ([supported businesses](https://support.paystack.com/en/articles/2129730)); accurate merchant category and applicable authorization are required. Do not infer eligibility from existing staff checkout availability.
+
+The native protected configuration `standardPaystackWallet: {providerAuthorized: boolean, legalAuthorized: boolean, merchantKeySha256?: string}` defaults off; explicit verified approval for both and canonical HTTPS/ledger origin are required, along with verified live merchant configuration and a SHA-256 fingerprint of its exact key (calculated privately, never display the credential). Changed merchant credentials invalidate the approval until independently reviewed. Do not set either flag until Administration independently verifies the specific authorization. New Standard checkout reuses `/api/deposit/paystack`; `requestId` is required and one reference is created per attempt. Only active claimed Standard ownership with positive verified tier evidence and a single primary wallet is eligible; other tiers and unverified accounts are rejected. Exact live charge and identity required before credit; signed callback/webhook/reconcile use existing locked wallet ledger; Standard cannot use the legacy manual unverified credit route. No test payment can credit the live internal wallet, no real payment in tests, no separate ledger or schema migration.

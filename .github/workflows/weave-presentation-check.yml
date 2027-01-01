@@ -72,6 +72,7 @@ jobs:
           node tests/flame-website-browser.cjs
           node tests/flame-provider-income-browser.cjs
           node tests/flame-settlement-panel-browser.cjs
+          node tests/standard-paystack-wallet-browser.cjs
           node tests/spatial-operating-browser.cjs
           node tests/loop-three-opening-browser.cjs
           node tests/eight-continuity-browser.cjs

@@ -43,7 +43,7 @@ try{
  let reads=0
  const sql=async(strings,...values)=>{const query=strings.reduce((s,p,i)=>s+p+(i<values.length?'$'+(i+1):''),'');assert.match(query,/^\s*SELECT/i);reads++;return (await db.query(query,values)).rows}
  const vault=load('lib/client-vault.ts',{'@/lib/session-security':{isPredictableSessionToken:()=>false},'@/lib/pg-neon':{neon:()=>sql}})
- const store=load('lib/file-folder-website-store.ts',{'node:crypto':require('node:crypto'),'@/lib/file-folder-hosted-website':{}})
+ const store=load('lib/file-folder-website-store.ts',{'node:crypto':require('node:crypto'),'@/lib/file-folder-hosted-website':{},'@/lib/client-file-folder-tier':{resolveVerifiedClientFileFolderTier:()=>assert.fail('No pending Pro activation in this read-only records fixture')}})
  const evidence=load('lib/flame-client-records.ts',{'@/lib/client-file-folder':{getFileFolderDb:()=>sql},'@/lib/client-vault':vault,'@/lib/file-folder-website-store':store})
  const phone=load('lib/weave-phone-setup.ts')
  const directions=[{title:'File Folder',href:'/client/system-switch',nextStep:'Review',requirements:'Client owner'}]

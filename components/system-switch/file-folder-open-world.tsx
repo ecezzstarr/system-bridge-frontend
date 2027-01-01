@@ -572,12 +572,12 @@ export default function FileFolderOpenWorld({
           <div className={`mt-3 flex items-center justify-between gap-3 border-l-2 px-3 py-2 text-[9px] leading-4 md:rounded-xl md:border md:px-4 md:py-3 md:text-[10px] md:leading-5 ${buildFunding.publicDoorUnlocked ? 'border-emerald-300/25 bg-emerald-400/[.035] text-emerald-200' : 'border-amber-300/30 bg-amber-400/[.035] text-amber-100'}`}>
             <div className="min-w-0">
               <span className="font-black uppercase tracking-wider">Funding · </span>
-              <span className="md:hidden">{Number(buildFunding.totalParticipationFlameCoin || 0).toLocaleString()} / {Number(buildFunding.publicDoorThresholdFlameCoin || 0).toLocaleString()} FC</span>
-              <span className="hidden md:inline">{Number(buildFunding.totalParticipationFlameCoin || 0).toLocaleString()} / <UsdValue trx={Number(buildFunding.publicDoorThresholdFlameCoin || 0)} /> for the first public door.{!buildFunding.publicDoorUnlocked && <> Add {usd(buildFunding.requiredToOpenPublicDoorFlameCoin)} more before the Customer Door can open and new construction can continue after that gate.</>}</span>
+              <span className="md:hidden">{Number(buildFunding.totalParticipationFlameCoin || 0).toLocaleString()} / {Number(buildFunding.publicDoorThresholdFlameCoin || 0).toLocaleString()} TRX</span>
+              <span className="hidden md:inline">{Number(buildFunding.totalParticipationFlameCoin || 0).toLocaleString()} / {Number(buildFunding.publicDoorThresholdFlameCoin || 0).toLocaleString()} TRX for the first public door.{!buildFunding.publicDoorUnlocked && <> Add {usd(buildFunding.requiredToOpenPublicDoorFlameCoin)} more before the Customer Door can open and new construction can continue after that gate.</>}</span>
             </div>
             {!buildFunding.publicDoorUnlocked && (
               <Link href="/client/deposit" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-300 px-2.5 py-1.5 font-black uppercase tracking-wider text-slate-950 md:px-3">
-                <Zap className="h-3 w-3"/><span className="hidden sm:inline">Add Flame Credits</span><span className="sm:hidden">Add</span>
+                <Zap className="h-3 w-3"/><span className="hidden sm:inline">Review TRX funding</span><span className="sm:hidden">Funding</span>
               </Link>
             )}
           </div>
