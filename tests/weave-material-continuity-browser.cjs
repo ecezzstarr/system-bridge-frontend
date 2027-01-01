@@ -157,6 +157,19 @@ module.exports=async function checkMaterialContinuity(browser,origin){
    await page.screenshot({path:path.join(output,`material-admin-department-${width}.png`),fullPage:true})
    await board.getByRole('button',{name:'Hide workshop tools'}).click()
    await page.evaluate(()=>window.scrollTo(0,0))
+   if(width===360){
+    await page.setViewportSize({width:320,height:viewport.height})
+    const field=board.locator('[data-flame-composer-input]')
+    await field.waitFor()
+    await page.waitForFunction(()=>{
+     const root=document.querySelector('[data-flame-primary-workspace]')
+     const field=root?.querySelector('[data-flame-composer-input]')
+     return root?.style.getPropertyValue('--flame-workbench-height')&&
+       root.getBoundingClientRect().bottom<=innerHeight+1&&field?.getBoundingClientRect().bottom<=innerHeight+1
+    },null,{timeout:10000})
+    assert(await noPageOverflow(page))
+    await page.setViewportSize(viewport)
+   }
    const model=board.getByRole('combobox',{name:'Flame model'})
    assert(await imageHas(board,'machined-aluminum.webp'))
    assert(await imageHas(board,'champagne-brass.webp'),'a real brass joint edges the brushed dashboard')

@@ -172,7 +172,8 @@
  :global([data-flame-primary-workspace='admin']) .primary {
   height:clamp(17rem,calc(100dvh - 14.5rem),40rem);
  }
- :global(.weave-app-shell:has(.weave-header > [data-weave-inline-live-sound])) :global([data-flame-primary-workspace='admin']) .primary {
+ /* The current workbench measures the whole header, including sound. */
+ :global(.weave-app-shell:has(.weave-header > [data-weave-inline-live-sound])) :global([data-flame-primary-workspace='admin']:not([data-flame-view])) .primary {
   height:clamp(17rem,calc(100dvh - 16rem),38rem);
  }
 }
