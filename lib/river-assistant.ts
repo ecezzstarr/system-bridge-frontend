@@ -3,6 +3,7 @@
 // River - voice to a system-making platform
 // Regression marker from the retired wording: Agility Agent Store facts
 import { flameOrdinaryReply } from '@/lib/personal-flame'
+import {knownEverydayReply} from '@/lib/flame-personal-conversation'
 import OpenAI from 'openai'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { WEAVE_ARCHITECTURE_PROMPT } from '@/lib/weave-architecture'
@@ -133,7 +134,7 @@ async function chatWithGemini(messages: RiverMessage[], userContext?: RiverConte
 export async function chatWithRiver(messages: RiverMessage[], userContext?: RiverContext): Promise<string> {
   const latest=messages[messages.length-1]
   const identity=userContext?.personalFlame?'Echo':'River'
-  const ordinary=latest?.role==='user'?flameOrdinaryReply(latest.content,identity):null
+  const ordinary=latest?.role==='user'?(flameOrdinaryReply(latest.content,identity)??knownEverydayReply(latest.content)):null
   if(ordinary!==null)return ordinary
   try {
     const openaiResponse = await chatWithOpenAI(messages, userContext)

@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {sql} from '@/lib/db'
-import {riverProcedure} from '@/lib/flame-procedures'
+import {riverNativeReply} from '@/lib/river-native-dialogue'
 import {chatWithRiver} from '@/lib/river-assistant'
 import {flameUsageCost} from '@/lib/flame-usage-policy'
 import {withFlameUsage} from '@/lib/flame-usage'
@@ -48,7 +48,7 @@ export async function POST(request:NextRequest){
  const message=typeof body?.message==='string'?body.message.trim():''
  if(!message||message.length>4000||echoWalletSecretMention(message)||echoWalletTool(message))
   return reply({error:'Enter a guidance question without account or payment details.'},400)
- const procedure=riverProcedure(message)
+ const procedure=riverNativeReply(message)
  const kind=procedure?'native_reply':'model_reply'
  if(procedure){
   if(body?.mode!=='procedure'||body.allowProvider!==false||body.units!==flameUsageCost(user.role,kind))

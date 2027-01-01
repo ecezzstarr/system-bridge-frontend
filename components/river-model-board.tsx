@@ -1,7 +1,7 @@
 'use client'
 
 import {useEffect,useRef,useState} from 'react'
-import {riverProcedure} from '@/lib/flame-procedures'
+import {riverNativeReply} from '@/lib/river-native-dialogue'
 import {getClientToken} from '@/lib/client-auth'
 import {notifyFlameUsage} from '@/components/flame-subscription'
 import {FlameChatComposer,FlameChatIdentity,flameChatStyles as chat} from '@/components/flame-chat-ui'
@@ -20,7 +20,7 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
  const [units,setUnits]=useState(0)
  const [status,setStatus]=useState('')
  const [approval,setApproval]=useState<string|null>(null)
- const native=Boolean(approval&&riverProcedure(approval))
+ const native=Boolean(approval&&riverNativeReply(approval))
  const available=ready===true||nativeUnits!==null
  const [busy,setBusy]=useState(false)
  const field=useRef<HTMLTextAreaElement>(null)
@@ -66,10 +66,10 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
      <p className={chat.speaker}>{turn.role==='user'?'You':'River'}</p>
      <p className="whitespace-pre-wrap break-words">{turn.content}</p>
     </article>):<div className={chat.empty}><h3>What would you like to understand?</h3>
-     <p className="mt-2">Ask River how a Weave service, role, or workshop fits together. River explains; it does not make changes for you.</p>
+     <p className="mt-2">Talk with River about everyday questions or how a Weave service fits together. River explains; it does not make account changes.</p>
     </div>}
     {approval&&<section aria-label="Review River request" className={styles.draftApproval}>
-     {native?<p>Use Weave’s documented procedure and save this exchange in River history? This uses {nativeUnits} prepaid units and sends nothing to a model provider.</p>:
+     {native?<p>Use a native Flame reply and save this exchange in River history? This uses {nativeUnits} prepaid units and sends nothing to a model provider.</p>:
      <p>Send this message and recent River turns to its model provider? Echo and Eight chats are not shared. A successful reply uses {units} prepaid units.</p>}
      <p className="mt-1 whitespace-pre-wrap break-words">{approval}</p>
      <div className={styles.signalActions}>
@@ -77,15 +77,15 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
       <button type="button" disabled={busy} onClick={()=>setApproval(null)}>Cancel</button>
      </div>
     </section>}
-    <p role="status" className={styles.secondary}>{busy?'River is preparing a reply…':status||(ready===null?'Opening River’s databoard…':ready?'':nativeUnits!==null?'The model provider is unavailable. River can still explain Weave roles, public access, outages and uncertain payments.':'River is unavailable.')}</p>
+    <p role="status" className={styles.secondary}>{busy?'River is preparing a reply…':status||(ready===null?'Opening River’s databoard…':ready?'':nativeUnits!==null?'The model provider is unavailable. River can still discuss everyday topics and explain supported Weave guidance.':'River is unavailable.')}</p>
     <div ref={end}/>
    </div>
   </div>
   <FlameChatComposer label="Message River" sendLabel="Review River message" draft={draft} field={field} busy={busy||!available}
    onChange={value=>{setDraft(value);setApproval(null);setStatus('')}} onSend={()=>{
     const message=draft.trim()
-    if(riverProcedure(message)?nativeUnits!==null:ready)setApproval(message)
-    else setStatus('This question needs a model provider. No message was sent. Try “Hi River,” ask about a Weave role, or ask about an outage.')
+    if(riverNativeReply(message)?nativeUnits!==null:ready)setApproval(message)
+    else setStatus('This question needs a model provider. No message was sent. Try a simpler question, such as “How can I organize my day?” or ask about a Weave role.')
    }}/>
  </section>
 }

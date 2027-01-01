@@ -6,9 +6,10 @@ export async function returningStaffPackagePublished(db:Pick<PoolClient,'query'>
   return result.rows.length===1
 }
 
-// Only a fully reconciled initial entry-loan debt can be relieved. Other negative
-// balances are not an entitlement. All callers hold the user's primary wallet lock.
-export async function currentEntryDebt(db:PoolClient,userId:string) {
+// Opening-loan evidence is enough to request human review, not to issue relief.
+// The exact current wallet/ledger reconciliation remains mandatory for issue and claim.
+// Callers are inside the existing transaction; the primary wallet stays locked.
+export async function inspectEntryLoan(db:PoolClient,userId:string) {
   const wallets=await db.query('SELECT id,balance_trx::text AS balance FROM wallets WHERE user_id=$1::uuid AND is_primary=true FOR UPDATE',[userId])
   if(wallets.rows.length!==1)return null
   const wallet=wallets.rows[0]
@@ -32,14 +33,22 @@ export async function currentEntryDebt(db:PoolClient,userId:string) {
   const proof=await db.query(`SELECT id FROM departmental_codes WHERE id=$1::uuid AND used_by=$2::uuid AND status='USED'`,
     [first.metadata.used_code_id,userId])
   if(proof.rows.length!==1)return null
+  const format=(n:bigint)=>(n/BigInt(1000000)).toString()+'.'+(n%BigInt(1000000)).toString().padStart(6,'0')
+  const loan={originalLedgerId:first.id as string,principal:format(principal)}
+  const pending={loan,debt:null}
   let balance=opening
   for(const row of rows.slice(1)){
     const before=units(row.balance_before),after=units(row.balance_after),amount=units(row.amount)
     // Any later debit or incomplete/non-TRX movement requires separate reconciliation.
-    if(row.currency!=='TRX'||before!==balance||after===null||amount===null||amount<=BigInt(0)||after-before!==amount)return null
+    if(row.currency!=='TRX'||before!==balance||after===null||amount===null||amount<=BigInt(0)||after-before!==amount)return pending
     balance=after
   }
-  if(units(wallet.balance)!==balance)return null
+  if(units(wallet.balance)!==balance)return pending
   const debt=balance<BigInt(0)?-balance:BigInt(0)
-  return {walletId:wallet.id as string,originalLedgerId:first.id as string,remaining:(debt/BigInt(1000000)).toString()+'.'+(debt%BigInt(1000000)).toString().padStart(6,'0'),hasDebt:debt>BigInt(0)}
+  return {loan,debt:{walletId:wallet.id as string,originalLedgerId:loan.originalLedgerId,remaining:format(debt),hasDebt:debt>BigInt(0)}}
+}
+
+// Never infer a current outstanding debt from the opening amount alone.
+export async function currentEntryDebt(db:PoolClient,userId:string) {
+  return (await inspectEntryLoan(db,userId))?.debt??null
 }
