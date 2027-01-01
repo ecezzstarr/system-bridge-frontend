@@ -33,3 +33,12 @@
 .ws-hosting-head>img{width:clamp(90px,19vw,180px);max-width:32%;aspect-ratio:1;object-fit:cover;height:auto;border:1px solid #ab9467;border-radius:8px;box-shadow:0 3px 4px #264a4035;flex:none}
 .ws-cover-workbench{background:linear-gradient(145deg,#edf1e9,#dce6dc);border:1px solid #a2b0a2;border-bottom:3px solid #a99061;border-radius:9px;padding:12px}
 .ws-cover-preview{display:block;width:100%;max-height:260px;object-fit:contain;background:#e4e5dc;border:1px solid #90a399;border-radius:6px;margin-top:9px}
+
+/* Private Website Studio controls (never the public preview iframe). */
+main[data-standard-website-studio]{font-size:1rem;line-height:1.55;font-weight:500;overflow-wrap:anywhere}
+main[data-standard-website-studio] :is(.ws-equipment-panel label,.ws-instrument,.ws-cover-workbench label){font-size:.9375rem;font-weight:750;line-height:1.4}
+main[data-standard-website-studio] :is(.ws-hosting-chassis>p,.ws-hosting-chassis>div,.ws-instrument small,.ws-equipment-panel p,.ws-equipment-panel .text-xs){font-size:.875rem;line-height:1.5;font-weight:550}
+main[data-standard-website-studio] :is(input,textarea,select,button){font-size:1rem;line-height:1.4;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+main[data-standard-website-studio] :is(.ws-equipment-panel .text-sm,.ws-cover-workbench .text-sm){font-size:.9375rem;line-height:1.45}
+html[data-weave-shell-theme] main[data-standard-website-studio] :is(h1,h2,h3):not([data-slot]){font-family:var(--weave-font-body,system-ui,sans-serif)!important;font-weight:800!important;line-height:1.32!important}
+@media(max-width:374px){[data-standard-website-studio] .ws-operation-rail{grid-template-columns:minmax(0,1fr);position:relative}[data-standard-website-studio] .ws-instrument{flex-direction:row;align-items:center;text-align:left;gap:8px}}

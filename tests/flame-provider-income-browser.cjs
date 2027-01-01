@@ -27,6 +27,7 @@ const costs={native_reply:1,model_reply:5,workshop_operation:2,creative_image:50
   }else{
    const panel=p.getByRole('region',{name:'Flame usage subscription'})
    await panel.getByText('100 units available',{exact:true}).waitFor({timeout:20000})
+   await panel.getByRole('button',{name:'Usage & receipts'}).click()
    await panel.getByText('How units are used',{exact:true}).click()
    await panel.getByText('50 units · up to 2 at your current balance',{exact:true}).waitFor()
    await panel.getByText('My recorded usage by activity',{exact:true}).click()

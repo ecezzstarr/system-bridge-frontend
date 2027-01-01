@@ -4,7 +4,7 @@ import {workshopOperatorIds} from '@/lib/workshop-operator-policy'
 import {getPool,sql} from '@/lib/db'
 import {githubMainCandidate,releaseSecurityCheck} from '@/lib/weave-github-release'
 import {discoverResearch} from '@/lib/flame-institutional-intelligence'
-import {readEightContinuity,unknownEightContinuity} from '@/lib/eight-continuity'
+import {readEightContinuity,unknownEightContinuity,assertEightEvidenceRelations} from '@/lib/eight-continuity'
 import {continuityNext,continuityHandoff,nextContinuityHandoff} from '@/lib/eight-continuity-policy'
 import {compareEightStudies,eightStudySlot,eightStudyTrack,EIGHT_STUDY_TRACKS,type EightStudyReport} from '@/lib/eight-study-policy'
 
@@ -27,9 +27,10 @@ async function companyEvidence():Promise<EightStudyReport['company']>{
     const continuity=await readEightContinuity(db)
     // Historical metrics are retained, but a missing source must not erase
     // independent queue evidence or manufacture a zero.
-    async function readAggregate(query:string){
+    async function readAggregate(query:string,relation:string){
       await db.query('SAVEPOINT eight_legacy_metric')
       try{
+        await assertEightEvidenceRelations(db,[relation])
         const {rows:[row]}=await db.query(query)
         return row??null
       }catch{
@@ -39,9 +40,9 @@ async function companyEvidence():Promise<EightStudyReport['company']>{
     }
     const launch=await readAggregate(`SELECT count(*)::int AS waiting,
       count(*) FILTER (WHERE submitted_at < now()-interval '48 hours')::int AS older
-      FROM public.weave_flame_launch_cases WHERE state IN ('submitted','reviewing')`)
-    const settlement=await readAggregate(`SELECT count(*)::int AS settled FROM public.client_customer_door_settlements
-      WHERE created_at >= now()-interval '7 days'`)
+      FROM weave_flame_launch_cases WHERE state IN ('submitted','reviewing')`,'weave_flame_launch_cases')
+    const settlement=await readAggregate(`SELECT count(*)::int AS settled FROM client_customer_door_settlements
+      WHERE created_at >= now()-interval '7 days'`,'client_customer_door_settlements')
     const launchWaiting=asCount(launch?.waiting),launchOlder48h=asCount(launch?.older),settled7d=asCount(settlement?.settled)
     await db.query('COMMIT')
     return {launchWaiting,launchOlder48h,settled7d,continuity,next:continuityNext(continuity)}
@@ -168,7 +169,7 @@ export async function runEightStudy(){
 
 export async function readEightStudy(){
   // Reads do not initialize, schedule, or rerun the study.
-  const [check]=await sql`SELECT to_regclass('public.eight_background_study') AS present`
+  const [check]=await sql`SELECT to_regclass('eight_background_study') AS present`
   if(!check?.present)return {latest:null,recent:[],runningSince:null}
   const [rows,running]=await Promise.all([
     sql`SELECT slot,finished_at,report FROM eight_background_study

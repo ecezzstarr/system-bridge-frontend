@@ -448,7 +448,16 @@ async function checkEchoWorkspaces(browser) {
         assert.equal(await surface.getByRole('navigation',{name:'A Time workshops'}).count(),0,'Eight starts with the conversation, not the workshop directory')
         await surface.getByRole('button',{name:'Conversation tools',exact:true}).tap()
         const workshopNavigation=surface.getByRole('navigation',{name:'A Time workshops'})
-        assert.equal(await workshopNavigation.getByRole('link').count(),12)
+        const expectedWorkshopHrefs=[
+          '/admin/native-foundry','/admin/flame-training','/admin/code-workshop','/admin/github-workshop',
+          '/admin/sovereign-server','/admin/release-workshop','/admin/origin-systems','/weave/lifestyles/sunshine/presence',
+          '/flame/launch','/admin/bridging','/weave/reach-delivery?view=forensic','/admin/control-center#bridge',
+          '/admin/file-folder-health','/admin/control-center#deposits','/admin/client-deposits','/admin/control-center#withdrawals',
+          '/admin/email-outreach','/admin/file-folder-sales-manager','/admin/flame-provider','/admin/company-guidance',
+          '/communications?tab=clients','/admin/river-call-settings'
+        ]
+        const actualWorkshopHrefs=await workshopNavigation.getByRole('link').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')))
+        assert.deepEqual(actualWorkshopHrefs.sort(),expectedWorkshopHrefs.sort(),'all 22 approved workshop routes are present exactly once; no arbitrary links')
         assert.equal(await workshopNavigation.getByRole('link',{name:/Computer Workshop/}).getAttribute('href'),'/admin/sovereign-server')
         assert.equal(await workshopNavigation.getByRole('link',{name:/GitHub Workshop/}).getAttribute('href'),'/admin/github-workshop')
         assert.equal(await surface.getByRole('link',{name:/Customer Door launch review/}).getAttribute('href'),'/flame/launch')

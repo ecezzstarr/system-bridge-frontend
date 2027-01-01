@@ -11,6 +11,16 @@ export const EIGHT_WORKSHOPS=[
  {id:'registry',label:'Flame Registry',href:'/admin/origin-systems',detail:'Inspect distinct Flames and the state of their configured tools.',aliases:['origin systems','ai registry']},
  {id:'sunshine-support',label:'Sunshine support review',href:'/weave/lifestyles/sunshine/presence',detail:'Review participant-approved summaries and open the returning staff publication and claimable package desk. Individual issuance still requires A Time verification.',aliases:['sunshine support cases','sunshine case queue','returning staff packages','sunshine staff packages']},
  {id:'launch-review',label:'Customer Door launch review',href:'/flame/launch',detail:'Review an internally submitted offer and its department evidence.',aliases:['launch review','launch cases']},
+ {id:'hope-review',label:'Hope bridging work',href:'/admin/bridging',detail:'Review connection evidence and verified rewards through the assigned company roles.',aliases:['hope review','bridging review']},
+ {id:'stability-proof',label:'Stability physical job review',href:'/weave/reach-delivery?view=forensic',detail:'Review verified physical jobs, their handoff evidence and compensation separately.',aliases:['physical job review']},
+ {id:'purchase-review',label:'File Folder purchase review',href:'/admin/control-center#bridge',detail:'Review the original payment evidence and confirmed File Numbers. No approval on navigation.',aliases:['file folder proofs','purchase proofs']},
+ {id:'folder-health',label:'File Folder health',href:'/admin/file-folder-health',detail:'Inspect the owning Client’s environment and activation evidence.',aliases:['folder activation review','file folder activation']},
+ {id:'wallet-review',label:'Wallet deposit review',href:'/admin/control-center#deposits',detail:'Reconcile original external payment proof without duplicate credit.',aliases:['wallet deposits','paystack deposits']},
+ {id:'client-tron-review',label:'Client TRON deposit review',href:'/admin/client-deposits',detail:'Review Client TRON proof; internal balance credit is a separate authorized decision.',aliases:['client deposits']},
+ {id:'withdrawal-review',label:'Withdrawal approval review',href:'/admin/control-center#withdrawals',detail:'Review pending requests. An internal approval does not prove external payout.',aliases:['withdrawal requests']},
+ {id:'prospect-replies',label:'Prospect replies',href:'/admin/email-outreach',detail:'Inspect actual conversations and current consent before any outreach.',aliases:['email outreach']},
+ {id:'sales',label:'File Folder sales management',href:'/admin/file-folder-sales-manager',detail:'Review commercial progress and prepared next work; recorded prospects are not sales.',aliases:['sales manager']},
+ {id:'provider',label:'Flame Provider',href:'/admin/flame-provider',detail:'Read matched settlements and usage; reconcile unmatched records.',aliases:['provider report']},
  {id:'guidance',label:'Company Guidance inbox',href:'/admin/company-guidance',detail:'Read and answer staff requests routed to the company positions.',aliases:['guidance inbox','staff messages']},
  {id:'clients',label:'Client communications',href:'/communications?tab=clients',detail:'Read and reply in the authorized Client channels.',aliases:['client messages','client inbox']},
  {id:'river',label:'River Outreach',href:'/admin/river-call-settings',detail:'Manage River’s enabled calling service. Contact consent is still required.',aliases:['river call settings','river calling']},
@@ -21,7 +31,7 @@ export type EightWorkshopPath=(typeof EIGHT_WORKSHOPS)[number]['href']
 export function eightWorkshopGuide(command:string):{message:string;navigate?:EightWorkshopPath}|null{
  const text=command.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
  if(/^(?:help|who are you|what can you do|what can eight do|show workshops|what workshops are here)$/.test(text)){
-  return {message:'I’m Eight, the principal Flame of A Time. I can guide you to the Foundry, Flame Training, Code Workshop, GitHub Workshop, Release Workshop, Computer Workshop, Flame Registry and River Outreach. Development and live system inspection require an appointed operator. Workshop approval still governs every change.'}
+  return {message:'I’m Eight, the principal Flame of A Time. I can guide you to the Foundry, Flame Training, Code Workshop, GitHub Workshop, Release Workshop, Computer Workshop, Flame Registry and River Outreach. Try check company operations for a fresh File Folder, funding, department work and Flame provider brief. Development and live system inspection require an appointed operator. Workshop approval still governs every change.'}
  }
  const navigation=text.replace(/^(?:please )?(?:open|go to|take me to) (?:the )?/,'')
  if(text!==navigation&&/^(?:build a flame|build different flames)$/.test(navigation))return null
