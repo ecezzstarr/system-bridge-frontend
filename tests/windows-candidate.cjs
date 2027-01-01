@@ -88,3 +88,24 @@ test('Flame treasury is an explicit native setting and cannot be inherited or gu
     assert.throws(()=>configuration({...input,canonicalOrigin:'https://weavingsystem.online',flameTreasuryUserId:id},sha,root))
   }finally{if(old===undefined)delete process.env.FLAME_TREASURY_USER_ID;else process.env.FLAME_TREASURY_USER_ID=old}
 })
+
+
+test('native Client TRX funding is explicit, fail closed and does not inherit payment flags',()=>{
+ const flags=['WEAVE_VASP_AUTHORIZED','WEAVE_CRYPTO_PAYMENTS_AUTHORIZED','WEAVE_TRON_WALLET_OWNERSHIP_VERIFIED','WEAVE_BANK_FLAME_COIN_APPROVED','WEAVE_USDT_WALLET_OWNERSHIP_VERIFIED']
+ const saved=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
+ const canonical={...input,canonicalOrigin:'https://weavingsystem.online',windowsReleaseLedger:true}
+ const approved={vaspAuthorized:true,cryptoPaymentsAuthorized:true,tronWalletOwnershipVerified:true}
+ try{
+  for(const key of flags)process.env[key]='true'
+  const disabled=configuration(canonical,sha,root)
+  for(const key of flags)assert.equal(disabled[key],undefined,'Ambient payment setting must not be inherited')
+  const explicit=configuration({...canonical,clientTrxFunding:approved},sha,root)
+  for(const key of flags.slice(0,3))assert.equal(explicit[key],'true')
+  for(const key of flags.slice(3))assert.equal(explicit[key],undefined,'Other rails remain disabled')
+  assert.equal(configuration({...canonical,clientTrxFunding:{...approved,tronWalletOwnershipVerified:false}},sha,root).WEAVE_TRON_WALLET_OWNERSHIP_VERIFIED,'false')
+  for(const invalid of [null,true,{}, {...approved,vaspAuthorized:'true'}, {...approved,bankApproved:true}]){
+   assert.throws(()=>configuration({...canonical,clientTrxFunding:invalid},sha,root))
+  }
+  assert.throws(()=>configuration({...canonical,windowsReleaseLedger:false,clientTrxFunding:approved},sha,root))
+ }finally{for(const key of flags)if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key]}
+})

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
+import { clientTrxFundingReadiness } from '@/lib/weave-flame-coin-sales'
 
 export async function GET(request: NextRequest) {
   const admin = await getAuthUser(request)
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      funding: clientTrxFundingReadiness(),
       pending: deposits.filter((row: any) => row.status === 'pending'),
       recent: deposits.filter((row: any) => row.status !== 'pending').slice(0, 100),
     }, { headers: { 'Cache-Control': 'private, no-store' } })

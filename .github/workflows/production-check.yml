@@ -360,9 +360,15 @@ jobs:
           node tests/weave-food-economics-escrow-regression.cjs
           node tests/weave-food-pages-info-regression.cjs
 
+      - name: Client native TRX proof intake and settlement integrity
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
+        run: node tests/client-trx-funding-postgres.cjs
+
       - name: Remaining regression checks
         run: |
           node tests/client-deposit-world-regression.cjs
+          node tests/client-trx-funding-readiness.cjs
           node tests/wallet-history-regression.cjs
           node tests/host-powershell-security-regression.cjs
           node tests/prospect-market-country-auto.cjs
