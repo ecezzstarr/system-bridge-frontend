@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_OPENING, COMPANY_LOOP_THREE_MOVEMENT } from '@/lib/company-loop-two'
+import { COMPANY_LOOP_THREE_HOST_LABEL, COMPANY_LOOP_THREE_OPENING, COMPANY_LOOP_THREE_MOVEMENT } from '@/lib/company-loop-two'
 import { WEAVE_COMPANY } from '@/lib/company-profile'
 import { WEAVE_PARTICIPATION_ROLES } from '@/lib/weave-company-grounds-directory'
 import { useEffect, useState } from 'react'
@@ -52,16 +52,17 @@ const staffEntrances = [
 export default function Home() {
   const [posterMissing, setPosterMissing] = useState(false)
   useEffect(()=>{
-    function openParade(){
-      if(window.location.hash!=='#loop-3')return
-      const target=document.getElementById('loop-3')
+    function openLoop(){
+      const id = window.location.hash.slice(1)
+      if (!['loop-1', 'loop-2', 'loop-3'].includes(id)) return
+      const target = document.getElementById(id)
       const details=target?.closest('details')
       if(details)details.open=true
       target?.scrollIntoView({block:'start'})
     }
-    openParade()
-    window.addEventListener('hashchange',openParade)
-    return ()=>window.removeEventListener('hashchange',openParade)
+    openLoop()
+    window.addEventListener('hashchange',openLoop)
+    return ()=>window.removeEventListener('hashchange',openLoop)
   },[])
 
 
@@ -132,27 +133,32 @@ export default function Home() {
                 <p><strong>Flame</strong> is Weave’s trained operational intelligence, created and provided by Administrations. It helps you navigate Weave and use authorized work tools. Try asking, “I have three afternoons a week and school fees due in September. Which jobs fit my time, and what payment terms should I check?”</p>
                 <Link href="/file-folder-preview" className="inline-block font-bold underline">See what a Client can build in a File Folder</Link>
               </div>
-              <div className="weave-home-loops mx-auto mt-9 grid max-w-4xl gap-3 text-left sm:grid-cols-3" data-company-time-loops>
-                <div className="weave-home-loop weave-home-loop-flame p-5">
+              <p className="mx-auto mt-8 max-w-4xl text-base leading-7">Each loop is an event. Administrations forms an organization to host it.</p>
+              <div className="weave-home-loops mx-auto mt-4 grid max-w-4xl gap-3 text-left sm:grid-cols-3" data-company-time-loops>
+                <div id="loop-1" data-loop-art="river" className="weave-home-loop weave-home-loop-flame scroll-mt-28 p-5">
                   <p className="weave-home-loop-label">Company Loop 1 · Flame Event</p>
                   <h3>Burning River</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Sunshine · Mechanized Wealth, alongside Dream Lovely Siblings Funds and the systems and beginning of Weave.</p>
+                  <p className="mt-2"><strong>Liquid</strong> · Discover what you can do with what you have.</p>
+                  <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Sunshine Mechanized Wealth, alongside Dream Lovely Siblings Funds and the systems and beginning of Weave.</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-orange-100 hover:text-white">
                     Explore Burning River <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
-                <div className="weave-home-loop weave-home-loop-country p-5">
+                <div id="loop-2" data-loop-art="furnace" className="weave-home-loop weave-home-loop-country scroll-mt-28 p-5">
                   <p className="weave-home-loop-label">Company Loop 2 · Country Event</p>
                   <h3>Country Formation</h3>
+                  <p className="mt-2"><strong>Furnace of refinement</strong> · Refine your skills by working with others.</p>
                   <p className="mt-3 text-sm leading-6 text-slate-300">Hosted by Rain and Dance. Another era of the same company: many potentials moving together.</p>
                   <p className="mt-2 text-xs text-slate-300">December 1, 2026 – February 28, 2027 · UTC+01:00</p>
                   <Link href="/flame-event" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-emerald-100 hover:text-white">Explore company events <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </div>
-                <div id="loop-3" data-loop-three-opening className="weave-home-loop weave-home-loop-time scroll-mt-28 p-5">
+                <div id="loop-3" data-loop-three-opening data-loop-art="parade" className="weave-home-loop weave-home-loop-time scroll-mt-28 p-5">
                   <p className="weave-home-loop-label">Company Loop 3 · Individual Event</p>
                   <h3>Self Upliftment</h3>
+                  <p className="mt-2"><strong>Form</strong> · Your dream takes shape as you move with others.</p>
+                  <p className="mt-2">Parade in Motion runs this event through Carrier.</p>
                   <p className="mt-3 text-sm leading-6 text-slate-300">{COMPANY_LOOP_THREE_OPENING}.</p>
-                  <p className="mt-2 text-sm font-semibold text-white">Hosted by {COMPANY_LOOP_THREE_HOST}</p>
+                  <p className="mt-2 text-sm font-semibold text-white">Hosted by {COMPANY_LOOP_THREE_HOST_LABEL}</p>
                   <p className="mt-2 text-xs text-slate-300">Opens March 1, 2027 · UTC+01:00</p>
                   <p className="mt-2 text-xs text-slate-300">{COMPANY_LOOP_THREE_MOVEMENT}. The host name is not a guarantee of earnings.</p>
                   <Link href="/file-folder-preview" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-amber-100 hover:text-white">Explore the File Folder <ArrowRight className="ml-2 h-4 w-4" /></Link>

@@ -5,6 +5,7 @@ const {chromium}=require('playwright')
 const origin=process.env.WEAVE_PRESENTATION_ORIGIN||'http://127.0.0.1:3100'
 assert.equal(new URL(origin).hostname,'127.0.0.1')
 const host='Millions Can Be Made in a Day (Parade in Motion)'
+const cardHost='Parade in Motion (Millions Can Be Made in a Day)'
 const start=new Date('2027-03-01T00:00:00+01:00')
 const routes={admin:'/admin/dashboard',agent:'/agent/dashboard',bridger:'/bridger/dashboard',client:'/client/dashboard'}
 const guests={admin:'/login?portal=admin',agent:'/login',bridger:'/login',client:'/client/login'}
@@ -33,12 +34,20 @@ async function checkUpcoming(browser){
   await page.clock.setFixedTime(new Date(start.getTime()-1))
   await page.goto(origin+'/')
   const notice=page.locator('[data-loop-three-entry]')
-  await notice.getByText(new RegExp(host.replace(/[()]/g,'\\$&'))).waitFor({state:'visible'})
+  await notice.getByText('Hosted by Parade in Motion',{exact:true}).waitFor({state:'visible'})
+  assert.match(await notice.innerText(),/Through Carrier/)
   assert.match(await notice.innerText(),/Opening March 1, 2027/)
   assert.equal(await notice.getAttribute('href'),'/company-overview#loop-3')
+  for (const n of [1,2]) {
+    const link=page.locator('[data-loop-art]').nth(n-1)
+    assert.equal(await link.getAttribute('href'),'/company-overview#loop-'+n)
+    await link.click()
+    await page.locator('#loop-'+n).waitFor({state:'visible'})
+    await page.goto(origin+'/')
+  }
   await notice.click()
   await page.waitForURL(origin+'/company-overview#loop-3')
-  await page.locator('[data-loop-three-opening]').getByText('Hosted by '+host,{exact:true}).waitFor({state:'visible'})
+  await page.locator('[data-loop-three-opening]').getByText('Hosted by '+cardHost,{exact:true}).waitFor({state:'visible'})
   await page.goto(origin+'/flame-event')
   await page.locator('[data-loop-two-event-design]').waitFor()
   assert.equal(await page.locator('[data-loop-three-parade]').count(),0)

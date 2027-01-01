@@ -4,15 +4,15 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, FolderOpen, Globe2, Sparkles } from 'lucide-react'
 import { useAuth } from '@/lib/auth-provider'
 import { companyGroundsDirectory, WEAVE_PARTICIPATION_ROLES } from '@/lib/weave-company-grounds-directory'
-import { COMPANY_LOOP_THREE_HOST, COMPANY_LOOP_THREE_TITLE } from '@/lib/company-loop-two'
+import { COMPANY_LOOP_THREE_ORGANIZATION, COMPANY_LOOP_THREE_TITLE } from '@/lib/company-loop-two'
 import { activeFlameEventName, useActiveFlameEvent } from '@/components/events/use-active-flame-event'
 import styles from './professional-homepage.module.css'
 
 const roleCopy = {
-  bridger: { description: 'Online jobs and business connections.', icon: Globe2 },
+  bridger: { description: 'Online jobs and connections.', icon: Globe2 },
   agent: { description: 'Products, services and physical jobs.', icon: BriefcaseBusiness },
-  client: { description: 'Build and operate your own business.', icon: FolderOpen },
-  admin: { description: 'Company operations and oversight.', icon: Building2 },
+  client: { description: 'Run your business.', icon: FolderOpen },
+  admin: { description: 'Company operations.', icon: Building2 },
 } as const
 
 export function ProfessionalHomepage() {
@@ -51,9 +51,8 @@ export function ProfessionalHomepage() {
     <div className={styles.content}>
       <section className={styles.hero} aria-labelledby="weave-home-title">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>Digital infrastructure. Real-world operations.</p>
           <h1 id="weave-home-title">Build a business.<br />Find meaningful work.</h1>
-          <p className={styles.description}>Create and operate your enterprise, connect with customers, and take part in Weave’s working ecosystem.</p>
+          <p className={styles.description}>A File Folder gives your business a home online.</p>
           <div className={styles.actions}>
             <Link href="/file-folder" data-buy-file-folder prefetch={false} className={styles.primary}>Buy a File Folder <ArrowRight size={18} aria-hidden /></Link>
             <Link href="/file-folder-preview" prefetch={false} className={styles.secondary}>Explore File Folders <ArrowUpRight size={17} aria-hidden /></Link>
@@ -72,15 +71,15 @@ export function ProfessionalHomepage() {
         <div className={styles.signature} data-home-signature aria-hidden="true">
           <div className={styles.inlay}>
             <img src="/icon.svg?v=4" width={164} height={164} alt="" />
-            <span>WEAVE OF PRESENCE</span>
-            <small>System Switch · Bridge of Radiance</small>
+            <span>SYSTEM SWITCH</span>
+            <small>Bridge of Radiance</small>
           </div>
         </div>
       </section>
       <section className={styles.departments} aria-labelledby="weave-departments-title" data-weave-participation-guide>
         <div className={styles.sectionHeading}>
-          <h2 id="weave-departments-title">Find your place</h2>
-          <Link href="/company-overview#department-guide" prefetch={false}>About our departments <ArrowUpRight aria-hidden size={15}/></Link>
+          <h2 id="weave-departments-title">Departments</h2>
+          <Link href="/company-overview#department-guide" prefetch={false}>How they work <ArrowUpRight aria-hidden size={15}/></Link>
         </div>
         <ul className={styles.departmentList}>
           {WEAVE_PARTICIPATION_ROLES.map(role => {
@@ -99,18 +98,34 @@ export function ProfessionalHomepage() {
         </ul>
         {!department && <p className={styles.note}>Staff participation does not guarantee jobs or earnings. Company positions require authorization.</p>}
       </section>
-      <section className={styles.events} aria-label="Company events">
-        <Link href={eventHref} prefetch={false} className={styles.eventCurrent}>
-          <Sparkles size={19} aria-hidden/><span>Company events <strong>{activeFlameEventName[event]}</strong></span><ArrowRight size={16} aria-hidden />
-        </Link>
-        <Link data-loop-three-entry href={paradeOpen ? eventHref : '/company-overview#loop-3'} prefetch={false} className={styles.eventNext}>
-          <span><strong>Loop 3 · {COMPANY_LOOP_THREE_TITLE}</strong><small>{paradeOpen ? 'Now open' : 'Opening March 1, 2027'} · {COMPANY_LOOP_THREE_HOST}</small></span>
-          <ArrowRight size={16} aria-hidden />
-        </Link>
+      <section className={styles.events} aria-labelledby="weave-loops-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="weave-loops-title">The First Three Loops</h2>
+          <Link href={eventHref} prefetch={false} className={styles.eventCurrent}>
+            <Sparkles size={17} aria-hidden/>Enter {activeFlameEventName[event]} <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+        <div className={styles.loopList}>
+          <Link href="/company-overview#loop-1" prefetch={false} data-loop-art="river" className={styles.loop}>
+            <span>Loop 1 · Liquid</span>
+            <h3>Burning River</h3>
+            <strong>Hosted by Sunshine Mechanized Wealth</strong>
+          </Link>
+          <Link href="/company-overview#loop-2" prefetch={false} data-loop-art="furnace" className={styles.loop}>
+            <span>Loop 2 · Furnace of refinement</span>
+            <h3>Country Formation</h3>
+            <strong>Hosted by Rain and Dance</strong>
+          </Link>
+          <Link data-loop-three-entry href={paradeOpen ? eventHref : '/company-overview#loop-3'} prefetch={false} data-loop-art="parade" className={styles.loop}>
+            <span>Loop 3 · Form</span>
+            <h3>{COMPANY_LOOP_THREE_TITLE}</h3>
+            <strong>Hosted by {COMPANY_LOOP_THREE_ORGANIZATION}</strong>
+            <small>Through Carrier · {paradeOpen ? 'Now open' : 'Opening March 1, 2027'}</small>
+          </Link>
+        </div>
       </section>
     </div>
     <footer className={styles.footer}>
-      <span>Weave of Presence Ltd</span>
       <nav aria-label="Public links">
         <Link href="/market" prefetch={false}>Customer Market</Link>
         <Link href="/system-store" prefetch={false}>System Store</Link>

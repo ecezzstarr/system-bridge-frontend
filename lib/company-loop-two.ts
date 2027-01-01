@@ -18,6 +18,9 @@ export const COMPANY_LOOP_THREE_STARTS_AT = '2027-03-01T00:00:00+01:00' as const
 export const COMPANY_LOOP_THREE_TITLE = 'Self Upliftment' as const
 
 export const COMPANY_LOOP_THREE_HOST = 'Millions Can Be Made in a Day (Parade in Motion)' as const
+// Lead with the host organization on public cards. Preserve the registry label in published records.
+export const COMPANY_LOOP_THREE_ORGANIZATION = 'Parade in Motion' as const
+export const COMPANY_LOOP_THREE_HOST_LABEL = `${COMPANY_LOOP_THREE_ORGANIZATION} (Millions Can Be Made in a Day)` as const
 export const COMPANY_LOOP_THREE_MOVEMENT = 'From a river to an individual in a parade in moving in motion of the moment' as const
 export const COMPANY_LOOP_THREE_OPENING = 'The opening of Weave of Presence in mechanized form' as const
 export const COMPANY_LOOP_THREE_PURPOSE = 'Company Loop 3 — Individual Event: Self Upliftment. Hosted by '+COMPANY_LOOP_THREE_HOST+'. '+COMPANY_LOOP_THREE_OPENING+'. '+COMPANY_LOOP_THREE_MOVEMENT+'. Begins March 1, 2027 (UTC+01:00); the event ending and scroll remain to be authored.'
