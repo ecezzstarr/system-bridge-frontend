@@ -13,6 +13,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { EchoWalletMode } from '@/lib/echo-wallet-ui'
 import { visiblePoll } from '@/lib/visible-poll'
 import { WalletActivityHistory } from '@/components/wallet-activity-history'
+import {StandardPaystackWalletOption} from '@/components/echo-deposit-card'
 
 type WithdrawalReview =
   | {method:'opay';amount:number;bankName:string;accountNumber:string;accountName:string;estimate:number|null}
@@ -109,7 +110,7 @@ export default function WalletDepositWithdrawPage() {
 
   // Paystack redirects back only after server-side verification is attempted.
   useEffect(() => {
-    if (embedded || !user || !isOpayRole) return
+    if (embedded || !user || (!isOpayRole&&user.role!=='client')) return
     const paymentStatus = new URLSearchParams(window.location.search).get('deposit')
     if (paymentStatus === 'verified') {
       setMessage('Checkout returned. Check your wallet history for verified payment and any recorded credit.')
@@ -351,6 +352,7 @@ export default function WalletDepositWithdrawPage() {
           </Button>}
         <p className="text-xs text-muted-foreground">Weave credits your wallet after Paystack verifies payment.</p>
       </div>}
+          {activeTab==='deposit'&&user.role==='client'&&<StandardPaystackWalletOption onRecorded={()=>{fetchClientDeposits();fetchBalance()}}/>}
           {activeTab==='deposit' && user.role==='client' && <section className="min-w-0 rounded-xl bg-background text-foreground">
             <h2 className="text-xl font-bold">Deposit TRX (TRON)</h2>
             <p className="mt-2 text-sm text-muted-foreground">Send native TRX only on the TRON network. Your wallet is valued in USD at the current TRX rate. Submit the exact transfer details for verification before wallet credit.</p>

@@ -88,3 +88,17 @@ test('Flame treasury is an explicit native setting and cannot be inherited or gu
     assert.throws(()=>configuration({...input,canonicalOrigin:'https://weavingsystem.online',flameTreasuryUserId:id},sha,root))
   }finally{if(old===undefined)delete process.env.FLAME_TREASURY_USER_ID;else process.env.FLAME_TREASURY_USER_ID=old}
 })
+
+
+test('Standard Paystack requires two protected explicit canonical authorizations',()=>{
+ const canonical={...input,canonicalOrigin:'https://weavingsystem.online',windowsReleaseLedger:true}
+ assert.equal(configuration(canonical,sha,root).WEAVE_STANDARD_PAYSTACK_PROVIDER_AUTHORIZED,undefined)
+ assert.equal(configuration(canonical,sha,root).WEAVE_STANDARD_PAYSTACK_LEGAL_AUTHORIZED,undefined)
+ for(const providerAuthorized of [false,true])for(const legalAuthorized of [false,true]){
+  const e=configuration({...canonical,standardPaystackWallet:{providerAuthorized,legalAuthorized,merchantKeySha256:'a'.repeat(64)}},sha,root)
+  assert.equal(e.WEAVE_STANDARD_PAYSTACK_PROVIDER_AUTHORIZED,providerAuthorized?'1':undefined)
+  assert.equal(e.WEAVE_STANDARD_PAYSTACK_LEGAL_AUTHORIZED,legalAuthorized?'1':undefined)
+ }
+ assert.throws(()=>configuration({...canonical,standardPaystackWallet:{providerAuthorized:'true',legalAuthorized:true}},sha,root))
+ assert.throws(()=>configuration({...input,standardPaystackWallet:{providerAuthorized:true,legalAuthorized:true}},sha,root))
+})

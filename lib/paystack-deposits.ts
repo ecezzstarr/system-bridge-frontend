@@ -22,6 +22,13 @@ export async function settlePaystackDeposit(reference: string, signedEvent?: Pay
     )
     const deposit = found.rows[0]
     if (!deposit) throw new Error('Paystack deposit reference was not found')
+    if(reference.startsWith('STANDARD-')){
+      const meta=transaction.metadata&&typeof transaction.metadata==='object'&&!Array.isArray(transaction.metadata)?transaction.metadata as Record<string,unknown>:null
+      if(transaction.domain!=='live'||meta?.funding_scope!=='standard_internal_wallet'||String(meta?.deposit_id||'')!==String(deposit.id)||String(meta?.user_id||'')!==String(deposit.user_id)){
+        await client.query('COMMIT')
+        return {settled:false,reason:'Standard deposit requires exact live Paystack payment proof and original checkout identity.'}
+      }
+    }
     const expectedKobo = Math.round(Number(deposit.amount_usd) * 100)
     const matchInput = {
       transaction, expectedReference: reference, expectedAmountKobo: expectedKobo,

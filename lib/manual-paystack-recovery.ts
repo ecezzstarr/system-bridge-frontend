@@ -73,6 +73,7 @@ export async function manualCreditStuckPaystack(input: ManualPaystackInput) {
     const amountNgn = Number(deposit.amount_usd)
     const flameCoin = Number(deposit.amount_trx)
     const reference = String(deposit.receipt_data || '')
+    if(reference.startsWith('STANDARD-'))refuse('Standard deposits require the original live Paystack provider verification; use Verify with Paystack.')
     if (!/^[A-Za-z0-9.=-]{1,100}$/.test(reference) || !Number.isFinite(amountNgn) ||
         amountNgn <= 0 || !Number.isFinite(flameCoin) || flameCoin <= 0) {
       refuse('Saved deposit information is incomplete or invalid; do not credit.')

@@ -51,10 +51,19 @@ function configuration(input, revision, root) {
     && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(flameTreasury)
     && (origin === loopback || input.windowsReleaseLedger === true)),
     'Flame treasury requires an exact identity and canonical release ledger opt-in')
+  const standardPaystack = input.standardPaystackWallet
+  assert.ok(standardPaystack === undefined || (standardPaystack && typeof standardPaystack === 'object' && !Array.isArray(standardPaystack)
+    && Object.keys(standardPaystack).every(k=>['providerAuthorized','legalAuthorized','merchantKeySha256'].includes(k)) && typeof standardPaystack.providerAuthorized === 'boolean'
+    && typeof standardPaystack.legalAuthorized === 'boolean' && (standardPaystack.merchantKeySha256 === undefined || (typeof standardPaystack.merchantKeySha256==='string' && /^[a-f0-9]{64}$/.test(standardPaystack.merchantKeySha256)))), 'Invalid Standard Paystack wallet authorization')
+  assert.ok(!standardPaystack || !(standardPaystack.providerAuthorized || standardPaystack.legalAuthorized) ||
+    (input.windowsReleaseLedger === true && origin === 'https://weavingsystem.online' && typeof standardPaystack.merchantKeySha256==='string' && /^[a-f0-9]{64}$/.test(standardPaystack.merchantKeySha256)), 'Standard Paystack requires protected canonical merchant authorization')
   const githubRead = optionalGitHubToken(input.githubReadToken)
   const githubPackage = optionalGitHubToken(input.githubWindowsPackageToken)
   return { ...(input.windowsReleaseLedger ? { WEAVE_WINDOWS_RELEASE_LEDGER:'1' } : {}),
     ...(device ? { WEAVE_ORIGIN_LAPTOP_DEVICE_ID:device } : {}),
+    ...(standardPaystack?.providerAuthorized ? { WEAVE_STANDARD_PAYSTACK_PROVIDER_AUTHORIZED:'1' } : {}),
+    ...(standardPaystack?.legalAuthorized ? { WEAVE_STANDARD_PAYSTACK_LEGAL_AUTHORIZED:'1' } : {}),
+    ...(standardPaystack?.merchantKeySha256 ? { WEAVE_STANDARD_PAYSTACK_MERCHANT_KEY_SHA256:standardPaystack.merchantKeySha256 } : {}),
     ...(githubCode ? { WEAVE_GITHUB_CODE_TOKEN:githubCode } : {}),
     ...(githubPromotion ? { WEAVE_GITHUB_PROMOTION_TOKEN:githubPromotion } : {}),
     ...(model ? { WEAVE_EIGHT_LOCAL_CODE_MODEL:model } : {}),
