@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {getPool} from '@/lib/db'
-import {currentEntryDebt,returningStaffPackagePublished} from '@/lib/sunshine-entry-debt'
+import {currentEntryDebt,inspectEntryLoan,returningStaffPackagePublished} from '@/lib/sunshine-entry-debt'
 
 export const dynamic='force-dynamic'
 const json=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store','Vary':'Authorization, Cookie'}})
@@ -26,10 +26,13 @@ export async function GET(request:NextRequest){
     try{
       await db.query('BEGIN')
       const record=await db.query(`SELECT ${publicFields} FROM weave_sunshine_entry_debt_packages WHERE user_id=$1::uuid`,[actor.id])
-      const debt=await currentEntryDebt(db,actor.id)
+      const review=await inspectEntryLoan(db,actor.id)
+      const debt=review?.debt
       const published=await returningStaffPackagePublished(db)
+      const attained=await db.query('SELECT 1 FROM bridger_agentic_purchases WHERE user_id=$1::uuid',[actor.id])
+      const canRequest=Boolean(published&&review&&!(debt&&!debt.hasDebt&&attained.rows.length))
       await db.query('COMMIT')
-      return json({packages:record.rows,published,debt:debt?{remaining:debt.remaining,hasDebt:debt.hasDebt}:null})
+      return json({packages:record.rows,published,canRequest,loanReview:review?(debt?'reconciled':'needs_reconciliation'):'unverified',debt:debt?{remaining:debt.remaining,hasDebt:debt.hasDebt}:null})
     }catch(err){await db.query('ROLLBACK');throw err}finally{db.release()}
   }catch{return json({error:'Entry-debt package records are unavailable. No debt was changed.'},503)}
 }
@@ -74,17 +77,24 @@ export async function POST(request:NextRequest){
         if(recorded.rows.length){await db.query('COMMIT');return json({alreadyRecorded:true})}
         return await fail('Administrations has not yet published returning-staff package availability.')
       }
-      const debt=await currentEntryDebt(db,actor.id)
-      if(!debt)return await fail('No independently reconciled entry-loan record was found. Ask Administrations to review your record.')
+      const existingRequest=await db.query('SELECT 1 FROM weave_sunshine_entry_debt_packages WHERE user_id=$1::uuid',[actor.id])
+      if(existingRequest.rows.length){await db.query('COMMIT');return json({alreadyRecorded:true})}
+      const review=await inspectEntryLoan(db,actor.id)
+      if(!review)return await fail('No independently verified opening entry-loan record was found. Submit your previous staff proof through the Sunshine support case desk so Administrations can review the original record.')
+      const debt=review.debt
       const existing=await db.query('SELECT user_id FROM bridger_agentic_purchases WHERE user_id=$1::uuid',[actor.id])
-      if(!debt.hasDebt&&existing.rows.length)return await fail('Your entry debt is cleared and your Agentic-Bridger attainment is already active.')
+      if(debt&&!debt.hasDebt&&existing.rows.length)return await fail('Your entry debt is cleared and your Agentic-Bridger attainment is already active.')
+      // A verified opening principal is a ceiling for an intake, not a current
+      // balance. An unmatched later movement never becomes a financial grant.
+      // Issue and claim independently recheck currentEntryDebt under locks.
+      const ceiling=debt?.remaining??review.loan.principal
       const result=await db.query(`INSERT INTO weave_sunshine_entry_debt_packages(user_id,original_ledger_id,reason,evidence_reference,requested_amount)
-        VALUES($1::uuid,$2::uuid,$3,$4,$5::numeric) ON CONFLICT(user_id) DO NOTHING RETURNING id`,[actor.id,debt.originalLedgerId,reason,evidence,debt.remaining])
+        VALUES($1::uuid,$2::uuid,$3,$4,$5::numeric) ON CONFLICT(user_id) DO NOTHING RETURNING id`,[actor.id,review.loan.originalLedgerId,reason,evidence,ceiling])
       if(!result.rows.length){await db.query('COMMIT');return json({alreadyRecorded:true})}
       await db.query(`INSERT INTO notifications(user_id,type,title,content,from_user_name,link)
-        SELECT id,'department_entry','Sunshine · Entry debt support requested','A staff member requested review of verified entry debt. Open the private review desk.','Sunshine',$1
+        SELECT id,'department_entry','Sunshine · Entry debt support requested','A staff member requested returning-staff review. Verify the original loan, current records and previous participation in the private desk before issuing any package.','Sunshine',$1
         FROM users WHERE role='admin' AND is_active=true`,[link])
-      await db.query('COMMIT');return json({success:true},201)
+      await db.query('COMMIT');return json({success:true,needsReconciliation:!debt},201)
     }
     // Lock the same user before wallet or package to serialize request, review and claim.
     // No private reason or package details are returned to anyone other than its owner and A Time.
@@ -103,7 +113,7 @@ export async function POST(request:NextRequest){
         await db.query("UPDATE weave_sunshine_entry_debt_packages SET state='declined',reviewer_id=$2::uuid,reviewer_note=$3,updated_at=now() WHERE id=$1::uuid",[pkg.id,actor.id,note])
       }else{
         const debt=await currentEntryDebt(db,owner)
-        if(!debt||debt.originalLedgerId!==pkg.original_ledger_id)return await fail('The entry debt is no longer verified or outstanding.')
+        if(!debt||debt.originalLedgerId!==pkg.original_ledger_id)return await fail('Reconcile the staff member’s original entry loan and subsequent movements before issuing. This request remains awaiting review.')
         await db.query("UPDATE weave_sunshine_entry_debt_packages SET state='issued',approved_amount=LEAST($2::numeric,requested_amount),reviewer_id=$3::uuid,reviewer_note=$4,issued_at=now(),updated_at=now() WHERE id=$1::uuid",[pkg.id,debt.remaining,actor.id,note])
       }
       await db.query("INSERT INTO notifications(user_id,type,title,content,from_user_name,link) VALUES($1::uuid,'department_entry',$2,$3,'Sunshine',$4)",[owner,action==='issue'?'Sunshine · Package ready to claim':'Sunshine · Request reviewed',action==='issue'?'Your approved entry-debt package is ready. Open Sunshine to claim it.':'Open Sunshine to read the Administrations decision.',link])

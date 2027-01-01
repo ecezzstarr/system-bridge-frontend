@@ -65,7 +65,7 @@ function CaseDesk({token, reviewer}: {token:string; reviewer:boolean}) {
     if (attempt.current?.key !== key) attempt.current = {id:crypto.randomUUID(),key}
     return act({action:'create',id:attempt.current.id,kind,summary},'Private draft saved. Nothing was sent.')
   }
-  return <section className="space-y-6" aria-label={reviewer?'Sunshine review queue':'Your Sunshine cases'}>
+  return <section id="sunshine-support-case" className="space-y-6 scroll-mt-24" aria-label={reviewer?'Sunshine review queue':'Your Sunshine cases'}>
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
     {notice&&<p role="status" className="text-sm">{notice}</p>}
     {!reviewer&&<form className="space-y-3 rounded-xl border border-border p-4" onSubmit={e=>{e.preventDefault();void create()}}>
