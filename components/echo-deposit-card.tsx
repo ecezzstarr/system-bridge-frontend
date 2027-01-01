@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react'
 import {useAuth} from '@/lib/auth-provider'
 
 import {isStaffCurrencyRole} from '@/lib/flame-coin'
@@ -58,6 +58,13 @@ function PaystackDeposit({token,onRecorded,standardOwnerId}:{token:string;onReco
   const [busy,setBusy]=useState(false)
   const lock=useRef(false)
   const requestId=useRef<string|null>(null)
+  const reviewAction=useRef<HTMLButtonElement>(null)
+  // The review is an explicit user transition, not a checkout. Keep its
+  // confirm control visible inside the short mobile Flame reading channel.
+  useLayoutEffect(()=>{
+    if(review!==null&&!checkout&&!uncertain)reviewAction.current?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+  },[review,checkout,uncertain])
+
   const attemptKey=standardOwnerId?'weave-standard-deposit-attempt:'+standardOwnerId:null
   useEffect(()=>{if(attemptKey&&sessionStorage.getItem(attemptKey))setUncertain(true)},[attemptKey])
   function reviewAmount(event:FormEvent<HTMLFormElement>){
@@ -108,7 +115,7 @@ function PaystackDeposit({token,onRecorded,standardOwnerId}:{token:string;onReco
         <p className={styles.subtle}>You’ll authorize payment on Paystack.</p>
       </div>
       <div className={styles.actionRow}>
-        <button type="button" onClick={()=>void initialize()} disabled={busy} className={styles.primary}>{busy?'Creating checkout…':'Create Paystack checkout'}</button>
+        <button ref={reviewAction} type="button" onClick={()=>void initialize()} disabled={busy} className={styles.primary}>{busy?'Creating checkout…':'Create Paystack checkout'}</button>
         <button type="button" disabled={busy} onClick={()=>{setReview(null);setError('')}} className={styles.secondary}>Change amount</button>
       </div>
     </>:<form onSubmit={reviewAmount} className={styles.form}>
