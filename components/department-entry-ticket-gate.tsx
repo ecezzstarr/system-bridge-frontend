@@ -41,6 +41,7 @@ type EntryTicket = {
   payerEmail?: string | null
   payerPhone?: string | null
   paymentReference?: string | null
+  verifiedAt?: string | null
   departmentalCode?: string | null
   rejectedReason?: string | null
   expiresAt: string
