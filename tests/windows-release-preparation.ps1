@@ -89,6 +89,7 @@ foreach($command in $commands){
 }
 $raw=Get-Content -LiteralPath $source -Raw
 Assert-True ($raw.Contains('default_transaction_read_only=on')) 'ledger connection read-only'
-Assert-True ($raw.Contains('& $node $stager $stage $PlanSha256 $Approve')) 'only fixed reviewed stage-worker invocation'
+Assert-True ($raw.Contains('& $node $stager $stage $PlanSha256 $stageApproval')) 'only fixed reviewed stage-worker invocation'
+Assert-True ($raw.Contains('& $node $download $stage $PlanSha256')) 'fixed reviewed artifact worker invocation'
 Assert-True (!$raw.Contains('ARM APP RELEASE')) 'no cutover arm phrase'
 Write-Output 'Windows preparation parser and synthetic guards passed. No real host/ledger, rehearsal, install, release or archive execution was invoked.'

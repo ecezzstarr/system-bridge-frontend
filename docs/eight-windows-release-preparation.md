@@ -132,3 +132,84 @@ and scalar result refusal, and mismatched stage receipts. This checks the
 guard code without contacting a database or executing a candidate. It still
 does not prove host commissioning; the root cloud environment cannot run
 pwsh, so this check is pending official Windows CI.
+
+## Follow-up: fixed artifact delivery candidate
+
+After separate review/installation, supply the optional `-DownloadSha256`
+for the independently reviewed artifact worker placed next to the stager.
+Confirm `PREPARE AND FETCH PACKAGE <plan-sha256> <download-script-sha256>`.
+The original no-download plan and confirmation still work. The wrapper
+checks the existing queued exact approval, private ACL, pinned code and
+binary digests, AC/40%, disk, and exact previous live readiness before
+downloading and again before staging. No new remote authority or listener.
+
+The fixed artifact worker checks current public GitHub main, exact artifact
+ID, workflow/run/name, byte count/digest, completed successful workflow and
+expiry. It tries anonymous public metadata and ZIP access first. Only when
+ZIP authentication is required may the normal account supply an optional
+repository-scoped Actions-read-only credential explicitly provisioned as
+DPAPI-encrypted `eight-release-preparation/windows-artifact-read-token.dpapi`.
+No credential discovery, copying from other processes or broad promotion
+credential. No credential is forwarded to the signed GitHub blob redirect;
+unknown destinations are refused. Exact bounded streaming, disk rehash and
+atomic no-overwrite publication; an interrupted attempt leaves a local
+marker and partial file, no automatic replay. A completed exact archive is
+reused without network. No archive execution.
+
+This is only acquisition and preparation. Existing local supervisor already
+executes the reviewed rehearsal and cutover scripts when separately armed,
+with fresh authenticated encrypted backup, existing A Time running ledger,
+one writer, power checks, rollback and live verification. That existing
+operator workflow, local plan and backup commissioning remain necessary.
+No new standalone release capability is claimed. Windows CI and isolated
+host rehearsal are required; verify the official redirect shape during
+authorized commissioning, do not relax the allowlist. No real token or
+artifact transfer was used in synthetic tests. Run
+`node --test tests/windows-release-artifact.cjs`; existing Windows parser
+and synthetic guard script also checks the fixed downloader invocation.
+
+## One-job driver (uncommissioned)
+
+A separate `windows-release-driver.ps1` can drive the existing reviewed
+preparation worker and then the existing supervisor without a human typing
+the command at each stage. The read-only paired resident worker and its
+installer are unchanged. The driver is neither a new remote endpoint nor a
+scheduler installation. A separate local commissioning must put reviewed,
+pinned preparation, downloader, supervisor and driver scripts in the
+owner-only worker directory. The exact stage still needs the existing
+preparation and supervisor plans, fresh encrypted backup with separate
+recovery vault, and the existing host-specific reviewed scripts for rehearsal
+and cutover. They cannot be sourced from the repository or invented. Only
+the independently commissioned battery-40-runtime-v1 mode is supported.
+
+The owner-private stage file `approved-eight-release-driver-plan.json`
+contains exactly jobId, targetSha, previousSha, preparationPlanSha256,
+supervisorPlanSha256, preparationScriptSha256, supervisorScriptSha256,
+downloadScriptSha256, powershellSha256, expiresAtUnix. It pins two existing
+plans and all fixed command entry points for one exact release job. No
+remote paths or commands. The review-time local invocation supplies the
+base installation, target SHA, exact driver-plan SHA and phrase
+`RUN PINNED APP RELEASE <driver-plan-sha256>`. This is a one-job invocation,
+not authority to enroll the driver or provision future plans. Approval
+expiry is bounded; supervision waits at most 120 minutes, capped to the
+remaining window. The existing supervisor owns rollback and cannot be
+forcibly killed when its forward work has started.
+
+The driver reads the exact queued ledger using the existing local role in
+read-only mode; checks private paths, independently pinned scripts, 40%
+AC, fresh backup ciphertext and same artifact identity; prevents automatic
+replay; executes preparation (if needed), checks the exact receipt and
+rechecks the queued ledger before entering the supervisor. The supervisor
+then runs the checked rehearsal and waits for the existing authenticated
+A Time BEGIN CUTOVER. Only when that separate authorization and all
+supervisor safety checks pass does it invoke the reviewed cutover script.
+Records are local stage-only receipts and exact public/local readiness.
+A ready app still requires final A Time VERIFY; a timeout or failed
+cutover is not success. No change of approval or financial state.
+
+The remaining blocker to fully autonomous future release is the absence of
+a repo-managed independently reviewed fresh-backup and host-specific
+rehearsal/cutover provisioning path, and a safe enrolled plan creator. This
+candidate intentionally does not create them nor install a task. Windows
+CI parser/synthetic test, isolated Windows preparation/rehearsal/rollback
+and owner commissioning gates are required. No production execution.

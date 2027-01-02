@@ -1,11 +1,12 @@
 #requires -Version 5.1
-<# Owner-local, preparation-only worker. No download, database write, supervisor
+<# Owner-local, preparation-only worker. Fixed optional artifact delivery; no database write, supervisor
  invocation, cutover, startup installation, or execution of archive files. #>
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][string]$BaseDirectory,
  [Parameter(Mandatory=$true)][ValidatePattern('^[a-f0-9]{40}$')][string]$TargetSha,
  [Parameter(Mandatory=$true)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$PlanSha256,
- [Parameter(Mandatory=$true)][string]$Approve)
+ [Parameter(Mandatory=$true)][string]$Approve,
+ [ValidatePattern('^[a-fA-F0-9]{64}$')][string]$DownloadSha256)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 function Assert-Regular([string]$Path,[switch]$Directory){
@@ -93,7 +94,9 @@ function Assert-StagedReceipt($Receipt,$Plan){
 if($env:OS -ne 'Windows_NT'){throw 'Windows preparation only'}
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
 if(([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Use existing normal Windows release operator'}
-if($Approve-cne('PREPARE PACKAGE '+$PlanSha256.ToLowerInvariant())){throw 'Exact local package preparation approval required'}
+$stageApproval='PREPARE PACKAGE '+$PlanSha256.ToLowerInvariant()
+$fetchApproval=if($DownloadSha256){'PREPARE AND FETCH PACKAGE '+$PlanSha256.ToLowerInvariant()+' '+$DownloadSha256.ToLowerInvariant()}else{''}
+if(($DownloadSha256 -and $Approve-cne$fetchApproval) -or (!$DownloadSha256 -and $Approve-cne$stageApproval)){throw 'Exact local package preparation approval required'}
 Assert-Regular $BaseDirectory -Directory
 $base=(Resolve-Path -LiteralPath $BaseDirectory).Path
 $local=(Resolve-Path -LiteralPath $env:LOCALAPPDATA).Path
@@ -122,8 +125,12 @@ Assert-Regular (Join-Path $base 'runtime-17.12\pgsql\bin') -Directory
 $pg=Join-Path $base 'runtime-17.12\pgsql\bin\psql.exe'
 Assert-Digest $pg $p.psqlSha256
 $archive=Join-Path $stage ('artifact-'+[long]$p.artifactId+'-connector.zip')
-Assert-Regular $archive
-if((Get-Item -LiteralPath $archive).Length-ne[long]$p.archiveBytes){throw 'Exact locally delivered archive missing or wrong size'}
+$download=Join-Path $worker 'windows-release-artifact.cjs'
+if($DownloadSha256){Assert-Digest $download $DownloadSha256}
+if(!$DownloadSha256 -or (Test-Path -LiteralPath $archive)){
+ Assert-Regular $archive
+ if((Get-Item -LiteralPath $archive).Length-ne[long]$p.archiveBytes){throw 'Exact locally delivered archive missing or wrong size'}
+}
 $roles=Join-Path $base 'local-db-roles.xml'
 Assert-Regular $roles
 Add-Type -AssemblyName System.Windows.Forms
@@ -141,24 +148,51 @@ try{
  if(!(Ready 'http://127.0.0.1:31920/api/health/ready' $p.previousSha) -or !(Ready 'https://weavingsystem.online/api/health/ready' $p.previousSha)){throw 'Exact previous release not ready locally and publicly'}
  # Only an aggregate read of the existing exact queued owner approval. The
  # validated literals cannot inject SQL; existing app role and read-only flag.
- $role=(Import-Clixml -LiteralPath $roles).weave_app
- if($role-isnot[PSCredential]){throw 'Existing local release role unavailable'}
- $env:PGPASSWORD=$role.GetNetworkCredential().Password
- $env:PGCONNECT_TIMEOUT='5';$env:PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=5000'
- try{
-  $query=Get-PreparationLedgerQuery $p $TargetSha
-  $result=& $pg -X -w -h 127.0.0.1 -p 55439 -U weave_app -d weave_fresh_candidate -v ON_ERROR_STOP=1 -At -q -c $query
-  Assert-QueuedApprovalResult $LASTEXITCODE $result
- }finally{
-  Remove-Item Env:PGPASSWORD,Env:PGCONNECT_TIMEOUT,Env:PGOPTIONS -ErrorAction SilentlyContinue
-  $role=$null
+ function Assert-CurrentQueuedApproval {
+  $role=(Import-Clixml -LiteralPath $roles).weave_app
+   if($role-isnot[PSCredential]){throw 'Existing local release role unavailable'}
+   $env:PGPASSWORD=$role.GetNetworkCredential().Password
+   $env:PGCONNECT_TIMEOUT='5';$env:PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=5000'
+   try{
+    $query=Get-PreparationLedgerQuery $p $TargetSha
+    $result=& $pg -X -w -h 127.0.0.1 -p 55439 -U weave_app -d weave_fresh_candidate -v ON_ERROR_STOP=1 -At -q -c $query
+    Assert-QueuedApprovalResult $LASTEXITCODE $result
+   }finally{
+    Remove-Item Env:PGPASSWORD,Env:PGCONNECT_TIMEOUT,Env:PGOPTIONS -ErrorAction SilentlyContinue
+    $role=$null
+   }
  }
+ Assert-CurrentQueuedApproval
  Assert-PreparationPower;Assert-PreparationPlan $p $TargetSha
  Assert-Digest $planFile $PlanSha256;Assert-Digest $stager $p.stagerSha256;Assert-Digest $node $p.nodeSha256
  $oldOptions=$env:NODE_OPTIONS;$oldPath=$env:NODE_PATH
  try{
   Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH -ErrorAction SilentlyContinue
-  & $node $stager $stage $PlanSha256 $Approve
+  if(!(Test-Path -LiteralPath $archive)){
+   if(!$DownloadSha256){throw 'Exact package not locally delivered'}
+   Assert-Digest $download $DownloadSha256
+   $credentialPath=Join-Path $worker 'windows-artifact-read-token.dpapi'
+   try{
+    Remove-Item Env:WEAVE_ARTIFACT_READ_ONCE -ErrorAction SilentlyContinue
+    if(Test-Path -LiteralPath $credentialPath){
+     Assert-Regular $credentialPath
+     $acl=Get-Acl -LiteralPath $credentialPath
+     if($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value-ne$identity.User.Value -or @($acl.Access|Where-Object {$_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value-notin@($identity.User.Value,'S-1-5-18')}).Count){throw 'Provisioned credential is not owner-private'}
+     if((Get-Item -LiteralPath $credentialPath).Length-gt8192){throw 'Invalid provisioned token file'}
+     $secret=Get-Content -LiteralPath $credentialPath -Raw|ConvertTo-SecureString
+     $env:WEAVE_ARTIFACT_READ_ONCE=[Net.NetworkCredential]::new('',$secret).Password
+    }
+    & $node $download $stage $PlanSha256
+    if($LASTEXITCODE-ne0){throw 'Exact artifact transfer failed or interrupted'}
+   }finally{Remove-Item Env:WEAVE_ARTIFACT_READ_ONCE -ErrorAction SilentlyContinue;$secret=$null}
+   Assert-PreparationPower;Assert-PreparationPlan $p $TargetSha
+   Assert-Digest $planFile $PlanSha256;Assert-Digest $stager $p.stagerSha256;Assert-Digest $node $p.nodeSha256;Assert-Digest $pg $p.psqlSha256
+   if(!(Ready 'http://127.0.0.1:31920/api/health/ready' $p.previousSha) -or !(Ready 'https://weavingsystem.online/api/health/ready' $p.previousSha)){throw 'Previous release readiness changed during download'}
+   Assert-CurrentQueuedApproval
+  }
+  Assert-PreparationPower;Assert-PreparationPlan $p $TargetSha
+  Assert-CurrentQueuedApproval
+  & $node $stager $stage $PlanSha256 $stageApproval
   if($LASTEXITCODE-ne0){throw 'Preparation failed or was interrupted; inspect local record'}
  }finally{
   if($null-ne$oldOptions){$env:NODE_OPTIONS=$oldOptions}

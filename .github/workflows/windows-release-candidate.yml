@@ -13,6 +13,10 @@ on:
       - 'selfhost/windows-release-power.ps1'
       - 'selfhost/windows-release-preparation.ps1'
       - 'selfhost/windows-release-stager.cjs'
+      - 'selfhost/windows-release-artifact.cjs'
+      - 'selfhost/windows-release-driver.ps1'
+      - 'tests/windows-release-driver.ps1'
+      - 'tests/windows-release-artifact.cjs'
       - 'tests/windows-release-preparation.ps1'
       - 'tests/windows-release-stager.cjs'
       - 'docs/eight-windows-release-preparation.md'
@@ -100,10 +104,13 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node --test tests/windows-candidate.cjs tests/weave-recovery-status.cjs tests/windows-release-stager.cjs
+      - run: node --test tests/windows-candidate.cjs tests/weave-recovery-status.cjs tests/windows-release-stager.cjs tests/windows-release-artifact.cjs
       - name: Check preparation guards using synthetic Windows ACLs and plans
         shell: pwsh
         run: ./tests/windows-release-preparation.ps1
+      - name: Check one-job driver using synthetic plans and markers
+        shell: pwsh
+        run: ./tests/windows-release-driver.ps1
       - name: Rehearse both release power policies without touching a host
         shell: pwsh
         run: ./tests/windows-release-supervisor.ps1
