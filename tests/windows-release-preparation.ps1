@@ -53,7 +53,7 @@ foreach($case in @('artifactId','releaseSha','stageOnly','manifestFiles','archiv
  Assert-Throws {Assert-StagedReceipt $bad $plan} ('mismatched receipt '+$case)
 }
 $tempRoot=[IO.Path]::GetFullPath((Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar))
-if(!$tempRoot -or $tempRoot -match '^[A-Za-z]:
+if(!$tempRoot -or $tempRoot -match '^[A-Za-z]:$'){throw 'Refused volume-root synthetic test directory'}
 $dir=Join-Path $tempRoot ('weave-preparation-acl-'+[guid]::NewGuid().ToString('N'))
 $null=New-Item -ItemType Directory -Path $dir
 try{
@@ -80,93 +80,7 @@ try{
  $resolved=[IO.Path]::GetFullPath((Resolve-Path -LiteralPath $dir).Path).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar))
  $expected=[IO.Path]::GetFullPath($dir).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar))
  $parent=(Split-Path -Parent $resolved).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar))
- if($resolved-ine$expected -or $parent-ine$tempRoot -or (Split-Path -Leaf $resolved)-notmatch'^weave-preparation-acl-[a-f0-9]{32}
- Remove-Item -LiteralPath $resolved -Recurse -Force
-}
-$commands=@($ast.FindAll({param($n)$n-is[System.Management.Automation.Language.CommandAst]},$true))
-foreach($command in $commands){
- Assert-True ($command.GetCommandName() -notin @('Invoke-Expression','Start-Process','Start-Service','Stop-Service','Register-ScheduledTask','Invoke-Command')) 'no general release execution capability'
-}
-$raw=Get-Content -LiteralPath $source -Raw
-Assert-True ($raw.Contains('default_transaction_read_only=on')) 'ledger connection read-only'
-Assert-True ($raw.Contains('& $node $stager $stage $PlanSha256 $Approve')) 'only fixed reviewed stage-worker invocation'
-Assert-True (!$raw.Contains('ARM APP RELEASE')) 'no cutover arm phrase'
-Write-Output 'Windows preparation parser and synthetic guards passed. No real host/ledger, rehearsal, install, release or archive execution was invoked.'
-){throw 'Refused volume-root synthetic test directory'}
-$dir=Join-Path $tempRoot ('weave-preparation-acl-'+[guid]::NewGuid().ToString('N'))
-$null=New-Item -ItemType Directory -Path $dir
-try{
- $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User
- $system=[Security.Principal.SecurityIdentifier]::new('S-1-5-18')
- $users=[Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
- $acl=[Security.AccessControl.DirectorySecurity]::new()
- $acl.SetOwner($sid);$acl.SetAccessRuleProtection($true,$false)
- foreach($s in @($sid,$system)){
-  $rule=[Security.AccessControl.FileSystemAccessRule]::new($s,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
-  $acl.AddAccessRule($rule)
- }
- Set-Acl -LiteralPath $dir -AclObject $acl
- Assert-PrivateDirectory $dir $sid.Value
- $file=Join-Path $dir 'fixture.txt';Set-Content -LiteralPath $file -Value 'synthetic preparation data'
- $fileHash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
- Assert-Digest $file $fileHash
- Assert-Throws {Assert-Digest $file ('0'*64)} 'wrong local digest'
- $acl=Get-Acl -LiteralPath $dir
- $other=[Security.AccessControl.FileSystemAccessRule]::new($users,'ReadAndExecute','None','None','Allow')
- $acl.AddAccessRule($other);Set-Acl -LiteralPath $dir -AclObject $acl
- Assert-Throws {Assert-PrivateDirectory $dir $sid.Value} 'additional identity denied'
-}finally{
- $resolved=(Resolve-Path -LiteralPath $dir).Path
- if((Split-Path -Parent $resolved)-ine$tempRoot -or (Split-Path -Leaf $resolved)-notmatch'^weave-preparation-acl-[a-f0-9]{32}$' -or ((Get-Item -Force -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Refused unsafe synthetic test cleanup'}
- Remove-Item -LiteralPath $resolved -Recurse -Force
-}
-$commands=@($ast.FindAll({param($n)$n-is[System.Management.Automation.Language.CommandAst]},$true))
-foreach($command in $commands){
- Assert-True ($command.GetCommandName() -notin @('Invoke-Expression','Start-Process','Start-Service','Stop-Service','Register-ScheduledTask','Invoke-Command')) 'no general release execution capability'
-}
-$raw=Get-Content -LiteralPath $source -Raw
-Assert-True ($raw.Contains('default_transaction_read_only=on')) 'ledger connection read-only'
-Assert-True ($raw.Contains('& $node $stager $stage $PlanSha256 $Approve')) 'only fixed reviewed stage-worker invocation'
-Assert-True (!$raw.Contains('ARM APP RELEASE')) 'no cutover arm phrase'
-Write-Output 'Windows preparation parser and synthetic guards passed. No real host/ledger, rehearsal, install, release or archive execution was invoked.'
- -or ((Get-Item -Force -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Refused unsafe synthetic test cleanup'}
- Remove-Item -LiteralPath $resolved -Recurse -Force
-}
-$commands=@($ast.FindAll({param($n)$n-is[System.Management.Automation.Language.CommandAst]},$true))
-foreach($command in $commands){
- Assert-True ($command.GetCommandName() -notin @('Invoke-Expression','Start-Process','Start-Service','Stop-Service','Register-ScheduledTask','Invoke-Command')) 'no general release execution capability'
-}
-$raw=Get-Content -LiteralPath $source -Raw
-Assert-True ($raw.Contains('default_transaction_read_only=on')) 'ledger connection read-only'
-Assert-True ($raw.Contains('& $node $stager $stage $PlanSha256 $Approve')) 'only fixed reviewed stage-worker invocation'
-Assert-True (!$raw.Contains('ARM APP RELEASE')) 'no cutover arm phrase'
-Write-Output 'Windows preparation parser and synthetic guards passed. No real host/ledger, rehearsal, install, release or archive execution was invoked.'
-){throw 'Refused volume-root synthetic test directory'}
-$dir=Join-Path $tempRoot ('weave-preparation-acl-'+[guid]::NewGuid().ToString('N'))
-$null=New-Item -ItemType Directory -Path $dir
-try{
- $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User
- $system=[Security.Principal.SecurityIdentifier]::new('S-1-5-18')
- $users=[Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
- $acl=[Security.AccessControl.DirectorySecurity]::new()
- $acl.SetOwner($sid);$acl.SetAccessRuleProtection($true,$false)
- foreach($s in @($sid,$system)){
-  $rule=[Security.AccessControl.FileSystemAccessRule]::new($s,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
-  $acl.AddAccessRule($rule)
- }
- Set-Acl -LiteralPath $dir -AclObject $acl
- Assert-PrivateDirectory $dir $sid.Value
- $file=Join-Path $dir 'fixture.txt';Set-Content -LiteralPath $file -Value 'synthetic preparation data'
- $fileHash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
- Assert-Digest $file $fileHash
- Assert-Throws {Assert-Digest $file ('0'*64)} 'wrong local digest'
- $acl=Get-Acl -LiteralPath $dir
- $other=[Security.AccessControl.FileSystemAccessRule]::new($users,'ReadAndExecute','None','None','Allow')
- $acl.AddAccessRule($other);Set-Acl -LiteralPath $dir -AclObject $acl
- Assert-Throws {Assert-PrivateDirectory $dir $sid.Value} 'additional identity denied'
-}finally{
- $resolved=(Resolve-Path -LiteralPath $dir).Path
- if((Split-Path -Parent $resolved)-ine$tempRoot -or (Split-Path -Leaf $resolved)-notmatch'^weave-preparation-acl-[a-f0-9]{32}$' -or ((Get-Item -Force -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Refused unsafe synthetic test cleanup'}
+ if($resolved-ine$expected -or $parent-ine$tempRoot -or (Split-Path -Leaf $resolved)-notmatch'^weave-preparation-acl-[a-f0-9]{32}$' -or ((Get-Item -Force -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Refused unsafe synthetic test cleanup'}
  Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 $commands=@($ast.FindAll({param($n)$n-is[System.Management.Automation.Language.CommandAst]},$true))
