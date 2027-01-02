@@ -26,8 +26,7 @@ assert.ok(adminPage.includes('30 SEC — 6 MIN'),'Studio supports 30 seconds thr
 assert.ok(adminPage.includes('min={30}')&&adminPage.includes('max={360}'),'Administrations duration control is bounded')
 assert.ok(projectApi.includes('Administrations access required'),'Institutional project creation remains Administrations-only')
 assert.ok(videoEngine.includes('VIDEO_AD_MIN_SECONDS = 30')&&videoEngine.includes('VIDEO_AD_MAX_SECONDS = 360'),'Server clamps video duration')
-assert.ok(videoEngine.includes('It must not feel like an advertisement at the beginning.'),'Storyboard engine carries the approved content-first grammar')
-assert.ok(videoEngine.includes('fallbackStoryboard'),'Storyboard still forms when Gemini is unavailable')
+assert.ok(videoEngine.includes('fallbackStoryboard')&&videoEngine.includes("provider:'native-storyboard'"),'Storyboard forms natively without outside inference')
 assert.ok(render.includes('weaveRealTextureFilter({')&&read('lib/weave-video-real-texture.ts').includes('crop=720:1280')&&read('lib/weave-video-real-texture.ts').includes('s=720x1280:fps=30'),'Renderer produces 9:16 mobile video through its real-texture filter')
 assert.ok(render.includes("video-ads/customer-assets/"),'Renderer can use paid customer business media')
 assert.ok(render.includes("status='ready',output_url=$2"),'Finished paid videos are returned to Studio orders')
@@ -72,4 +71,22 @@ assert.ok(districts.includes("label:'Video Ad Studio'")&&districts.includes("hre
 assert.ok(registry.includes("key:'shared-video-ad-studio'")&&registry.includes("route:'/video-ad-studio'"),'Environment registry knows the participant Studio')
 assert.ok(registry.includes("key:'admin-video-ad-studio'")&&registry.includes("route:'/admin/video-ad-workshop'"),'Environment registry knows the Administrations Studio')
 
-console.log('Video Ad Studio commerce, outside-client production, delivery and WEAVE placement checks passed')
+const ts=require('typescript'),vm=require('node:vm'),native={exports:{}}
+let transportAttempts=0
+const refuse=()=>{transportAttempts++;throw Error('Native storyboard should not contact services or database')}
+vm.runInNewContext(ts.transpileModule(videoEngine,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports:native.exports,fetch:refuse,require:name=>{assert.equal(name,'@/lib/db');return {getPool:refuse}}})
+;(async()=>{
+ const input={title:'Workshop sample',subject:'Real customer work',objective:'A verified demonstration',audience:'Customers'}
+ for(const [requested,expected,count] of [[1,30,6],[60,60,8],[999,360,24]]){
+  const {scenes,provider}=await native.exports.generateVideoAdStoryboard({...input,durationSeconds:requested})
+  assert.equal(provider,'native-storyboard');assert.equal(scenes.length,count)
+  assert.equal(scenes.reduce((total,scene)=>total+scene.durationSeconds,0),expected)
+  assert.equal(scenes[0].beat,'HOOK');assert.match(scenes[0].visualDirection,/real human moment.*No logo/)
+  const reveal=scenes.findIndex(scene=>scene.beat==='PRODUCT REVEAL'),proof=scenes.findIndex(scene=>scene.beat==='PROOF')
+  assert.ok(reveal>0&&proof>reveal,'Product and real proof follow the human opening')
+  assert.match(scenes[proof].visualDirection,/Demonstrate the real movement/)
+  assert.ok(scenes.every(scene=>scene.assetUrl===null&&scene.assetType===null),'Native plan must not invent rendered media')
+ }
+ assert.equal(transportAttempts,0)
+ console.log('Video Ad Studio commerce, outside-client production, delivery and WEAVE placement checks passed; bounded content-first native storyboard verified')
+})().catch(error=>{console.error(error);process.exitCode=1})

@@ -46,5 +46,26 @@ assert.match(client,/data-echo-immediate="ready"/,'Results appear without Analyz
 assert.match(client,/Refresh now/,'User can refresh right away')
 assert.match(ingest,/createEchoIdentity\(authUser.id\)/,'Connected clients can ingest without advance activation')
 assert.ok((nav.match(/href:'\/echo'/g)||[]).length>=4,'All four core departments expose Echo')
-assert.match(model,/Promise.race\(\[work,deadline\]\)/,'Deep optional AI analysis has a bounded response time')
-console.log('PASS: Immediate private Echo for all WEAVE roles and zero-history accounts')
+// Native analysis no longer starts an optional provider request or timeout.
+// Exercise real bounded activity aggregation, not a retired implementation detail.
+const nativeModel={exports:{}}
+let transportAttempts=0
+const refuse=()=>{transportAttempts++;throw Error('Outside inference or transport must not run')}
+vm.runInNewContext(ts.transpileModule(model,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports:nativeModel.exports,fetch:refuse,require:refuse},{filename:'lib/echo-model.ts'})
+;(async()=>{
+ const {runEchoAnalysis}=nativeModel.exports
+ const records=[{id:1,content:'PRIVATE_ACTIVITY',metadata:{secret:'PRIVATE_METADATA'}},{id:1},{id:2},{id:0},{id:-1},{id:1.5},{id:NaN}]
+ const insight=await runEchoAnalysis(records,'bridger')
+ assert.equal(insight.length,1)
+ assert.equal(insight[0].summary,'2 recorded activities were available for this local review.')
+ assert.deepEqual(Array.from(insight[0].evidenceIds),[1,2])
+ assert.equal(insight[0].evidenceType,'fact')
+ assert.match(insight[0].recommendedAction,/actual consent/)
+ assert.doesNotMatch(JSON.stringify(insight),/PRIVATE_ACTIVITY|PRIVATE_METADATA/)
+ assert.equal((await runEchoAnalysis([],'client')).length,0)
+ const bounded=await runEchoAnalysis(Array.from({length:350},(_,i)=>({id:i+1})),'agent')
+ assert.equal(bounded[0].evidenceIds.length,300)
+ assert.match(bounded[0].recommendedAction,/stock, assignments and settlement evidence/)
+ assert.equal(transportAttempts,0)
+ console.log('PASS: Immediate private Echo for all WEAVE roles and zero-history accounts; bounded native activity analysis without provider traffic')
+})().catch(error=>{console.error(error);process.exitCode=1})

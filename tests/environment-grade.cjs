@@ -264,7 +264,7 @@ const fileFolderSalesManagerApi=read('app/api/admin/file-folder-sales-manager/ro
 const fileFolderSalesManagerCron=read('app/api/cron/file-folder-sales-manager/route.ts')
 const fileFolderSalesManagerWorkflow=read('.github/workflows/weave-file-folder-sales-manager.yml')
 const fileFolderSalesManagerPage=read('app/(app)/admin/file-folder-sales-manager/page.tsx')
-const echoModelSource=read('lib/echo-model.ts')
+const echoModelSource=read('lib/native-file-folder-sales.ts')
 assert.ok(fileFolderSalesManager.includes('FILE_FOLDER_WEEKLY_SALES_TARGET_DEFAULT = 1')&&fileFolderSalesManager.includes('confirmedSales')&&fileFolderSalesManager.includes('remainingSales'),'File Folder sales manager owns a real weekly confirmed-sales target and pace')
 assert.ok(fileFolderSalesManager.includes('market_prospect_outreach')&&fileFolderSalesManager.includes('weave_email_outreach')&&fileFolderSalesManager.includes('file_folder_purchases')&&fileFolderSalesManager.includes('bridge_deposits'),'Sales manager reads WhatsApp, email, direct purchase and Bridger-guided File Folder evidence')
 assert.ok(echoModelSource.includes('runEchoSalesCoordination')&&echoModelSource.includes('Never claim a sale is guaranteed.')&&echoModelSource.includes('Prefer warm movement'),'Echo is the active sales coordinator without fabricating guaranteed outcomes')
