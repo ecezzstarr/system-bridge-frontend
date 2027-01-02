@@ -19,6 +19,8 @@ type LoanItem = {
   created_at: string
   ticket_id: string
   has_payment_evidence: boolean
+  has_confirmed_payment: boolean
+  has_checkout_attempt: boolean
   has_code: boolean
   applicant_balance_consent: boolean
   ticket_number: string
@@ -83,7 +85,12 @@ export function DepartmentEntryLoanRequestsPanel() {
     const canReopen = open && !hasPayment && !item.has_code && item.applicant_balance_consent
       && Number(item.price_flame_coin)>0 && Number.isFinite(expiry) && expired
       && ['PRESENTED','EXPIRED'].includes(item.ticket_status)
-    const unavailable = item.ticket_status !== 'PRESENTED' || expired || hasPayment || item.has_code || !item.applicant_balance_consent
+    const manualUnpaidCheckoutReview = item.ticket_status === 'VERIFYING' && item.has_checkout_attempt === true &&
+      item.has_confirmed_payment === false
+    const ordinaryUnpaidLoan = item.ticket_status === 'PRESENTED' && !hasPayment
+    const unavailable = !(ordinaryUnpaidLoan || manualUnpaidCheckoutReview) || expired || item.has_code ||
+      !item.applicant_balance_consent || !Number.isFinite(Number(item.price_flame_coin)) || Number(item.price_flame_coin) <= 0
+    const reasonReady = (notes[item.id] ?? item.admin_note ?? '').trim().length >= 10
     return (
     <div key={item.id} className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -96,9 +103,12 @@ export function DepartmentEntryLoanRequestsPanel() {
         {item.ticket_number} · {item.ticket_status} · ₦{Number(item.amount_ngn).toLocaleString()}
         {' · '}<UsdValue trx={Number(item.price_flame_coin)} />
       </p>
+      {open && !unavailable && manualUnpaidCheckoutReview && <p className="mt-1 text-xs text-sky-200">
+        An earlier checkout attempt is recorded, but no payment is confirmed. If Administrations confirms no payment was received, enter the reason and approve this manual entry loan. No Paystack confirmation is required for the loan. The original reference is retained.
+      </p>}
       {open && unavailable && <p className="mt-1 text-xs text-amber-200">
         {hasPayment
-          ? 'A payment is attached to this ticket. Check the original payment in Department Entry Tickets before taking a decision. Loan approval is disabled to prevent duplicate payment or debt.'
+          ? 'This ticket has confirmed payment evidence or is unavailable for manual approval. Review the original ticket to prevent duplicate payment or debt.'
           : canReopen
             ? 'This original unpaid ticket expired while awaiting review. Reopen it for review without issuing a code or requesting another payment.'
             : 'This ticket is unavailable for loan approval. Review the original ticket and its eligibility before taking a decision.'}
@@ -126,7 +136,7 @@ export function DepartmentEntryLoanRequestsPanel() {
             onClick={()=>{if(window.confirm('Reopen this original unpaid ticket for review only? No code, loan or payment will be approved.')) void review(item,'reopen_review')}}>
             Reopen unpaid ticket for review
           </Button>}
-          <Button type="button" size="sm" disabled={!!working || unavailable}
+          <Button type="button" size="sm" disabled={!!working || unavailable || !reasonReady}
             onClick={() => void review(item, 'approved')} className="bg-sky-200 text-xs font-bold text-slate-950 hover:bg-sky-100">
             Approve loan & release code
           </Button>

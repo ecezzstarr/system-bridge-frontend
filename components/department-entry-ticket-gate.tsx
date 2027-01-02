@@ -480,7 +480,7 @@ export function DepartmentEntryTicketGate({
           <p className="text-lg font-bold text-white">Remaining payment: ₦{ticket.reconciliationBalanceNgn!.toFixed(2)}</p>
           <p className="text-xs text-slate-400">Only the outstanding balance is charged. Both payments must be verified before your registration code is released.</p>
         </div>}
-        <div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-4">
+        {!paymentHeldForLoan && <div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-4">
           <div className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 text-green-400" />
             <p className="text-xs font-black uppercase tracking-widest text-white">WEAVE Payment Center · Paystack</p>
@@ -488,16 +488,16 @@ export function DepartmentEntryTicketGate({
           <p className="mt-3 text-xs leading-5 text-slate-400">
             Pay securely through Paystack checkout. {reconciled ? 'You will only be charged the authorized outstanding balance.' : 'This is your ' + (ticket.department === 'AGENT' ? 'Agent' : 'Bridger') + ' Department Entry Ticket, not a wallet top-up.'}
           </p>
-        </div>
+        </div>}
           </>
         )}
       </div>
 
       <DepartmentEntryDocumentation department={department} />
 
-      {ticket.status === 'PRESENTED' && !freeTicket && paymentHeldForLoan && (
+      {['PRESENTED', 'VERIFYING'].includes(ticket.status) && !ticket.verifiedAt && !freeTicket && paymentHeldForLoan && (
         <p className="rounded-xl border border-amber-300/30 p-4 text-sm text-amber-100">
-          Your original entry loan is under review or approved. Do not pay again or open another ticket.
+          Your original entry loan is awaiting manual review by Administrations. No new payment or Paystack verification is required for the loan. Keep this ticket.
         </p>
       )}
       {ticket.status === 'PRESENTED' && !freeTicket && !paymentHeldForLoan && (
@@ -536,7 +536,7 @@ export function DepartmentEntryTicketGate({
         </div>
       )}
 
-      {awaitingVerification && (
+      {awaitingVerification && !(paymentHeldForLoan && ticket.status === 'VERIFYING' && !ticket.verifiedAt) && (
         <div className="rounded-2xl border border-purple-400/20 bg-purple-400/5 p-6 text-center">
           <Loader2 className="mx-auto h-7 w-7 animate-spin text-purple-300" />
           <p className="mt-3 text-sm font-black uppercase tracking-widest text-white">Administrations Verification</p>

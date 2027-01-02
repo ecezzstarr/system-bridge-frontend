@@ -238,8 +238,21 @@ async function decideEntryLoan(input: EntryLoanDecisionInput) {
     if (!['pending', 'reviewing', 'contacted'].includes(record.status))
       return await db.query('ROLLBACK').then(() => ({ error: 'This request already has a final decision.', statusCode: 409 } as const))
     if (input.action === 'approve') {
+      // Administrations manually decides an existing loan, including legacy tickets
+      // where an unpaid checkout attempt was attached after the loan request.
+      // The reason records the human's confirmation that no money was received.
+      // Never treat this as provider verification or erase the original reference.
+      const manualUnpaidCheckoutReview =
+        input.authority === 'administrations' && record.ticket_status === 'VERIFYING' &&
+        Boolean(record.payment_reference) && Boolean(record.payment_submitted_at) &&
+        !record.verified_at && !record.verified_by && !record.reconciliation_original_reference &&
+        input.note.trim().length >= 10 && input.note.length <= 1200
+      const ordinaryUnpaidLoan =
+        record.ticket_status === 'PRESENTED' && !record.payment_reference && !record.payment_submitted_at
       if (record.approved_principal!=null || record.approved_by || record.approved_at || record.registered_user_id || record.registered_at ||
-          record.reconciliation_original_reference || record.payment_reference || record.payment_submitted_at || record.verified_at || record.verified_by || record.has_code || record.ticket_status !== 'PRESENTED' || !Number.isFinite(new Date(record.expires_at).getTime()) || new Date(record.expires_at).getTime() <= Date.now() ||
+          record.reconciliation_original_reference || record.verified_at || record.verified_by || record.has_code ||
+          !(ordinaryUnpaidLoan || manualUnpaidCheckoutReview) ||
+          !Number.isFinite(new Date(record.expires_at).getTime()) || new Date(record.expires_at).getTime() <= Date.now() ||
           Number(record.price_flame_coin) <= 0 || record.department !== record.ticket_department ||
           record.applicant_balance_consent !== true) {
         return await db.query('ROLLBACK').then(() => ({ error: 'Ticket is no longer eligible for an entry-fee loan. No code issued.', statusCode: 409 } as const))
@@ -261,11 +274,14 @@ async function decideEntryLoan(input: EntryLoanDecisionInput) {
         source: input.authority === 'administrations' ? 'administrations_entry_loan' : 'regional_manager_entry_loan',
         loanRequestId: record.id, approverId: input.actorId, authority: input.authority,
         principalSystemSwitch: principal,
+        ...(manualUnpaidCheckoutReview ? {manualUnpaidCheckoutReview: true, originalCheckoutReferenceRetained: true} : {}),
       }), code])
-      await db.query(`
+      const issuedTicket = await db.query(`
         UPDATE departmental_entry_tickets SET status='CODE_ISSUED',updated_at=NOW()
-        WHERE id=$1::uuid AND status='PRESENTED'
-      `,[record.ticket_id])
+        WHERE id=$1::uuid AND status=$2 AND verified_at IS NULL AND verified_by IS NULL
+          AND reconciliation_original_reference IS NULL
+      `,[record.ticket_id,record.ticket_status])
+      if (issuedTicket.rowCount !== 1) throw new Error('Original loan ticket changed before approval.')
       await db.query(`
         UPDATE department_entry_loan_requests
         SET status='approved', approved_principal=$2, approved_by=$3::uuid,
