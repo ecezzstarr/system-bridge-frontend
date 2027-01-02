@@ -57,6 +57,14 @@ async function runFlow(department,actor){
    if(command.includes('SELECT 1 FROM users')||command.includes('SELECT 1 FROM weave_regional_manager_appointments')){
     return {rows:[{yes:1}],rowCount:1}
    }
+   if(command.includes('SELECT * FROM departmental_entry_tickets')&&command.includes('FOR UPDATE')) return {rows:[{...ticket}],rowCount:1}
+   if(command.includes('SELECT id, status FROM department_entry_loan_requests')) return {rows:loan?[{id:loan.id,status:loan.status}]:[],rowCount:loan?1:0}
+   if(command.includes('SELECT COUNT(*)::int AS count'))return {rows:[{count:0}],rowCount:1}
+   if(command.includes('INSERT INTO department_entry_loan_requests')){
+     loan={id:uuid,status:'pending',applicant_name:params[2],applicant_email:params[3],
+       applicant_balance_consent:true,approved_principal:null,approved_at:null,ticket_id:ticket.id}
+     return {rows:[{id:uuid,status:'pending'}],rowCount:1}
+   }
    if(command.includes('SELECT r.*, t.ticket_number')){
     assert(command.includes('ROUND(t.price_flame_coin, 6)'))
     return {rows:[{...loan,ticket_number:ticket.ticket_number,ticket_status:ticket.status,
@@ -121,7 +129,7 @@ async function runFlow(department,actor){
  assert.equal(approved.body.request.applicant_email,'applicant@sample.test')
  assert.equal(approved.body.codeExpired,false)
  assert.equal(approved.body.canRenewCode,false)
- assert.equal(commits,1)
+ assert.equal(commits,2)
  assert(commands.some(x=>x.startsWith('INSERT INTO departmental_codes')))
  assert(commands.some(x=>x.includes("SET status='approved'")))
 
@@ -140,7 +148,7 @@ async function runFlow(department,actor){
  const repeated=await route.POST(fakeReq({action:'renew_approved_code'}))
  assert.equal(repeated.body.renewed,false,'Recovery must not issue duplicates while current code works')
  assert.equal(codeRenewals,1)
- assert.equal(commits,3)
+ assert.equal(commits,4)
  console.log('PASS: '+department+' '+actor+' application -> decision -> code -> expiry -> one reissue, with original principal '+principal)
 }
 

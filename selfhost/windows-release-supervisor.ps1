@@ -21,6 +21,66 @@ function Get-SupervisorDecision([bool]$TargetReady,[bool]$OldReady,[bool]$SafePo
  if(!$HandoffReady){return 'wait'}
  return 'cutover'
 }
+function Get-ReleasePlanPowerMode($Plan){
+ $required=@('targetSha','previousSha','workflowRun','artifactId','archiveBytes','archiveSha256','manifestFiles','rehearsalSha256','cutoverSha256','recoveryKeyDirectory','rehearsalBackupDirectory','powershellSha256','psqlSha256')
+ $extended=@($required)+@('powerPolicyVersion','powerPolicySha256')
+ $names=@($Plan.PSObject.Properties.Name)
+ if($names.Count-eq$required.Count -and !@($names|Where-Object {$_ -cnotin $required}).Count){return 'legacy-ac'}
+ if($names.Count-ne$extended.Count -or @($names|Where-Object {$_ -cnotin $extended}).Count){throw 'Unexpected local plan fields'}
+ if($Plan.powerPolicyVersion-isnot[string] -or $Plan.powerPolicyVersion-cne'battery-40-runtime-v1' -or $Plan.powerPolicySha256-isnot[string] -or $Plan.powerPolicySha256-cnotmatch'^[a-fA-F0-9]{64}$'){throw 'Invalid battery-aware local plan'}
+ return 'battery-40-runtime-v1'
+}
+function Assert-BatteryCutoverContract([string]$Path){
+ # This is only an additional compatibility check. The exact local script and
+ # its fail-safe rollback/command deadlines still require independent review.
+ $tokens=$null;$errors=$null
+ $ast=[System.Management.Automation.Language.Parser]::ParseFile($Path,[ref]$tokens,[ref]$errors)
+ if($errors.Count -or $null-eq$ast.ParamBlock){throw 'Battery-aware cutover script must parse with explicit parameters'}
+ $parameters=@($ast.ParamBlock.Parameters|ForEach-Object {$_.Name.VariablePath.UserPath})
+ if('ReleasePowerPolicyPath' -cnotin $parameters -or 'ReleasePowerPolicySha256' -cnotin $parameters){throw 'Battery-aware cutover parameters missing'}
+ $commands=@($ast.FindAll({param($n) $n-is[System.Management.Automation.Language.CommandAst]},$true))
+ $verifies=@($commands|Where-Object {
+  $e=$_.CommandElements
+  $_.GetCommandName()-ceq'Assert-FileDigest' -and $e.Count-eq3 -and $e[1]-is[System.Management.Automation.Language.VariableExpressionAst] -and $e[1].VariablePath.UserPath-ceq'ReleasePowerPolicyPath' -and $e[2]-is[System.Management.Automation.Language.VariableExpressionAst] -and $e[2].VariablePath.UserPath-ceq'ReleasePowerPolicySha256'
+ })
+ $imports=@($commands|Where-Object {
+  $e=$_.CommandElements
+  $_.InvocationOperator-eq[System.Management.Automation.Language.TokenKind]::Dot -and $e[0]-is[System.Management.Automation.Language.VariableExpressionAst] -and $e[0].VariablePath.UserPath-ceq'ReleasePowerPolicyPath'
+ })
+ if(!$verifies.Count -or !$imports.Count){throw 'Battery-aware cutover must independently verify and import the exact policy'}
+ $checks=@($commands|Where-Object {$_.GetCommandName()-ceq'Assert-WeaveReleasePower'})
+ foreach($phase in @('Preflight','BeforeQuiesce','BeforeSwitch','BeforeStart','BeforeCommit')){
+  if(!@($checks|Where-Object {
+   $elements=$_.CommandElements
+   $found=$false
+   for($i=1;$i-lt($elements.Count-1);$i++){
+    if($elements[$i]-is[System.Management.Automation.Language.CommandParameterAst] -and $elements[$i].ParameterName-ceq'Phase' -and $elements[$i+1]-is[System.Management.Automation.Language.StringConstantExpressionAst] -and $elements[$i+1].Value-ceq$phase){$found=$true}
+   }
+   $found
+  }).Count){throw ('Battery-aware cutover checkpoint missing: '+$phase)}
+ }
+ if(!@($ast.FindAll({param($n) $n-is[System.Management.Automation.Language.CommandAst] -and $n.GetCommandName()-ceq'Get-WeaveReleaseForwardBudgetSeconds'},$true)).Count){throw 'Battery-aware cutover deadline integration missing'}
+}
+function Test-SupervisorReleasePower([string]$Mode,[bool]$Rehearsed,$Power){
+ if($Mode-ceq'legacy-ac'){return ($Power.PowerLineStatus-eq'Online' -and $Power.BatteryLifePercent-ge0.30)}
+ if($Mode-cne'battery-40-runtime-v1'){throw 'Unknown reviewed release power policy'}
+ # Heavy backup/rehearsal stays on AC. Battery-aware mode starts only with
+ # independently established rehearsal evidence, and its cutover rechecks.
+ if(!$Rehearsed){
+  if($Power.PowerLineStatus-ne'Online' -or $Power.BatteryLifePercent-lt0.40){return $false}
+  try{
+   $first=Get-WeaveReleasePowerSample
+   Start-Sleep -Seconds 5
+   $second=Get-WeaveReleasePowerSample
+   return ($first.Source-ceq'Online' -and $second.Source-ceq'Online' -and (Test-WeaveReleasePowerWindow -Phase Preflight -First $first -Second $second)-ceq'safe')
+  }catch{return $false}
+ }
+ try{
+  $tracker=New-WeaveReleasePowerTracker
+  Assert-WeaveReleasePower -Phase Preflight -Tracker $tracker
+  return $true
+ }catch{return $false}
+}
 function Assert-RegularPath([string]$Path,[switch]$Directory){
  if($Directory){if(!(Test-Path -LiteralPath $Path -PathType Container)){throw 'Local directory missing'}}
  elseif(!(Test-Path -LiteralPath $Path -PathType Leaf)){throw 'Local file missing'}
@@ -63,8 +123,7 @@ if(!$acl.AreAccessRulesProtected -or @($acl.Access|Where-Object {$_.IdentityRefe
 $planFile=Join-Path $stage 'approved-app-release-plan.json'
 Assert-FileDigest $planFile $PlanSha256
 $plan=Get-Content -LiteralPath $planFile -Raw|ConvertFrom-Json
-$required=@('targetSha','previousSha','workflowRun','artifactId','archiveBytes','archiveSha256','manifestFiles','rehearsalSha256','cutoverSha256','recoveryKeyDirectory','rehearsalBackupDirectory','powershellSha256','psqlSha256')
-if(@($plan.PSObject.Properties.Name).Count-ne$required.Count -or @($plan.PSObject.Properties.Name|Where-Object {$_ -cnotin $required}).Count){throw 'Unexpected local plan fields'}
+$powerMode=Get-ReleasePlanPowerMode $plan
 foreach($field in @('targetSha','previousSha','archiveSha256','rehearsalSha256','cutoverSha256','recoveryKeyDirectory','rehearsalBackupDirectory','powershellSha256','psqlSha256')){
  if($plan.$field -isnot [string]){throw 'Local plan identity fields must be strings'}
 }
@@ -84,6 +143,14 @@ $rehearsal=Join-Path $stage 'checked-app-only-rehearsal.ps1'
 $cutover=Join-Path $stage 'checked-app-only-cutover.ps1'
 Assert-FileDigest $rehearsal $plan.rehearsalSha256
 Assert-FileDigest $cutover $plan.cutoverSha256
+$powerPolicyFile=$null
+if($powerMode-ceq'battery-40-runtime-v1'){
+ $powerPolicyFile=Join-Path $pkg 'selfhost\windows-release-power.ps1'
+ Assert-RegularPath (Split-Path -Parent $powerPolicyFile) -Directory
+ Assert-FileDigest $powerPolicyFile $plan.powerPolicySha256
+ Assert-BatteryCutoverContract $cutover
+ . $powerPolicyFile
+}
 $vault=Join-Path $base $plan.recoveryKeyDirectory;Assert-RegularPath $vault -Directory
 $pwsh=Join-Path $base 'powershell-weave-existing\pwsh.exe';Assert-FileDigest $pwsh $plan.powershellSha256
 $pg=Join-Path $base 'runtime-17.12\pgsql\bin\psql.exe';Assert-FileDigest $pg $plan.psqlSha256
@@ -130,7 +197,12 @@ function Invoke-Pinned([bool]$Apply){
   if($Apply){
    if($backupTime-lt[DateTimeOffset]::UtcNow.AddHours(-24)){throw 'Rehearsal backup became stale while waiting'}
    Assert-FileDigest $cutover $plan.cutoverSha256
-   & $pwsh -NoProfile -NonInteractive -File $cutover -ExpectedDigest $plan.archiveSha256 -ExpectedRun ([long]$plan.workflowRun) -ExpectedArtifact ([long]$plan.artifactId) -ExpectedBytes ([long]$plan.archiveBytes) -ExpectedFiles ([int]$plan.manifestFiles)
+   if($powerMode-ceq'battery-40-runtime-v1'){
+    Assert-FileDigest $powerPolicyFile $plan.powerPolicySha256
+    & $pwsh -NoProfile -NonInteractive -File $cutover -ExpectedDigest $plan.archiveSha256 -ExpectedRun ([long]$plan.workflowRun) -ExpectedArtifact ([long]$plan.artifactId) -ExpectedBytes ([long]$plan.archiveBytes) -ExpectedFiles ([int]$plan.manifestFiles) -ReleasePowerPolicyPath $powerPolicyFile -ReleasePowerPolicySha256 $plan.powerPolicySha256
+   }else{
+    & $pwsh -NoProfile -NonInteractive -File $cutover -ExpectedDigest $plan.archiveSha256 -ExpectedRun ([long]$plan.workflowRun) -ExpectedArtifact ([long]$plan.artifactId) -ExpectedBytes ([long]$plan.archiveBytes) -ExpectedFiles ([int]$plan.manifestFiles)
+   }
   }else{
    Assert-FileDigest $rehearsal $plan.rehearsalSha256
    & $pwsh -NoProfile -NonInteractive -File $rehearsal -Sha $TargetSha
@@ -149,8 +221,8 @@ try{
   $targetReady=(Ready $local $TargetSha) -and (Ready $public $TargetSha)
   $oldReady=(Ready $local $plan.previousSha) -and (Ready $public $plan.previousSha)
   $power=[System.Windows.Forms.SystemInformation]::PowerStatus
-  $safe=($power.PowerLineStatus-eq'Online' -and $power.BatteryLifePercent-ge0.30)
   $rehearsed=Rehearsed
+  $safe=Test-SupervisorReleasePower $powerMode $rehearsed $power
   $handoff=$false;if($oldReady -and $safe -and $rehearsed){$handoff=HandoffReady}
   $decision=Get-SupervisorDecision $targetReady $oldReady $safe $rehearsed (Test-Path -LiteralPath $rehearsalMarker) $handoff (Test-Path -LiteralPath $cutoverMarker)
   switch($decision){

@@ -222,3 +222,79 @@ This requires a single local commissioning session and a deliberately armed
 plan for every release. It cannot remotely repair a ChatGPT desktop connector
 that was never connected to it. Actual Windows installation and release
 rehearsal are separate approval/test steps, not proved by source tests.
+
+### Future battery-aware app-only cutover (separately commissioned)
+
+The existing 13-field plan remains **exactly AC-only** (AC online, at least
+30% battery), using the existing pinned scripts and arguments. Nothing in
+this update modifies an already-staged plan or changes the laptop's settings.
+A future battery-aware plan is an explicit new local approval, not a flag on
+a previously approved release. Add exactly these two fields to the reviewed
+plan, keeping every existing field and digest:
+
+- `powerPolicyVersion`: the exact string `battery-40-runtime-v1`.
+- `powerPolicySha256`: SHA-256 of the exact candidate's
+  `candidate-package/selfhost/windows-release-power.ps1` (included in the
+  package inventory). The separately reviewed local cutover must also pin
+  its own updated digest in `cutoverSha256`.
+
+This mode permits battery cutover only with previously passed isolated
+rehearsal, existing explicitly approved local plan and checked backup/package hashes, and the same
+exact running A Time handoff. Backup and rehearsal remain AC-only and require
+at least 40% for this new plan mode. A battery-cutover start requires two
+stable samples at least four seconds apart, 40% or more in each, a known
+non-critical charge state, and at least 60 minutes of estimated runtime.
+Before quiescing the old writer require at least 45 minutes; before the
+atomic launcher switch, starting the new writer and committing success,
+require at least 30 minutes. Every checkpoint also requires the remaining
+part of the maximum 30-minute forward-work window **plus 30 minutes of
+recovery reserve**, whichever threshold is greater. Unknown samples,
+battery below 40% (including 39.9%), missing or short estimates while
+unplugged, changing power source or abruptly changing or declining runtime block
+forward work. AC uses the same charge floor and forward deadline; no battery
+runtime estimate is required while confirmed stable on AC.
+
+The legacy owner-local cutover script still requires AC and **is not**
+battery-compatible. Do not edit it in an approved stage. A new independently
+reviewed local cutover must accept mandatory `ReleasePowerPolicyPath` and
+`ReleasePowerPolicySha256` arguments supplied only from the exact plan, verify
+the fixed location, no symlinks/junctions and digest before importing, and use
+the existing protected local release/rollback workflow. The supervisor checks
+for integration at the syntax level in addition to exact hashes; this does
+not replace reviewing the local script's control flow and timing.
+
+The following illustrates only the additions to the locally reviewed cutover;
+it is not a standalone cutover script, installer or permission to run commands:
+
+```powershell
+# Immediately before use, after existing path checks and exact plan binding:
+Assert-FileDigest $ReleasePowerPolicyPath $ReleasePowerPolicySha256
+. $ReleasePowerPolicyPath
+$tracker=New-WeaveReleasePowerTracker
+# In the existing protected forward try/catch; retain all current rollback:
+Assert-WeaveReleasePower -Phase Preflight -Tracker $tracker
+# Bound each external operation's timeout to the smaller of its independently
+# reviewed cap and this budget. Abort forward work if the command cannot finish.
+Get-WeaveReleaseForwardBudgetSeconds -Tracker $tracker
+# Immediately before stopping the old app writer:
+Assert-WeaveReleasePower -Phase BeforeQuiesce -Tracker $tracker
+# Immediately before the atomic launcher swap:
+Assert-WeaveReleasePower -Phase BeforeSwitch -Tracker $tracker
+# Immediately before the new writer starts:
+Assert-WeaveReleasePower -Phase BeforeStart -Tracker $tracker
+# Only after exact local/public readiness, records and permissions pass:
+Assert-WeaveReleasePower -Phase BeforeCommit -Tracker $tracker
+# Existing success receipt, unchanged integrity/authorization checks.
+```
+
+Every potentially long forward operation must have a bounded timeout within
+the remaining deadline; independently rehearse the actual complete cutover
+and rollback on isolation before adopting this policy. A failure before
+quiescence leaves the old writer untouched; any later checkpoint or deadline
+failure flows into the existing catch/rollback. **Rollback never calls the
+forward power assertion or depends on battery percentage.** The supervisor
+does not forcibly kill the staging process because that could interrupt
+rollback. Estimates above 24 hours on this laptop are treated as unknown; battery runtime is not guaranteed. If the real host
+or workload cannot provide enough reserve, do not authorize battery cutover:
+use AC. The legacy plan, its exact recovery receipts, and the user's currently
+serving release remain unchanged.

@@ -186,11 +186,14 @@ jobs:
         run: node tests/divine-shield-session-continuity.cjs
 
       - name: Agent and Bridger department entry pricing regression
+        env:
+          WEAVE_SYSTEM_SWITCH_TEST_DATABASE_URL: postgres://weave_qa:weave_qa_only@127.0.0.1:5432/weave_switch_test
         run: |
           node tests/department-entry-role-pricing-regression.cjs
           node tests/department-entry-reconciliation-regression.cjs
           node tests/department-entry-loan-support-regression.cjs
           node tests/department-entry-loan-completion-regression.cjs
+          node tests/department-entry-payment-loan-separation-postgres.cjs
           node tests/system-switch-currency-display.cjs
           npx tsx --test tests/saturday-free-entry.test.ts
 

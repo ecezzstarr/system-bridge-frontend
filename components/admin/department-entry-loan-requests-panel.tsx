@@ -17,6 +17,10 @@ type LoanItem = {
   status: string
   admin_note: string | null
   created_at: string
+  ticket_id: string
+  has_payment_evidence: boolean
+  has_code: boolean
+  applicant_balance_consent: boolean
   ticket_number: string
   ticket_status: string
   amount_ngn: string | number
@@ -50,7 +54,7 @@ export function DepartmentEntryLoanRequestsPanel() {
     return visiblePoll(() => load(true), 15000, false)
   }, [])
 
-  const review = async (item: LoanItem, status: 'reviewing' | 'contacted' | 'declined' | 'approved') => {
+  const review = async (item: LoanItem, status: 'reviewing' | 'contacted' | 'declined' | 'approved' | 'reopen_review') => {
     setWorking(item.id)
     try {
       const res = await fetch('/api/admin/department-entry/loan-support', {
@@ -73,7 +77,13 @@ export function DepartmentEntryLoanRequestsPanel() {
   const history = requests.filter(r => !['pending', 'reviewing', 'contacted'].includes(r.status))
   const renderItem = (item: LoanItem) => {
     const open = ['pending', 'reviewing', 'contacted'].includes(item.status)
-    const unavailable = item.ticket_status !== 'PRESENTED' || new Date(item.expires_at).getTime() <= Date.now()
+    const expiry = new Date(item.expires_at).getTime()
+    const expired = !Number.isFinite(expiry) || expiry <= Date.now()
+    const hasPayment = item.has_payment_evidence === true || ['VERIFYING','PAYMENT_PENDING'].includes(item.ticket_status)
+    const canReopen = open && !hasPayment && !item.has_code && item.applicant_balance_consent
+      && Number(item.price_flame_coin)>0 && Number.isFinite(expiry) && expired
+      && ['PRESENTED','EXPIRED'].includes(item.ticket_status)
+    const unavailable = item.ticket_status !== 'PRESENTED' || expired || hasPayment || item.has_code || !item.applicant_balance_consent
     return (
     <div key={item.id} className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -87,13 +97,17 @@ export function DepartmentEntryLoanRequestsPanel() {
         {' · '}<UsdValue trx={Number(item.price_flame_coin)} />
       </p>
       {open && unavailable && <p className="mt-1 text-xs text-amber-200">
-        This ticket is expired or unavailable. Approval is disabled; decline or contact the applicant.
+        {hasPayment
+          ? 'A payment is attached to this ticket. Check the original payment in Department Entry Tickets before taking a decision. Loan approval is disabled to prevent duplicate payment or debt.'
+          : canReopen
+            ? 'This original unpaid ticket expired while awaiting review. Reopen it for review without issuing a code or requesting another payment.'
+            : 'This ticket is unavailable for loan approval. Review the original ticket and its eligibility before taking a decision.'}
       </p>}
       {item.statement && <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-300">{item.statement}</p>}
       <p className="mt-2 text-[10px] text-slate-500">{new Date(item.created_at).toLocaleString()}</p>
       {open ? <>
         <label className="mt-3 block text-xs text-slate-300">
-          Review reason (at least 10 characters to approve or decline)
+          Review reason (at least 10 characters to approve, decline or reopen)
           <textarea rows={2} maxLength={1200}
             value={notes[item.id] ?? item.admin_note ?? ''}
             onChange={e => setNotes(previous => ({ ...previous, [item.id]: e.target.value }))}
@@ -105,6 +119,13 @@ export function DepartmentEntryLoanRequestsPanel() {
             onClick={() => void review(item, 'reviewing')} className="text-xs">Under review</Button>
           <Button type="button" size="sm" variant="outline" disabled={!!working}
             onClick={() => void review(item, 'contacted')} className="text-xs">Follow-up provided</Button>
+          {open && hasPayment && <a href={'#entry-ticket-'+item.ticket_id}
+            className="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold text-amber-200 underline"
+            onClick={event=>{event.preventDefault();window.dispatchEvent(new CustomEvent('weave-entry-ticket-review',{detail:item.ticket_number}))}}>Find original payment ticket</a>}
+          {canReopen && <Button type="button" size="sm" variant="outline" disabled={!!working || (notes[item.id] ?? item.admin_note ?? '').trim().length<10}
+            onClick={()=>{if(window.confirm('Reopen this original unpaid ticket for review only? No code, loan or payment will be approved.')) void review(item,'reopen_review')}}>
+            Reopen unpaid ticket for review
+          </Button>}
           <Button type="button" size="sm" disabled={!!working || unavailable}
             onClick={() => void review(item, 'approved')} className="bg-sky-200 text-xs font-bold text-slate-950 hover:bg-sky-100">
             Approve loan & release code
@@ -127,7 +148,7 @@ export function DepartmentEntryLoanRequestsPanel() {
           <p className="mt-1 text-xs leading-5 text-slate-400">
             Administrations can approve or decline Agent and Bridger entry loans, or request follow-up.
             Approval releases one registration code and records the exact ticket amount as a negative TRX
-            balance when the applicant registers. It does not verify payment or record ticket revenue.
+            balance when the applicant registers. It does not verify payment or record ticket revenue. Returning staff with a registered account can request the separate Sunshine package with prior-staff proof; no task or second payment is required.
           </p>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>

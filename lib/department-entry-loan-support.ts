@@ -68,43 +68,44 @@ export async function requestEntryLoanSupport(accessToken: string, input: {
   if (input.acceptsDeduction !== true) return { error: 'Agree to the initial negative TRX balance before requesting entry credit.', statusCode: 422 } as const
 
   await ensureEntryLoanSupportSchema()
-  const existing = await sql`
-    SELECT id, status FROM department_entry_loan_requests
-    WHERE ticket_id = ${ticket.id}::uuid LIMIT 1
-  `
-  if (existing[0]) return { request: existing[0], created: false } as const
-
-  // Prevent one visitor from flooding the review queue with freshly issued tickets.
-  const recent = await sql`
-    SELECT COUNT(*)::int AS count FROM department_entry_loan_requests
-    WHERE LOWER(applicant_email) = ${input.email.toLowerCase()}
-      AND created_at > NOW() - INTERVAL '24 hours'
-  `
-  if (Number(recent[0]?.count || 0) >= 2) {
-    return { error: 'You already have recent requests. Wait for Administrations to review them.', statusCode: 429 } as const
-  }
-  const rows = await sql`
-    INSERT INTO department_entry_loan_requests
+  const db=await getPool().connect()
+  let created:any
+  try {
+    await db.query('BEGIN')
+    // Both checkout and loan submission serialize on this exact original ticket.
+    const {rows:[locked]}=await db.query(`SELECT * FROM departmental_entry_tickets
+      WHERE id=$1::uuid FOR UPDATE`,[ticket.id])
+    if (!locked || locked.status!=='PRESENTED' || locked.reconciliation_original_reference ||
+        locked.payment_reference || locked.payment_submitted_at || locked.verified_at || locked.verified_by ||
+        locked.department!==ticket.department || Number(locked.price_flame_coin)<=0 ||
+        !Number.isFinite(Number(locked.price_flame_coin)) ||
+        !Number.isFinite(new Date(locked.expires_at).getTime()) || new Date(locked.expires_at).getTime()<=Date.now()) {
+      await db.query('ROLLBACK')
+      return {error:'Loan support is only available for an unpaid, active entry ticket. Keep your original payment reference.',statusCode:409} as const
+    }
+    const {rows:[existing]}=await db.query(`SELECT id, status FROM department_entry_loan_requests WHERE ticket_id=$1::uuid LIMIT 1`,[ticket.id])
+    if(existing) { await db.query('COMMIT'); return {request:existing,created:false} as const }
+    // Prevent one visitor from flooding the review queue with freshly issued tickets.
+    const {rows:[recent]}=await db.query(`SELECT COUNT(*)::int AS count FROM department_entry_loan_requests
+      WHERE LOWER(applicant_email)=$1 AND created_at > NOW() - INTERVAL '24 hours'`,[input.email.toLowerCase()])
+    if(Number(recent?.count||0)>=2) {
+      await db.query('ROLLBACK')
+      return {error:'You already have recent requests. Wait for Administrations to review them.',statusCode:429} as const
+    }
+    const {rows:[row]}=await db.query(`INSERT INTO department_entry_loan_requests
       (ticket_id, department, applicant_name, applicant_email, applicant_phone, statement, applicant_balance_consent)
-    VALUES (${ticket.id}::uuid, ${ticket.department}, ${input.name},
-      ${input.email.toLowerCase()}, ${input.phone || null}, ${input.statement || null}, true)
-    ON CONFLICT (ticket_id) DO NOTHING RETURNING id, status
-  `
-  if (rows[0]) {
-    // Leave time for human loan review without making applicants buy a second ticket.
-    await sql`
-      UPDATE departmental_entry_tickets SET
-        expires_at=GREATEST(expires_at,NOW()+INTERVAL '7 days'),updated_at=NOW()
-      WHERE id=${ticket.id}::uuid AND status='PRESENTED'
-    `
-  }
-  if (!rows[0]) {
-    const again = await sql`
-      SELECT id, status FROM department_entry_loan_requests
-      WHERE ticket_id = ${ticket.id}::uuid LIMIT 1
-    `
-    return { request: again[0], created: false } as const
-  }
+      VALUES ($1::uuid,$2,$3,$4,$5,$6,true)
+      ON CONFLICT (ticket_id) DO NOTHING RETURNING id,status`,
+      [ticket.id,ticket.department,input.name,input.email.toLowerCase(),input.phone||null,input.statement||null])
+    if(!row) { throw new Error('Original request changed before it could be recorded. Retry loan status.') }
+    await db.query(`UPDATE departmental_entry_tickets SET expires_at=GREATEST(expires_at,NOW()+INTERVAL '7 days'),updated_at=NOW()
+      WHERE id=$1::uuid AND status='PRESENTED'`,[ticket.id])
+    created=row
+    await db.query('COMMIT')
+  } catch(error) {
+    await db.query('ROLLBACK').catch(()=>{})
+    throw error
+  } finally {db.release()}
   try {
     await sql`
       INSERT INTO notifications (user_id, type, title, content, from_user_name, link)
@@ -129,7 +130,59 @@ export async function requestEntryLoanSupport(accessToken: string, input: {
   } catch (error) {
     console.error('[entry-loan-support] regional manager notification failed:', error)
   }
-  return { request: rows[0], created: true } as const
+  return { request: created, created: true } as const
+}
+
+/**
+ * Explicit Administrations recovery of an elapsed, never-paid original loan
+ * review. It does not issue a code, approve credit, create a quote, change the
+ * principal or erase a provider reference. A payment-bearing ticket stays in
+ * the separate receipt-verification workflow.
+ */
+export async function reopenUnpaidEntryLoanReview(input:{requestId:string;adminId:string;note:string}) {
+  if (input.note.trim().length < 10 || input.note.length > 1200)
+    return {error:'Record why the original unpaid ticket needs another review window.',statusCode:400} as const
+  await ensureEntryLoanSupportSchema()
+  const db=await getPool().connect()
+  try {
+    await db.query('BEGIN')
+    const actor=await db.query("SELECT 1 FROM users WHERE id=$1::uuid AND role='admin' AND COALESCE(is_active,true)=true",[input.adminId])
+    if (!actor.rowCount) throw new Error('Active Administrations required.')
+    const {rows:[record]}=await db.query(`
+      SELECT r.status,r.ticket_id,r.department,r.applicant_balance_consent,r.approved_principal,
+        r.approved_by,r.approved_at,r.registered_user_id,r.registered_at,
+        t.status AS ticket_status,t.department AS ticket_department,t.expires_at,
+        t.price_flame_coin,t.payment_reference,t.payment_submitted_at,t.verified_at,t.verified_by,
+        t.reconciliation_original_reference,
+        EXISTS(SELECT 1 FROM departmental_codes c WHERE c.registration_request_id=t.id) AS has_code
+      FROM departmental_entry_tickets t JOIN department_entry_loan_requests r ON r.ticket_id=t.id
+      WHERE r.id=$1::uuid FOR UPDATE OF t,r`,[input.requestId])
+    const expiry=record ? new Date(record.expires_at).getTime() : NaN
+    if (!record || !['pending','reviewing','contacted'].includes(record.status) ||
+        !['PRESENTED','EXPIRED'].includes(record.ticket_status) ||
+        !Number.isFinite(expiry) || expiry>Date.now() ||
+        record.department!==record.ticket_department || record.applicant_balance_consent!==true ||
+        !(Number(record.price_flame_coin)>0) || !Number.isFinite(Number(record.price_flame_coin)) ||
+        record.approved_principal!=null || record.approved_by || record.approved_at || record.registered_user_id || record.registered_at ||
+        record.payment_reference || record.payment_submitted_at || record.verified_at || record.verified_by ||
+        record.reconciliation_original_reference || record.has_code) {
+      await db.query('ROLLBACK')
+      return {error:'Only an expired, never-paid, unissued original loan request can be reopened. Verify the existing payment separately; do not pay twice.',statusCode:409} as const
+    }
+    const opened=await db.query(`UPDATE departmental_entry_tickets SET status='PRESENTED',expires_at=NOW()+INTERVAL '7 days',updated_at=NOW()
+      WHERE id=$1::uuid AND status IN ('PRESENTED','EXPIRED') AND expires_at<=NOW()
+      AND payment_reference IS NULL AND payment_submitted_at IS NULL AND verified_at IS NULL AND verified_by IS NULL
+      AND reconciliation_original_reference IS NULL`,[record.ticket_id])
+    if(opened.rowCount!==1) throw new Error('Original ticket changed before recovery.')
+    const reviewed=await db.query(`UPDATE department_entry_loan_requests SET status='reviewing',admin_note=$2,reviewed_by=$3::uuid,reviewed_at=NOW(),updated_at=NOW()
+      WHERE id=$1::uuid AND status IN ('pending','reviewing','contacted')`,[input.requestId,input.note.trim(),input.adminId])
+    if(reviewed.rowCount!==1) throw new Error('Original loan review changed before recovery.')
+    await db.query('COMMIT')
+    return {success:true} as const
+  } catch(error) {
+    await db.query('ROLLBACK').catch(()=>{})
+    throw error
+  } finally { db.release() }
 }
 
 /** Loan approval releases a one-use code; it NEVER represents verified Paystack revenue. */
@@ -174,7 +227,8 @@ async function decideEntryLoan(input: EntryLoanDecisionInput) {
     if (!authorized.rowCount) throw new Error('Authorized Administrations or an active Regional Manager appointment is required.')
     const selected = await db.query(`
       SELECT r.*, t.ticket_number, t.status AS ticket_status, t.expires_at, ROUND(t.price_flame_coin, 6) AS price_flame_coin,
-        t.department AS ticket_department, t.reconciliation_original_reference
+        t.department AS ticket_department, t.reconciliation_original_reference, t.payment_reference, t.payment_submitted_at,
+        t.verified_at, t.verified_by, EXISTS(SELECT 1 FROM departmental_codes c WHERE c.registration_request_id=t.id) AS has_code
       FROM department_entry_loan_requests r
       JOIN departmental_entry_tickets t ON t.id=r.ticket_id
       WHERE r.id=$1::uuid FOR UPDATE OF t, r
@@ -184,7 +238,8 @@ async function decideEntryLoan(input: EntryLoanDecisionInput) {
     if (!['pending', 'reviewing', 'contacted'].includes(record.status))
       return await db.query('ROLLBACK').then(() => ({ error: 'This request already has a final decision.', statusCode: 409 } as const))
     if (input.action === 'approve') {
-      if (record.reconciliation_original_reference || record.ticket_status !== 'PRESENTED' || new Date(record.expires_at).getTime() <= Date.now() ||
+      if (record.approved_principal!=null || record.approved_by || record.approved_at || record.registered_user_id || record.registered_at ||
+          record.reconciliation_original_reference || record.payment_reference || record.payment_submitted_at || record.verified_at || record.verified_by || record.has_code || record.ticket_status !== 'PRESENTED' || !Number.isFinite(new Date(record.expires_at).getTime()) || new Date(record.expires_at).getTime() <= Date.now() ||
           Number(record.price_flame_coin) <= 0 || record.department !== record.ticket_department ||
           record.applicant_balance_consent !== true) {
         return await db.query('ROLLBACK').then(() => ({ error: 'Ticket is no longer eligible for an entry-fee loan. No code issued.', statusCode: 409 } as const))
