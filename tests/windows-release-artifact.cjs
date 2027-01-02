@@ -5,7 +5,7 @@ const bytes=Buffer.from('synthetic exact artifact bytes')
 const sha='a'.repeat(40),previous='b'.repeat(40),digest=crypto.createHash('sha256').update(bytes).digest('hex')
 const p={targetSha:sha,previousSha:previous,jobId:'00000000-0000-4000-8000-000000000001',workflowRun:123,artifactId:456,archiveBytes:bytes.length,archiveSha256:digest,expiresAtUnix:Math.floor(Date.now()/1000)+600}
 const API='https://api.github.com/repos/ecezzstarr/system-bridge-frontend',blob='https://productionresultssa1.blob.core.windows.net/a?opaque=1'
-function dir(t){const d=fs.mkdtempSync(path.join(os.tmpdir(),'weave-delivery-'));t.after(()=>fs.rmSync(d,{recursive:true,force:true}));const s=path.join(d,'release-checkpoint-'+sha.slice(0,7));fs.mkdirSync(s);return s}
+function dir(t){const d=fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'weave-delivery-'));t.after(()=>fs.rmSync(d,{recursive:true,force:true}));const s=path.join(d,'release-checkpoint-'+sha.slice(0,7));fs.mkdirSync(s);return s}
 function stub(opt={}){
  const calls=[];let mains=0
  const fetcher=async(url,q)=>{calls.push({url,q});assert.equal(q.redirect,'manual');assert.equal(q.credentials,'omit')
