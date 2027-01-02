@@ -29,6 +29,9 @@ export async function GET(request: NextRequest) {
         t.payment_reference IS NOT NULL OR t.payment_submitted_at IS NOT NULL OR
           t.verified_at IS NOT NULL OR t.verified_by IS NOT NULL OR
           t.reconciliation_original_reference IS NOT NULL AS has_payment_evidence,
+        (t.verified_at IS NOT NULL OR t.verified_by IS NOT NULL OR
+          t.reconciliation_original_reference IS NOT NULL OR t.status='PAYMENT_PENDING') AS has_confirmed_payment,
+        (t.payment_reference IS NOT NULL AND t.payment_submitted_at IS NOT NULL) AS has_checkout_attempt,
         EXISTS(SELECT 1 FROM departmental_codes c WHERE c.registration_request_id=t.id) AS has_code,
         r.applicant_balance_consent
       FROM department_entry_loan_requests r

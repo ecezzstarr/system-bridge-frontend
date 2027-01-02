@@ -152,7 +152,43 @@ async function runFlow(department,actor){
  console.log('PASS: '+department+' '+actor+' application -> decision -> code -> expiry -> one reissue, with original principal '+principal)
 }
 
+function testAdminLoanApprovalControls(){
+ const active={id:uuid,department:'BRIDGER',applicant_name:'Synthetic returning staff',applicant_email:'synthetic@example.test',
+  applicant_phone:null,statement:'Returning staff',status:'pending',admin_note:null,created_at:new Date().toISOString(),
+  ticket_id:uuid,has_payment_evidence:true,has_confirmed_payment:false,has_checkout_attempt:true,has_code:false,
+  applicant_balance_consent:true,ticket_number:'ENTRY-SYNTHETIC',ticket_status:'VERIFYING',amount_ngn:1000,
+  price_flame_coin:10,expires_at:new Date(Date.now()+86400000).toISOString()}
+ const node=(type,props)=>({type,props})
+ const find=(n,pred)=>{if(Array.isArray(n)){for(const x of n){const f=find(x,pred);if(f)return f}return null}
+  if(!n||typeof n!=='object')return null
+  return pred(n)?n:find(n.props?.children,pred)}
+ function render(item,note){
+  const states=[[item],false,'',{[item.id]:note}];let i=0
+  const component=compile('components/admin/department-entry-loan-requests-panel.tsx',{
+   'react':{useState:()=>[states[i++],()=>{}],useEffect:()=>{}},
+   'react/jsx-runtime':{jsx:node,jsxs:node,Fragment:'fragment'},
+   'lucide-react':{HandCoins:'coin',Loader2:'spinner',RefreshCw:'refresh'},
+   '@/components/usd-value':{UsdValue:'usd'},'@/components/ui/button':{Button:'button'},
+   '@/lib/visible-poll':{visiblePoll:()=>{}},'sonner':{toast:{success(){},error(){}}},
+  })
+  const tree=component.DepartmentEntryLoanRequestsPanel()
+  const button=find(tree,n=>n.type==='button'&&n.props.children==='Approve loan & release code')
+  assert(button,'Manual approval button must be present')
+  return button.props.disabled
+ }
+ assert.equal(render(active,''),true)
+ assert.equal(render(active,'Returning staff; no payment received.'),false)
+ assert.equal(render({...active,has_confirmed_payment:true},'Returning staff; no payment received.'),true)
+ assert.equal(render({...active,ticket_status:'PAYMENT_PENDING'},'Returning staff; no payment received.'),true)
+ assert.equal(render({...active,has_code:true},'Returning staff; no payment received.'),true)
+ assert.equal(render({...active,applicant_balance_consent:false},'Returning staff; no payment received.'),true)
+ assert.equal(render({...active,has_checkout_attempt:false},'Returning staff; no payment received.'),true)
+ assert.equal(render({...active,expires_at:new Date(Date.now()-1000).toISOString()},'Returning staff; no payment received.'),true)
+ assert.equal(render({...active,ticket_status:'PRESENTED',has_payment_evidence:false,has_checkout_attempt:false},'Returning staff; no payment received.'),false)
+ console.log('PASS: actual Administrations loan panel; reason enables manual unpaid approval, confirmed-paid/code/consent/expiry guards remain')
+}
 (async()=>{
+ testAdminLoanApprovalControls()
  for(const file of [
   'components/department-entry-ticket-gate.tsx',
   'components/department-entry-loan-support.tsx',
