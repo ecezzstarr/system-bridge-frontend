@@ -9,7 +9,6 @@
     "dev": "tsx server.ts"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "pg": "^8.11.3"

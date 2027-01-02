@@ -227,6 +227,7 @@ function reportEightOperations(r:Evidence){
  // A fixed triage: unresolved older customer/staff handoffs before newer ones.
  // No inferred profit, predicted sale or automatic action; all doors require a human review.
  lines.push('Hope · Prospect replies: '+(r.replies===null?'reply evidence unavailable':r.replies+' distinct contactable leads with recorded replies and a recorded consent basis in the last 14 days')+'. Recorded replies are not confirmed sales.')
+ lines.push('Reply evidence covers Weave database records only. Independent Gmail campaigns and external inboxes have not been inspected; no conclusion about their replies can be drawn.')
  if(r.replies===null)unknown.push('prospect replies')
  else handoff('Recorded prospect replies',r.replies,0,'Hope and Administrations: inspect the actual conversation, current consent and business need first. Offer the appropriate File Folder only when relevant.','/admin/email-outreach')
  lines.push('Next work · prioritized review')

@@ -40,7 +40,7 @@ Linux/Oracle release worker and rollback queue remain disabled on Windows.
    package for rollback. The browser does not execute commands on the host.
 4. Choose **Verify the live release** after installation. The installed app
    and public HTTPS readiness must report the approved SHA and healthy
-   database, accounts, and media. A Pages redirect cannot pass. Technical
+   database, accounts, media, and File Folder entrances. A Pages redirect cannot pass. Technical
    details and recovery contains history, cancellation before cutover, and
    verification if the operator restores the recorded previous package.
 5. Database recovery is separate from restoring an app package. Do not roll
@@ -253,3 +253,19 @@ host worker against the same server key.
 - Auto-rollback and Sovereign/Flame record behavior continue when the new
   release fails its smoke tests. Host-side journal preserves records if the
   app is temporarily offline.
+
+### Prepare an exact handoff from Eight (read-only)
+
+In A Time, the appointed Administration can text Eight
+`prepare release handoff <full 40-character canonical main SHA>`.
+Eight independently checks canonical main, official Production and Security
+results, exact Windows artifact identity and digest, then rechecks main.
+Missing, stale, ambiguous or mixed requests do not prepare a card. A
+successful card is a time-stamped GitHub observation, not release approval.
+Public readiness is shown separately; the card does not verify local archive
+inventory, encrypted backup, migration review and rehearsal, running-ledger
+handoff, AC power or local readiness. Those prerequisites remain unverified
+until the existing owner-operated release procedure checks them. The card only
+links to the existing Release Workshop, which rechecks the candidate before
+any separate approval. No text message authorizes, stages, installs, restarts,
+or deploys a package; conversational confirmations do not replay the handoff.

@@ -20,8 +20,8 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
      if(url.pathname==='/api/eight/dev'){
       if(method==='GET')return r.fulfill({json:{operator:true,history:[]}})
       assert.equal(method,'POST');asks++
-      assert.deepEqual(r.request().postDataJSON(),{command:'check company operations'})
-      return r.fulfill({json:{mode:'native',message:'A Time · Operating brief\nDirect purchase records: 2 waiting for proof review.\nNext work · prioritized review\nReview the original evidence in the owning workshop.\nNo record changed.',
+      assert.deepEqual(r.request().postDataJSON(),asks===1?{command:'check company operations'}:{command:'Check it again',priorReadIntent:'operations'})
+      return r.fulfill({json:{mode:'native',readIntent:'operations',message:'A Time · Operating brief\nDirect purchase records: 2 waiting for proof review.\nNext work · prioritized review\nReview the original evidence in the owning workshop.\nNo record changed.',
        operationsLinks:['/admin/control-center#bridge','/admin/file-folder-health','/admin/control-center#bridge','https://example.invalid/','/admin/sweep']}})
      }
      if(method!=='GET'&&method!=='HEAD')otherWrites++
@@ -41,15 +41,19 @@ assert.equal(new URL(origin).hostname,'127.0.0.1')
     const links=page.getByRole('navigation',{name:'Review operating handoffs'})
     await links.waitFor({state:'visible'})
     assert.equal(asks,1)
-    const handoffs=links.getByRole('link')
+    const handoffs=links.first().getByRole('link')
     assert.equal(await handoffs.count(),2,'Only fixed authorized workshop links appear')
     assert.equal(await handoffs.nth(0).getAttribute('href'),'/admin/control-center#bridge')
     assert.equal(await handoffs.nth(1).getAttribute('href'),'/admin/file-folder-health')
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
     assert.equal(await page.getByRole('textbox',{name:'Message Eight'}).count(),1)
+    await composer.fill('Check it again')
+    await page.getByRole('button',{name:'Send message to Eight'}).click()
+    await page.waitForFunction(()=>document.querySelectorAll('[aria-label="Review operating handoffs"]').length===2)
+    assert.equal(asks,2)
     await handoffs.first().click()
     await page.waitForURL(url=>url.pathname==='/admin/control-center'&&url.hash==='#bridge')
-    assert.equal(asks,1);assert.equal(otherWrites,writesBefore,'Opening the review does not approve anything')
+    assert.equal(asks,2);assert.equal(otherWrites,writesBefore,'Opening the review does not approve anything')
     console.log('PASS',width+'px','native operating brief, safe handoff links and no approval action')
    }finally{await ctx.close()}
   }

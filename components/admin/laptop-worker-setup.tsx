@@ -126,6 +126,12 @@ export function LaptopWorkerSetup({token}:{token:string|null}){
    {device&&<div className="space-y-3">
     <p className="text-sm text-slate-300">{device.online?'Worker connected':'Worker offline or connection expired'} · Last report {device.last_seen_at?new Date(device.last_seen_at).toLocaleString():'not received'} · Connection expires {new Date(device.expires_at).toLocaleDateString()}</p>
     {device.snapshot.residentWorker===true&&<p role="status" className="text-xs leading-6 text-cyan-100">{device.online?'Independent Eight resident connection · read-only checks':'Last reported resident connection; currently offline or expired'}. Only fresh reports certify connection.</p>}
+    {device.owned&&device.online&&device.snapshot.residentWorker===true&&<div className="rounded-xl border border-white/10 p-3 text-xs leading-6 text-slate-300">
+     <p className="font-semibold text-cyan-100">Local continuity observation</p>
+     <p>{device.snapshot.networkRoutesChecked===true?'Default routes: IPv4 '+(device.snapshot.ipv4DefaultRoutePresent===true?'present':device.snapshot.ipv4DefaultRoutePresent===false?'absent':'unverified')+' · IPv6 '+(device.snapshot.ipv6DefaultRoutePresent===true?'present':device.snapshot.ipv6DefaultRoutePresent===false?'absent':'unverified'):'Route table not verified.'}</p>
+     {device.snapshot.defaultRouteTableChanged===true&&<p>Recent route-table change observed; verify the actual connection.</p>}
+     <p>{device.snapshot.powerRecoverySafe===true?'AC and battery guard satisfied.':device.snapshot.powerRecoverySafe===false?'AC/battery guard blocks locally approved recovery.':'Power guard not verified.'} This is observation only, not a repair or release.</p>
+    </div>}
     {device.owned&&<p className="text-xs break-all">Owner-paired device: <code>{device.id}</code></p>}
     <p className="text-xs">Origin inspection: {state?.originDeviceId===device.id&&state.originInspectionAvailable&&state.activeWindowsRelease?'appointed':'not appointed or schema/release missing'}.</p>
     <div className="grid gap-3 sm:grid-cols-3">

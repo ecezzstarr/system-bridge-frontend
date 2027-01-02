@@ -15,6 +15,9 @@ on:
       - 'docs/windows-backup-vault-guard.md'
       - 'selfhost/weave-recovery-status.cjs'
       - 'tests/weave-recovery-status.cjs'
+      - 'selfhost/windows-network-continuity.ps1'
+      - 'tests/windows-network-continuity.ps1'
+      - 'docs/eight-network-continuity.md'
       - 'instrumentation.ts'
   workflow_dispatch:
     inputs:
@@ -138,6 +141,14 @@ jobs:
             }
             $ready = Invoke-WebRequest 'http://127.0.0.1:31919/api/health/ready' -SkipHttpErrorCheck
             if ($ready.StatusCode -ne 503) { throw 'Missing database must fail readiness' }
+            $observed=$ready.Content|ConvertFrom-Json
+            if($observed.status -ne 'blocked'){throw 'Missing database must report blocked readiness'}
+            foreach($key in @('database','accounts','media','fileFolders')){
+              $property=$observed.checks.PSObject.Properties[$key]
+              if($null -eq $property -or $property.Value -isnot [bool]){throw 'Every readiness check must be an explicit boolean'}
+            }
+            if($observed.checks.fileFolders){throw 'A missing database cannot verify File Folder entrance readiness'}
+
           } finally {
             if (!$p.HasExited) { $p.Kill($true); $p.WaitForExit() }
           }

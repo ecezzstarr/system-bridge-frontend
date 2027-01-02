@@ -24,6 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHECK_NAMES = (
     "independent_host", "hardware", "docker", "compose", "persistent_media",
     "database_and_media", "https_preview", "release_identity", "restore_rehearsal",
+    "file_folder_entrance",
 )
 
 
@@ -113,6 +114,17 @@ def database_fingerprint(raw: str) -> str | None:
         return None
 
 
+def file_folders_ready(result: dict) -> bool:
+    checks = result.get("checks")
+    return isinstance(checks, dict) and checks.get("fileFolders") is True
+
+
+def app_ready(result: dict) -> bool:
+    checks = result.get("checks")
+    return (result.get("status") == "ready" and isinstance(checks, dict) and
+            all(checks.get(key) is True for key in ("database", "accounts", "media", "fileFolders")))
+
+
 def gather(values: dict[str, str]) -> dict:
     node = values.get("WEAVE_SOVEREIGN_NODE_ID", "")
     if not re.fullmatch(r"[a-z][a-z0-9-]{5,63}", node):
@@ -148,11 +160,11 @@ def gather(values: dict[str, str]) -> dict:
         "docker": run_check("docker", "info", "--format", "{{.ServerVersion}}"),
         "compose": run_check("docker", "compose", "version", "--short"),
         "persistent_media": run_check("docker", "volume", "inspect", "weave-media"),
-        "database_and_media": (local.get("status") == "ready" and
-                               local.get("checks", {}).get("database") is True and
-                               local.get("checks", {}).get("accounts") is True and
-                               local.get("checks", {}).get("media") is True),
-        "https_preview": (preview_valid and remote.get("status") == "ready"),
+        "database_and_media": app_ready(local),
+        "https_preview": (preview_valid and app_ready(remote)),
+        # A separate explicit aggregate version marker makes old reports
+        # without the fourth readiness check non-ready on the receiving side.
+        "file_folder_entrance": (file_folders_ready(local) and file_folders_ready(remote)),
         "release_identity": bool(sha_valid and remote.get("releaseSha") == sha and identity_matches),
         "restore_rehearsal": restore_proof(),
     }

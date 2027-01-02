@@ -126,3 +126,18 @@ test('native household budgeting uses only the supplied amounts and personal con
  assert.doesNotMatch(say('I have $99 now'),/remaining|covers/)
  assert.doesNotMatch(personalFlameListeningReply('I have ₦60,000 now',[{role:'user',mode:'native',conversationOnly:false,content:'My rent is ₦82,500 and I have ₦39,750'}]).text,/22,500/)
 })
+
+test('native private listening integrates corrected contextual planning, not wallet state',()=>{
+ const history:PersonalFlameMessage[]=[]
+ const say=(content:string)=>{
+  const text=personalFlameListeningReply(content,history).text
+  history.push({role:'user',content,mode:'native',conversationOnly:true},{role:'assistant',content:text,mode:'native',conversationOnly:true})
+  return text
+ }
+ assert.match(say('I set aside sixty dollars for supplies. Twenty-five is for materials.'),/\$35 remaining/)
+ assert.match(say('Correction, materials cost thirty-two dollars, not twenty-five.'),/\$28 remaining/)
+ assert.match(say('Delivery is another nine. How much would remain?'),/\$19 remaining/)
+ assert.match(say('What remains?'),/not money available in a Weave wallet/)
+ assert.match(say('New topic: how do shadows work?'),/shadow|reliably/i)
+ assert.match(say('What remains?'),/Which budget/)
+})

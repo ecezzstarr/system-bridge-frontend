@@ -41,5 +41,5 @@ assert.ok(admin.includes('WeaveNarrationCapture')&&admin.includes('scriptText'),
 assert.ok(participant.includes('WeaveNarrationCapture')&&participant.includes('RENDER MP4'),'paid participants can finish their own narrated videos')
 assert.ok(ownedEditor.includes('created_by=$2::uuid')&&ownedEditor.includes('o.price_flame_coin>=0'),'participants edit only their own paid projects')
 assert.ok(mic.includes('getUserMedia')&&mic.includes('MediaRecorder'),'browser microphone records directly to WEAVE storage')
-assert.ok(voice.includes('WEAVE_PIPER_MODEL')&&voice.includes('voice.enabled'),'local voice model is optional and never falsely claimed as ready')
+assert.ok(voice.includes('available:false')&&voice.includes('status:503')&&!voice.includes('spawn(')&&!voice.includes('WEAVE_PIPER_MODEL'),'uncommissioned first-party speech does not launch third-party synthesis')
 console.log('WEAVE original-script video and narration regression checks passed')

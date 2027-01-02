@@ -2,7 +2,6 @@ import {NextRequest,NextResponse} from 'next/server'
 import {getAuthUser} from '@/lib/auth-api'
 import {sql} from '@/lib/db'
 import {riverNativeReply} from '@/lib/river-native-dialogue'
-import {chatWithRiver} from '@/lib/river-assistant'
 import {flameUsageCost} from '@/lib/flame-usage-policy'
 import {withFlameUsage} from '@/lib/flame-usage'
 import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
@@ -10,7 +9,7 @@ import {echoWalletSecretMention,echoWalletTool} from '@/lib/echo-wallet-intent'
 export const dynamic='force-dynamic'
 const headers={'Cache-Control':'private, no-store','Vary':'Authorization'}
 const reply=(body:object,status=200)=>NextResponse.json(body,{status,headers})
-const ready=()=>Boolean(process.env.OPENAI_API_KEY||process.env.GOOGLE_AI_KEY||process.env.GEMINI_API_KEY)
+const ready=()=>false
 let schema:Promise<unknown>|undefined
 function ensure(){
  return schema??=(async()=>{
@@ -49,25 +48,19 @@ export async function POST(request:NextRequest){
  if(!message||message.length>4000||echoWalletSecretMention(message)||echoWalletTool(message))
   return reply({error:'Enter a guidance question without account or payment details.'},400)
  const procedure=riverNativeReply(message)
- const kind=procedure?'native_reply':'model_reply'
- if(procedure){
-  if(body?.mode!=='procedure'||body.allowProvider!==false||body.units!==flameUsageCost(user.role,kind))
-   return reply({error:'Review the current Weave guidance cost before continuing.'},409)
- }else{
-  if(body?.mode==='procedure'||body?.allowProvider!==true||body.units!==flameUsageCost(user.role,kind))
-   return reply({error:'Review the provider and current usage cost before sending to River.'},409)
-  if(!ready())return reply({error:'River’s provider is unavailable. You can switch to Echo.'},503)
+ const kind='native_reply'
+ if(!procedure){
+  if(body?.allowProvider===true)return reply({error:'River uses Weave native guidance only. Broader generation is not commissioned; no usage was charged.'},503)
+  return reply({error:'This topic is not covered by a verified native answer yet. Ask a simpler guidance question; no usage was charged.'},409)
  }
+ if(body?.mode!=='procedure'||body.allowProvider!==false||body.units!==flameUsageCost(user.role,kind))
+  return reply({error:'Review the current Weave guidance cost before continuing.'},409)
  try{
   await ensure()
   return await withFlameUsage(user.id,user.role,kind,async()=>{
    // Only earlier River turns belong here. Echo and Eight data are never loaded.
    const turns=await readTurns(user.id)
-   const result=procedure??await chatWithRiver([...turns.slice(-10),{role:'user',content:message}],{
-    systemName:'Weave of Presence',systemArea:'Flame guidance',userRole:user.role,
-   })
-   if(!result||result.includes('AI connection is not configured')||result==='I am having trouble connecting. Please try again.')
-    return reply({error:'River could not confirm a reply. No turn was saved.'},503)
+   const result=riverNativeReply(message,turns)??procedure
    await sql`INSERT INTO weave_river_board_turns(user_id,message,response)
      VALUES(${user.id}::uuid,${message},${result})`
    return reply({messages:[...turns.slice(-38),{role:'user',content:message},{role:'assistant',content:result}]})

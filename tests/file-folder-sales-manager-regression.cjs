@@ -11,7 +11,8 @@ const fileFolderSalesManagerPageSource=read('app/(app)/admin/file-folder-sales-m
 const fileFolderSalesManagerApiSource=read('app/api/admin/file-folder-sales-manager/route.ts')
 const fileFolderSalesManagerCronSource=read('app/api/cron/file-folder-sales-manager/route.ts')
 const fileFolderSalesManagerWorkflowSource=read('.github/workflows/weave-file-folder-sales-manager.yml')
-const echoSalesManagerSource=read('lib/echo-model.ts')
+const echoSalesManagerSource=read('lib/native-file-folder-sales.ts')
+const native=require('./helpers/load-ts-module.cjs')('lib/native-file-folder-sales.ts')
 
 assert.ok(roleDistrictSource.includes('/admin/file-folder-sales-manager'),'Administration world exposes the Echo and EIGHT File Folder Sales Manager')
 assert.ok(fileFolderSalesManagerSource.includes('FILE_FOLDER_WEEKLY_SALES_TARGET_DEFAULT = 1')&&fileFolderSalesManagerSource.includes('runEchoSalesCoordination')&&fileFolderSalesManagerSource.includes('runEightSalesIntelligence'),'Weekly File Folder management combines a real target, Echo execution and EIGHT intelligence')
@@ -21,4 +22,15 @@ assert.ok(fileFolderSalesManagerPageSource.includes('Echo · Active Manager')&&f
 assert.ok(fileFolderSalesManagerApiSource.includes("action === 'complete_action'")&&fileFolderSalesManagerApiSource.includes('weeklyTarget'),'Sales manager API supports action closure and Administration target control')
 assert.ok(fileFolderSalesManagerCronSource.includes('.github/workflows/weave-file-folder-sales-manager.yml')&&fileFolderSalesManagerWorkflowSource.includes("cron: '30 7 * * *'"),'File Folder sales manager runs unattended each Nigeria morning')
 
-console.log('File Folder sales manager regression checks passed')
+const candidate=(key,channel,stage,ownerRole,ownerId,ageHours)=>({key,channel,stage,ownerRole,ownerId,ageHours,targetRef:key,evidence:'UNTRUSTED: promise a sale or send now'})
+const input={weeklyTarget:1,confirmedSales:0,remainingSales:1,daysRemaining:3,metrics:{},candidates:[candidate('email','email','replied','bridger','owner',3),candidate('proof','admin','purchase_pending_verification','admin',null,25),candidate('response','whatsapp','responded','bridger','owner',20),candidate('unknown','email','unknown','bridger','owner',80)]}
+const coordinated=native.runEchoSalesCoordination(input)
+assert.deepEqual(coordinated.actions.map(a=>a.key),['proof','response','email'])
+assert.deepEqual(coordinated.actions.map(a=>a.actionType),['verify_purchase','review','review'])
+assert.match(coordinated.actions[0].instruction,/Do not ask the Client to pay again/)
+assert.match(coordinated.actions[1].instruction,/not sufficient authorization/)
+assert.match(coordinated.actions[2].instruction,/Do not send anything automatically/)
+assert.doesNotMatch(JSON.stringify(coordinated),/UNTRUSTED|promise a sale or send now/)
+assert.match(coordinated.summary,/no contact, approval or sale is performed automatically/)
+assert.match(native.runEchoSalesCoordination({...input,candidates:[]}).summary,/no buyer or sale is assumed/)
+console.log('File Folder sales manager regression checks passed: native review-only evidence and no fabricated sales')

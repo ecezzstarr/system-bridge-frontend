@@ -10,7 +10,8 @@ function question(message:string){
 
 // docs/sovereign-release-workshop.md, Current Weave-owned Windows laptop.
 export function windowsReleaseGuidance(message:string){
- const q=question(message)
+ const corrected=message.trim().match(/^(?:(?:new topic|separate question|unrelated|instead)\s*[:;,—–-]\s*|actually,?\s+(?:i meant|i mean|my question is)\s+)([\s\S]+)$/i)
+ const q=question(corrected?.[1]??message)
  // Definitions are not release instructions. Match the whole question,
  // so a request to execute a change cannot hitchhike on an explanation.
  const brief=q.replace(/^eight /,'').replace(/^please /,'').replace(/ please$/,'')
@@ -20,9 +21,13 @@ export function windowsReleaseGuidance(message:string){
  if(/^(?:(?:what is|whats|explain|tell me about) (?:the )?(?:flame |weave one )?training workshop(?: for)?|what (?:does|can) (?:the )?(?:flame )?training workshop do)$/.test(brief))
   return 'The Training Workshop imports reviewed synthetic learning material for private Weave One training, evaluation and an explicitly authorized experimental pilot. Completing a run is not evidence of answer quality or a change to the live Flames. Keep independent test cases separate from training and do not import private conversations.'
  if(/^(?:where|how) (?:do|can|should) (?:i|we) (?:check|see|find|verify) (?:which |the )?(?:version|revision|sha|commit|release) (?:the )?(?:laptop|windows host|live site|site|server) (?:is (?:serving|running)|runs|serves)$/.test(brief))
-  return 'Open the authorized Release Workshop and compare the recorded approved full SHA with the laptop’s verified local and public HTTPS readiness SHA. Check database, accounts and media too. I have not inspected the currently installed version.'
+  return 'Open the authorized Release Workshop and compare the recorded approved full SHA with the laptop’s verified local and public HTTPS readiness SHA. Check database, accounts, media and File Folder entrances too. I have not inspected the currently installed version.'
  if(/^(?:(?:what is|whats|explain) (?:the )?(?:rollback|a rollback)|what (?:does|is) (?:a |the )?rollback (?:mean|for))$/.test(brief))
   return 'Rollback returns the application to a previously verified compatible package through authorized recovery. Keep the prior package, PostgreSQL and media backups, and migration compatibility evidence. Reverting app files does not reverse a database migration; verify readiness again afterwards.'
+ if(/^(?:does|do|is|are|can) (?:a |the )?(?:passed |passing |green |successful )?(?:test(?:s| suite)?|checks?|ci|merge|merged pr|reviewed pr|approved package|build)(?: passing| complete| passed| succeed| successful)? (?:mean|prove|guarantee|show|confirm) (?:that )?(?:the )?(?:update|change|release|application|app|site|version|code|it) (?:is |has been |was )?(?:live|deployed|installed|running|in production)$/.test(brief))
+  return 'No. Tests and checks validate the tested candidate; merge changes canonical main. Approved package, laptop installation and verified matching public and local readiness are separate evidence. Until those checks show the exact approved SHA, do not call it live. I have not checked the current release.'
+ if(/^(?:what is the difference between|how (?:do|can) (?:we|i) distinguish|does|can|is) (?:a |the )?(?:submitted |approved |pending |verified )?(?:payment proof|transaction hash|receipt|payment approval|checkout reference)(?: and| mean| prove| confirm| guarantee| show| count as| the same as| verify) (?:a |the )?(?:verified |completed |actual |credited )?(?:payment|settlement|balance|deposit|external payout|wallet credit|ledger posting)$/.test(brief))
+  return 'A submitted transaction reference or screenshot is proof for review, not a completed payment. Administrations or Forensics must reconcile the actual provider or chain result, correct destination, asset and amount with the original Weave record. Internal credit or payout status is separate evidence. I cannot verify a payment or authorize credit from an explanation.'
  const revision=/\b(?:main|commit|sha|github|production check|security check|ci)\b/.test(q)
  const packageStep=/\b(?:package|artifact|candidate|build|cutover|deploy(?:ment|ed)?|rollout|go live)\b/.test(q)
  const liveMismatch=/\b(?:old|older|previous|prior|stale|different|last)\s+(?:version|release|build|sha|commit|revision)\b/.test(q)
@@ -37,7 +42,7 @@ export function windowsReleaseGuidance(message:string){
   'If the site still reports the previous release, treat the new one as unverified. Green checks alone do not install it.',
   'In Release Workshop, check that Production Check and WEAVE Security Check passed on the same full canonical main SHA. Wait for the automatic Windows package. If no run appears, an authorized operator can dispatch Windows release candidate in GitHub Actions with that full SHA in Expected SHA.',
   'Choose Approve verified package only for the matching artifact. Approval pins the package. The laptop operator must verify its digest and inventory, back up PostgreSQL and media, review migrations, rehearse locally and keep the previous package for rollback.',
-  'Only then choose Confirm laptop is ready and perform the authorized cutover with one live writer. Use Verify the live release to match the installed and public HTTPS readiness SHA to the approved SHA and check database, accounts and media health. I have not inspected or changed the site.',
+  'Only then choose Confirm laptop is ready and perform the authorized cutover with one live writer. Use Verify the live release to match the installed and public HTTPS readiness SHA to the approved SHA and check database, accounts, media and File Folder entrance health. I have not inspected or changed the site.',
  ].join('\n\n')
 }
 
@@ -75,7 +80,11 @@ export function riverProcedure(message:string){
  const about=(subject:string)=>new RegExp('^(?:'+definition+' (?:a |an |the )?'+subject+'(?: for)?|what (?:does|do) (?:a |an |the )?'+subject+' (?:do|mean))$').test(brief)
  if(about('file folders?')||about('dream lovely'))
   return 'Dream Lovely is the Client department. A File Folder is the Client’s private workspace for operating and developing their enterprise through its systems, not just a document folder. Customers enter the business through a commissioned public Customer Door, not the private workspace.'
- if(about('customer doors?'))
+ if(/^(?:can|may|do) (?:customers|visitors|other people|the public) (?:see|open|access|enter|use) (?:my |the |a )?(?:private )?file folder(?: (?:through|from|with) (?:the |a )?(?:company|customer) door)?$/.test(brief)||/^(?:does|can) (?:a |the )?(?:company|customer) door (?:grant|give|allow) (?:me |them |customers |visitors )?(?:private |owner |account )?(?:access|permission|permissions)(?: (?:to|into) (?:my |the |a )?file folder)?$/.test(brief))
+  return 'No. A commissioned Customer Door exposes a Client’s published public business, not the private File Folder or its records. Authentication and the owner’s granted permissions still govern private workspace actions.'
+ if(/^(?:who (?:can|may|is allowed to) (?:access|open|use)|how (?:is|are) (?:access|permissions) (?:controlled|managed) (?:for|in)) (?:a |the |my )?(?:private )?(?:file folder|workspace)$/.test(brief))
+  return 'The File Folder is the Client’s private enterprise workspace. Access and actions depend on the authenticated account, granted role and authorized workflow. Opening a public Customer Door does not give ownership or permission to see private records.'
+ if(about('company doors?')||/^(?:how|where) (?:can|do) (?:customers|visitors|the public) (?:enter|visit|find|access) (?:a |the |my )?(?:client business|business|customer door|company door)$/.test(brief)||about('customer doors?'))
   return 'A Customer Door is the public entrance to a Client business, where customers can see published offers and interact with the business. The Client’s private File Folder and financial records are not opened by a public Door.'
  if(about('flame (?:usage )?units?|usage allowance'))
   return 'Flame units are prepaid service allowances for metered replies and supported operations, not wallet currency or money available to withdraw. Review the displayed usage before confirming; Administrations is exempt.'
@@ -97,7 +106,7 @@ export function riverProcedure(message:string){
  const continuity=origin&&(fallback||outage&&(service||/\b(?:weave|site|website|available|works|access)\b/.test(q)))||fallback&&(service||outage)
  if(!continuity&&!uncertainPayment)return null
  return [
-  continuity?'A public brochure can stay online while the Windows laptop sleeps. The fallback serves public information only, including the File Folder preview. Sign-in, private records and payments need the live application on the laptop. Wait for the operator to restore the app and verify database, accounts, media and public sign-in. The homepage alone cannot confirm service health.':'',
+  continuity?'A public brochure can stay online while the Windows laptop sleeps. The fallback serves public information only, including the File Folder preview. Sign-in, private records and payments need the live application on the laptop. Wait for the operator to restore the app and verify database, accounts, media, File Folder entrances and public sign-in. The homepage alone cannot confirm service health.':'',
   'If a payment outcome is unknown, do not pay again. Keep the original reference private. Once service returns, reconcile the provider’s result with the original transaction and Weave record through the authorized payment channel. Ask Administrations to resolve any mismatch before retrying. I cannot confirm a payment or live service status here.',
  ].filter(Boolean).join('\n\n')
 }

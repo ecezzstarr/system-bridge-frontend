@@ -10,7 +10,7 @@ const jobId='22222222-2222-4222-8222-222222222222'
 const confirmation={jobId,operator}
 const pkg={status:'ready',runId:5,artifactId:7,artifactName:'weave-windows-candidate-'+target,
  artifactDigest:'sha256:'+'c'.repeat(64)}
-const liveAt=(sha)=>Response.json({status:'ready',releaseSha:sha,checks:{database:true,accounts:true,media:true}})
+const liveAt=(sha)=>Response.json({status:'ready',releaseSha:sha,checks:{database:true,accounts:true,media:true,fileFolders:true}})
 function harness({enabled=true,windows=true,active=prior,publicResponse=()=>liveAt(target)}={}){
  const source=readFileSync(new URL('../lib/weave-windows-release.ts',import.meta.url),'utf8')
  const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
@@ -102,7 +102,10 @@ test('a Pages redirect or incomplete health cannot verify the target',async()=>{
  const h=harness()
  for(const response of [()=>Response.redirect('https://weave-of-presence-public.pages.dev/',307),
   ()=>liveAt(prior),
-  ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:false,media:true}})]) {
+  ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:true,media:true}}),
+  ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:true,media:true,fileFolders:false}}),
+
+  ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:false,media:true,fileFolders:true}})]) {
   await assert.rejects(h.api.assertWindowsPublicRelease(target,async()=>response()),/readiness|not ready/)
  }
  await h.api.assertWindowsPublicRelease(target,async()=>liveAt(target))
@@ -137,7 +140,7 @@ test('a queued but exactly live approval can be explicitly reconciled, never can
 
 test('reconciliation refuses public fallback, unhealthy evidence and a different live version without updating a record',async()=>{
  for(const publicResponse of [()=>Response.redirect('https://weave-of-presence-public.pages.dev/',307),()=>liveAt(prior),
-    ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:true,media:false}})]){
+    ()=>Response.json({status:'ready',releaseSha:target,checks:{database:true,accounts:true,media:false,fileFolders:true}})]){
   const h=harness({publicResponse})
   await h.api.approveWindowsRelease({sha:target,operator,confirmation:'RELEASE'})
   h.env.WEAVE_RELEASE_SHA=target

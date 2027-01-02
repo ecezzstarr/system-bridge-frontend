@@ -42,6 +42,8 @@ function packageWindows() {
   cpSync(process.execPath,join(out,'node.exe'))
   cpSync('selfhost/windows-candidate.cjs',join(out,'launch-candidate.cjs'))
   cpSync('selfhost/weave-recovery-status.cjs',join(out,'recovery-status.cjs'))
+  cpSync('selfhost/windows-network-continuity.ps1',join(out,'windows-network-continuity.ps1'))
+  cpSync('docs/eight-network-continuity.md',join(out,'eight-network-continuity.md'))
   cpSync('selfhost/verify-windows-backup-vault.ps1',join(out,'verify-windows-backup-vault.ps1'))
   cpSync('docs/windows-backup-vault-guard.md',join(out,'windows-backup-vault-guard.md'))
   const nodeLicense=join(dirname(process.execPath),'LICENSE')

@@ -44,7 +44,7 @@ export function twilioConfigured() {
   return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_VOICE_FROM)
 }
 export function aiConfigured() {
-  return Boolean(process.env.OPENAI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.GEMINI_API_KEY)
+  return false // New automated voice calls await commissioned Weave-owned speech intelligence.
 }
 export function newWebhookToken() { return crypto.randomBytes(32).toString('hex') }
 export function hashToken(token:string) { return crypto.createHash('sha256').update(token).digest('hex') }

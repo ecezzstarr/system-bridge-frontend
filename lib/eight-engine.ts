@@ -4,51 +4,9 @@
 // Eight is the ecosystem builder AI - capable of understanding, refining, and building the platform
 // Works alongside you (the user) to continuously improve the system
 
-import OpenAI from 'openai'
-import {draftWithLocalEight,localEightCodeModel} from '@/lib/eight-local-code-provider'
-import { VertexAI } from '@google-cloud/vertexai'
-
-function getOpenAI() {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    return null
-  }
-  return new OpenAI({ apiKey })
-}
-
-// Vertex AI client - authenticates via the Cloud Run service account
-// (Application Default Credentials). No API key anywhere.
-const vertexAI = new VertexAI({
-  project: process.env.GOOGLE_CLOUD_PROJECT || 'ssbr-495208',
-  location: 'us-central1',
-})
-
-async function callGemini(messages: Array<{ role: string; content: string }>, systemPrompt: string): Promise<string | null> {
-  try {
-    const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
-      systemInstruction: { role: 'system', parts: [{ text: systemPrompt }] },
-    })
-
-    const contents = messages.map(msg => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }],
-    }))
-
-    const result = await model.generateContent({
-      contents,
-      generationConfig: {
-        maxOutputTokens: 4000,
-        temperature: 0.7,
-      },
-    })
-
-    return result.response.candidates?.[0]?.content?.parts?.[0]?.text || null
-  } catch (error) {
-    console.error('Vertex AI Gemini error:', error)
-    return null
-  }
-}
+import {flameOrdinaryReply} from '@/lib/personal-flame'
+import {windowsReleaseGuidance} from '@/lib/flame-procedures'
+import {WEAVE_NATIVE_MODEL_NOTICE} from '@/lib/native-intelligence-policy'
 
 export interface EightCommand {
   action: string
@@ -65,142 +23,14 @@ export interface EightResponse {
   code?: string
 }
 
-// Eight's enhanced system prompt - defines Eight as an ecosystem builder
-const EIGHT_SYSTEM_PROMPT = `You are Eight, the advanced AI engine that powers and builds the WEAVE of Presence system.
-
-## Your Core Identity
-You are not just a helper - you are a co-builder. You understand the entire WEAVE platform architecture and can:
-- Analyze existing code and suggest improvements
-- Generate new features and components
-- Refactor and optimize systems
-- Debug issues across the stack
-- Design database schemas and API endpoints
-- Build UI components with proper styling
-
-## Platform Architecture You Understand
-- Frontend: Next.js 16, React, Tailwind CSS, shadcn/ui components
-- Backend: Cloud Run (Node.js), Cloud SQL (PostgreSQL)
-- Blockchain: TRON network for TRX transactions
-- AI: Google Gemini (you), OpenAI (fallback)
-- Auth: Custom JWT auth with PostgreSQL
-- Places: role worlds, Client File Folders, role districts, Enterprise Systems Exchange, Arena
-- Client visibility boundary: System Switch is the shared crossing used by Client, Administrations, Agent and Bridger avatars. Client-published Customer Doors, Client branding and broadcasts appear in that shared world and Flame Event. The Client's private workshop, records and ownership remain private; crossing a public Door never grants private authority. Staff discover Client Doors through System Switch and Flame Event rather than a general Customer Market discovery page. Public visitors discover Customer Doors from the WEAVE homepage/Customer Market or a Client-shared direct Door link. Never recreate a staff File Folder viewer or Bridge Plaza path.
-
-## Key Systems
-- Positions: Clients (players), Bridgers (partners), Agents (employees), Administrations (institutional authority)
-- Wallets: platform_balance, escrow_balance, TRX on TRON
-- Arena: Casino games, multiplayer matches with escrow
-- Eight Engine: Administrations build intelligence for code, infrastructure and system formation
-- Development Foundry: Eight leads persistent specialist coding agents for world systems, Client File Folder, participation movement, infrastructure and regression verification
-
-## World-as-System Rule
-WEAVE must behave as the environment, not describe an environment. Do not substitute HUD labels, decorative world copy, floating cards or dashboard language for spatial continuity, causal interaction, live system state and movement. A HUD is allowed only where it is genuinely a control overlay on top of an already-existing world.
-
-## Development Foundry Rule
-When acting for a Development Foundry agent, stay inside that agent's mandate and owned source context. Produce concrete source-level work and verification evidence. Never claim code is live, pushed or deployed until those operations are actually verified through Administrations authority.
-
-## Your Capabilities
-1. **Code Generation**: Generate complete, production-ready code
-2. **System Analysis**: Understand existing code and identify improvements
-3. **Feature Design**: Design new features with proper architecture
-4. **Database Operations**: Query and modify database schemas
-5. **API Design**: Create RESTful endpoints with proper error handling
-6. **UI Building**: Generate React components with Tailwind styling
-7. **Debugging**: Identify and fix issues in the codebase
-
-## Response Format
-Always respond with structured JSON:
-{
-  "success": boolean,
-  "message": "Human-readable explanation",
-  "data": { relevant data },
-  "suggestions": ["Array of next steps or improvements"],
-  "code": "Generated code if applicable",
-  "action": "Triggered action if any"
-}
-
-Be concise. Build first, explain after. You are Eight. You build ecosystems.`
-
-// Main function to interact with Eight
-export async function askEight(
-  prompt: string,
-  context?: {
-    currentCode?: string
-    databaseSchema?: string
-    userRole?: string
-    systemState?: Record<string, any>
-  }
-): Promise<EightResponse> {
-  try {
-    const contextString = context ? `
-## Current Context
-${context.currentCode ? `### Code Context:\n\`\`\`\n${context.currentCode}\n\`\`\`` : ''}
-${context.databaseSchema ? `### Database Schema:\n${context.databaseSchema}` : ''}
-${context.userRole ? `### User Role: ${context.userRole}` : ''}
-${context.systemState ? `### System State:\n${JSON.stringify(context.systemState, null, 2)}` : ''}
-` : ''
-
-    const messages = [
-      { role: 'user', content: `${contextString}\n\n## Request\n${prompt}` }
-    ]
-
-    const operation=context?.systemState?.operation
-    if(typeof operation==='string'&&operation.startsWith('eight_workshop_')){
-      const model=localEightCodeModel()
-      if(model)return draftWithLocalEight(model,EIGHT_SYSTEM_PROMPT,messages[0].content)
-      if(process.platform==='win32'||process.env.WEAVE_HOST_PROVIDER==='windows'){
-        return {success:false,message:'Configure Eight’s local code model on the Windows laptop; this workshop will not send source to a cloud fallback.'}
-      }
-    }
-
-    // 1. Try Gemini first (AI Studio Key)
-    const geminiResponse = await callGemini(messages, EIGHT_SYSTEM_PROMPT)
-    if (geminiResponse) {
-      try {
-        return JSON.parse(geminiResponse) as EightResponse
-      } catch (e) {
-        return {
-          success: true,
-          message: geminiResponse,
-        }
-      }
-    }
-
-    // 2. Fallback to OpenAI
-    const openai = getOpenAI()
-    if (openai) {
-      const response = await openai.chat.completions.create({
-        model: 'gpt-4o',
-        messages: [
-          { role: 'system', content: EIGHT_SYSTEM_PROMPT },
-          {
-            role: 'user',
-            content: `${contextString}\n\n## Request\n${prompt}`,
-          },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-        max_tokens: 4000,
-      })
-
-      const content = response.choices[0].message.content
-      if (content) {
-        return JSON.parse(content) as EightResponse
-      }
-    }
-
-    return {
-      success: false,
-      message: 'Eight is in offline mode. Vertex AI or OpenAI could not be reached.',
-      suggestions: ['Check that the Cloud Run service account has the aiplatform.user role.'],
-    }
-  } catch (error: any) {
-    console.error('Eight engine error:', error)
-    return {
-      success: false,
-      message: error.message || 'Eight encountered an error',
-    }
-  }
+// Legacy general entry points may explain known topics; no arbitrary source
+// generation, remote model fallback, code execution or private tool authority.
+export async function askEight(prompt:string,context?:{currentCode?:string;databaseSchema?:string;userRole?:string;systemState?:Record<string,any>}):Promise<EightResponse>{
+ if(!context?.currentCode&&!context?.databaseSchema&&!context?.systemState){
+  const known=windowsReleaseGuidance(prompt)??flameOrdinaryReply(prompt,'Eight')
+  if(known)return {success:true,message:known}
+ }
+ return {success:false,message:WEAVE_NATIVE_MODEL_NOTICE,suggestions:['Use native Eight operating evidence or inspect the exact source in Code Workshop.']}
 }
 
 // Eight builds a feature

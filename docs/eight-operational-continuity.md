@@ -32,3 +32,9 @@ and prepares the next actual handoff without being asked. It does not approve
 payments, pay workers, issue File Numbers, claim jobs, contact people, modify
 authorization, restart services or deploy software. The owning operation
 verifies and performs the appropriate action under its existing authority.
+
+
+For Windows origin disruptions, the separate [network continuity
+mechanism](eight-network-continuity.md) adds bounded read-only route/power and
+tunnel evidence, plus an owner-pinned local one-attempt startup mechanism.
+The authenticated background study itself still cannot stop or start services.

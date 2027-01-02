@@ -358,10 +358,7 @@ async function checkEchoWorkspaces(browser) {
         if(endpoint==='/api/eight/dev'){
           assert.equal(role,'admin')
           if(request.method()==='GET')return route.fulfill({json:{history:[],operator:true}})
-          if(request.postDataJSON().mode==='assisted-draft'){
-            assert.deepEqual(request.postDataJSON(),{command:'Write a public welcome brief',mode:'assisted-draft',approvedExternal:true})
-            return route.fulfill({json:{message:'A completed welcome draft.',mode:'assisted-draft'}})
-          }
+          assert.notEqual(request.postDataJSON().mode,'assisted-draft','Outside model requests are retired')
           assert.deepEqual(request.postDataJSON(),{command:'check production status'})
           return route.fulfill({json:{message:'Release fixture verified',mode:'native'}})
         }
@@ -468,15 +465,11 @@ async function checkEchoWorkspaces(browser) {
         await eight.fill('check production status')
         await surface.getByRole('button',{name:'Send message to Eight'}).tap()
         await surface.getByText('Release fixture verified',{exact:true}).waitFor()
-        await surface.getByRole('button',{name:'Assisted draft',exact:true}).tap()
-        await eight.fill('Write a public welcome brief')
+        assert.equal(await surface.getByRole('button',{name:'Assisted draft',exact:true}).count(),0)
+        await eight.fill('advanced: Write a public welcome brief')
         await surface.getByRole('button',{name:'Send message to Eight'}).tap()
-        const approval=surface.getByRole('region',{name:'Approve assisted draft'})
-        await approval.getByRole('button',{name:'Cancel'}).tap()
-        assert.equal(await eight.inputValue(),'Write a public welcome brief')
-        await surface.getByRole('button',{name:'Send message to Eight'}).tap()
-        await approval.getByRole('button',{name:'Approve this message'}).tap()
-        await surface.getByText('A completed welcome draft.',{exact:true}).waitFor()
+        await surface.getByText(/Weave-owned broader source generation is not commissioned/).first().waitFor()
+        assert.equal(await eight.inputValue(),'advanced: Write a public welcome brief')
         await eight.fill('Keep this Eight draft')
         const model=surface.getByRole('combobox',{name:'Flame model'})
         await model.selectOption('river')

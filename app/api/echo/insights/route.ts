@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success:true,insights:await listEchoInsights(identity.id),
       immediate:buildImmediateEchoResult(authUser.role,signals),
-      message:'Immediate guidance is available. Deeper AI findings require recorded activity, not months of waiting.',
+      message:'Immediate guidance is available. Local evidence review requires recorded activity, not months of waiting.',
       analysisStatus:'no_recorded_activity',
     },{headers:{'Cache-Control':'private, no-store'}})
   }
@@ -80,6 +80,6 @@ export async function POST(request: NextRequest) {
     insights:await listEchoInsights(identity.id),
     immediate:buildImmediateEchoResult(authUser.role,signals),
     analysisStatus:stored.length?'completed':'no_new_findings',
-    message:stored.length?'New recorded insights are ready.':'No new AI findings from the available activities. Immediate guidance remains ready.',
+    message:stored.length?'New native evidence summary is ready.':'No new native evidence summary from the available activities. Immediate guidance remains ready.',
   },{status:200,headers:{'Cache-Control':'private, no-store'}})
 }

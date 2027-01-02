@@ -9,8 +9,19 @@ export const runtime='nodejs'
 const noStore={'Cache-Control':'private, no-store'}
 const CHECKS=[
  'independent_host','hardware','docker','compose','persistent_media',
- 'database_and_media','https_preview','release_identity','restore_rehearsal',
+ 'database_and_media','https_preview','release_identity','restore_rehearsal','file_folder_entrance',
 ] as const
+// Accept exact older reports only as incomplete evidence; the new key is
+// required for readiness. Existing persisted old reports are also non-ready.
+const LEGACY_CHECKS=CHECKS.filter(key=>key!=='file_folder_entrance')
+function matchesChecks(value:unknown,keys:readonly string[]){
+ if(!value||typeof value!=='object'||Array.isArray(value))return false
+ const evidence=value as Record<string,unknown>
+ return Object.keys(evidence).length===keys.length&&keys.every(key=>typeof evidence[key]==='boolean')
+}
+function allReadinessChecks(value:unknown){
+ return matchesChecks(value,CHECKS)&&CHECKS.every(key=>(value as Record<string,unknown>)[key]===true)
+}
 const validNode=/^[a-z][a-z0-9-]{5,63}$/
 const validSha=/^[0-9a-f]{40}$/i
 let initialized:Promise<void>|null=null
@@ -59,12 +70,9 @@ export async function POST(request:NextRequest){
   (dbFingerprint!==null&&!(typeof dbFingerprint==='string'&&/^[0-9a-f]{64}$/i.test(dbFingerprint)))||
   !Number.isFinite(recordedAt.getTime())||
   Math.abs(Date.now()-recordedAt.getTime())>10*60*1000||
-  !checks||typeof checks!=='object'||Array.isArray(checks)||
-  Object.keys(checks).length!==CHECKS.length||
-  Object.keys(checks).some(key=>!CHECKS.includes(key as typeof CHECKS[number]))||
-  CHECKS.some(key=>typeof checks[key]!=='boolean'))
+  (!matchesChecks(checks,CHECKS)&&!matchesChecks(checks,LEGACY_CHECKS)))
   return NextResponse.json({error:'Candidate evidence does not match the verified format'},{status:400,headers:noStore})
- const ready=provider==='weave-owned'&&Boolean(sha)&&CHECKS.every(key=>checks[key]===true)
+ const ready=provider==='weave-owned'&&Boolean(sha)&&allReadinessChecks(checks)
  try{
   await ensure()
   const db=await getPool().connect()
@@ -106,12 +114,12 @@ export async function GET(request:NextRequest){
   const nodes=query.rows.slice(0,25).map(row=>({
    nodeId:row.node_id,provider:row.provider,observedAt:row.observed_at,
    receivedAt:row.received_at,releaseSha:row.release_sha,checks:row.checks,
-   reportedReady:row.ready,
+   reportedReady:row.ready===true&&allReadinessChecks(row.checks),
    matchesCurrentRelease:Boolean(productionReleaseSha&&row.release_sha?.toLowerCase()===productionReleaseSha),
    sharedCurrentDatabase:Boolean(productionDb&&row.database_fingerprint===productionDb),
    continuityMode:productionDb&&row.database_fingerprint===productionDb?'same-live-database':'not-proven',
    fresh:Date.now()-new Date(row.received_at).getTime()<=15*60*1000,
-   ready:row.ready&&(Date.now()-new Date(row.received_at).getTime()<=15*60*1000)&&Boolean(productionDb&&row.database_fingerprint===productionDb)&&Boolean(productionReleaseSha&&row.release_sha?.toLowerCase()===productionReleaseSha),
+   ready:row.ready===true&&allReadinessChecks(row.checks)&&(Date.now()-new Date(row.received_at).getTime()<=15*60*1000)&&Boolean(productionDb&&row.database_fingerprint===productionDb)&&Boolean(productionReleaseSha&&row.release_sha?.toLowerCase()===productionReleaseSha),
   }))
   return NextResponse.json({success:true,nodes,
    setup:{reportingConfigured:(process.env.WEAVE_SOVEREIGN_PROBE_TOKEN||'').length>=32,

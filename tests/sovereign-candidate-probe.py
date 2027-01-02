@@ -12,7 +12,7 @@ spec.loader.exec_module(probe)
 
 
 class CandidateEvidence(unittest.TestCase):
-    def gather(self, preview='https://candidate.weavingsystem.online', remote_host=None, disk_failure=False):
+    def gather(self, preview='https://candidate.weavingsystem.online', remote_host=None, disk_failure=False, local_folder=True, remote_folder=True):
         node = 'weave-owned-01'
         sha = 'a' * 40
         values = {'WEAVE_SOVEREIGN_NODE_ID': node, 'WEAVE_HOST_PROVIDER': 'weave-owned',
@@ -20,7 +20,11 @@ class CandidateEvidence(unittest.TestCase):
         local = {'status': 'ready', 'releaseSha': sha,
                  'checks': {'database': True, 'accounts': True, 'media': True},
                  'host': {'provider': 'weave-owned', 'nodeId': node}}
-        remote = dict(local, host=remote_host or local['host'])
+        remote = dict(local, host=remote_host or local['host'], checks=dict(local['checks']))
+        if local_folder is not None:
+            local['checks']['fileFolders'] = local_folder
+        if remote_folder is not None:
+            remote['checks']['fileFolders'] = remote_folder
         with patch.object(probe, 'health', side_effect=[local, remote]), \
              patch.object(probe, 'run_check', return_value=True), \
              patch.object(probe, 'memory_gib', return_value=16), \
@@ -33,6 +37,13 @@ class CandidateEvidence(unittest.TestCase):
 
     def test_approved_candidate_passes(self):
         self.assertTrue(self.gather()['ready'])
+
+    def test_fourth_file_folder_check_must_be_explicit_true_on_both_paths(self):
+        for local, remote in [(False, True), (True, False), (None, True), (True, None), ('true', True)]:
+            with self.subTest(local=local, remote=remote):
+                report = self.gather(local_folder=local, remote_folder=remote)
+                self.assertFalse(report['ready'])
+                self.assertFalse(report['checks']['file_folder_entrance'])
 
     def test_oracle_with_same_sha_fails(self):
         report = self.gather(remote_host={'provider': 'oracle', 'nodeId': 'weave-owned-01'})

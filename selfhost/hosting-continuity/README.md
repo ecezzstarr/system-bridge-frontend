@@ -34,7 +34,7 @@ credentials for external sites, or starts or stops the laptop.
 2. Check both public routes in a clean browser on a separate connection. On the
    laptop, confirm power and internet, then sign into Windows.
 3. Close the incident only after the main app readiness check reports the
-   database, accounts and media as ready and the public sign-in page opens.
+   database, accounts, media and File Folder entrances as ready and the public sign-in page opens.
    Download a timestamped observation if the laptop operator needs evidence.
 4. Use Release Workshop for a release or rollback, not to test a connection.
    Never intentionally interrupt the only production origin without explicit

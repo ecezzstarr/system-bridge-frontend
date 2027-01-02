@@ -6,20 +6,9 @@
  */
 
 import { sql } from '@/lib/db'
-import { VertexAI } from '@google-cloud/vertexai'
-import OpenAI from 'openai'
-import { EIGHT_SYSTEM_PROMPT, ScrollEntry } from './eight-constants'
-
-const vertexAI = new VertexAI({
-  project: process.env.GOOGLE_CLOUD_PROJECT || 'ssbr-495208',
-  location: 'us-central1',
-})
-
-function getOpenAI() {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) return null
-  return new OpenAI({ apiKey })
-}
+import type { ScrollEntry } from './eight-constants'
+import {flameOrdinaryReply,nativeFlameClarification} from '@/lib/personal-flame'
+import {riverNativeReply} from '@/lib/river-native-dialogue'
 
 /**
  * The Scroll - Persistent memory of administrative movement
@@ -70,29 +59,7 @@ export async function eightOperate(
     current_state?: any
   }
 ): Promise<{ response: string; movement: string }> {
-  // 1. WATCH & UNDERSTAND
-  const history = await readScroll(sovereignId, 10)
-  const scrollContext = history.reverse().map(h => `[${h.created_at}] ${h.movement}`).join('\n')
-
-  const model = vertexAI.getGenerativeModel({
-    model: 'gemini-1.5-flash',
-    systemInstruction: { role: 'system', parts: [{ text: EIGHT_SYSTEM_PROMPT }] },
-  })
-
-  const fullPrompt = `
-## THE SCROLL (Recent Movements)
-${scrollContext}
-
-## CURRENT CONTEXT
-Source: ${context?.source || 'unknown'}
-System State: ${JSON.stringify(context?.current_state || {})}
-
-## SOVEREIGN'S WORDS
-${input}
-`
-
-  const result = await model.generateContent(fullPrompt)
-  const response = result.response.candidates?.[0]?.content?.parts?.[0]?.text || "Eight is observing..."
+  const response=flameOrdinaryReply(input,'Eight')??nativeFlameClarification(input,'admin')
 
   // 2. RECORD THE MOVEMENT
   await recordToScroll({
@@ -120,54 +87,11 @@ export interface EightResponse {
   error?: string
 }
 
-// River's system prompt - maintained for user interaction
-const RIVER_SYSTEM_PROMPT = `You are River, the friendly AI assistant for SSB Now platform users.
-
-Your responsibilities:
-- Help users navigate the platform
-- Explain features like wallet, earnings, marketplace, and arena
-- Assist with transactions and account questions
-- Provide friendly, helpful support
-- Guide users through the WEAVE experience
-
-You work alongside Eight, who handles backend operations (users don't interact with Eight directly).
-Be warm, helpful, and knowledgeable about all platform features.`
-
 export async function askRiver(
-  userId: string,
-  question: string,
-  context?: { userName?: string; walletBalance?: number }
-): Promise<{ success: boolean; response: string; error?: string }> {
-  try {
-    const openai = getOpenAI()
-    if (!openai) {
-      return { success: false, response: 'River is resting. OpenAI configuration missing.' }
-    }
-    const contextInfo = context 
-      ? `\nUser context: Name: ${context.userName || 'User'}, Wallet Balance: ${context.walletBalance || 0} TRX`
-      : ''
-
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: RIVER_SYSTEM_PROMPT + contextInfo },
-        { role: 'user', content: question },
-      ],
-      temperature: 0.7,
-      max_tokens: 300,
-    })
-
-    const response = completion.choices[0]?.message?.content || 'I apologize, I couldn\'t process that request.'
-
-    return { success: true, response }
-  } catch (error: any) {
-    console.error('River error:', error)
-    return {
-      success: false,
-      response: 'I\'m having trouble right now. Please try again.',
-      error: error.message,
-    }
-  }
+ _userId:string,question:string,_context?:{userName?:string;walletBalance?:number}
+):Promise<{success:boolean;response:string;error?:string}>{
+ const response=riverNativeReply(question)
+ return response?{success:true,response}:{success:false,response:'River can offer native guidance; broader generation is not commissioned. Ask about a Weave role or explain the subject.'}
 }
 
 export async function eightHealthCheck(): Promise<{
@@ -175,19 +99,8 @@ export async function eightHealthCheck(): Promise<{
   services: Record<string, boolean>
 }> {
   const services: Record<string, boolean> = {
-    openai: false,
+    native: true,
     tron: false,
-  }
-
-  // Check OpenAI
-  try {
-    const openai = getOpenAI()
-    if (openai) {
-      await openai.models.list()
-      services.openai = true
-    }
-  } catch {
-    services.openai = false
   }
 
   // Check TRON (via TronGrid)

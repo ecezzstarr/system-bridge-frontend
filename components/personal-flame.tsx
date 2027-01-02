@@ -119,22 +119,19 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
     const topic=new URLSearchParams(window.location.search).get('learn')||''
     if(workshopDocumentationForTopic(topic))setLearningTopic(topic)
   },[compact,pathname])
-  const [advanced,setAdvanced]=useState(false)
   const [talkOwner,setTalkOwner]=useState<string|null>(null)
-  const [talkConsent,setTalkConsent]=useState<string|null>(null)
-  const [talkState,setTalkState]=useState<{owner:string;messages:PersonalFlameMessage[];modelReady:boolean}|null>(null)
+  const [talkState,setTalkState]=useState<{owner:string;messages:PersonalFlameMessage[]}|null>(null)
   const [talkLoadFailed,setTalkLoadFailed]=useState(false)
   const [talkDraft,setTalkDraft]=useState<{owner:string;value:string}|null>(null)
   const talk=Boolean(owner&&(echoSession?echoSession.talk:talkOwner===owner))
   const personalDraft=echoSession?.talkDraft??(talkDraft?.owner===owner?talkDraft?.value??'':'')
   const personal=talkState?.owner===owner?talkState:null
-  const talkAdvanced=Boolean(owner&&talkConsent===owner&&personal?.modelReady)
   useEffect(()=>{
     if(!talk||!owner)return
     const controller=new AbortController()
     setTalkLoadFailed(false)
     fetch('/api/personal-flame?view=conversation',{headers:headers(),cache:'no-store',signal:controller.signal})
-      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(!controller.signal.aborted)setTalkState({owner,messages:b.messages||[],modelReady:b.conversationModelReady===true})})
+      .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(!controller.signal.aborted)setTalkState({owner,messages:b.messages||[]})})
       .catch(()=>{if(!controller.signal.aborted)setTalkLoadFailed(true)})
     return ()=>controller.abort()
   },[owner,talk])
@@ -165,7 +162,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
   useEffect(()=>{
     const controller=new AbortController()
     let active=true
-    setTalkOwner(null);setTalkConsent(null);setTalkDraft(null);setTalkState(null)
+    setTalkOwner(null);setTalkDraft(null);setTalkState(null)
     setBusy(true);setError('');setConnected(false);setCapabilities(null);setMessages([]);setOperationReview(null);setOperationNotice('');setOperationReceipts([]);setReceiptsEnd(false);setHope(null);setDepartmentWork(null);pendingReference.current=null
     const timer=window.setTimeout(()=>{
       if(!active)return
@@ -205,8 +202,8 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       const context=pendingReference.current?.message===value?pendingReference.current:
         {message:value,id:crypto.randomUUID(),hopeFocus:hope?.focus??null,departmentFocus:departmentWork?.focus??null}
       pendingReference.current=context
-      const payload=conversationOnly?{message:value,conversationOnly:true,allowExternal:talkAdvanced}:
-        {message:value,allowExternal:advanced,requestId:context.id,hopeFocus:context.hopeFocus,departmentFocus:context.departmentFocus}
+      const payload=conversationOnly?{message:value,conversationOnly:true,allowExternal:false}:
+        {message:value,allowExternal:false,requestId:context.id,hopeFocus:context.hopeFocus,departmentFocus:context.departmentFocus}
       const r=await fetch('/api/personal-flame',{method:'POST',headers:headers(),body:JSON.stringify(payload)})
       const b=await r.json();if(!r.ok){if(r.status===402){if(conversationOnly){setUsageRequired(true);return}setUsageRequired(true);updateInput(value);return}throw Error(b.error)}
       pendingReference.current=null
@@ -328,7 +325,7 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
     setPreview(null);updateInput('');navigate(handoff.href)
   }
   async function clear(){
-    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your receipt reflections, saved department work, tracked tasks, external provider records or backups.'))return
+    if(busy||!window.confirm('Clear all Echo conversation records and notes from WEAVE? This does not clear your receipt reflections, saved department work, tracked tasks, historical records outside this conversation or backups.'))return
     setBusy(true);setError('')
     try{const r=await fetch('/api/personal-flame',{method:'DELETE',headers:headers()});const b=await r.json();if(!r.ok)throw Error(b.error);setMessages([]);setTalkState(current=>current?{...current,messages:[]}:null);setTalkDraft(null);echoSession?.setTalkDraft('');setTaskNotice(null);setMovement(null);setDestination('');updateInput('')}
     catch(e){setError(e instanceof Error?e.message:'Unable to clear conversation.')}
@@ -369,7 +366,6 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
     setError('');setMovement(null);setPreview(null);setOperationReview(null);setOperationNotice('');setUsageRequired(false);setWalletTool(null);setComposerTools(false)
     setTalkOwner(personalMode?owner:null);echoSession?.setTalk(personalMode)
     // Consent covers this open personal conversation only.
-    setTalkConsent(null)
     if(personalMode)setTalkState(null)
     window.requestAnimationFrame(()=>field.current?.focus())
   }
@@ -447,9 +443,10 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
       {showLatest&&!walletTool&&<button type="button" className={chat.chip+' mx-auto mt-1'} onClick={jumpToLatest}>Jump to latest</button>}
       {walletTool&&<div className={chat.walletPane} data-flame-reading-channel key={walletTool}><EchoWalletWorkspace key={owner+walletTool} mode={walletTool} close={()=>{setWalletTool(null);requestAnimationFrame(()=>field.current?.focus({preventScroll:true}))}}/></div>}
       {talk&&personal&&<div data-flame-control-rail className="shrink-0 border-t border-border px-4 py-2 text-xs">
-        {personal.modelReady?<><label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={talkAdvanced} disabled={busy} onChange={e=>setTalkConsent(e.target.checked?owner:null)}/>Conversational replies</label>
-          <p className="text-muted-foreground">Native conversation stays inside Weave. If on, an external AI provider receives this message and recent assisted turns; prepaid usage applies.</p></>:
-          <p className="text-muted-foreground">External conversational assistance is unavailable. Native personal conversation and guided reflection remain open.</p>}
+        <p className="text-muted-foreground">Native personal conversation stays in Weave. Broader Weave-owned generation is not commissioned yet.</p>
+        <details className="mt-1" data-flame-personal-guidance><summary className="cursor-pointer font-medium">Optional guided plan</summary>
+          <p className="mt-1 text-muted-foreground">Type <code>guide plan: goal | target date | available time | first step</code>. A valid outline uses the normal guided native reply allowance ({user?.role==='admin'?'0 units':'1 unit'}). Nothing is scheduled or performed. Correct the immediately preceding outline with <code>guide revise:</code> and all four fields.</p>
+        </details>
       </div>}
       {(!talk||personal)&&<FlameChatComposer label="Message Echo" field={field} draft={talk?personalDraft:input}
         onChange={value=>{if(talk&&owner){if(echoSession)echoSession.setTalkDraft(value);else setTalkDraft({owner,value})}else updateInput(value)}}
@@ -484,11 +481,9 @@ export function PersonalFlame({compact=false,primary=false,active=true,onBusyCha
               else if(action.command){updateInput(action.command);field.current?.focus()}
             }}>{action.title}</button>)}</div>
           </details>}
-          <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={advanced} disabled={busy} onChange={e=>setAdvanced(e.target.checked)}/>External model assistance</label>
-          {advanced&&<p className="mt-1 text-xs">Your current message and recent model-assisted turns may be sent to configured tools. Don’t include confidential information.</p>}
+          <p className="mt-2 text-xs">Native tools remain inside Weave. Broader generation is not commissioned.</p>
           </details>
         </>}/>}
-      {!talk&&advanced&&<p data-flame-control-rail className="px-3 pb-2 text-center text-xs text-muted-foreground">External model assistance is on.</p>}
     </div>}
     {section==='activity'&&<div data-flame-reading-channel className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Movement and operations</h3><p className="mt-2 text-sm text-muted-foreground">Results from registered workshops. An opened route alone is not proof of a completed operation.</p>{destination&&<p className="mt-3 break-all text-sm">Requested environment: {destination}</p>}{movement&&<div className="mt-4 rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Current movement · {movement.state}</p><p className="mt-2 text-sm">{movement.summary}</p>{movement.directions.map(d=><button key={d.href} type="button" disabled={busy} onClick={()=>navigate(d.href)} className="mt-3 block text-left text-sm underline disabled:opacity-40">{d.title} — {d.detail}</button>)}</div>}<div className="mt-6 space-y-3">{operationReceipts.map(receipt=><WorkReceipt key={receipt.id} receipt={receipt} navigate={navigate}/>)}{operationReceipts.length>=10&&!receiptsEnd&&<button type="button" disabled={busy} onClick={()=>void loadOlderReceipts()} className="min-h-11 underline">Earlier confirmed work</button>}{[...activity].reverse().filter(m=>!m.movement?.receipt).map((m,i)=><article key={i} className="rounded-xl border border-border p-4"><p className="text-xs font-medium uppercase text-muted-foreground">{m.movement?.kind} · {m.movement?.state}</p><p className="mt-2 whitespace-pre-wrap text-sm">{m.content}</p></article>)}</div>{!activity.length&&!movement&&!operationReceipts.length&&<p className="mt-5 text-sm text-muted-foreground">No workshop movements in the retrieved conversation.</p>}</div>}
     {section==='words'&&<div data-flame-reading-channel className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8"><h3 className="text-xl font-semibold">Conversation notes</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your interaction history and notes. Current release stores these records in your WEAVE account; device-first memory is not yet enabled.</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="text-sm font-medium">Retrieved conversation</p><p className="text-xs text-muted-foreground">{messages.filter(m=>m.role==='user').length} recent interactions loaded</p></div><button type="button" disabled={busy} onClick={()=>void clear()} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Clear work and personal chat</button></div><div className="mt-5 space-y-3">{messages.filter(m=>m.role==='user'&&/^note:\s*\S/i.test(m.content)).map((m,i)=><div key={i} className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{m.content.replace(/^note:\s*/i,'')}</div>)}</div><button type="button" onClick={()=>{setSection('conversation');updateInput('note: ')}} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm">Write a note</button></div>}

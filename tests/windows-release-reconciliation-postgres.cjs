@@ -43,7 +43,7 @@ async function runFixture(query){
    publicChecks++;assert.equal(url,'https://weavingsystem.online/api/health/ready');assert.equal(options.redirect,'manual');assert.equal(options.credentials,'omit')
    if(alterDuringProbe){await exec("UPDATE weave_release_jobs SET details=jsonb_set(details,'{artifactId}','99'::jsonb) WHERE id=$1",[jobId]);alterDuringProbe=false}
    if(network==='fallback')return Response.redirect('https://weave-of-presence-public.pages.dev/',307)
-   return Response.json({status:'ready',releaseSha:network==='wrong'?previous:target,checks:{database:true,accounts:true,media:network!=='bad-media'}})
+   return Response.json({status:'ready',releaseSha:network==='wrong'?previous:target,checks:{database:true,accounts:true,media:network!=='bad-media',...(network==='missing-folder'?{}:{fileFolders:network!=='bad-folder'})}})
   }
   const base={ensureReleaseWorkshopSchema:async()=>{},fullReleaseSha:x=>typeof x==='string'&&/^[a-f0-9]{40}$/i.test(x),isWindowsReleaseHost:()=>true}
   const release=load('lib/weave-windows-release.ts',{'@/lib/db':{sql},'@/lib/weave-release-workshop':base,'@/lib/weave-github-release':{inspectWindowsReleasePackage:async sha=>({status:'ready',runId:55,artifactId:77,artifactName:'weave-windows-candidate-'+sha,artifactDigest:artifact.artifactDigest})}},{process:{env},fetch:publicFetch,AbortSignal})
@@ -61,7 +61,7 @@ async function runFixture(query){
   assert.equal((await call({...request,confirmation:'VERIFY'})).status,400)
   assert.equal((await call({action:'cancel_windows_approval',jobId,confirmation:'CANCEL'})).status,400)
   assert.equal((await call({action:'begin_windows_cutover',jobId,confirmation:'BEGIN CUTOVER'})).status,400)
-  for(const bad of ['fallback','wrong','bad-media']){network=bad;assert.equal((await call(request)).status,400);assert.equal((await inspect()).status,'queued')}
+  for(const bad of ['fallback','wrong','bad-media','bad-folder','missing-folder']){network=bad;assert.equal((await call(request)).status,400);assert.equal((await inspect()).status,'queued')}
   network='ready';alterDuringProbe=true
   assert.equal((await call(request)).status,400);assert.equal((await inspect()).status,'queued')
   await exec('UPDATE weave_release_jobs SET details=$1::jsonb WHERE id=$2',[JSON.stringify(artifact),jobId])

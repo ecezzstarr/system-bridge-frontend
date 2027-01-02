@@ -2,8 +2,8 @@ import { getPool } from '@/lib/db'
 import { ensureEmailOutreachSchema } from '@/lib/email-outreach'
 import { ensureFlameSchema } from '@/lib/flame-schema'
 import { ensureMarketTables } from '@/lib/market'
-import { askEight } from '@/lib/eight-engine'
-import { runEchoSalesCoordination, type EchoSalesCandidate, type EchoSalesCoordination } from '@/lib/echo-model'
+import type {EchoSalesCandidate,EchoSalesCoordination} from '@/lib/echo-model'
+import {runEchoSalesCoordination,runEightSalesIntelligence as nativeEightSalesIntelligence} from '@/lib/native-file-folder-sales'
 import { notifyUser } from '@/lib/deposit-notifications'
 
 export const FILE_FOLDER_WEEKLY_SALES_TARGET_DEFAULT = 1
@@ -21,7 +21,8 @@ export type FileFolderSalesMetrics = {
   weekEnd: string
   daysRemaining: number
   confirmedSales: number
-  confirmedValueFlameCoin: number
+  confirmedValueTrx: number
+  unpricedConfirmedSales: number
   remainingSales: number
   directPurchasesPending: number
   bridgeDepositsPending: number
@@ -111,17 +112,13 @@ export async function ensureFileFolderSalesManagerSchema() {
 }
 
 export async function getFileFolderSalesManagerConfig(): Promise<SalesManagerConfig> {
-  await ensureFileFolderSalesManagerSchema()
   const result = await getPool().query(
     `SELECT enabled,weekly_target,echo_active,updated_at
      FROM weave_file_folder_sales_manager
      WHERE id=1`,
   )
-  return result.rows[0] || {
-    enabled: true,
-    weekly_target: FILE_FOLDER_WEEKLY_SALES_TARGET_DEFAULT,
-    echo_active: true,
-  }
+  if(!result.rows[0])throw Error('Sales Manager must be commissioned by Administrations.')
+  return result.rows[0]
 }
 
 async function salesClock() {
@@ -136,7 +133,6 @@ async function salesClock() {
 }
 
 export async function collectFileFolderSalesMetrics(weeklyTarget?: number): Promise<FileFolderSalesMetrics> {
-  await ensureFileFolderSalesManagerSchema()
   const pool = getPool()
   const config = await getFileFolderSalesManagerConfig()
   const target = Math.max(1, Number(weeklyTarget || config.weekly_target || FILE_FOLDER_WEEKLY_SALES_TARGET_DEFAULT))
@@ -147,25 +143,21 @@ export async function collectFileFolderSalesMetrics(weeklyTarget?: number): Prom
   const [sales, directPending, bridgePending, email, whatsapp, supply, bridgers, crossings] = await Promise.all([
     pool.query(
       `WITH sales AS (
-         SELECT
-           COALESCE(file_number,id::text) AS sale_key,
-           amount_trx::numeric AS amount,
-           COALESCE(confirmed_at,created_at) AS sold_at
-         FROM file_folder_purchases
-         WHERE status='confirmed'
+         SELECT NULLIF(TRIM(file_number),'') AS sale_key,amount_trx::numeric AS amount,confirmed_at AS sold_at
+         FROM file_folder_purchases WHERE status='confirmed' AND confirmed_at IS NOT NULL
+           AND confirmed_at<=now() AND confirmed_by IS NOT NULL
          UNION ALL
-         SELECT
-           COALESCE(file_number,id::text) AS sale_key,
-           tier_trx::numeric AS amount,
-           COALESCE(verified_at,created_at) AS sold_at
-         FROM bridge_deposits
-         WHERE status='approved'
-       )
-       SELECT
-         COUNT(DISTINCT sale_key)::int AS confirmed_sales,
-         COALESCE(SUM(amount),0)::numeric AS confirmed_value
-       FROM sales
-       WHERE (sold_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date`,
+         SELECT NULLIF(TRIM(file_number),'') AS sale_key,tier_trx::numeric AS amount,verified_at AS sold_at
+         FROM bridge_deposits WHERE status='approved' AND verified_at IS NOT NULL AND verified_at<=now()
+       ), unique_folders AS (
+         SELECT sale_key,MIN(sold_at) AS first_sale,
+          CASE WHEN COUNT(*) FILTER(WHERE amount IS NULL OR amount<=0)=0 AND MIN(amount)=MAX(amount)
+            THEN MIN(amount) ELSE NULL END AS consistent_amount
+         FROM sales WHERE sale_key IS NOT NULL GROUP BY sale_key
+       ) SELECT COUNT(*)::int AS confirmed_sales,
+          COALESCE(SUM(consistent_amount),0)::numeric AS confirmed_value,
+          COUNT(*) FILTER(WHERE consistent_amount IS NULL)::int AS unpriced_sales
+       FROM unique_folders WHERE (first_sale AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date`,
       [FILE_FOLDER_SALES_MANAGER_TIMEZONE, weekStart, weekEnd],
     ),
     pool.query(
@@ -180,10 +172,11 @@ export async function collectFileFolderSalesMetrics(weeklyTarget?: number): Prom
     ),
     pool.query(
       `SELECT
-         COUNT(*) FILTER (WHERE status='sent' AND (sent_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date)::int AS sent,
-         COUNT(*) FILTER (WHERE replied_at IS NOT NULL AND (replied_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date)::int AS replied,
-         COUNT(*) FILTER (WHERE status='failed' AND (created_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date)::int AS failed
-       FROM weave_email_outreach`,
+         COUNT(*) FILTER (WHERE o.status='sent' AND (sent_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date)::int AS sent,
+         COUNT(*) FILTER (WHERE o.status='replied' AND replied_at IS NOT NULL AND (replied_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date)::int AS replied,
+         COUNT(*) FILTER (WHERE o.status='failed' AND (o.created_at AT TIME ZONE $1)::date BETWEEN $2::date AND $3::date)::int AS failed
+       FROM weave_email_outreach o JOIN weave_email_prospect_leads l ON l.id=o.lead_id
+       WHERE l.contactable=true AND NULLIF(TRIM(l.consent_basis),'') IS NOT NULL`,
       [FILE_FOLDER_SALES_MANAGER_TIMEZONE, weekStart, weekEnd],
     ),
     pool.query(
@@ -200,7 +193,7 @@ export async function collectFileFolderSalesMetrics(weeklyTarget?: number): Prom
       `SELECT
          (SELECT COUNT(*)::int
           FROM weave_email_prospect_leads
-          WHERE contactable=true
+          WHERE contactable=true AND NULLIF(TRIM(consent_basis),'') IS NOT NULL
             AND status IN ('available','contacted')) AS email_leads,
          (SELECT COUNT(*)::int
           FROM market_prospect_contacts c
@@ -229,7 +222,8 @@ export async function collectFileFolderSalesMetrics(weeklyTarget?: number): Prom
     weekEnd,
     daysRemaining: Number(clock.days_remaining || 0),
     confirmedSales,
-    confirmedValueFlameCoin: Number(sales.rows[0]?.confirmed_value || 0),
+    confirmedValueTrx: Number(sales.rows[0]?.confirmed_value || 0),
+    unpricedConfirmedSales: Number(sales.rows[0]?.unpriced_sales || 0),
     remainingSales: Math.max(0, target - confirmedSales),
     directPurchasesPending: Number(directPending.rows[0]?.count || 0),
     bridgeDepositsPending: Number(bridgePending.rows[0]?.count || 0),
@@ -254,7 +248,7 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
 
   const [directPurchases, bridgeDeposits, whatsapp, email] = await Promise.all([
     pool.query(
-      `SELECT id,buyer_name,buyer_email,created_at,
+      `SELECT id,created_at,
          EXTRACT(EPOCH FROM (NOW()-created_at))/3600 AS age_hours
        FROM file_folder_purchases
        WHERE status='pending_admin_confirmation'
@@ -262,7 +256,7 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
        LIMIT 12`,
     ),
     pool.query(
-      `SELECT id,prospect_name,bridger_id,created_at,
+      `SELECT id,bridger_id,created_at,
          EXTRACT(EPOCH FROM (NOW()-created_at))/3600 AS age_hours
        FROM bridge_deposits
        WHERE status='pending'
@@ -271,10 +265,11 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
     ),
     pool.query(
       `SELECT
-         o.id,o.status,o.bridger_id,o.last_activity_at,c.name,c.phone,
+         o.id,o.status,o.bridger_id,o.last_activity_at,
          EXTRACT(EPOCH FROM (NOW()-o.last_activity_at))/3600 AS age_hours
        FROM market_prospect_outreach o
        JOIN market_prospect_contacts c ON c.id=o.contact_id
+       JOIN users u ON u.id=o.bridger_id AND u.role='bridger' AND u.is_active=true
        WHERE o.status IN ('sent','opened','responded')
          AND (
            (o.status='responded' AND o.last_activity_at < NOW()-INTERVAL '6 hours')
@@ -289,13 +284,13 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
     pool.query(
       `SELECT
          o.id,o.status,o.actor_id,u.role AS actor_role,o.sent_at,o.replied_at,
-         l.lead_code,l.name,l.email,
          EXTRACT(EPOCH FROM (NOW()-COALESCE(o.replied_at,o.sent_at,o.created_at)))/3600 AS age_hours
        FROM weave_email_outreach o
        JOIN weave_email_prospect_leads l ON l.id=o.lead_id
        JOIN users u ON u.id=o.actor_id
-       WHERE (
-         o.replied_at IS NOT NULL
+       WHERE l.contactable=true AND NULLIF(TRIM(l.consent_basis),'') IS NOT NULL
+         AND u.is_active=true AND u.role IN ('admin','bridger') AND (
+         (o.status='replied' AND o.replied_at IS NOT NULL)
          OR (o.status='sent' AND o.sent_at < NOW()-INTERVAL '72 hours')
        )
        ORDER BY
@@ -313,7 +308,7 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
       ownerRole: 'admin',
       targetRef: String(row.id),
       ageHours: Number(row.age_hours || 0),
-      evidence: `A File Folder purchase from ${row.buyer_name || row.buyer_email || 'a prospect'} is waiting for Administrations verification.`,
+      evidence: 'A File Folder payment proof is awaiting verification.',
     })
   }
   for (const row of bridgeDeposits.rows) {
@@ -324,7 +319,7 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
       ownerRole: 'admin',
       targetRef: String(row.id),
       ageHours: Number(row.age_hours || 0),
-      evidence: `A Bridger-guided File Folder payment for ${row.prospect_name || 'a prospect'} is waiting for Administrations verification.`,
+      evidence: 'A Bridger-guided File Folder proof is awaiting verification.',
     })
   }
   for (const row of whatsapp.rows) {
@@ -336,7 +331,7 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
       ownerId: row.bridger_id ? String(row.bridger_id) : null,
       targetRef: String(row.id),
       ageHours: Number(row.age_hours || 0),
-      evidence: `Existing WhatsApp prospect ${row.name || row.phone || row.id} is at ${row.status} with no later movement recorded.`,
+      evidence: 'An existing messaging movement requires a permission review.',
     })
   }
   for (const row of email.rows) {
@@ -350,8 +345,8 @@ async function collectEchoSalesCandidates(): Promise<EchoSalesCandidate[]> {
       targetRef: String(row.id),
       ageHours: Number(row.age_hours || 0),
       evidence: row.replied_at
-        ? `Existing email prospect ${row.name || row.email || row.lead_code} has replied and needs a human continuation.`
-        : `Existing email prospect ${row.name || row.email || row.lead_code} was contacted at least 72 hours ago with no reply recorded.`,
+        ? 'A consent-eligible email response requires human review.'
+        : 'A consent-eligible email record has no reply after 72 hours.',
     })
   }
 
@@ -376,8 +371,8 @@ async function persistEchoActions(weekStart: string, echo: EchoSalesCoordination
          week_start,action_key,priority,channel,action_type,owner_role,owner_id,target_ref,
          reason,instruction,status,due_at,updated_at
        )
-       VALUES ($1::date,$2,$3,$4,$5,$6,$7::uuid,$8,$9,$10,'open',
-         CASE WHEN $3 IN ('urgent','high') THEN NOW()+INTERVAL '6 hours' ELSE NOW()+INTERVAL '24 hours' END,
+       VALUES ($1::date,$2,$3::varchar,$4,$5,$6,$7::uuid,$8,$9,$10,'open',
+         CASE WHEN $3::varchar IN ('urgent','high') THEN NOW()+INTERVAL '6 hours' ELSE NOW()+INTERVAL '24 hours' END,
          NOW()
        )
        ON CONFLICT (week_start,action_key) DO UPDATE SET
@@ -435,37 +430,11 @@ async function runEightSalesIntelligence(
   metrics: FileFolderSalesMetrics,
   echo: EchoSalesCoordination,
 ) {
-  return askEight(
-    `Act as the WEAVE File Folder commercial intelligence manager.
-
-Review only the supplied evidence. The weekly target is ${weeklyTarget} confirmed File Folder sale(s). Echo is the active movement coordinator; your role is to diagnose the funnel and tell Administrations where the constraint is.
-
-Required output:
-- state the current pace without claiming sales can be guaranteed;
-- identify the single largest measurable bottleneck;
-- give the top three priorities for the next 24 hours;
-- distinguish acquisition supply, outreach activity, warm response, verification, and conversion;
-- if the target is already met, recommend how to preserve quality and build next week's pipeline;
-- never invent numbers, prospects or causes not supported by the metrics.
-
-Current metrics:
-${JSON.stringify(metrics)}
-
-Echo coordination:
-${JSON.stringify(echo)}`,
-    {
-      userRole: 'admin',
-      systemState: {
-        operation: 'file_folder_weekly_sales_intelligence',
-        weeklyTarget,
-        metrics,
-      },
-    },
-  )
+  // Native, evidence-ordered single largest measurable bottleneck; no external provider.
+  return nativeEightSalesIntelligence(weeklyTarget,metrics,echo)
 }
 
 export async function runFileFolderSalesManager() {
-  await ensureFileFolderSalesManagerSchema()
   const config = await getFileFolderSalesManagerConfig()
   const metrics = await collectFileFolderSalesMetrics(config.weekly_target)
 
@@ -532,8 +501,55 @@ export async function runFileFolderSalesManager() {
   }
 }
 
+/** Revalidate the persisted display queue against original rows. This does not
+ * complete/dismiss movements, change consent, contact anyone or approve proof.
+ * A bounded candidate scan is not evidence that a persisted row disappeared. */
+async function readCurrentActionEvidence(actions:any[],weekStart:string){
+ const open=actions.filter(a=>a.status==='open')
+ if(!open.length)return actions.map(a=>({...a,evidence_state:'historical'}))
+ let states=new Map<string,string>()
+ try{
+  const evidence=await getPool().query(`
+   SELECT a.id,
+    CASE
+     WHEN a.channel='admin' AND a.action_type='verify_purchase' AND a.owner_role='admin' AND a.owner_id IS NULL AND a.action_key='purchase:'||a.target_ref||':verify' THEN
+      CASE WHEN p.id IS NULL THEN 'unverified' WHEN p.status='pending_admin_confirmation' THEN 'reviewable' WHEN p.status='confirmed' AND p.confirmed_at IS NOT NULL AND p.confirmed_by IS NOT NULL THEN 'proof_confirmed' WHEN p.status IS NULL THEN 'unverified' ELSE 'proof_status_changed' END
+     WHEN a.channel='admin' AND a.action_type='verify_purchase' AND a.owner_role='admin' AND a.owner_id IS NULL AND a.action_key='bridge-deposit:'||a.target_ref||':verify' THEN
+      CASE WHEN b.id IS NULL THEN 'unverified' WHEN b.status='pending' THEN 'reviewable' WHEN b.status='approved' AND b.verified_at IS NOT NULL THEN 'proof_confirmed' WHEN b.status IS NULL THEN 'unverified' ELSE 'proof_status_changed' END
+     WHEN a.channel='email' AND a.action_type='review' AND a.owner_role IN ('admin','bridger') AND a.action_key IN ('email:'||a.target_ref||':replied','email:'||a.target_ref||':stale') THEN
+      CASE WHEN e.id IS NULL OR l.id IS NULL THEN 'unverified'
+       WHEN l.contactable=false THEN 'consent_revoked'
+       WHEN l.contactable IS DISTINCT FROM true OR NULLIF(TRIM(l.consent_basis),'') IS NULL THEN 'unverified'
+       WHEN eu.id IS NULL OR eu.is_active IS DISTINCT FROM true OR eu.role<>a.owner_role OR e.actor_id IS DISTINCT FROM a.owner_id THEN 'owner_changed'
+       WHEN l.status IS NULL OR e.status IS NULL THEN 'unverified'
+       WHEN l.status NOT IN ('available','contacted') THEN 'stage_changed'
+       WHEN a.action_key='email:'||a.target_ref||':replied' AND e.status='replied' AND e.replied_at IS NOT NULL THEN 'reviewable'
+       WHEN a.action_key='email:'||a.target_ref||':stale' AND e.status='sent' AND e.sent_at<NOW()-INTERVAL '72 hours' THEN 'reviewable'
+       ELSE 'stage_changed' END
+     WHEN a.channel='whatsapp' AND a.action_type='review' AND a.owner_role='bridger' AND a.action_key IN ('whatsapp:'||a.target_ref||':sent','whatsapp:'||a.target_ref||':opened','whatsapp:'||a.target_ref||':responded') THEN
+      CASE WHEN w.id IS NULL OR c.id IS NULL THEN 'unverified'
+       WHEN wu.id IS NULL OR wu.is_active IS DISTINCT FROM true OR wu.role<>'bridger' OR w.bridger_id IS DISTINCT FROM a.owner_id THEN 'owner_changed'
+       WHEN c.status IS NULL OR w.status IS NULL OR w.last_activity_at IS NULL THEN 'unverified'
+       WHEN c.status='converted' OR a.action_key IS DISTINCT FROM 'whatsapp:'||a.target_ref||':'||w.status THEN 'stage_changed'
+       WHEN (w.status='responded' AND w.last_activity_at<NOW()-INTERVAL '6 hours') OR (w.status='opened' AND w.last_activity_at<NOW()-INTERVAL '24 hours') OR (w.status='sent' AND w.last_activity_at<NOW()-INTERVAL '48 hours') THEN 'reviewable'
+       ELSE 'stage_changed' END
+     ELSE 'unverified' END AS evidence_state
+   FROM weave_file_folder_sales_actions a
+   LEFT JOIN file_folder_purchases p ON a.action_key='purchase:'||a.target_ref||':verify' AND p.id::text=a.target_ref
+   LEFT JOIN bridge_deposits b ON a.action_key='bridge-deposit:'||a.target_ref||':verify' AND b.id::text=a.target_ref
+   LEFT JOIN weave_email_outreach e ON a.channel='email' AND e.id::text=a.target_ref
+   LEFT JOIN weave_email_prospect_leads l ON l.id=e.lead_id
+   LEFT JOIN users eu ON eu.id=e.actor_id
+   LEFT JOIN market_prospect_outreach w ON a.channel='whatsapp' AND w.id::text=a.target_ref
+   LEFT JOIN market_prospect_contacts c ON c.id=w.contact_id
+   LEFT JOIN users wu ON wu.id=w.bridger_id
+   WHERE a.id=ANY($1::uuid[]) AND a.week_start=$2::date AND a.status='open'`,[open.map(a=>a.id),weekStart])
+  states=new Map(evidence.rows.map(row=>[String(row.id),String(row.evidence_state)]))
+ }catch{/* Keep the historical rows, but fail closed on review controls. */}
+ return actions.map(a=>({...a,evidence_state:a.status==='open'?(states.get(String(a.id))||'unverified'):'historical'}))
+}
+
 export async function getFileFolderSalesManagerSnapshot() {
-  await ensureFileFolderSalesManagerSchema()
   const config = await getFileFolderSalesManagerConfig()
   const metrics = await collectFileFolderSalesMetrics(config.weekly_target)
   const pool = getPool()
@@ -565,7 +581,7 @@ export async function getFileFolderSalesManagerSnapshot() {
     metrics,
     latestReport: reports.rows[0] || null,
     reports: reports.rows,
-    actions: actions.rows,
+    actions: await readCurrentActionEvidence(actions.rows,metrics.weekStart),
   }
 }
 
@@ -575,7 +591,6 @@ export async function updateFileFolderSalesManagerConfig(input: {
   echoActive?: boolean
   updatedBy?: string | null
 }) {
-  await ensureFileFolderSalesManagerSchema()
   const current = await getFileFolderSalesManagerConfig()
   const weeklyTarget = input.weeklyTarget == null
     ? Number(current.weekly_target)
@@ -594,11 +609,10 @@ export async function updateFileFolderSalesManagerConfig(input: {
 }
 
 export async function updateSalesActionStatus(actionId: string, status: 'completed' | 'dismissed') {
-  await ensureFileFolderSalesManagerSchema()
   const result = await getPool().query(
     `UPDATE weave_file_folder_sales_actions
-     SET status=$2,
-         completed_at=CASE WHEN $2='completed' THEN NOW() ELSE completed_at END,
+     SET status=$2::varchar,
+         completed_at=CASE WHEN $2::varchar='completed' THEN NOW() ELSE completed_at END,
          updated_at=NOW()
      WHERE id=$1::uuid
      RETURNING *`,

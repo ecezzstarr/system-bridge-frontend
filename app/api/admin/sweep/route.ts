@@ -95,6 +95,7 @@ export async function GET(request: NextRequest) {
       { operation: 'get_sweep_history' }
     )
 
+    if(!eightResponse.success)return NextResponse.json({error:'Sweep history cannot be verified through general Eight generation. Inspect the existing authorized financial records.'},{status:503})
     return NextResponse.json({
       success: true,
       history: eightResponse.data || [],

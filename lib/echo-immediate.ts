@@ -59,7 +59,7 @@ export function buildImmediateEchoResult(role:string,signals:EchoLiveSignals,now
     explanation:pending
       ? 'These are unread notifications on your own account. Open the notification bell to inspect the actual message before taking action.'
       : observed
-        ? `Echo found ${signals.recentActivityCount} recorded activities from the past seven days. Open the next relevant system or request a deeper analysis now.`
+        ? `Echo found ${signals.recentActivityCount} recorded activities from the past seven days. Open the next relevant system or request a local recorded-activity review now.`
         : 'No Echo activity has been recorded in the past seven days. You can still start with the verified systems below; no months of history are required.',
     generatedAt:now.toISOString(),
     signals,

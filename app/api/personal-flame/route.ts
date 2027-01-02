@@ -25,12 +25,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { getPool, sql } from '@/lib/db'
 import {echoPhysicalJobsIntent,readEchoPhysicalJobs} from '@/lib/echo-physical-jobs'
-import { chatWithRiver } from '@/lib/river-assistant'
 import { withFlameUsage } from '@/lib/flame-usage'
 import { flameDirections, flameOperationIntent, flameFollowupDirection } from '@/lib/flame-environment'
 import { runFlameEnvironment } from '@/lib/flame-environment-runtime'
 import type { FlameMovement } from '@/lib/flame-environment'
-import { PERSONAL_FLAME_DAILY_MODEL_LIMIT, PERSONAL_FLAME_MAX_MESSAGE, personalFlameNativeReply, personalFlameListeningReply, nativeFlameClarification, personalFlameModelContext, type PersonalFlameMessage } from '@/lib/personal-flame'
+import { PERSONAL_FLAME_MAX_MESSAGE, personalFlameNativeReply, personalFlameListeningReply, nativeFlameClarification, type PersonalFlameMessage } from '@/lib/personal-flame'
 
 export const dynamic = 'force-dynamic'
 const headers = {'Cache-Control':'private, no-store'}
@@ -88,22 +87,7 @@ async function history(userId:string,departmentRole:EchoDepartmentRole|'bridger'
     {role:'assistant' as const,content:String(row.response),mode:row.mode as PersonalFlameMessage['mode'],conversationOnly,...(row.movement?{movement:row.movement as FlameMovement}:{})},
   ])
 }
-function conversationModelReady(){
-  return Boolean(process.env.OPENAI_API_KEY||process.env.GOOGLE_AI_KEY||process.env.GEMINI_API_KEY)
-}
-async function generateConversationReply(userId:string,role:string,previous:PersonalFlameMessage[],message:string,conversationOnly=false){
-  if(!conversationModelReady())return {status:503,error:'Conversational replies are not available right now.'} as const
-  const reserved=role==='admin'?[{requests:0}]:await sql`INSERT INTO weave_personal_flame_usage(user_id,usage_day,requests)
-    VALUES(${userId}::uuid,(NOW() AT TIME ZONE 'UTC')::date,1)
-    ON CONFLICT(user_id,usage_day) DO UPDATE SET requests=weave_personal_flame_usage.requests+1
-    WHERE weave_personal_flame_usage.requests<${PERSONAL_FLAME_DAILY_MODEL_LIMIT}
-    RETURNING requests`
-  if(!reserved.length)return {status:429,error:'Daily conversational reply allowance reached. You can still use native personal conversation and guided reflection.'} as const
-  const text=await chatWithRiver(personalFlameModelContext(previous,message,conversationOnly),{personalFlame:true})
-  if(!text||text.includes('AI connection is not configured on this server yet.')||text==='I am having trouble connecting. Please try again.')
-    return {status:503,error:'Conversational replies are temporarily unavailable. No reply was recorded.'} as const
-  return {text} as const
-}
+function conversationModelReady(){return false}
 export async function GET(request:NextRequest){
   const user=await getAuthUser(request)
   if(!user)return reply({error:'Active WEAVE login required.'},401)
@@ -165,17 +149,15 @@ export async function POST(request:NextRequest){
     if(!message||message.length>PERSONAL_FLAME_MAX_MESSAGE)return reply({error:'Enter a message of up to 4,000 characters.'},400)
     if(body?.conversationOnly===true){
       if(body?.previewOnly===true)return reply({movement:null})
+      if(body?.allowExternal===true)return reply({error:'Outside model assistance is retired. Weave’s own broader generation is not commissioned yet. Send a native request instead; no usage was charged.'},503)
       if(echoWalletSecretMention(message)||echoWalletTool(message))
         return reply({error:'Keep payment instructions and login details out of personal chat. Use the protected wallet for transactions.'},422)
-      const useModel=body?.allowExternal===true
-      if(useModel&&!conversationModelReady())return reply({error:'Conversational replies are not available right now. You can turn them off to use native personal conversation and guided reflection.'},503)
       await ensureSchema()
       const previous=await history(user.id,null,true)
-      const local=useModel?null:personalFlameListeningReply(message,previous)
+      const local=personalFlameListeningReply(message,previous)
       const respond=async()=>{
-        const result=local??await generateConversationReply(user.id,user.role,previous,message,true)
-        if('error' in result)return reply({error:result.error},result.status)
-        const mode=useModel?'model':'native'
+        const result=local
+        const mode='native'
         const newTurns:PersonalFlameMessage[]=[
           {role:'user',content:message,mode,conversationOnly:true},
           {role:'assistant',content:result.text,mode,conversationOnly:true},
@@ -184,7 +166,7 @@ export async function POST(request:NextRequest){
           VALUES(${user.id}::uuid,${message},${result.text},${mode},true)`
         return reply({messages:[...previous.slice(-58),...newTurns],mode,movement:null})
       }
-      if(useModel||local?.guided)return await withFlameUsage(user.id,user.role,useModel?'model_reply':'native_reply',respond)
+      if(local.guided)return await withFlameUsage(user.id,user.role,'native_reply',respond)
       return await respond()
     }
 
@@ -406,24 +388,21 @@ export async function POST(request:NextRequest){
     const webQuery=flameWebQuery(message)
     const intent=flameOperationIntent(operationMessage)
     const native=personalFlameNativeReply(message,previous,user.role)
+    // Old clients may request outside assistance for a supported native
+    // operation; retain that native path. Unknown old model requests stop
+    // before billing rather than being mislabeled as a generated answer.
+    if(body?.allowExternal===true&&native===null&&intent===null&&webQuery===null)return reply({error:'Outside model assistance is retired. Weave-owned broader generation is not commissioned. No usage was charged.'},503)
     const operation=async()=>{
     const movement=webQuery!==null?null:await runFlameEnvironment(request,user.role,operationMessage)
-    let response=(webQuery!==null?await flameWebSearchReply(user.id,webQuery):null)??movement?.summary??native??(body?.allowExternal!==true?nativeFlameClarification(message,user.role):null)
-    let mode:'native'|'model'='native'
-    if(response===null){
-      if(body?.allowExternal!==true)return reply({error:'This question requires advanced conversation. Enable external model assistance to continue, or use a native command.',code:'CONSENT_REQUIRED'},409)
-      const result=await generateConversationReply(user.id,user.role,previous,message)
-      if('error' in result)return reply({error:result.error},result.status)
-      response=result.text
-      mode='model'
-    }
+    const response=(webQuery!==null?await flameWebSearchReply(user.id,webQuery):null)??movement?.summary??native??nativeFlameClarification(message,user.role)
+    const mode='native'
     await sql`INSERT INTO weave_personal_flame_turns(user_id,instruction,response,mode,movement)
       VALUES(${user.id}::uuid,${message},${response},${mode},${movement?JSON.stringify(movement):null}::jsonb)`
     return reply({messages:await history(user.id,historyRole),mode,movement})
     }
     if(webQuery!==null)return await withFlameUsage(user.id,user.role,'workshop_operation',async()=>{try{return await operation()}catch(error){return reply({error:error instanceof Error?error.message:'Web search unavailable.'},503)}})
     if(intent?.kind==='navigate')return await operation()
-    return await withFlameUsage(user.id,user.role,intent?'workshop_operation':(native!==null||body?.allowExternal!==true)?'native_reply':'model_reply',operation,b=>b.movement?.state!=='blocked')
+    return await withFlameUsage(user.id,user.role,intent?'workshop_operation':'native_reply',operation,b=>b.movement?.state!=='blocked')
   }catch{return reply({error:'Echo could not complete this interaction.'},503)}
 }
 export async function DELETE(request:NextRequest){

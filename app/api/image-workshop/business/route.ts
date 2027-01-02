@@ -14,7 +14,7 @@ const uuid=(s:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]
 const clean=(v:unknown,max:number)=>String(v??'').trim().slice(0,max)
 const json=(value:object,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store'}})
 let ensured:Promise<void>|null=null
-export async function ensureBrandingLaunchSchema(){
+async function ensureBrandingLaunchSchema(){
   if(!ensured)ensured=(async()=>{
     const db=getPool()
     await db.query(["CREATE TABLE IF NOT EXISTS weave_branding_launch_plans(",

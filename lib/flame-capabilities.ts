@@ -18,7 +18,7 @@ export function flameCapabilities(role:string,webConfigured:boolean,creative:{im
  {id:'web',title:'Public research',detail:'Search a public topic; source excerpts need verification.',available:webConfigured,command:'web search: ',compose:true},
  {id:'create-image',title:'Create an image',detail:'Prepare a brief for the configured image tool. Review units and processing before proceeding.',available:creative.image,href:'/image-workshop/production'},
  {id:'create-post',title:'Prepare a post',detail:'Draft text without publishing it. Review units and processing before proceeding.',available:creative.text,href:'/image-workshop/production'},
- {id:'creative',title:'Creative Production',detail:'A Time provides image and writing tools. External processing requires your consent.',available:creative.image||creative.text,href:'/image-workshop/production'},
+ {id:'creative',title:'Creative Production',detail:'Weave-owned broader image and writing generation is not commissioned. Native Image House tools remain available.',available:creative.image||creative.text,href:'/image-workshop/production'},
  ]
  if(role!=='admin')for(const design of flameVisualBriefsFor(role))actions.push({
   id:design.id,title:design.label,detail:'Private image draft. Only your non-confidential brief is sent to the tool.',

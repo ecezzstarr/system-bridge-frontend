@@ -15,17 +15,16 @@ export async function GET(request: NextRequest) {
 
   const { provider, types } = FLAME_INSTITUTION
   const creative = creativeAvailability(authUser.role)
-  const riverToolConfigured = [process.env.OPENAI_API_KEY, process.env.GOOGLE_AI_KEY, process.env.GEMINI_API_KEY].some(key => Boolean(key?.trim()))
   const agents = [
     {
       id: 'eight', name: types.eight.name,
       description: 'Administrations’ Flame for development and release evidence. Changes still require workshop authorization.',
-      status: 'Native workshop available',
+      status: 'Native workshop available; broader source generation not commissioned',
     },
     {
       id: 'river', name: types.river.name,
       description: 'Interaction and authorized outreach. A conversation tool being configured does not verify live calling.',
-      status: riverToolConfigured ? 'Conversation tool configured' : 'Conversation tool not configured',
+      status: 'Native guidance available; broader generation not commissioned',
     },
     {
       id: 'echo', name: types.echo.name,

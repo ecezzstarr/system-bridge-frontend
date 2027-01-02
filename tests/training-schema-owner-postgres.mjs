@@ -95,16 +95,25 @@ try {
   assert.match(await wk.eightReadOriginEvidence(other),/No active appointed/)
   const job=(await (await workerRoute.POST(request({action:'poll',snapshot},device.token))).json()).job
   assert.equal(job.id,queued.jobId);assert.equal(job.operation,'inspect_origin')
-  const ready={status:'ready',release:process.env.WEAVE_RELEASE_SHA,checks:{database:true,accounts:true,media:true}}
+  const ready={status:'ready',release:process.env.WEAVE_RELEASE_SHA,checks:{database:true,accounts:true,media:true,fileFolders:true}}
   const receipt={action:'result',jobId:job.id,lease:job.lease,status:'succeeded',code:'origin_checked',snapshot,originEvidence:{loopback:ready,canonical:ready}}
   await assert.rejects(wk.laptopExchange(device.token,{...receipt,lease:'f'.repeat(64)}),/receipt refused/)
   await assert.rejects(wk.laptopExchange(device.token,{...receipt,snapshot:{windows:true}}),/Local origin permission/)
-  await assert.rejects(wk.laptopExchange(device.token,{...receipt,originEvidence:{loopback:{...ready,checks:{database:false,accounts:true,media:true}},canonical:ready}}),/Inconsistent/)
+  await assert.rejects(wk.laptopExchange(device.token,{...receipt,originEvidence:{loopback:{...ready,checks:{database:false,accounts:true,media:true,fileFolders:true}},canonical:ready}}),/Inconsistent/)
   assert.equal((await workerRoute.POST(request(receipt,device.token))).status,200)
   await wk.laptopExchange(device.token,receipt)
   await assert.rejects(wk.laptopExchange(device.token,{...receipt,originEvidence:{loopback:{status:'unverified',release:null,checks:null},canonical:ready}}),/differs/)
   assert.match(await wk.eightReadOriginEvidence(actor),/Both paths report matching readiness/)
   assert.match(await wk.eightReadOriginEvidence(other),/No active appointed/)
+  const oldJob=await wk.queueLaptopJob(actor,device.deviceId,'inspect_origin','CHECK WEAVE ORIGIN')
+  const claimedOld=(await wk.laptopExchange(device.token,{action:'poll',snapshot})).job
+  assert.equal(claimedOld.id,oldJob.jobId??oldJob.id)
+  const legacy={...ready,checks:{database:true,accounts:true,media:true}}
+  const oldReceipt={...receipt,jobId:claimedOld.id,lease:claimedOld.lease,originEvidence:{loopback:legacy,canonical:legacy}}
+  await wk.laptopExchange(device.token,oldReceipt)
+  await wk.laptopExchange(device.token,oldReceipt)
+  assert.match(await wk.eightReadOriginEvidence(actor),/Local application readiness is unverified/)
+  assert.doesNotMatch(await wk.eightReadOriginEvidence(actor),/Both paths report matching readiness/)
   process.env.WEAVE_RELEASE_SHA='b'.repeat(40)
   assert.match(await wk.eightReadOriginEvidence(actor),/No fresh inspection receipt/)
   const pending=await wk.queueLaptopJob(actor,device.deviceId,'inspect_origin','CHECK WEAVE ORIGIN')

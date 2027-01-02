@@ -81,7 +81,8 @@ function configuration(input, revision, root) {
     ...(standardPaystack?.merchantKeySha256 ? { WEAVE_STANDARD_PAYSTACK_MERCHANT_KEY_SHA256:standardPaystack.merchantKeySha256 } : {}),
     ...(githubCode ? { WEAVE_GITHUB_CODE_TOKEN:githubCode } : {}),
     ...(githubPromotion ? { WEAVE_GITHUB_PROMOTION_TOKEN:githubPromotion } : {}),
-    ...(model ? { WEAVE_EIGHT_LOCAL_CODE_MODEL:model } : {}),
+    // Retain compatibility validation of historical configuration, but do not forward an arbitrary local model.
+
     ...(githubRead ? { WEAVE_GITHUB_READ_TOKEN:githubRead } : {}),
     ...(githubPackage ? { WEAVE_GITHUB_WINDOWS_PACKAGE_TOKEN:githubPackage } : {}),
     ...(flameTreasury ? { FLAME_TREASURY_USER_ID:flameTreasury } : {}),

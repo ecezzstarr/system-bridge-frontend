@@ -141,3 +141,44 @@ if(!$resolveInterpreter){throw 'Resident interpreter resolver missing'}
 }
 Write-Output 'Eight resident: reviewed interpreter pin and policy/refusal fixtures passed.'
 Write-Output 'Eight resident: reconnect/backoff, exact receipt replay, setup refusal, expiry, revocation and local installer parser passed.'
+
+# The actual resident snapshot helper is read-only and caches a table
+# fingerprint locally. Extract just the AST function, stub Windows discovery.
+$routeSummary=$ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Resident-NetworkSummary'},$true)
+if(!$routeSummary){throw 'Resident route summary missing'}
+& {
+ . ([scriptblock]::Create($routeSummary.Extent.Text))
+ $script:ResidentNetworkCache=$null;$script:ResidentNetworkPreviousHash=$null;$script:ResidentNetworkChangedUntil=[DateTime]::MinValue
+ $script:routes=@([pscustomobject]@{DestinationPrefix='0.0.0.0/0';InterfaceIndex=4;NextHop='192.0.2.1';RouteMetric=25})
+ $script:reads=0
+ function Get-NetRoute {param($ErrorAction);$script:reads++;return $script:routes}
+ function Add-Type {param($AssemblyName);throw 'Power unknown in synthetic fixture'}
+ $r=Resident-NetworkSummary
+ if(!$r.networkRoutesChecked -or !$r.ipv4DefaultRoutePresent -or $r.ipv6DefaultRoutePresent -or $r.defaultRouteTableChanged){throw 'Initial route observation incorrect'}
+ if(($r|ConvertTo-Json)-match'192\.0\.2\.1|fingerprint|routeHash'){throw 'Private route was exposed'}
+ $r=Resident-NetworkSummary;if($script:reads-ne1){throw 'Route polling not bounded'}
+ $script:routes=@([pscustomobject]@{DestinationPrefix='::/0';InterfaceIndex=8;NextHop='2001:db8::1';RouteMetric=10})
+ $script:ResidentNetworkCache.until=[DateTime]::MinValue
+ $r=Resident-NetworkSummary
+ if($r.ipv4DefaultRoutePresent -or !$r.ipv6DefaultRoutePresent -or !$r.defaultRouteTableChanged){throw 'Route change was not recognized'}
+ if(($r|ConvertTo-Json)-match'2001:db8|routeHash'){throw 'Private route was exposed'}
+}
+Write-Output 'Resident route telemetry: cached read-only table changes, no addresses or fingerprint, unknown power preserved.'
+
+# Parse the actual bounded origin body helper; no HTTP request is made.
+$healthBody=$ast.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Read-OriginHealthBody'},$true)
+if(!$healthBody){throw 'Origin body helper missing'}
+& {
+ Set-StrictMode -Version Latest
+ . ([scriptblock]::Create($healthBody.Extent.Text))
+ $full=[pscustomobject]@{status='ready';releaseSha=('a'*40);checks=[pscustomobject]@{database=$true;accounts=$true;media=$true;fileFolders=$true}}
+ $r=Read-OriginHealthBody $full 200
+ if($r.status-ne'ready' -or $r.checks.fileFolders-ne$true){throw 'Four-check origin readiness failed'}
+ $full.status='blocked';$full.checks.fileFolders=$false;$r=Read-OriginHealthBody $full 503
+ if($r.status-ne'blocked' -or $r.checks.fileFolders-ne$false){throw 'False File Folder check did not block origin'}
+ $full.status='ready';$full.checks.PSObject.Properties.Remove('fileFolders')
+ if((Read-OriginHealthBody $full 200).status-ne'unverified'){throw 'Old three-check origin cannot certify readiness'}
+ $full.checks|Add-Member -NotePropertyName fileFolders -NotePropertyValue 'true'
+ if((Read-OriginHealthBody $full 200).status-ne'unverified'){throw 'Non-boolean File Folder check was accepted'}
+}
+Write-Output 'Origin receipt: four strict booleans, false blocked, missing/wrong-type fourth unverified.'

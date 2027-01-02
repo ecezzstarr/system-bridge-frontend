@@ -15,7 +15,7 @@ Feature branch: feature/river-bridger-voice-outreach (not deployed automatically
 - TWILIO_ACCOUNT_SID
 - TWILIO_AUTH_TOKEN
 - TWILIO_VOICE_FROM (an outbound-voice-enabled purchased number with country access)
-- OPENAI_API_KEY or GOOGLE_AI_KEY / GEMINI_API_KEY for the existing River assistant
+- New automated River calling is held until Weave-owned speech intelligence is commissioned. Existing telephony setup is transport only; stale model keys cannot activate it.
 - WEAVE_PUBLIC_ORIGIN (public HTTPS application URL matching the Twilio callback URL)
 
 Optional WhatsApp Business initiation:

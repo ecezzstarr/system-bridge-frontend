@@ -1,4 +1,3 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
 import { getPool } from '@/lib/db'
 
 export const VIDEO_AD_MIN_SECONDS = 30
@@ -141,57 +140,8 @@ export async function generateVideoAdStoryboard(input: {
   const title = short(input.title, 160)
   const subject = short(input.subject, 1200)
   const objective = short(input.objective, 1200)
-  const audience = short(input.audience, 700)
-  const fallback = fallbackStoryboard(title, subject, objective, durationSeconds)
-  const key = process.env.GOOGLE_AI_KEY || process.env.GEMINI_API_KEY
-  if (!key) return { scenes: fallback, provider: 'fallback' as const }
-
-  try {
-    const ai = new GoogleGenerativeAI(key)
-    const model = ai.getGenerativeModel({
-      model: process.env.VIDEO_AD_MODEL || process.env.EIGHT_MODEL || 'gemini-1.5-flash',
-      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 7000, temperature: 0.7 },
-    })
-    const count = sceneCountForDuration(durationSeconds)
-    const prompt = `You are forming a WEAVE Video Ad Studio storyboard. Return JSON only in this shape: {"scenes":[{"beat":"HOOK","text":"","visualDirection":"","voiceover":""}]}.
-
-WEAVE VIDEO GRAMMAR:
-- It must not feel like an advertisement at the beginning.
-- Open immediately with a human problem, question, tension, curiosity or visual contradiction. Do not open with a logo.
-- Use one short sentence at a time. Avoid explanatory paragraphs on screen.
-- Visuals should keep changing and should feel like real content: human moments, movement, close-ups, environments, demonstrations and cinematic product detail.
-- Let the viewer understand the problem before the product appears.
-- Treat the product reveal as an event.
-- Prove the function visually instead of explaining it with marketing copy.
-- Return to human consequence after the proof.
-- End with one simple memorable line and the correct business identity.
-- Do not invent guarantees, statistics, customers or outcomes.
-- Each scene must be materially different from the previous scene.
-- This video belongs to the customer's brand in PROJECT, not automatically to WEAVE. Never insert WEAVE as the featured brand unless that is the actual product.
-- Use an elegant editorial style: coherent typography, deliberate pacing, legible safe-zone text, clean color and true product photography.
-- Limit visible text to a short phrase (ideally six words or less) per scene. Avoid captions across a face or the central subject.
-- Specify meaningful soundtrack or voiceover cues in visualDirection; do not invent copyrighted songs or imply audio was generated.
-
-PROJECT:
-Title: ${title}
-Subject/product/environment: ${subject}
-What the video must achieve: ${objective}
-Audience: ${audience}
-Duration: ${durationSeconds} seconds
-Aspect ratio: ${VIDEO_AD_ASPECT_RATIO}
-Scene count: exactly ${count}
-
-Keep on-screen text short enough for mobile viewing. visualDirection must describe what should actually be seen. voiceover may be empty when silence or sound design is stronger.`
-    const result = await model.generateContent(prompt)
-    const resultText = result.response.text().replace(/^```json\s*/i, '').replace(/```$/i, '').trim()
-    const parsed = JSON.parse(resultText)
-    const scenes = Array.isArray(parsed?.scenes) ? parsed.scenes : []
-    if (!scenes.length) return { scenes: fallback, provider: 'fallback' as const }
-    return { scenes: normalizeScenes(scenes, durationSeconds), provider: 'gemini' as const }
-  } catch (error) {
-    console.error('[Video Ad Studio] storyboard generation failed:', error)
-    return { scenes: fallback, provider: 'fallback' as const }
-  }
+  // Use the company’s deterministic editable storyboard, not a model.
+  return {scenes:fallbackStoryboard(title,subject,objective,durationSeconds),provider:'native-storyboard' as const}
 }
 
 export function mapVideoAdProject(row: any): VideoAdProject {

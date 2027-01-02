@@ -5,7 +5,7 @@ export const PERSONAL_FLAME_MAX_MESSAGE = 4000
 import type {FlameMovement} from '@/lib/flame-environment'
 import { flameTeachingReply } from './flame-teaching'
 import { presenceReflectionReply,presencePracticeReply } from './flame-presence'
-import { knownEverydayReply, personalConversationReply, personalSafetyReply } from './flame-personal-conversation'
+import { knownEverydayReply, personalConversationReply, personalSafetyReply, freshNativeTopic } from './flame-personal-conversation'
 export type PersonalFlameMessage = { role: 'user' | 'assistant'; content: string; mode: 'native' | 'model'; movement?:FlameMovement; conversationOnly?:boolean }
 
 type FlameIdentity='Echo'|'Eight'|'River'
@@ -50,7 +50,9 @@ export function flameOrdinaryReply(message:string, identity:FlameIdentity):strin
 }
 
 export function personalFlameNativeReply(message: string, history: readonly PersonalFlameMessage[], role?:string): string | null {
-  const input = message.trim()
+  const fresh=freshNativeTopic(message)
+  const input=(fresh??message).trim()
+  if(fresh)history=[]
   const command = input.toLowerCase().replace(/[.!?]+$/, '')
   const presence=presenceReflectionReply(input,history)??presencePracticeReply(input,history)
   if(presence!==null)return presence
@@ -86,7 +88,7 @@ export function personalFlameNativeReply(message: string, history: readonly Pers
   if(/^(what is my (role|position|work)|what (is|are) my (duties|responsibilities)|what should i be doing)$/.test(command))
     return role&&roles[role]?roles[role]+' Say find my work to explore your registered workshops.':'Your position needs to be established by Weave.'
   if (['help','what can you do','who are you'].includes(command))
-    return 'I am Echo, your workspace Flame in WEAVE, available for your own interaction. Ask about presence or interaction in motion, use reflect: followed by an event for guided reflection, or practice for a practical learning exercise, write note: followed by a thought, or type my notes to revisit recent notes. For current public information, say web search: followed by a public topic; only that topic goes to the configured search index. Do not include confidential details. Native conversation is available without a model. External assistance, if explicitly enabled, is optional. Say open followed by the exact workshop name, or find followed by the work you need. I can inspect supported records and perform explicitly requested native operations within your position. You retain decisions and authorization.'
+    return 'I am Echo, your workspace Flame in WEAVE, available for your own interaction. Ask about presence or interaction in motion, use reflect: followed by an event for guided reflection, or practice for a practical learning exercise, write note: followed by a thought, or type my notes to revisit recent notes. For current public information, say web search: followed by a public topic; only that topic goes to the configured search index. Do not include confidential details. Native conversation is available without a model. Broader Weave-owned generation is not commissioned yet; no outside model is used. Say open followed by the exact workshop name, or find followed by the work you need. I can inspect supported records and perform explicitly requested native operations within your position. You retain decisions and authorization.'
   // These native templates are draft text in the private conversation.
   // They never claim that an outreach message or a social post was sent.
   if(role==='bridger'&&/^draft (?:my |a |the )?first (?:outreach )?message$/.test(command))
@@ -118,9 +120,42 @@ export function nativeFlameClarification(message:string,role?:string):string{
  return 'What are you trying to get done? Tell me in your own words, or ask “How can you help?” for examples'+(role?' for your current workspace':'')+'. No action has been taken.'
 }
 
+/** Explicit, bounded personal planning: no inferred mode or tool operation.
+ * Only the immediately preceding native personal pair can authorize a correction.
+ * The existing chat history is the only storage; no extra state or outside model.
+ */
+const planSyntax='guide plan: goal | target date | available time | first step'
+const unsafePlan=/\b(?:password|passcode|pin|secret|credential|seed phrase|private key|otp|account number|wallet address|transfer|withdraw|deposit|payment|purchase|buy|sell|approve|send|publish|deploy|merge|restart|delete|execute|medical|diagnos\w*|medication|prescri\w*)\b/i
+function parsePersonalPlan(text:string):string[]|null{
+ const match=/^guide (?:plan|revise): ([^\r\n]+)$/i.exec(text.trim())
+ if(!match)return null
+ const fields=match[1].split('|').map(v=>v.trim())
+ if(fields.length!==4||fields.some(v=>v.length<2||v.length>160||/[\x00-\x1F\x7F]/.test(v)||unsafePlan.test(v)))return null
+ return fields
+}
+function personalPlanSummary(fields:string[]){
+ const [goal,target,time,step]=fields
+ return 'Guided personal plan · your stated details\nGoal: '+goal+'\nTarget date: '+target+'\nAvailable time: '+time+'\nFirst step: '+step+'\nChoose a small observable result and review it yourself. To correct this plan, use guide revise: followed by all four corrected fields. This is a chat outline, not a scheduled task or completed action.'
+}
+function explicitPersonalPlan(input:string,history:readonly PersonalFlameMessage[]):{text:string;guided:boolean}|null{
+ if(/^guide plan[.!?]?$/i.test(input))return {text:'You can choose to organize a personal plan. Enter '+planSyntax+'. A valid outline uses the normal guided native reply allowance; nothing will be scheduled or submitted.',guided:false}
+ if(!/^guide (?:plan|revise):/i.test(input))return null
+ const fields=parsePersonalPlan(input)
+ if(!fields)return {text:'Enter four short personal planning fields separated by |, without account details, action instructions or medical questions. Example: '+planSyntax+'. No guided outline was produced.',guided:false}
+ if(/^guide revise:/i.test(input)){
+  const [prior,answer]=history.slice(-2)
+  const priorFields=prior&&parsePersonalPlan(prior.content)
+  if(!priorFields||prior.role!=='user'||answer?.role!=='assistant'||prior.mode!=='native'||answer.mode!=='native'||prior.conversationOnly!==true||answer.conversationOnly!==true||answer.content!==personalPlanSummary(priorFields))
+   return {text:'There is no immediately preceding guided plan in this personal conversation to revise. Start a new outline with '+planSyntax+'.',guided:false}
+ }
+ return {text:personalPlanSummary(fields),guided:true}
+}
+
 /** A private listening entry point when the user hasn't opted into a conversation model. */
 export function personalFlameListeningReply(message:string,history:readonly PersonalFlameMessage[]):{text:string;guided:boolean} {
- const input=message.trim()
+ const fresh=freshNativeTopic(message)
+ const input=(fresh??message).trim()
+ if(fresh)history=[]
  const q=input.toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
  if(/^(?:hello|hi|hey|good (?:morning|afternoon|evening))(?: (?:echo|flame))?$/.test(q))
    return {text:'Hi. We can talk about your day, an idea you’re working through, or something you want to learn. What’s on your mind?',guided:false}
@@ -128,6 +163,8 @@ export function personalFlameListeningReply(message:string,history:readonly Pers
    return {text:'We don’t have to start with a task. What’s been on your mind today?',guided:false}
  const safety=personalSafetyReply(input)
  if(safety!==null)return {text:safety,guided:false}
+ const explicit=explicitPersonalPlan(input,history)
+ if(explicit!==null)return explicit
  const guided=presenceReflectionReply(input,history)??presencePracticeReply(input,history)
  if(guided!==null)return {text:guided,guided:true}
  const ordinary=flameOrdinaryReply(input,'Echo')

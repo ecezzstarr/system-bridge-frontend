@@ -31,7 +31,15 @@ function Assert-FileDigest([string]$Path,[string]$Digest){
  if((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash-ine$Digest){throw 'Local pinned release file changed'}
 }
 function Ready([string]$Url,[string]$Sha){
- try{$r=Invoke-RestMethod -Uri $Url -TimeoutSec 10 -MaximumRedirection 0;return ($r.status-eq'ready' -and $r.releaseSha-ceq$Sha -and $r.checks.database -and $r.checks.accounts -and $r.checks.media -and $r.checks.fileFolders)}catch{return $false}
+ try{
+  $r=Invoke-RestMethod -Uri $Url -TimeoutSec 10 -MaximumRedirection 0
+  if($r.status-ne'ready' -or $r.releaseSha-cne$Sha){return $false}
+  foreach($key in @('database','accounts','media','fileFolders')){
+   $property=$r.checks.PSObject.Properties[$key]
+   if($null-eq$property -or $property.Value-isnot[bool] -or !$property.Value){return $false}
+  }
+  return $true
+ }catch{return $false}
 }
 function New-OnceMarker([string]$Path,[string]$Value){
  $bytes=[Text.Encoding]::UTF8.GetBytes($Value)

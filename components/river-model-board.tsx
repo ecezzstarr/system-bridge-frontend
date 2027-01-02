@@ -17,11 +17,9 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
  const [turns,setTurns]=useState<Turn[]>([])
  const [ready,setReady]=useState<boolean|null>(null)
  const [nativeUnits,setNativeUnits]=useState<number|null>(null)
- const [units,setUnits]=useState(0)
  const [status,setStatus]=useState('')
  const [approval,setApproval]=useState<string|null>(null)
- const native=Boolean(approval&&riverNativeReply(approval))
- const available=ready===true||nativeUnits!==null
+ const available=nativeUnits!==null
  const [busy,setBusy]=useState(false)
  const field=useRef<HTMLTextAreaElement>(null)
  const end=useRef<HTMLDivElement>(null)
@@ -34,8 +32,7 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
     if(!r.ok)throw Error(data.error)
     if(!controller.signal.aborted){
      setTurns(data.messages||[])
-     setReady(data.ready===true&&Number.isSafeInteger(data.units))
-     setUnits(data.units)
+     setReady(Number.isSafeInteger(data.nativeUnits))
      if(Number.isSafeInteger(data.nativeUnits))setNativeUnits(data.nativeUnits)
     }
    }).catch(e=>{if(!controller.signal.aborted){setReady(false);setStatus(e.message)}})
@@ -43,12 +40,12 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
  },[])
  useEffect(()=>{end.current?.scrollIntoView({block:'nearest'})},[turns,approval])
  async function approve(){
-  if(!approval||request.current||(native?nativeUnits===null:ready!==true))return
+  if(!approval||request.current||nativeUnits===null||!riverNativeReply(approval,turns))return
   const controller=new AbortController()
   request.current=controller;setBusy(true);onBusyChange(true);setStatus('')
   try{
    const r=await fetch('/api/flame/river-board',{method:'POST',headers:headers(),signal:controller.signal,
-    body:JSON.stringify(native?{message:approval,mode:'procedure',allowProvider:false,units:nativeUnits}:{message:approval,allowProvider:true,units})})
+    body:JSON.stringify({message:approval,mode:'procedure',allowProvider:false,units:nativeUnits})})
    const data=await r.json()
    if(!r.ok||!Array.isArray(data.messages))throw Error(data.error||'River could not confirm a reply.')
    setTurns(data.messages);setDraft('');setApproval(null)
@@ -69,23 +66,22 @@ export function RiverModelBoard({draft,setDraft,onBusyChange}:{draft:string;setD
      <p className="mt-2">Talk with River about everyday questions or how a Weave service fits together. River explains; it does not make account changes.</p>
     </div>}
     {approval&&<section aria-label="Review River request" className={styles.draftApproval}>
-     {native?<p>Use a native Flame reply and save this exchange in River history? This uses {nativeUnits} prepaid units and sends nothing to a model provider.</p>:
-     <p>Send this message and recent River turns to its model provider? Echo and Eight chats are not shared. A successful reply uses {units} prepaid units.</p>}
+     <p>Use a native Flame reply and save this exchange in River history? This uses {nativeUnits} prepaid units and stays inside Weave.</p>
      <p className="mt-1 whitespace-pre-wrap break-words">{approval}</p>
      <div className={styles.signalActions}>
       <button type="button" disabled={busy} onClick={()=>void approve()}>Send to River</button>
       <button type="button" disabled={busy} onClick={()=>setApproval(null)}>Cancel</button>
      </div>
     </section>}
-    <p role="status" className={styles.secondary}>{busy?'River is preparing a reply…':status||(ready===null?'Opening River’s databoard…':ready?'':nativeUnits!==null?'The model provider is unavailable. River can still discuss everyday topics and explain supported Weave guidance.':'River is unavailable.')}</p>
+    <p role="status" className={styles.secondary}>{busy?'River is preparing a reply…':status||(ready===null?'Opening River’s databoard…':ready?'':nativeUnits!==null?'River can discuss everyday topics and explain supported Weave guidance.':'River is unavailable.')}</p>
     <div ref={end}/>
    </div>
   </div>
   <FlameChatComposer label="Message River" sendLabel="Review River message" draft={draft} field={field} busy={busy||!available}
    onChange={value=>{setDraft(value);setApproval(null);setStatus('')}} onSend={()=>{
     const message=draft.trim()
-    if(riverNativeReply(message)?nativeUnits!==null:ready)setApproval(message)
-    else setStatus('This question needs a model provider. No message was sent. Try a simpler question, such as “How can I organize my day?” or ask about a Weave role.')
+    if(riverNativeReply(message,turns)&&nativeUnits!==null)setApproval(message)
+    else setStatus('This topic is not covered by commissioned native guidance yet. No message was sent or usage charged. Try a simpler question, such as “How can I organize my day?” or ask about a Weave role.')
    }}/>
  </section>
 }

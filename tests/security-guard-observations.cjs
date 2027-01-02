@@ -84,7 +84,7 @@ if(!embedded&&(!url||new URL(url).pathname!=='/weave_switch_test'||!['localhost'
    'next/server':{NextResponse:Response},
    '@google-cloud/vertexai':{VertexAI:class{getGenerativeModel(){throw Error('Must stay native')}}},
    '@/lib/auth-api':{getAuthUser:async()=>actor},
-   '@/lib/eight-workshop-directory':{eightWorkshopGuide:()=>null},
+   '@/lib/eight-dialogue':load('lib/eight-dialogue.ts',{}),'@/lib/eight-workshop-directory':{eightWorkshopGuide:()=>null},
    '@/lib/workshop-auth':{requireWorkshopAuthorization:async()=>({authorized:workshop,session:{user:{id:'admin-fixture'}}})},
    '@/lib/security-guard-server':server,
   })

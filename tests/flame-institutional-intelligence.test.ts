@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs'
 test('Eight institutional tools require appointed workshop authority',()=>{
  const source=readFileSync('app/api/eight/dev/route.ts','utf8')
  assert.ok(source.includes('requireWorkshopAuthorization(request)'))
- assert.ok(source.includes("if (!institutional) return {error:"))
- assert.ok(source.includes('topic:publicResearchTopic(command)'))
+ assert.ok(source.includes('await nativeEight(nativeCommand,String(userId),nativeHistory)'))
+ assert.ok(source.includes('const topic=publicResearchTopic(q)'))
  assert.ok(!source.includes('checkAutoSweep'))
 })
 
@@ -32,7 +32,7 @@ test('web reader refuses private and special-use destinations before a network c
 
 test('legacy privileged service is disabled and release authorization checks security',()=>{
  const old=readFileSync('eight-core/server.ts','utf8')
- assert.ok(old.indexOf('res.status(410)')<old.indexOf("app.post('/execute'"))
+ assert.ok(old.includes('res.status(410)')&&!old.includes('app.post('))
  assert.ok(!readFileSync('eight-core/deploy.sh','utf8').includes(' --allow-unauthenticated'))
  const release=readFileSync('lib/weave-github-release.ts','utf8')
  assert.ok(release.includes("releaseSecurityCheck(candidate.sha,'main')"))
@@ -42,10 +42,10 @@ test('legacy privileged service is disabled and release authorization checks sec
  assert.ok(!dev.includes("from 'fs/promises'"))
 })
 
-test('Eight selects the native runtime unless the operator explicitly requests advanced assistance',()=>{
+test('Eight uses only native runtime and refuses old advanced assistance',()=>{
  const source=readFileSync('app/api/eight/dev/route.ts','utf8')
- assert.ok(source.includes('await nativeEight(command,String(userId),nativeHistory)'))
- assert.ok(source.includes("useExternal ? await runToolLoop([{role:'user',content:command}]"))
+ assert.ok(source.includes('await nativeEight(nativeCommand,String(userId),nativeHistory)'))
+ assert.ok(!source.includes('runToolLoop')&&!source.includes('VertexAI')&&source.includes('if(assisted)return NextResponse.json'))
  assert.ok(source.includes('await discoverResearch(topic)'))
  assert.ok(source.includes('await readContinuityEvidence()'))
 })

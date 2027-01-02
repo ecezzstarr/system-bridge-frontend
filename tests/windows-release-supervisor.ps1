@@ -26,3 +26,22 @@ foreach($c in $ast.FindAll({param($node) $node -is [System.Management.Automation
  if($c.GetCommandName() -in @('Invoke-Expression','Invoke-Command','Set-ExecutionPolicy','Restart-Computer','Stop-Process','New-NetFirewallRule','iex')){throw 'Supervisor must not bypass protected local scripts'}
 }
 Write-Output 'Windows release supervisor: all 128 pure gate combinations, interruption markers and fixed script boundaries passed (simulation only).'
+
+# Test the existing exact live Ready predicate without network or real tasks.
+$readyFunc=$ast.Find({param($n) $n-is[System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name-eq'Ready'},$true)
+if(!$readyFunc){throw 'Release readiness helper missing'}
+& {
+ Set-StrictMode -Version Latest
+ . ([scriptblock]::Create($readyFunc.Extent.Text))
+ $sha='a'*40
+ $script:health=[pscustomobject]@{status='ready';releaseSha=$sha;checks=[pscustomobject]@{database=$true;accounts=$true;media=$true;fileFolders=$true}}
+ function Invoke-RestMethod {param($Uri,$TimeoutSec,$MaximumRedirection);return $script:health}
+ if(!(Ready 'https://fixture.invalid/ready' $sha)){throw 'Exact four-check release fails verification'}
+ $script:health.checks.fileFolders=$false
+ if(Ready 'https://fixture.invalid/ready' $sha){throw 'False File Folder check allowed release'}
+ $script:health.checks.fileFolders='true'
+ if(Ready 'https://fixture.invalid/ready' $sha){throw 'Truthy string File Folder check allowed release'}
+ $script:health.checks.PSObject.Properties.Remove('fileFolders')
+ if(Ready 'https://fixture.invalid/ready' $sha){throw 'Missing File Folder check allowed release'}
+}
+Write-Output 'Release supervisor: File Folder entrance requires explicit true alongside all other booleans.'
