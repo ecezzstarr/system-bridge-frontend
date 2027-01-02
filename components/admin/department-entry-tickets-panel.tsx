@@ -56,6 +56,18 @@ export function DepartmentEntryTicketsPanel() {
   }
 
   useEffect(() => {
+    const review = (event:Event) => {
+      const value=(event as CustomEvent<unknown>).detail
+      if(typeof value==='string' && value.length<=255) {
+        setReference(value)
+        document.getElementById('department-entry-payments')?.scrollIntoView({block:'start'})
+      }
+    }
+    window.addEventListener('weave-entry-ticket-review',review)
+    return ()=>window.removeEventListener('weave-entry-ticket-review',review)
+  },[])
+
+  useEffect(() => {
     load()
     const stop = visiblePoll(() => load(true), 8000, false)
     return stop
@@ -86,11 +98,13 @@ export function DepartmentEntryTicketsPanel() {
     toast.success('Copied')
   }
 
-  const pending = tickets.filter(t => t.status === 'PAYMENT_PENDING')
-  const others = tickets.filter(t => t.status !== 'PAYMENT_PENDING')
+  // A Paystack checkout is still an active review even before it becomes a paid receipt.
+  const needsPaymentReview = (t: EntryTicket) => ['PAYMENT_PENDING', 'VERIFYING'].includes(t.status) || (t.status==='EXPIRED' && Boolean(t.payment_reference) && !t.verified_at)
+  const pending = tickets.filter(needsPaymentReview)
+  const others = tickets.filter(t => !needsPaymentReview(t))
 
   const renderTicket = (ticket: EntryTicket) => (
-    <div key={ticket.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+    <div id={'entry-ticket-'+ticket.id} key={ticket.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -112,7 +126,7 @@ export function DepartmentEntryTicketsPanel() {
           <div className="mt-2 space-y-1 text-xs text-slate-400">
             {ticket.entry_loan_status && (
               <p className="font-semibold text-sky-200">
-                Entry loan: {ticket.entry_loan_status} · <UsdValue trx={Number(ticket.entry_loan_principal || ticket.price_flame_coin)} /> · no paid receipt
+                Entry loan: {ticket.entry_loan_status} · <UsdValue trx={Number(ticket.entry_loan_principal || ticket.price_flame_coin)} /> · {ticket.verified_at ? 'Payment evidence recorded separately' : 'No verified paid receipt'}
               </p>
             )}
             <p>{ticket.payer_name || (ticket.entry_loan_status ? 'Loan application is recorded in Administrations support review.' : 'Visitor has not submitted payment details yet.')}</p>
@@ -164,7 +178,7 @@ export function DepartmentEntryTicketsPanel() {
           <input readOnly value={privateLink.url} className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-xs" />
           <Button size="sm" onClick={()=>copy(privateLink.url)}>Copy reconciliation link</Button>
         </div>}
-        {ticket.status === 'VERIFYING' && !ticket.verified_at && ticket.payment_reference && (
+        {['VERIFYING','EXPIRED'].includes(ticket.status) && !ticket.verified_at && ticket.payment_reference && (
           <Button size="sm" onClick={() => verify(ticket.id, 'check_payment')} disabled={workingId === ticket.id}>
             Check Paystack payment
           </Button>
@@ -195,7 +209,7 @@ export function DepartmentEntryTicketsPanel() {
   )
 
   return (
-    <section className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.03] p-5 text-white">
+    <section id="department-entry-payments" className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.03] p-5 text-white">
       <label className="block text-sm text-slate-300">
         Find a ticket by number or payment reference
         <input className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 p-2"
@@ -227,7 +241,7 @@ export function DepartmentEntryTicketsPanel() {
           {loading ? (
             <div className="py-8 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-500" /></div>
           ) : pending.length === 0 ? (
-            <p className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-center text-xs text-slate-600">No ticket payments awaiting verification.</p>
+            <p className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-center text-xs text-slate-600">No ticket payment checks awaiting review.</p>
           ) : pending.map(renderTicket)}
         </div>
       </div>

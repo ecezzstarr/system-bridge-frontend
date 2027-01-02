@@ -149,7 +149,8 @@ async function main(){
   // authority cannot issue or claim until the complete loan is reconciled.
   await db.exec('RESET ROLE')
   const pending=await insertUser('bridger',12)
-  await db.query("INSERT INTO ledger_entries(user_id,entry_type,amount,currency,balance_before,balance_after,metadata) VALUES($1,'deposit',1,'Flame Coin',NULL,NULL,'{}'::jsonb)",[pending.id])
+  // Pin the later synthetic movement after the opening loan. Embedded PostgreSQL can give both statements the same millisecond.
+  await db.query("INSERT INTO ledger_entries(user_id,entry_type,amount,currency,balance_before,balance_after,metadata,created_at) SELECT $1,'deposit',1,'Flame Coin',NULL,NULL,'{}'::jsonb,MAX(created_at)+INTERVAL '1 millisecond' FROM ledger_entries WHERE user_id=$1",[pending.id])
   await db.exec('SET ROLE '+role)
   const pre=await get(pending)
   assert.equal(pre.status,200);assert.equal(pre.body.loanReview,'needs_reconciliation')

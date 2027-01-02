@@ -9,6 +9,10 @@ on:
     paths:
       - '.github/workflows/windows-release-candidate.yml'
       - 'selfhost/windows-candidate*.cjs'
+      - 'selfhost/windows-release-supervisor.ps1'
+      - 'selfhost/windows-release-power.ps1'
+      - 'tests/windows-release-supervisor.ps1'
+      - 'docs/weave-laptop-worker.md'
       - 'tests/windows-candidate.cjs'
       - 'selfhost/verify-windows-backup-vault.ps1'
       - 'tests/windows-backup-vault-guard.ps1'
@@ -92,6 +96,9 @@ jobs:
           node-version: '22'
           cache: npm
       - run: node --test tests/windows-candidate.cjs tests/weave-recovery-status.cjs
+      - name: Rehearse both release power policies without touching a host
+        shell: pwsh
+        run: ./tests/windows-release-supervisor.ps1
       - name: Rehearse protected backup-vault ACLs using synthetic files
         shell: pwsh
         run: ./tests/windows-backup-vault-guard.ps1
@@ -104,6 +111,9 @@ jobs:
           if ((git rev-parse HEAD).Trim() -ne $env:WEAVE_RELEASE_SHA) { throw 'Checkout mismatch' }
           $pkg = Resolve-Path weave-windows-candidate
           if ((Get-Content "$pkg/release-sha.txt" -Raw).Trim() -ne $env:WEAVE_RELEASE_SHA) { throw 'Package mismatch' }
+          foreach ($file in 'windows-release-supervisor.ps1','windows-release-power.ps1') {
+            if ((Get-FileHash -LiteralPath "$pkg/selfhost/$file").Hash -cne (Get-FileHash -LiteralPath "selfhost/$file").Hash) { throw 'Packaged release policy mismatch' }
+          }
           '{}' | & "$pkg/node.exe" "$pkg/launch-candidate.cjs"
           if ($LASTEXITCODE -ne 1) { throw 'Missing configuration was accepted' }
           exit 0

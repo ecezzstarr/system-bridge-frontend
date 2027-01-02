@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { settleDepartmentEntryPaystackTicket, authorizeDepartmentEntryReconciliation, reissueDepartmentEntryReconciliationLink } from '@/lib/department-entry-paystack'
 import { getAuthUser } from '@/lib/auth-api'
+import { trustedMutationOrigin } from '@/lib/request-origin'
 import { ensureEntryLoanSupportSchema } from '@/lib/department-entry-loan-support'
 import {
   approveDepartmentEntryTicket,
@@ -32,6 +33,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!trustedMutationOrigin(request)) return NextResponse.json({error:'Forbidden origin'},{status:403})
   const auth = await requireAdmin(request)
   if (auth.response) return auth.response
 
@@ -59,17 +61,23 @@ export async function PATCH(request: NextRequest) {
     if (action === 'check_payment') {
       const [ticket] = await sql`
         SELECT payment_reference, verified_by, verified_at FROM departmental_entry_tickets
-        WHERE id=${ticketId}::uuid AND status='VERIFYING'
+        WHERE id=${ticketId}::uuid AND status IN ('VERIFYING','EXPIRED')
       `
       if (!ticket?.payment_reference || ticket.verified_by || ticket.verified_at) {
         return NextResponse.json({ error: 'No Paystack payment is waiting for verification.' }, { status:409 })
       }
       const result = await settleDepartmentEntryPaystackTicket(ticket.payment_reference)
-      if (!result.settled) return NextResponse.json({ error: 'Paystack has not confirmed payment.' }, { status:409 })
+      if (!result.settled) {
+        const detail = 'providerStatus' in result ? result.providerStatus : 'unverified'
+        return NextResponse.json({
+          error: 'Paystack has not confirmed an exact successful payment ('+detail+'). Keep the original reference. Do not pay again or issue a loan against an unresolved checkout; Administrations must reconcile it.',
+        }, {status:409})
+      }
       return NextResponse.json({ success:true, message:'Payment confirmed. Issue the registration code from this ticket.' })
     }
 
     if (action === 'approve') {
+      await ensureEntryLoanSupportSchema()
       const result = await approveDepartmentEntryTicket(ticketId, auth.user!.id)
       if (!result) {
         return NextResponse.json(

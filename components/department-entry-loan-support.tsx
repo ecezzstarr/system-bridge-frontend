@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 type LoanRequest = { status: string; admin_note?: string | null; applicant_name?: string; applicant_email?: string }
 
 export function DepartmentEntryLoanSupport({
-  accessToken, ticketStatus, ticketValue, ticketPriceUsd, ticketAmountNgn, initiallyOpen = false, onCodeIssued, onLoanRequested, onApplicantConfirmed,
+  accessToken, ticketStatus, ticketValue, ticketPriceUsd, ticketAmountNgn, initiallyOpen = false, onCodeIssued, onLoanRequested, onApplicantConfirmed, onLoanStatus,
 }: {
   accessToken: string
   ticketStatus: string
@@ -19,6 +19,7 @@ export function DepartmentEntryLoanSupport({
   initiallyOpen?: boolean
   onCodeIssued: (code?: string) => void
   onLoanRequested: () => void
+  onLoanStatus: (status:string|null) => void
   onApplicantConfirmed: (applicant: { name: string; email: string }) => void
 }) {
   const [open, setOpen] = useState(initiallyOpen)
@@ -41,6 +42,7 @@ export function DepartmentEntryLoanSupport({
       const data = await res.json()
       if (!res.ok || !data.success) throw new Error(data.error || 'Loan status unavailable')
       setRequest(data.request || null)
+      onLoanStatus(data.request?.status||null)
       setCodeExpired(data.codeExpired === true)
       setCanRenewCode(data.canRenewCode === true)
       if (data.request?.applicant_email) onApplicantConfirmed({
@@ -77,6 +79,7 @@ export function DepartmentEntryLoanSupport({
       })
       const data = await res.json()
       if (!res.ok || !data.success) throw new Error(data.error || 'Unable to send request')
+      onLoanStatus(data.status)
       setRequest({ status: data.status, applicant_email: form.email.trim().toLowerCase(), applicant_name: form.name.trim() })
       onLoanRequested()
       onApplicantConfirmed({ name: form.name.trim(), email: form.email.trim().toLowerCase() })

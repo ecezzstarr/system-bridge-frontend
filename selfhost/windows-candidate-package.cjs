@@ -43,6 +43,10 @@ function packageWindows() {
   cpSync('selfhost/windows-candidate.cjs',join(out,'launch-candidate.cjs'))
   cpSync('selfhost/weave-recovery-status.cjs',join(out,'recovery-status.cjs'))
   cpSync('selfhost/windows-network-continuity.ps1',join(out,'windows-network-continuity.ps1'))
+  // Explicit packaged copies; never depend on framework trace behavior.
+  mkdirSync(join(out,'selfhost'),{recursive:true})
+  cpSync('selfhost/windows-release-supervisor.ps1',join(out,'selfhost','windows-release-supervisor.ps1'))
+  cpSync('selfhost/windows-release-power.ps1',join(out,'selfhost','windows-release-power.ps1'))
   cpSync('docs/eight-network-continuity.md',join(out,'eight-network-continuity.md'))
   cpSync('selfhost/verify-windows-backup-vault.ps1',join(out,'verify-windows-backup-vault.ps1'))
   cpSync('docs/windows-backup-vault-guard.md',join(out,'windows-backup-vault-guard.md'))

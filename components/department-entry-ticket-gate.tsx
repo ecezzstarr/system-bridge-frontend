@@ -105,6 +105,7 @@ export function DepartmentEntryTicketGate({
   const [ticket, setTicket] = useState<EntryTicket | null>(null)
   const [promotionActive, setPromotionActive] = useState(false)
   const [accessToken, setAccessToken] = useState('')
+  const [loanStatus,setLoanStatus] = useState<string|null>(null)
   const [loanApplicant, setLoanApplicant] = useState<{name:string;email:string}|null>(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -336,7 +337,10 @@ export function DepartmentEntryTicketGate({
       if (!res.ok || !data.success || !data.paymentLink) throw new Error(data.error || 'Unable to start Paystack checkout')
       window.location.assign(data.paymentLink)
     } catch (err: any) {
-      setError(err?.message || 'Unable to start Paystack checkout')
+      setError(err?.message || 'Checkout status is uncertain. Keep the original ticket; do not start another payment or loan.')
+      // A provider may have accepted the checkout before a response was lost.
+      // Refresh the original ticket so a durable reservation is reflected.
+      await refreshTicket()
       setSubmitting(false)
     }
   }
@@ -413,13 +417,14 @@ export function DepartmentEntryTicketGate({
   const codeIssued = ticket.status === 'CODE_ISSUED' && Boolean(ticket.departmentalCode)
   const freeTicket = ticket.priceFlameCoin === 0
   const reconciled = ticket.reconciliationCreditNgn != null
+  const paymentHeldForLoan = !reconciled && ['pending','reviewing','contacted','approved','registered'].includes(loanStatus||'')
 
   return (
     <div className="space-y-5">
       {!freeTicket && !reconciled && <DepartmentEntryLoanSupport key={ticket.id} accessToken={accessToken}
         ticketStatus={ticket.status} ticketValue={ticket.loanPrincipal ?? ticket.priceFlameCoin}
         ticketPriceUsd={ticket.priceUsd} ticketAmountNgn={ticket.amountNgn} initiallyOpen={loanFirst}
-        onLoanRequested={saveLoanResume} onApplicantConfirmed={setLoanApplicant}
+        onLoanRequested={saveLoanResume} onApplicantConfirmed={setLoanApplicant} onLoanStatus={setLoanStatus}
         onCodeIssued={code => {
           if (code) { setTicket(prev => prev ? { ...prev, status:'CODE_ISSUED', departmentalCode:code } : prev); setError('') }
           else void refreshTicket()
@@ -490,7 +495,12 @@ export function DepartmentEntryTicketGate({
 
       <DepartmentEntryDocumentation department={department} />
 
-      {ticket.status === 'PRESENTED' && !freeTicket && (
+      {ticket.status === 'PRESENTED' && !freeTicket && paymentHeldForLoan && (
+        <p className="rounded-xl border border-amber-300/30 p-4 text-sm text-amber-100">
+          Your original entry loan is under review or approved. Do not pay again or open another ticket.
+        </p>
+      )}
+      {ticket.status === 'PRESENTED' && !freeTicket && !paymentHeldForLoan && (
         <div className="space-y-3 rounded-2xl border border-white/10 bg-slate-950/60 p-5">
           <p className="text-xs font-black uppercase tracking-widest text-slate-300">Submit Payment for Verification</p>
           <Input
@@ -531,8 +541,9 @@ export function DepartmentEntryTicketGate({
           <Loader2 className="mx-auto h-7 w-7 animate-spin text-purple-300" />
           <p className="mt-3 text-sm font-black uppercase tracking-widest text-white">Administrations Verification</p>
           <p className="mt-2 text-xs leading-5 text-slate-400">
-            {ticket.status === 'VERIFYING' ? 'Waiting for Paystack to confirm your payment.' : 'Administrations has been notified.'}  This page checks automatically; your departmental code will appear here after the payment is approved.
+            {ticket.status === 'VERIFYING' ? 'Waiting for Paystack to confirm this checkout. Keep your original reference; do not start another payment or entry loan.' : 'Administrations has been notified.'}  This page checks automatically; your departmental code will appear here after the payment is approved.
           </p>
+          {ticket.status === 'VERIFYING' && ticket.paymentReference && <p className="mt-2 break-all text-xs text-slate-300">Original checkout reference: {ticket.paymentReference}</p>}
           {ticket.status === 'VERIFYING' && reconciled && ticket.reconciliationCheckoutUrl && <Button type="button" variant="outline" className="mt-3 w-full" onClick={()=>window.location.assign(ticket.reconciliationCheckoutUrl!)}>Resume existing Paystack checkout</Button>}
           <Button type="button" variant="ghost" onClick={refreshTicket} className="mt-3 text-xs text-purple-300">
             Check now
@@ -591,7 +602,7 @@ export function DepartmentEntryTicketGate({
       {ticket.status === 'EXPIRED' && (
         <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 text-center">
           <p className="text-sm font-black uppercase tracking-widest text-amber-300">Ticket Expired</p>
-          <Button type="button" onClick={resetTicket} className="mt-4 bg-slate-700 hover:bg-slate-600">Present a New Ticket</Button>
+          {ticket.paymentReference || reconciled || paymentHeldForLoan ? <p className="mt-3 text-xs text-slate-300">Keep this ticket and contact Administrations for review. Do not create another payment or entry loan.</p> : <Button type="button" onClick={resetTicket} className="mt-4 bg-slate-700 hover:bg-slate-600">Present a New Ticket</Button>}
         </div>
       )}
 

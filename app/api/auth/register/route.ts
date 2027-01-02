@@ -232,7 +232,8 @@ export async function POST(request: NextRequest) {
       }
       const matchingLoans = await tx`
         SELECT r.id,r.status,r.applicant_email,r.applicant_balance_consent,
-          r.approved_principal,ROUND(t.price_flame_coin, 6) AS price_flame_coin
+          r.approved_principal,r.approved_by,r.approved_at,r.registered_user_id,r.registered_at,ROUND(t.price_flame_coin, 6) AS price_flame_coin,
+          t.status AS ticket_status,t.payment_reference,t.payer_email,t.verified_by,t.verified_at
         FROM departmental_codes dc
         JOIN department_entry_loan_requests r ON r.ticket_id=dc.registration_request_id
         JOIN departmental_entry_tickets t ON t.id=r.ticket_id
@@ -240,7 +241,15 @@ export async function POST(request: NextRequest) {
         FOR UPDATE OF r
       `
       const ticketLoan = matchingLoans[0]
-      if (ticketLoan) {
+      // A genuinely paid ticket may have an earlier unapproved support request.
+      // Only the paid verification path can carry this declined/superseded row into a debt-free entry.
+      const paidAfterLoanReview = ticketLoan && ticketLoan.status==='declined' &&
+        ticketLoan.approved_principal==null && !ticketLoan.approved_by && !ticketLoan.approved_at && !ticketLoan.registered_user_id && !ticketLoan.registered_at &&
+        ticketLoan.ticket_status==='CODE_ISSUED' && Boolean(ticketLoan.payment_reference) &&
+        Boolean(ticketLoan.verified_at) && Boolean(ticketLoan.verified_by) &&
+        String(ticketLoan.payer_email||'').toLowerCase()===email &&
+        String(ticketLoan.applicant_email||'').toLowerCase()===email
+      if (ticketLoan && !paidAfterLoanReview) {
         const principal = Number(ticketLoan.approved_principal)
         if (ticketLoan.status !== 'approved' ||
             ticketLoan.applicant_email.toLowerCase() !== email ||
@@ -255,7 +264,7 @@ export async function POST(request: NextRequest) {
         }
         registrationLoanValue = principal
       }
-      if (distributionRegionId && genericReferrerId && !ticketLoan) {
+      if (distributionRegionId && genericReferrerId && (!ticketLoan || paidAfterLoanReview)) {
         await recordDistributionEntryBonus(connection, used[0].id, userId, genericReferrerId, distributionRegionId)
       }
       await tx`
@@ -266,7 +275,7 @@ export async function POST(request: NextRequest) {
         INSERT INTO wallets (id, user_id, balance_trx, balance_usdt, is_primary, is_eight_engine_controlled, created_at, updated_at)
         VALUES (gen_random_uuid(), ${userId}::uuid, ${-registrationLoanValue}, 0, true, true, NOW(), NOW())
       `
-      if (ticketLoan) {
+      if (ticketLoan && !paidAfterLoanReview) {
         // Record the new wallet's registration debt in the same transaction.
         // No deposit, payout or income is created, and the debt is applied once.
         await tx`

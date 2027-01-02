@@ -4,42 +4,70 @@ import { departmentEntryTicketPrice } from '@/lib/department-entry-pricing'
 import { getPaystackConfig } from '@/lib/paystack-config'
 import { createPaystackReference, initializePaystackTransaction, verifyPaystackTransaction, paystackTransactionMatches } from '@/lib/paystack'
 import { ensureDepartmentEntryTicketSchema } from '@/lib/department-entry-tickets'
+import { ensureEntryLoanSupportSchema } from '@/lib/department-entry-loan-support'
 
 export async function initializeDepartmentEntryPaystackTicket(input: { accessToken: string; payerName: string; payerEmail: string; payerPhone?: string }) {
   await ensureDepartmentEntryTicketSchema()
-  const rows = await sql`
-    SELECT * FROM departmental_entry_tickets
-    WHERE access_token_hash = ${createHash('sha256').update(input.accessToken).digest('hex')}
-      AND status = 'PRESENTED' AND expires_at > NOW()
-    LIMIT 1
-  `
-  const ticket = rows[0]
-  if (!ticket) throw new Error('Ticket is unavailable, expired, or already submitted.')
-  const amountKobo = Math.round(Number(ticket.amount_ngn) * 100) - Math.round(Number(ticket.reconciliation_credit_ngn || 0) * 100)
-  if (ticket.reconciliation_original_reference && (ticket.payer_email?.toLowerCase() !== input.payerEmail.toLowerCase() || !ticket.reconciliation_authorized_by)) throw new Error('Use the original verified payer email for this reconciliation.')
-  if (!Number.isSafeInteger(amountKobo) || amountKobo < 100) throw new Error('Ticket amount is not valid for Paystack checkout.')
-  const reference = createPaystackReference('ENTRY')
+  await ensureEntryLoanSupportSchema()
+  if (!/^\S+@\S+\.\S+$/.test(input.payerEmail)) throw new Error('A valid payer email is required.')
   const config = await getPaystackConfig()
   const origin = (config.publicOrigin || process.env.WEAVE_PUBLIC_ORIGIN || '').replace(/\/$/, '')
   if (!origin.startsWith('https://')) throw new Error('Administrations must configure the canonical HTTPS origin in the Paystack Integration Workshop.')
-  const checkout = await initializePaystackTransaction({
-    email: input.payerEmail,
-    amountKobo,
-    reference,
-    callbackUrl: origin + '/api/department-entry/paystack/verify',
-    metadata: { payment_type: 'department_entry_ticket', ticket_id: ticket.id, ticket_number: ticket.ticket_number, department: ticket.department },
-  })
-  const updated = await sql`
-    UPDATE departmental_entry_tickets
-    SET payer_name = ${input.payerName}, payer_email = ${input.payerEmail}, payer_phone = ${input.payerPhone || null},
-        payment_reference = ${reference}, payment_submitted_at = NOW(), status = 'VERIFYING', updated_at = NOW(),
-        reconciliation_checkout_url = CASE WHEN reconciliation_original_reference IS NOT NULL THEN ${checkout.authorizationUrl} ELSE NULL END
-    WHERE id = ${ticket.id}::uuid AND status = 'PRESENTED' AND expires_at > NOW()
-      AND access_token_hash = ${createHash('sha256').update(input.accessToken).digest('hex')}
-    RETURNING id
-  `
-  if (!updated[0]) throw new Error('Ticket changed before checkout could be attached. Start again from the ticket page.')
-  return { reference, paymentLink: checkout.authorizationUrl, amountNgn: amountKobo / 100 }
+  const accessHash=createHash('sha256').update(input.accessToken).digest('hex')
+  const reference = createPaystackReference('ENTRY')
+  const db=await getPool().connect()
+  let reservation: { id: string; ticketNumber: string; department: string; amountKobo: number; reconciled: boolean }
+  try {
+    await db.query('BEGIN')
+    const {rows:[ticket]}=await db.query(`SELECT * FROM departmental_entry_tickets
+      WHERE access_token_hash=$1 AND status='PRESENTED' AND expires_at>NOW() FOR UPDATE`,[accessHash])
+    if (!ticket) throw new Error('Ticket is unavailable, expired, or already submitted. Keep the original ticket and check its status; do not pay again.')
+    // Loan and checkout reserve the same row before doing any external work.
+    const {rows:[loan]}=await db.query(`SELECT status FROM department_entry_loan_requests
+      WHERE ticket_id=$1::uuid AND status IN ('pending','reviewing','contacted','approved','registered')`,[ticket.id])
+    if(loan) throw new Error('An entry-loan review is already recorded. Keep the original ticket and wait for Administrations; do not start a payment.')
+    if(ticket.payment_reference || ticket.payment_submitted_at || ticket.verified_by || ticket.verified_at)
+      throw new Error('Original payment evidence already exists. Contact Administrations before another checkout.')
+    const amountKobo = Math.round(Number(ticket.amount_ngn) * 100) - Math.round(Number(ticket.reconciliation_credit_ngn || 0) * 100)
+    if (ticket.reconciliation_original_reference && (ticket.payer_email?.toLowerCase() !== input.payerEmail.toLowerCase() || !ticket.reconciliation_authorized_by)) throw new Error('Use the original verified payer email for this reconciliation.')
+    if (!Number.isSafeInteger(amountKobo) || amountKobo < 100) throw new Error('Ticket amount is not valid for Paystack checkout.')
+    // Commit the exact reference BEFORE the network call. Even if Paystack accepts
+    // but the response is lost, or this process stops, the attempt stays recorded.
+    const updated=await db.query(`UPDATE departmental_entry_tickets SET payer_name=$1,payer_email=$2,payer_phone=$3,
+      payment_reference=$4,payment_submitted_at=NOW(),status='VERIFYING',updated_at=NOW(),
+      reconciliation_checkout_url=NULL
+      WHERE id=$5::uuid AND status='PRESENTED' AND expires_at>NOW() AND access_token_hash=$6 AND payment_reference IS NULL
+      RETURNING id`,[input.payerName,input.payerEmail,input.payerPhone||null,reference,ticket.id,accessHash])
+    if(!updated.rows[0]) throw new Error('Ticket changed before checkout could be reserved. Check the original ticket status.')
+    reservation={id:ticket.id,ticketNumber:ticket.ticket_number,department:ticket.department,amountKobo,reconciled:Boolean(ticket.reconciliation_original_reference)}
+    await db.query('COMMIT')
+  }catch(error) {
+    await db.query('ROLLBACK').catch(()=>{})
+    throw error
+  }finally {db.release()}
+
+  // No transaction or row lock is held across the provider request. Failure
+  // deliberately leaves VERIFYING and its reference intact. Neither retrying
+  // initialization nor applying for a loan is allowed until human reconciliation.
+  try {
+    const checkout = await initializePaystackTransaction({
+      email: input.payerEmail, amountKobo:reservation.amountKobo, reference,
+      callbackUrl: origin + '/api/department-entry/paystack/verify',
+      metadata: { payment_type: 'department_entry_ticket', ticket_id: reservation.id, ticket_number: reservation.ticketNumber, department: reservation.department },
+    })
+    if (reservation.reconciled) {
+      const updated=await sql`UPDATE departmental_entry_tickets
+        SET reconciliation_checkout_url=${checkout.authorizationUrl}, updated_at=NOW()
+        WHERE id=${reservation.id}::uuid AND payment_reference=${reference}
+          AND status='VERIFYING' AND reconciliation_original_reference IS NOT NULL
+        RETURNING id`
+      if(!updated[0]) throw new Error('Reconciliation checkout changed before the resume link was saved.')
+    }
+    return { reference, paymentLink: checkout.authorizationUrl, amountNgn: reservation.amountKobo / 100 }
+  }catch {
+    throw new Error('Checkout initialization could not be confirmed. Keep your original ticket and reserved reference '+reference+'. Do not create another payment or loan. Administrations must check this original reference with Paystack.')
+  }
+
 }
 
 export async function settleDepartmentEntryPaystackTicket(reference: string) {
@@ -51,17 +79,36 @@ export async function settleDepartmentEntryPaystackTicket(reference: string) {
   if (!ticket) return { matched: false, settled: false, department: null }
   const department = String(ticket.department).toLowerCase()
   if (ticket.reconciliation_original_reference === reference) return { matched: true, settled: true, department }
-  if (ticket.status === 'PAYMENT_PENDING' || ticket.status === 'CODE_ISSUED') return { matched: true, settled: true, department }
-  if (ticket.status !== 'VERIFYING') return { matched: true, settled: false, department }
+  if (ticket.status === 'PAYMENT_PENDING' || ticket.status === 'CODE_ISSUED')
+    return { matched: true, settled: Boolean(ticket.verified_at && ticket.payment_reference===reference), department }
+  if (!['VERIFYING','EXPIRED'].includes(ticket.status)) return { matched: true, settled: false, department }
   const transaction = await verifyPaystackTransaction(reference)
   const expectedAmountKobo = Math.round(Number(ticket.amount_ngn) * 100) - Math.round(Number(ticket.reconciliation_credit_ngn || 0) * 100)
+  if (transaction.status !== 'success') {
+    const states = ['abandoned','failed','ongoing','pending','processing','queued','reversed']
+    const exact = transaction.reference===String(ticket.payment_reference) &&
+      transaction.currency==='NGN' && Number.isSafeInteger(transaction.amount) &&
+      transaction.amount===expectedAmountKobo && Boolean(ticket.payer_email) &&
+      transaction.customer?.email?.toLowerCase()===String(ticket.payer_email).toLowerCase()
+    // A non-successful checkout is not authorization to erase its reference or release loan credit.
+    return {matched:true,settled:false,department,providerStatus:exact&&states.includes(transaction.status)?transaction.status:'unverified'}
+  }
   if (!paystackTransactionMatches({ transaction, expectedReference: String(ticket.payment_reference), expectedAmountKobo, expectedEmail: ticket.payer_email || undefined })) {
     throw new Error('Paystack transaction does not match the ticket amount, currency, reference, or payer email.')
+  }
+  // Expiry must not turn an actual timely receipt into another payment demand,
+  // but a late or undated receipt needs explicit reconciliation, not auto-approval.
+  const expiry = new Date(ticket.expires_at).getTime()
+  if(ticket.status==='EXPIRED' || (Number.isFinite(expiry) && expiry<=Date.now())) {
+    const submitted=new Date(ticket.payment_submitted_at||'').getTime()
+    const paid=new Date(transaction.paid_at||'').getTime()
+    if(!Number.isFinite(expiry)||!Number.isFinite(submitted)||!Number.isFinite(paid)||submitted>expiry||paid>expiry||paid<submitted)
+      return {matched:true,settled:false,department,providerStatus:'expired_receipt_review'}
   }
   const changed = await sql`
     WITH verified AS (
       UPDATE departmental_entry_tickets SET status = 'PAYMENT_PENDING', verified_at = NOW(), updated_at = NOW()
-      WHERE id = ${ticket.id}::uuid AND payment_reference = ${reference} AND status = 'VERIFYING'
+      WHERE id = ${ticket.id}::uuid AND payment_reference = ${reference} AND status IN ('VERIFYING','EXPIRED')
         AND verified_by IS NULL
       RETURNING id
     ), alerted AS (

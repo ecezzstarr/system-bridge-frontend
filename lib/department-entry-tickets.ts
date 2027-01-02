@@ -251,12 +251,12 @@ export async function getDepartmentEntryTicket(accessToken: string) {
   if (!rows[0]) return null
 
   const ticket = rows[0]
-  if (!ticket.reconciliation_original_reference && new Date(ticket.expires_at).getTime() < Date.now() && !['CODE_ISSUED', 'REJECTED'].includes(ticket.status)) {
+  if (!ticket.reconciliation_original_reference && !ticket.payment_reference && new Date(ticket.expires_at).getTime() < Date.now() && ticket.status === 'PRESENTED') {
     await sql`
       UPDATE departmental_entry_tickets
       SET status = 'EXPIRED', updated_at = NOW()
       WHERE id = ${ticket.id}::uuid
-        AND status NOT IN ('CODE_ISSUED', 'REJECTED') AND reconciliation_original_reference IS NULL AND expires_at < NOW()
+        AND status='PRESENTED' AND reconciliation_original_reference IS NULL AND payment_reference IS NULL AND expires_at < NOW()
     `
     ticket.status = 'EXPIRED'
   }
@@ -352,9 +352,23 @@ export async function approveDepartmentEntryTicket(ticketId: string, adminId: st
       await db.query('ROLLBACK')
       return null
     }
+    const {rows:[loan]}=await db.query(`SELECT id,status,applicant_email,approved_principal,approved_by,approved_at,registered_user_id,registered_at
+      FROM department_entry_loan_requests WHERE ticket_id=$1::uuid FOR UPDATE`,[ticketId])
+    if(loan) {
+      // Do not issue another code or paid entry against an approved/registered loan.
+      // A paid applicant who had previously applied for support must use the same verified identity.
+      if(!['pending','reviewing','contacted','declined'].includes(loan.status) ||
+          loan.approved_principal!=null || loan.approved_by || loan.approved_at || loan.registered_user_id || loan.registered_at ||
+          !ticket.payment_reference || !ticket.payer_email ||
+          String(ticket.payer_email).toLowerCase()!==String(loan.applicant_email||'').toLowerCase()) {
+        await db.query('ROLLBACK')
+        return null
+      }
+    }
     const { rows: [existing] } = await db.query(`
       SELECT code FROM departmental_codes WHERE registration_request_id=$1::uuid
     `, [ticketId])
+    if(loan && existing) { await db.query('ROLLBACK');return null }
     const code = existing?.code ?? generateCode(ticket.department as Department)
     if (!existing) {
       const { rows: [issued] } = await db.query(`
@@ -362,14 +376,21 @@ export async function approveDepartmentEntryTicket(ticketId: string, adminId: st
         VALUES ($1,$2,$3::uuid,NOW()+INTERVAL '7 days','ACTIVE',$4::uuid) RETURNING id
       `, [code,ticket.department,adminId,ticketId])
       await db.query(`
-        INSERT INTO departmental_audit_log (event,department,administration_actor,code_id,result)
-        VALUES ('ISSUE_CODE',$1,$2::uuid,$3::uuid,'SUCCESS')
-      `, [ticket.department,adminId,issued.id])
+        INSERT INTO departmental_audit_log (event,department,administration_actor,code_id,result,metadata)
+        VALUES ('ISSUE_CODE',$1,$2::uuid,$3::uuid,'SUCCESS',$4::jsonb)
+      `, [ticket.department,adminId,issued.id,JSON.stringify({source:'verified_paid_entry',supersededUnapprovedLoanId:loan?.id||null})])
     }
     const { rows: [completed] } = await db.query(`
       UPDATE departmental_entry_tickets SET status='CODE_ISSUED',verified_by=$2::uuid,updated_at=NOW()
       WHERE id=$1::uuid RETURNING *
     `, [ticketId,adminId])
+    if(loan && loan.status!=='declined') {
+      // Existing applicant statement and previous review note stay intact; code audit records the paid disposition.
+      await db.query(`UPDATE department_entry_loan_requests SET status='declined',
+        admin_note=COALESCE(admin_note,'Superseded by verified paid entry; no loan was approved.'),
+        reviewed_by=$2::uuid,reviewed_at=NOW(),updated_at=NOW()
+        WHERE id=$1::uuid AND status IN ('pending','reviewing','contacted')`,[loan.id,adminId])
+    }
     await db.query('COMMIT')
     return { ticket:completed, code }
   } catch (error) {

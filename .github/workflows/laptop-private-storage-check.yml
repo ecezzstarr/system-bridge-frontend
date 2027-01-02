@@ -2,10 +2,10 @@ name: Windows laptop private storage
 on:
   pull_request:
     branches: [main]
-    paths: ['public/host/weave-laptop-worker.ps1', 'public/host/install-eight-resident.ps1', 'tests/laptop-worker-parser.ps1', 'selfhost/windows-release-supervisor.ps1', 'tests/windows-release-supervisor.ps1', 'selfhost/windows-network-continuity.ps1', 'tests/windows-network-continuity.ps1', 'selfhost/install-laptop-training.ps1', 'tests/laptop-worker-private-storage.ps1', '.github/workflows/laptop-private-storage-check.yml']
+    paths: ['public/host/weave-laptop-worker.ps1', 'public/host/install-eight-resident.ps1', 'tests/laptop-worker-parser.ps1', 'selfhost/windows-release-supervisor.ps1', 'selfhost/windows-release-power.ps1', 'tests/windows-release-supervisor.ps1', 'selfhost/windows-network-continuity.ps1', 'tests/windows-network-continuity.ps1', 'selfhost/install-laptop-training.ps1', 'tests/laptop-worker-private-storage.ps1', '.github/workflows/laptop-private-storage-check.yml']
   push:
     branches: [main]
-    paths: ['public/host/weave-laptop-worker.ps1', 'public/host/install-eight-resident.ps1', 'tests/laptop-worker-parser.ps1', 'selfhost/windows-release-supervisor.ps1', 'tests/windows-release-supervisor.ps1', 'selfhost/windows-network-continuity.ps1', 'tests/windows-network-continuity.ps1', 'selfhost/install-laptop-training.ps1', 'tests/laptop-worker-private-storage.ps1', '.github/workflows/laptop-private-storage-check.yml']
+    paths: ['public/host/weave-laptop-worker.ps1', 'public/host/install-eight-resident.ps1', 'tests/laptop-worker-parser.ps1', 'selfhost/windows-release-supervisor.ps1', 'selfhost/windows-release-power.ps1', 'tests/windows-release-supervisor.ps1', 'selfhost/windows-network-continuity.ps1', 'tests/windows-network-continuity.ps1', 'selfhost/install-laptop-training.ps1', 'tests/laptop-worker-private-storage.ps1', '.github/workflows/laptop-private-storage-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
