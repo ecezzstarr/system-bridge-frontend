@@ -34,11 +34,13 @@ async function run(browser,width,height,role){
   return route.fulfill({json:{success:true,active:false,sessionValid:true,items:[],users:[],needsAcceptance:false,employment:{active:false}}})
  })
  const page=await ctx.newPage()
+ await page.addInitScript(()=>{window.__noticePlays=0;HTMLMediaElement.prototype.play=function(){if(this.src.includes('weave-river-birds'))window.__noticePlays++;return Promise.resolve()};HTMLMediaElement.prototype.pause=function(){}})
  try{
   await page.goto(origin+'/notifications',{waitUntil:'domcontentloaded'})
   const trigger=page.getByRole('button',{name:'Notifications, 13 unread',exact:true})
   await trigger.waitFor({timeout:30000})
   assert.equal(await trigger.count(),1,'One visible bell per viewport')
+  assert.equal(await page.locator('[data-weave-new-message-popup]').count(),0,'Initial inbox does not popup')
   await trigger.click()
   const panel=page.getByRole('dialog',{name:'Notifications',exact:true})
   await panel.waitFor()
@@ -67,6 +69,21 @@ async function run(browser,width,height,role){
   else assert.equal(await page.getByRole('region',{name:'Your notification messages'}).isVisible(),true)
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Inbox no horizontal overflow')
   if(width===360){await page.goto(origin+'/notifications?open='+olderId);await page.getByRole('heading',{name:older.title,exact:true}).waitFor();assert.equal(olderRequests,1);await page.getByRole('button',{name:'Refresh',exact:true}).click();for(let tries=0;olderRequests<2&&tries<50;tries++)await new Promise(resolve=>setTimeout(resolve,100));assert.ok(olderRequests>=2,'Refresh reloads the selected older authorized notification');await page.getByRole('heading',{name:older.title,exact:true}).waitFor();await page.getByRole('region',{name:'Full notification message'}).getByText(older.content,{exact:true}).waitFor()}
+  if(width===360&&role==='admin'){
+    await page.getByRole('button',{name:'Notifications, 12 unread',exact:true}).waitFor()
+    // One genuine unread A Time notice received after the initial inbox poll; test no real network or loan action.
+    notices.unshift({id:'55555555-5555-4555-8555-555555555555',type:'entry_loan',title:'Manual entry loan awaiting Administrations',content:'Synthetic private record',is_read:false,created_at:'2027-01-02T18:30:00Z'})
+    const popup=page.locator('[data-weave-new-message-popup]')
+    await popup.waitFor({timeout:15000});assert.equal(await popup.count(),1)
+    assert.equal(await popup.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.scrollWidth<=el.clientWidth+1}),true)
+    assert.equal(await popup.getByText('Synthetic private record').count(),0,'Popup hides private content')
+    assert.equal(await page.evaluate(()=>window.__noticePlays),1)
+    const dismiss=popup.getByRole('button',{name:'Dismiss new notification'});assert.ok((await dismiss.boundingBox()).height>=44)
+    await dismiss.click();await popup.waitFor({state:'detached'});await page.waitForTimeout(5300)
+    assert.equal(await page.evaluate(()=>window.__noticePlays),1,'Repeated poll never rings again')
+    assert.equal(await popup.count(),0)
+    notices.shift()
+  }
   console.log(`PASS ${role} ${width}x${height}: viewport, contrast, touch controls, failed read and refresh, exact total, full message navigation`)
  }finally{await ctx.close()}
 }

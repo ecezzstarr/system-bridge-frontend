@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout'
+import { startPhoneLogout } from '@/lib/phone-alert-device'
 
 // Local storage keys
 const TOKEN_KEY = 'ssb_auth_token'
@@ -193,15 +194,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
-    // Revoke this server session as well as clearing the device. Local logout
-    // remains immediate when offline; keepalive survives ordinary navigation.
-    if (token) void fetch('/api/auth/logout', {
-      method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true,
-    }).catch(() => {})
-    // Stop this browser receiving private alerts after signing out, even offline.
-    if ('serviceWorker' in navigator) void navigator.serviceWorker.getRegistration()
-      .then(registration => registration?.pushManager.getSubscription())
-      .then(subscription => subscription?.unsubscribe()).catch(() => {})
+    if(user?.id)try{localStorage.removeItem('weave_foreground_notice_ids:'+user.id)}catch{/* Local logout still completes. */}
+    // Bounded, device-specific cleanup keeps local logout immediate and revokes
+    // this bearer via keepalive even if the phone subscription cannot be read.
+    startPhoneLogout(token,user?.id)
     clearAuth()
     setToken(null)
     setUser(null)

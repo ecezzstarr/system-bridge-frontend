@@ -3,6 +3,8 @@ import { displayFinancialNotice } from '@/lib/flame-coin'
 import { visiblePoll } from '@/lib/visible-poll'
 import { fetchJsonWithTimeout } from '@/lib/fetch-with-timeout'
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { checkingPhoneAlerts, claimForegroundAlerts, collectNewUnread, inspectPhoneAlerts, type PhoneAlertStatus } from '@/lib/phone-alerts'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Bell, X, MessageCircle, Check } from 'lucide-react'
 import { useAuth } from '@/lib/auth-provider'
@@ -37,13 +39,19 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
   const knownIds = useRef<Set<string>>(new Set())
   const isFirstLoad = useRef(true)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [phoneStatus,setPhoneStatus]=useState<PhoneAlertStatus>(checkingPhoneAlerts)
+  const modeRef=useRef<PhoneAlertStatus['mode']>('checking')
+  const [phoneRefresh,setPhoneRefresh]=useState(0)
+  const [popup,setPopup]=useState<{id:string;count:number;account:string}|null>(null)
+  const openRef=useRef(isOpen)
+  openRef.current=isOpen
 
   useEffect(()=>{
     const desktop=window.matchMedia('(min-width: 768px)')
     const update=()=>{
       const visible=position==='desktop'?desktop.matches:!desktop.matches
       setDeviceVisible(visible)
-      if(!visible)setIsOpen(false)
+      if(!visible){setIsOpen(false);setPopup(null)}
     }
     update()
     desktop.addEventListener('change',update)
@@ -57,8 +65,9 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
 
   useEffect(() => {
     try{setSoundEnabled(localStorage.getItem('weave_notification_sound') !== 'off')}catch{/* Storage may be unavailable. */}
+    if(!deviceVisible)return
     const audio = new Audio('/sounds/weave-river-birds.mp3')
-    audio.preload = 'auto'
+    audio.preload = 'none'
     audio.volume = 0.8
     const onError = () => setSoundUnavailable(true)
     audio.addEventListener('error', onError)
@@ -68,10 +77,10 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
       audio.removeEventListener('error', onError)
       if (audioRef.current === audio) audioRef.current = null
     }
-  }, [])
+  }, [deviceVisible])
 
   const playRiverAlert = async (force = false) => {
-    if (!force && !soundEnabled) return
+    if (!force && (!soundEnabled || modeRef.current!=='foreground' || document.hidden || !document.hasFocus())) return
     const audio = audioRef.current
     if (!audio) return
     try {
@@ -107,7 +116,32 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
     setPending(false)
     setLoadError('')
     setActionError('')
+    setPopup(null)
+    audioRef.current?.pause()
+    modeRef.current='checking'
+    setPhoneStatus(checkingPhoneAlerts)
   },[user?.id,token])
+
+  useEffect(()=>{
+    if(!user?.id||!token||!deviceVisible)return
+    const account=user.id
+    let active=true
+    const check=async(signal:AbortSignal)=>{
+      const status=await inspectPhoneAlerts(token,signal,account)
+      if(!active||signal.aborted||accountRef.current!==account)return
+      modeRef.current=status.mode
+      setPhoneStatus(status)
+      if(status.mode!=='foreground'){setPopup(null);audioRef.current?.pause()}
+    }
+    const stop=visiblePoll(check,60_000)
+    return()=>{active=false;stop()}
+  },[user?.id,token,deviceVisible,phoneRefresh])
+
+  useEffect(()=>{
+    if(!popup)return
+    const timer=setTimeout(()=>setPopup(null),15000)
+    return()=>clearTimeout(timer)
+  },[popup])
 
   useEffect(() => {
     if (!user?.id||!deviceVisible||!token) return
@@ -123,12 +157,16 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
         if(!res.ok||!data.success||!Array.isArray(data.notifications)||!Number.isInteger(data.unread)||data.unread<0)throw new Error('Notifications could not be refreshed.')
         if(signal.aborted||accountRef.current!==account||version!==generation.current||pendingRef.current)return
         const list: Notification[] = data.notifications
-        if (!isFirstLoad.current) {
-          const freshOnes = list.filter(n => !n.is_read && !knownIds.current.has(n.id))
-          if (freshOnes.length > 0) void playRiverAlert()
+        const unseen=collectNewUnread(knownIds.current,!isFirstLoad.current,list)
+        const focused=!document.hidden&&document.hasFocus()
+        let freshOnes:Notification[]=[]
+        try{freshOnes=claimForegroundAlerts(window.localStorage,account,unseen,modeRef.current,focused)}
+        catch{if(modeRef.current==='foreground'&&focused)freshOnes=unseen}
+        if (freshOnes.length > 0) {
+          if(!openRef.current)setPopup({id:freshOnes[0].id,count:freshOnes.length,account})
+          void playRiverAlert()
         }
         isFirstLoad.current=false
-        knownIds.current=new Set(list.map(n=>n.id))
         setNotifications(current=>JSON.stringify(current)===JSON.stringify(list)?current:list)
         setUnreadCount(data.unread)
         setLoadError('')
@@ -163,7 +201,7 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
   const markAllAsRead=()=>void updateRead({markAllRead:true})
   if (!user||!deviceVisible) return null
 
-  return <Dialog.Root open={isOpen} onOpenChange={open=>{setIsOpen(open);if(open)setRefresh(n=>n+1)}}>
+  return <><Dialog.Root open={isOpen} onOpenChange={open=>{setIsOpen(open);if(open){setPopup(null);setRefresh(n=>n+1)}}}>
     <Dialog.Trigger asChild>
       <button type="button" aria-label={unreadCount===null?'Notifications, unread count unavailable':`Notifications, ${unreadCount} unread`}
         className="relative grid h-11 w-10 place-items-center text-foreground transition rounded-full hover:bg-muted/50">
@@ -202,13 +240,24 @@ export function NotificationBell({position='phone'}:{position?:'phone'|'desktop'
             </article>)}
         </section>
         <section className="weave-notice-settings" data-weave-notification-sound="river-birds">
-          <div className="min-w-0"><p className="text-sm font-bold">River &amp; Birds</p>
+          <div className="min-w-0"><p className="text-sm font-bold">River &amp; Birds · In-app sound</p>
             <p className="weave-notice-muted text-xs">{soundUnavailable?'Sound file unavailable':!soundEnabled?'Sound muted':soundBlocked?'Tap Test to enable audio on this phone':soundReady?'Sound ready':'Natural WEAVE notification sound'}</p></div>
           <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void playRiverAlert(true)} disabled={soundUnavailable} className="weave-notice-control">Test</button>
           <button type="button" onClick={()=>setRiverSound(!soundEnabled)} aria-pressed={soundEnabled} className="weave-notice-control">{soundEnabled?'Sound On':'Sound Off'}</button></div>
+          <p className="weave-notice-muted text-xs leading-5">Applies to the in-app alert only. Your phone’s sound and notification settings apply to system alerts.</p>
         </section>
-        <PhoneNotifications key={user.id} userId={user.id}/>
+        {token&&<PhoneNotifications key={user.id} account={user.id} token={token} status={phoneStatus} onBegin={()=>{modeRef.current='checking';setPhoneStatus(checkingPhoneAlerts);setPopup(null);audioRef.current?.pause()}} onUpdate={()=>{modeRef.current='checking';setPhoneStatus(checkingPhoneAlerts);setPhoneRefresh(n=>n+1)}}/>}
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>
+  {popup&&popup.account===user.id&&!isOpen&&typeof document!=='undefined'&&createPortal(
+    <aside className="weave-notice-popup" data-weave-new-message-popup="true" aria-label="New notification">
+      <div role="status" aria-live="polite"><p className="font-bold">New WEAVE notification{popup.count>1?'s':''}</p>
+        <p>{popup.count===1?'You have a new message.':`${popup.count} new messages.`} Open your inbox to read.</p></div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Link href={'/notifications?open='+encodeURIComponent(popup.id)} onClick={()=>setPopup(null)} className="weave-notice-control weave-notice-primary">Open message</Link>
+        <button type="button" onClick={()=>setPopup(null)} className="weave-notice-control" aria-label="Dismiss new notification">Dismiss</button>
+      </div>
+    </aside>,document.body)}
+  </>
 }

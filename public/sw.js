@@ -119,10 +119,16 @@ self.addEventListener('push', (event) => {
     let payload = {}
     try { payload = event.data ? event.data.json() : {} } catch { /* Show a safe fallback. */ }
     const id = typeof payload.id === 'string' ? payload.id : ''
+    const tag=id||'weave-notification'
+    // A repeated event replaces the same system card without requesting another ring.
+    // Always satisfy user-visible Web Push, rather than silently handling a push.
     await self.registration.showNotification(payload.title || 'WEAVE', {
       body: payload.body || 'You have a new WEAVE notification.',
       icon: '/weave-app-icons/presence-20261222-192.png',
-      tag: id || 'weave-notification',
+      badge: '/weave-app-icons/presence-20261222-192.png',
+      tag,
+      silent: false, // OS/app notification permission, settings, mute and DND still decide sound.
+      renotify: false,
       data: { url: '/notifications' + (id ? '?open=' + encodeURIComponent(id) : '') },
     })
   })())
