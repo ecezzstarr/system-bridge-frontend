@@ -5,10 +5,17 @@ import { ensurePush, phonePushEnabled, validPushEndpoint } from '@/lib/web-push'
 
 export const runtime = 'nodejs'
 export async function GET(request: NextRequest) {
-  if (!await getAuthUser(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const user = await getAuthUser(request)
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!phonePushEnabled()) return NextResponse.json({ error: 'Phone notifications are not enabled on this host' }, { status: 503 })
   try {
     const { publicKey } = await ensurePush()
+    const endpoint=request.headers.get('X-Weave-Push-Endpoint')
+    if(endpoint!==null){
+      if(endpoint.length>2048||!validPushEndpoint(endpoint))return NextResponse.json({error:'Invalid phone subscription'},{status:400})
+      const {rows}=await getPool().query('SELECT 1 FROM weave_push_subscriptions WHERE endpoint=$1 AND user_id=$2::uuid LIMIT 1',[endpoint,user.id])
+      return NextResponse.json({publicKey,registered:rows.length===1},{headers:{'Cache-Control':'private, no-store'}})
+    }
     return NextResponse.json({ publicKey }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch { return NextResponse.json({ error: 'Phone notifications are temporarily unavailable' }, { status: 503 }) }
 }

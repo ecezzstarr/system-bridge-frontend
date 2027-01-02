@@ -82,10 +82,12 @@ export async function deliverPushBatch() {
       if (!discard) {
         try {
           await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-            JSON.stringify(ownerManagedPushSchema() ? { title: 'WEAVE', body: 'You have a new notification. Open your Weave inbox to read it.' } :
+            JSON.stringify(ownerManagedPushSchema() ? { id: row.notification_id, title: 'WEAVE', body: 'You have a new notification. Open your Weave inbox to read it.' } :
               { id: row.notification_id, title: String(row.title || 'WEAVE').slice(0,120),
                 body: String(row.content || '').slice(0,800) }), {
-              vapidDetails: { subject: 'https://weavingsystem.online', ...keys }, TTL: 86400, timeout: 5000,
+              vapidDetails: { subject: 'https://weavingsystem.online', ...keys }, TTL: ownerManagedPushSchema() ? 900 : 86400, timeout: 5000,
+              // Collapse provider retries for this one notification (not other messages).
+              ...(/^[0-9a-f]{32}$/i.test(String(row.notification_id).replace(/-/g,'')) ? {topic:String(row.notification_id).replace(/-/g,'')} : {}),
             })
           discard = true
         } catch (error: any) {

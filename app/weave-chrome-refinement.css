@@ -183,3 +183,8 @@ html[data-weave-shell-theme="plus-white-gold"] [data-weave-flame-tabs] button[ar
 /* The camera-position HUD is not a conversation control and must never
    cover the desktop composer. It remains on the actual world/workshop views. */
 :is(.weave-app-shell,.weave-client-shell):has([data-flame-primary-workspace][data-flame-view="conversation"]) [data-presence-camera-signal] {display:none!important}
+
+/* Independent, non-modal new-message popup. It never stretches the phone header. */
+.weave-notice-popup{position:fixed;z-index:1099;right:max(.75rem,env(safe-area-inset-right));top:max(.75rem,env(safe-area-inset-top));width:min(26rem,calc(100% - max(.75rem,env(safe-area-inset-left)) - max(.75rem,env(safe-area-inset-right))));max-height:calc(100dvh - 1.5rem);overflow:auto;box-sizing:border-box;background:#f7f8f5;color:#203542;border:1px solid #8799a2;border-inline-start:4px solid #568392;border-radius:.85rem;box-shadow:0 12px 30px #13233055;padding:.85rem;font-family:var(--weave-font-body,Arial,sans-serif);overflow-wrap:anywhere}
+.weave-notice-popup p{color:#203542;font-size:.9rem;line-height:1.45}
+.weave-notice-popup .weave-notice-control{min-height:44px!important;font-size:.85rem}
