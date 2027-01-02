@@ -7,7 +7,7 @@ import {readFileFolderReferralExpiry} from '@/lib/file-folder-referral-sales'
 import { FILE_FOLDER_PRICING } from '@/lib/file-folder-pricing'
 import { WORLD_RULES } from '@/lib/world/constants'
 
-export async function GET(request?:NextRequest) {
+export async function GET(request:NextRequest) {
   let referralExpiresAt:string|null=null
   try {
     const shield=await getDivineShieldState()

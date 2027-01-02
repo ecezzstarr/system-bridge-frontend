@@ -4,7 +4,7 @@ export const PUBLIC_FILE_FOLDERS = PUBLIC_FALLBACK + '#file-folders'
 export const LIVE_FILE_FOLDER_PREVIEW = MAIN_ORIGIN + '/file-folder-preview'
 export const CONTINUITY_HOST = 'Weave-owned Windows laptop'
 
-const CHECK_KEYS = ['database', 'accounts', 'media'] as const
+const CHECK_KEYS = ['database', 'accounts', 'media', 'fileFolders'] as const
 const REDIRECTS = new Set([301, 302, 303, 307, 308])
 const TIMEOUT_MS = 4500
 const MAX_HEALTH_BYTES = 8192
@@ -18,7 +18,7 @@ type PageProbe = Probe<PageState>
 type LiveProbe = Probe<LiveState> & { sha: string | null; checks: Checks }
 export type ContinuityMode = 'live' | 'public_only' | 'partial' | 'unverified'
 
-const unreportedChecks = (): Checks => ({ database: null, accounts: null, media: null })
+const unreportedChecks = (): Checks => ({ database: null, accounts: null, media: null, fileFolders: null })
 const discard = async (response: Response) => {
   try { await response.body?.cancel() } catch { /* best-effort disposal */ }
 }
@@ -87,13 +87,14 @@ async function checkApp(fetcher: typeof fetch): Promise<LiveProbe> {
     const sha = typeof body?.releaseSha === 'string' && /^[0-9a-f]{40}$/i.test(body.releaseSha)
       ? body.releaseSha
       : null
+    if (CHECK_KEYS.some(key => checks[key] === null)) return empty(body ? 'unexpected' : offlineStatus(response.status) ? 'unavailable' : 'unexpected', response.status)
     const verified = response.status === 200 && body?.status === 'ready' && !!sha
       && CHECK_KEYS.every(key => checks[key] === true)
     if (verified) return { state: 'ready', status: response.status, sha, checks }
-    if (body?.status === 'blocked' || CHECK_KEYS.some(key => checks[key] === false)) {
+    if (response.status === 503 && body?.status === 'blocked' && CHECK_KEYS.some(key => checks[key] === false)) {
       return { state: 'blocked', status: response.status, sha: null, checks }
     }
-    return empty(offlineStatus(response.status) ? 'unavailable' : 'unexpected', response.status)
+    return empty('unexpected', response.status)
   } catch {
     return empty('unavailable', null)
   }

@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..')
 const read=file=>fs.readFileSync(path.join(root,file),'utf8')
 function load(pool,trainingExchange){
  const source=stripTypeScriptTypes(read('lib/weave-laptop-worker.ts').replace(/\r\n/g,'\n').replace(/^import .*\n/gm,'').replace(/^export /gm,''),{mode:'transform'})
- return new Function('getPool','createHash','randomBytes','trainingExchange',source+'\nreturn {cleanLaptopSnapshot,readLaptopJson,queueLaptopJob,createLaptopPairing,pairLaptop,laptopExchange,revokeLaptop,laptopState,operatorIds}')(
+ return new Function('getPool','createHash','randomBytes','trainingExchange',source+'\nreturn {eightReadOriginEvidence,cleanOrigin,cleanLaptopSnapshot,readLaptopJson,queueLaptopJob,createLaptopPairing,pairLaptop,laptopExchange,revokeLaptop,laptopState,operatorIds}')(
   ()=>pool,crypto.createHash,crypto.randomBytes,trainingExchange)
 }
 module.exports={load}
@@ -19,6 +19,26 @@ if(require.main===module)(async()=>{
  assert.equal(lib.cleanLaptopSnapshot({windows:true,residentWorker:true,setupAllowed:false,administrator:false,originProbeAllowed:true}).residentWorker,true)
  assert.equal(lib.cleanLaptopSnapshot({windows:true,residentWorker:true,setupAllowed:true,administrator:false,originProbeAllowed:true}).residentWorker,undefined)
  assert.equal(lib.cleanLaptopSnapshot({residentWorker:true,setupAllowed:false,administrator:false,originProbeAllowed:true,sourceRehearsalAllowed:true}).residentWorker,undefined)
+ const resident={residentWorker:true,setupAllowed:false,administrator:false,originProbeAllowed:true}
+ const telemetry={networkRoutesChecked:true,ipv4DefaultRoutePresent:true,ipv6DefaultRoutePresent:false,defaultRouteTableChanged:true,powerRecoverySafe:false}
+ assert.deepEqual(lib.cleanLaptopSnapshot({...resident,...telemetry,routeHash:'private',nextHop:'private-address',carrier:'private',edgeAddress:'private'}),{setupAllowed:false,administrator:false,originProbeAllowed:true,residentWorker:true,...telemetry})
+ assert.deepEqual(lib.cleanLaptopSnapshot({...telemetry,windows:true}),{windows:true})
+ assert.deepEqual(lib.cleanLaptopSnapshot({...resident,...telemetry,networkRoutesChecked:false}),{...resident,networkRoutesChecked:false,powerRecoverySafe:false})
+ assert.equal(lib.cleanLaptopSnapshot({...resident,...telemetry,setupAllowed:true}).defaultRouteTableChanged,undefined)
+ const absent={status:'unverified',release:null,checks:null}
+ const tunnel={status:'tunnel_1033',release:null,checks:null}
+ assert.deepEqual(lib.cleanOrigin({loopback:absent,canonical:tunnel}),{loopback:absent,canonical:tunnel})
+ assert.throws(()=>lib.cleanOrigin({loopback:tunnel,canonical:absent}),/Invalid origin observation/)
+ assert.throws(()=>lib.cleanOrigin({loopback:absent,canonical:{...tunnel,release:'a'.repeat(40)}}),/cannot assert readiness/)
+ const legacy={status:'ready',release:'a'.repeat(40),checks:{database:true,accounts:true,media:true}}
+ const full={...legacy,checks:{...legacy.checks,fileFolders:true}}
+ const blocked={...full,status:'blocked',checks:{...full.checks,fileFolders:false}}
+ assert.deepEqual(lib.cleanOrigin({loopback:legacy,canonical:full}),{loopback:absent,canonical:full})
+ assert.deepEqual(lib.cleanOrigin({loopback:full,canonical:legacy}),{loopback:full,canonical:absent})
+ assert.deepEqual(lib.cleanOrigin({loopback:blocked,canonical:full}),{loopback:blocked,canonical:full})
+ assert.throws(()=>lib.cleanOrigin({loopback:{...blocked,status:'ready'},canonical:full}),/Inconsistent/)
+ assert.throws(()=>lib.cleanOrigin({loopback:{...full,checks:{...full.checks,fileFolders:'true'}},canonical:full}),/Invalid origin observation/)
+
  assert.throws(()=>lib.cleanLaptopSnapshot([]),/status report/)
  assert.deepEqual(await lib.readLaptopJson(new Request('https://local.test',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"poll"}'})),{action:'poll'})
  await assert.rejects(lib.readLaptopJson(new Request('https://local.test',{method:'POST',body:'{}'})),e=>e.status===415)
@@ -36,6 +56,37 @@ if(require.main===module)(async()=>{
   process.env.WEAVE_WORKSHOP_ADMIN_IDS='not-a-uuid';assert.deepEqual(lib.operatorIds(),[])
   process.env.WEAVE_WORKSHOP_ADMIN_IDS=id;assert.deepEqual(lib.operatorIds(),[id])
  }finally{if(saved===undefined)delete process.env.WEAVE_WORKSHOP_ADMIN_IDS;else process.env.WEAVE_WORKSHOP_ADMIN_IDS=saved}
+ // Actual owner-scoped native Eight receipt interpretation. No host or DB action.
+ const originalHost=process.env.WEAVE_HOST_PROVIDER,originalDevice=process.env.WEAVE_ORIGIN_LAPTOP_DEVICE_ID,originalSha=process.env.WEAVE_RELEASE_SHA
+ try{
+  process.env.WEAVE_HOST_PROVIDER='windows';process.env.WEAVE_ORIGIN_LAPTOP_DEVICE_ID=id;process.env.WEAVE_RELEASE_SHA='a'.repeat(40)
+  const verified={status:'ready',release:'a'.repeat(40),checks:{database:true,accounts:true,media:true,fileFolders:true}}
+  const row={last_seen_at:new Date(),snapshot:{...resident,...telemetry},status:'succeeded',expected_release:'a'.repeat(40),finished_at:new Date(),origin_evidence:{loopback:verified,canonical:tunnel}}
+  const eight=load({query:async(statement,args)=>statement.includes('pg_catalog.pg_constraint')?{rows:[{ready:true}]}:(assert.deepEqual(args.slice(0,2),[id,id]),assert.match(statement,/d.created_by=\$2::uuid/),{rows:[row]})})
+  let answer=await eight.eightReadOriginEvidence(id)
+  assert.match(answer,/Cloudflare Tunnel error 1033/)
+  assert.match(answer,/IPv4 present, IPv6 absent/)
+  assert.match(answer,/AC\/battery guard blocks recovery/)
+  assert.doesNotMatch(answer,/Both paths report matching readiness/)
+  row.origin_evidence={loopback:verified,canonical:verified}
+  answer=await eight.eightReadOriginEvidence(id)
+  assert.match(answer,/fileFolders ready/)
+  assert.match(answer,/Both paths report matching readiness/)
+  row.origin_evidence={loopback:blocked,canonical:verified}
+  answer=await eight.eightReadOriginEvidence(id)
+  assert.match(answer,/fileFolders blocked/)
+  assert.doesNotMatch(answer,/Both paths report matching readiness/)
+  row.origin_evidence={loopback:legacy,canonical:verified}
+  assert.match(await eight.eightReadOriginEvidence(id),/Local application readiness is unverified/)
+  row.origin_evidence.loopback=absent
+  answer=await eight.eightReadOriginEvidence(id)
+  assert.match(answer,/Local application readiness is unverified/)
+  row.last_seen_at=new Date(Date.now()-1000000)
+  answer=await eight.eightReadOriginEvidence(id)
+  assert.equal(answer,'No fresh worker heartbeat. I cannot verify the computer.')
+ }finally{
+  for(const [key,v] of [['WEAVE_HOST_PROVIDER',originalHost],['WEAVE_ORIGIN_LAPTOP_DEVICE_ID',originalDevice],['WEAVE_RELEASE_SHA',originalSha]]){if(v===undefined)delete process.env[key];else process.env[key]=v}
+ }
  const worker=read('public/host/weave-laptop-worker.ps1')
  const wiring=read('tests/wiring.cjs')
  const normalizeSource=wiring.slice(wiring.indexOf('function normalizeLocal('),wiring.indexOf('\nfunction matches('))

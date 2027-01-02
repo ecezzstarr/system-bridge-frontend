@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict')
+const {riverNativeReply}=require('./helpers/load-ts-module.cjs')('lib/river-native-dialogue.ts')
 module.exports=async function checkFlameBoards(browser,origin){
  for(const [role,path,start] of [['admin','/admin/dashboard','eight'],['client','/client/dashboard','echo']]){
-  const context=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+  const context=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'})
   try{
    await context.addInitScript(role=>{
     localStorage.setItem('ssb_auth_token','model-board-fixture')
@@ -12,6 +13,8 @@ module.exports=async function checkFlameBoards(browser,origin){
    let posts=0
    let nativePosts=0
    const called={eight:0,echo:0,river:0}
+   const riverTurns=[{role:'user',content:'Explain Customer Doors'},{role:'assistant',content:'River’s previous guidance'}]
+   const riverSubmissions=[]
    await context.route('**/api/**',r=>{
     const req=r.request(),endpoint=new URL(req.url()).pathname
     if(endpoint.startsWith('/api/eight/')){
@@ -24,13 +27,17 @@ module.exports=async function checkFlameBoards(browser,origin){
     }
     if(endpoint==='/api/flame/river-board'){
      called.river++
-     const messages=[{role:'assistant',content:'River’s previous guidance'}]
      if(req.method()==='POST'){
-      if(req.postDataJSON().mode==='procedure'){nativePosts++;assert.deepEqual(req.postDataJSON(),{message:'What does pH mean?',mode:'procedure',allowProvider:false,units:role==='admin'?0:1});messages.push({role:'assistant',content:'The pH scale describes acidity.'})}
-      else {posts++;assert.deepEqual(req.postDataJSON(),{message:'How do workshops fit together?',allowProvider:true,units:role==='admin'?0:5})}
-      messages.push({role:'assistant',content:'River’s new reply'})
+      const body=req.postDataJSON()
+      if(body.mode==='procedure'){
+       nativePosts++;riverSubmissions.push(body)
+       assert.deepEqual(body,{message:body.message,mode:'procedure',allowProvider:false,units:role==='admin'?0:1})
+       const reply=riverNativeReply(body.message,riverTurns)
+       assert.equal(typeof reply,'string')
+       riverTurns.push({role:'user',content:body.message},{role:'assistant',content:reply})
+      }else {posts++;assert.fail('Outside model request must not be sent')}
      }
-     return r.fulfill({json:{ready:true,units:role==='admin'?0:5,nativeUnits:role==='admin'?0:1,messages}})
+     return r.fulfill({json:{ready:true,units:role==='admin'?0:5,nativeUnits:role==='admin'?0:1,messages:riverTurns}})
     }
     return r.fulfill({json:{success:true,active:false,items:[],sessionValid:true,needsAcceptance:false,employment:{active:false}}})
    })
@@ -63,16 +70,25 @@ module.exports=async function checkFlameBoards(browser,origin){
    await river.fill('How do workshops fit together?')
    await board.getByRole('button',{name:'Review River message',exact:true}).click()
    assert.equal(posts,0)
-   await board.getByRole('button',{name:'Send to River',exact:true}).click()
-   await board.getByText('River’s new reply',{exact:true}).waitFor()
-   assert.equal(posts,1)
-   await river.fill('What does pH mean?')
-   await board.getByRole('button',{name:'Review River message',exact:true}).click()
-   await board.getByText('This uses', {exact:false}).waitFor()
-   assert.equal(nativePosts,0)
-   await board.getByRole('button',{name:'Send to River',exact:true}).click()
-   await board.getByText('The pH scale describes acidity.',{exact:true}).waitFor()
-   assert.equal(nativePosts,1);assert.equal(posts,1)
+   await board.getByText(/not covered by commissioned native guidance/).waitFor()
+   assert.equal(await board.getByRole('button',{name:'Send to River',exact:true}).count(),0)
+   assert.equal(posts,0)
+   for(const [message,pattern] of [
+    ['Who can access it?',/public entrance to a Client’s commissioned business/],
+    ['New topic: what does pH mean?',/pH scale expresses how acidic or basic/],
+    ['Proceed with it',/does not authorize any operation/],
+   ]){
+    const before=nativePosts
+    await river.fill(message)
+    await board.getByRole('button',{name:'Review River message',exact:true}).click()
+    await board.getByText('This uses', {exact:false}).waitFor()
+    assert.equal(nativePosts,before,'Native reply still requires explicit review')
+    await board.getByRole('button',{name:'Send to River',exact:true}).click()
+    await board.getByText(pattern).waitFor()
+    assert.equal(nativePosts,before+1)
+   }
+   assert.deepEqual(riverSubmissions.map(x=>x.message),['Who can access it?','New topic: what does pH mean?','Proceed with it'])
+   assert.equal(nativePosts,3);assert.equal(posts,0)
    await picker.selectOption('echo')
    await echo.waitFor()
    assert.equal(await echo.inputValue(),'Echo draft')

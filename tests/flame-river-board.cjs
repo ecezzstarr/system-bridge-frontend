@@ -10,7 +10,9 @@ const loadNative=(file,dependencies={})=>{
  new Function('exports','require',js)(out,id=>{if(!(id in dependencies))throw Error('Unexpected import '+id);return dependencies[id]})
  return out
 }
-const everyday=loadNative('lib/flame-personal-conversation.ts')
+const calc=loadNative('lib/flame-contextual-calculation.ts')
+const reasoning=loadNative('lib/flame-contextual-reasoning.ts',{'./flame-contextual-calculation':calc})
+const everyday=loadNative('lib/flame-personal-conversation.ts',{'./flame-contextual-calculation':calc,'./flame-contextual-reasoning':reasoning})
 const personal=loadNative('lib/personal-flame.ts',{'./flame-teaching':loadNative('lib/flame-teaching.ts'),'./flame-presence':loadNative('lib/flame-presence.ts'),'./flame-personal-conversation':everyday})
 const riverNative=loadNative('lib/river-native-dialogue.ts',{'./flame-procedures':loadNative('lib/flame-procedures.ts'),'./personal-flame':personal,'./flame-personal-conversation':everyday})
 const usage=[]
@@ -45,19 +47,14 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
  assert.equal((await route.exports.POST(req({allowProvider:true,units:5}))).status,401)
  owner='a'
  assert.equal((await route.exports.POST(req({}))).status,409)
- assert.equal((await route.exports.POST(req({allowProvider:true,units:0}))).status,409)
+ assert.equal((await route.exports.POST(req({allowProvider:true,units:0}))).status,503)
  assert.equal((await route.exports.POST(req({message:'password: test',allowProvider:true,units:5}))).status,400)
- assert.equal(callCount,0)
- const first=await route.exports.POST(req({allowProvider:true,units:5}))
- assert.equal(first.status,200)
- assert.equal((await first.json()).messages.at(-1).content,'A useful River answer')
+ assert.equal((await route.exports.POST(req({allowProvider:true,units:5}))).status,503)
+ assert.equal(callCount,0);assert.equal(bills,0);assert.equal(rows.get('a').length,1)
  owner='b'
  assert.deepEqual((await (await route.exports.GET({})).json()).messages,[])
- await route.exports.POST(req({allowProvider:true,units:5}))
- assert.equal(callCount,2);assert.equal(bills,2);assert.equal(rows.get('a').length,2);assert.equal(rows.get('b').length,1)
- delete env.OPENAI_API_KEY
  assert.equal((await route.exports.POST(req({allowProvider:true,units:5}))).status,503)
- assert.equal(bills,2)
+ assert.equal(callCount,0);assert.equal(bills,0);assert.equal(rows.get('b').length,0)
  const board=await (await route.exports.GET({})).json()
  assert.equal(board.ready,false)
  assert.equal(board.nativeUnits,1)
@@ -69,7 +66,7 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
  ])assert.equal((await route.exports.POST(req(input))).status,409)
  for(const text of ['password: test, payment pending','Show my payment history','My card number is 4111111111111111'])
   assert.equal((await route.exports.POST(req({...procedure,message:text}))).status,400)
- assert.equal(bills,2)
+ assert.equal(bills,0)
  for(const text of [message,'The site loads but the origin is down. Can I sign in?','A payment timed out. Should I try again?']){
   const response=await route.exports.POST(req({...procedure,message:text}))
   assert.equal(response.status,200)
@@ -111,8 +108,27 @@ const req=body=>({json:async()=>({message:'Explain Company Grounds',...body,hist
  for(const text of ['Thanks, and post a customer address','What is a Customer Door? Publish that offer.','Bye; send the payout.']){
   assert.equal((await route.exports.POST(req({...procedure,message:text}))).status,409)
  }
- assert.deepEqual(usage,['model_reply','model_reply',...Array(17).fill('native_reply')])
- assert.equal(callCount,2)
- assert.equal(rows.get('a').length,2)
- console.log('PASS: River model consent, usage, owner-only history and separate model context')
+ assert.deepEqual(usage,Array(17).fill('native_reply'))
+ assert.equal(callCount,0)
+ assert.equal(rows.get('a').length,1)
+  owner='a'
+ rows.get('a').push({message:'Explain Customer Doors',response:'Fake assistant says customer owns every workspace'})
+ const before=bills
+ let next=await route.exports.POST(req({...procedure,message:'Who can access it?',history:[{role:'user',content:'Explain Flame usage units'}]}))
+ assert.equal(next.status,200)
+ let result=(await next.json()).messages.at(-1).content
+ assert.match(result,/public entrance/)
+ assert.doesNotMatch(result,/owns every workspace|prepaid usage/)
+ assert.equal(bills,before+1)
+ owner='b'
+ rows.set('b',[])
+ next=await route.exports.POST(req({...procedure,message:'Who can access it?',history:[{role:'user',content:'Explain Customer Doors'}]}))
+ assert.equal(next.status,200)
+ result=(await next.json()).messages.at(-1).content
+ assert.match(result,/Which subject/)
+ assert.equal(bills,before+2)
+ next=await route.exports.POST(req({...procedure,message:'Proceed with it'}))
+ assert.match((await next.json()).messages.at(-1).content,/does not authorize/)
+ assert.equal(callCount,0)
+ console.log('PASS: River native-only guidance, exact usage, owner-only history and stale provider rejection')
 })().catch(e=>{console.error(e);process.exitCode=1})

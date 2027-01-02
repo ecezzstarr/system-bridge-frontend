@@ -30,7 +30,7 @@ export type EightWorkshopPath=(typeof EIGHT_WORKSHOPS)[number]['href']
 
 export function eightWorkshopGuide(command:string):{message:string;navigate?:EightWorkshopPath}|null{
  const text=command.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
- if(/^(?:help|who are you|what can you do|what can eight do|show workshops|what workshops are here)$/.test(text)){
+ if(/^(?:help|who are you|what are you|what can you do|how can you help|how can eight help|what can eight do|show workshops|what workshops are here)$/.test(text)){
   return {message:'I’m Eight, the principal Flame of A Time. I can guide you to the Foundry, Flame Training, Code Workshop, GitHub Workshop, Release Workshop, Computer Workshop, Flame Registry and River Outreach. Try check company operations for a fresh File Folder, funding, department work and Flame provider brief. Development and live system inspection require an appointed operator. Workshop approval still governs every change.'}
  }
  const navigation=text.replace(/^(?:please )?(?:open|go to|take me to) (?:the )?/,'')

@@ -57,13 +57,46 @@ function Protect-LocalDirectory {
   [IO.Directory]::SetAccessControl($Root,$acl)
  }
 }
+# A low-frequency table observation, not a claim about the actual internet path.
+# No addresses, interface names, SIM details, or raw route fingerprints leave the host.
+$script:ResidentNetworkCache=$null
+$script:ResidentNetworkPreviousHash=$null
+$script:ResidentNetworkChangedUntil=[DateTime]::MinValue
+function Resident-NetworkSummary {
+ $now=[DateTime]::UtcNow
+ if($null -ne $script:ResidentNetworkCache -and $script:ResidentNetworkCache.until -gt $now){return $script:ResidentNetworkCache.summary}
+ $summary=@{networkRoutesChecked=$false}
+ try{
+  $defaults=@(Get-NetRoute -ErrorAction Stop|Where-Object {$_.DestinationPrefix -in @('0.0.0.0/0','::/0')})
+  $observed=@($defaults|ForEach-Object {([string]$_.DestinationPrefix)+'|'+([string]$_.InterfaceIndex)+'|'+([string]$_.NextHop)+'|'+([string]$_.RouteMetric)}|Sort-Object -Unique)
+  # Only a local ephemeral hash. The table can differ even when the network still works.
+  $hash=[Security.Cryptography.SHA256]::Create()
+  try{$fingerprint=[BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes(($observed -join "`n"))))}finally{$hash.Dispose()}
+  if($null -ne $script:ResidentNetworkPreviousHash -and $script:ResidentNetworkPreviousHash -cne $fingerprint){$script:ResidentNetworkChangedUntil=$now.AddMinutes(5)}
+  $script:ResidentNetworkPreviousHash=$fingerprint
+  $summary.networkRoutesChecked=$true
+  $summary.ipv4DefaultRoutePresent=[bool]($defaults|Where-Object {$_.DestinationPrefix -eq '0.0.0.0/0'})
+  $summary.ipv6DefaultRoutePresent=[bool]($defaults|Where-Object {$_.DestinationPrefix -eq '::/0'})
+  $summary.defaultRouteTableChanged=($script:ResidentNetworkChangedUntil -gt $now)
+ }catch{}
+ try{
+  Add-Type -AssemblyName System.Windows.Forms
+  $power=[System.Windows.Forms.SystemInformation]::PowerStatus
+  $summary.powerRecoverySafe=($power.PowerLineStatus-eq'Online' -and $power.BatteryLifePercent-ge0.30)
+ }catch{}
+ $script:ResidentNetworkCache=@{until=$now.AddSeconds(60);summary=$summary}
+ return $summary
+}
 # Resident uses a cheap Windows-only snapshot. It never starts WSL or Docker.
 function Resident-Snapshot {
  $memory=0.0;$disk=0.0
  try{$memory=[math]::Round((Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize/1MB,1)}catch{}
  try{$drive=$env:SystemDrive.TrimEnd(':');$disk=[math]::Round((Get-PSDrive -Name $drive).Free/1GB,1)}catch{}
- return @{windows=$true;logicalProcessors=[Environment]::ProcessorCount;memoryGiB=$memory;freeDiskGiB=$disk;
+ $result=@{windows=$true;logicalProcessors=[Environment]::ProcessorCount;memoryGiB=$memory;freeDiskGiB=$disk;
   setupAllowed=$false;administrator=$false;originProbeAllowed=$true;residentWorker=$true}
+ $network=Resident-NetworkSummary
+ foreach($key in $network.Keys){$result[$key]=$network[$key]}
+ return $result
 }
 function Resident-HttpStatus($Record){
  try{ return [int]$Record.Exception.Response.StatusCode }catch{return 0}
@@ -204,6 +237,22 @@ function Run-SetupProcess([string]$FixedArguments,[string]$InputScript=''){
  }finally{$process.Dispose()}
 }
 # Fixed read-only checks: no job-supplied paths, commands, headers or URLs.
+function Read-OriginHealthBody($Json,[int]$Code){
+ $unknown=@{status='unverified';release=$null;checks=$null}
+ try{
+  if($Json.releaseSha -isnot [string] -or $Json.releaseSha -notmatch '^[a-fA-F0-9]{40}$'){return $unknown}
+  $checks=@{}
+  foreach($key in @('database','accounts','media','fileFolders')){
+   $property=$Json.checks.PSObject.Properties[$key]
+   if($null -eq $property -or $property.Value -isnot [bool]){return $unknown}
+   $checks[$key]=$property.Value
+  }
+  $ready=$checks.database -and $checks.accounts -and $checks.media -and $checks.fileFolders
+  $status=if($ready){'ready'}else{'blocked'}
+  if($Json.status -cne $status -or ($ready -and $Code -ne 200) -or (-not $ready -and $Code -ne 503)){return $unknown}
+  return @{status=$status;release=$Json.releaseSha.ToLowerInvariant();checks=$checks}
+ }catch{return $unknown}
+}
 function Read-WeaveOrigin([bool]$Canonical){
  $unknown=@{status='unverified';release=$null;checks=$null}
  $handler=$null;$client=$null;$response=$null;$stream=$null;$deadline=$null;$bytes=$null
@@ -216,27 +265,24 @@ function Read-WeaveOrigin([bool]$Canonical){
   $response=$client.GetAsync($uri,[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$deadline.Token).GetAwaiter().GetResult()
   $code=[int]$response.StatusCode
   $media=$response.Content.Headers.ContentType
-  if($code -notin @(200,503) -or $null -eq $media -or $media.MediaType -cne 'application/json'){return $unknown}
-  if($response.Content.Headers.ContentLength -gt 8192){return $unknown}
+  $possible1033=$Canonical -and $code-eq530 -and $response.Headers.Contains('CF-Ray') -and $null-ne$media -and $media.MediaType-eq'text/html'
+  if(!$possible1033 -and ($code -notin @(200,503) -or $null -eq $media -or $media.MediaType -cne 'application/json')){return $unknown}
+  $limit=if($possible1033){32768}else{8192}
+  if($response.Content.Headers.ContentLength -gt $limit){return $unknown}
   $stream=$response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
   $bytes=[IO.MemoryStream]::new();$buffer=[byte[]]::new(1024)
   do{
    $n=$stream.ReadAsync($buffer,0,$buffer.Length,$deadline.Token).GetAwaiter().GetResult()
-   if($bytes.Length+$n -gt 8192){return $unknown}
+   if($bytes.Length+$n -gt $limit){return $unknown}
    $bytes.Write($buffer,0,$n)
   }while($n -gt 0)
-  $json=[Text.Encoding]::UTF8.GetString($bytes.ToArray())|ConvertFrom-Json
-  if($json.releaseSha -isnot [string] -or $json.releaseSha -notmatch '^[a-fA-F0-9]{40}$'){return $unknown}
-  $checks=@{}
-  foreach($key in @('database','accounts','media')){
-   $v=$json.checks.PSObject.Properties[$key].Value
-   if($v -isnot [bool]){return $unknown}
-   $checks[$key]=$v
+  $body=[Text.Encoding]::UTF8.GetString($bytes.ToArray())
+  if($possible1033){
+   $plain=($body -replace '<[^>]*>',' ') -replace '\s+',' '
+   if($plain-match'\berror(?: code)?\s+1033\b' -and $plain-match'\bcloudflare tunnel error\b'){return @{status='tunnel_1033';release=$null;checks=$null}}
+   return $unknown
   }
-  $ready=$checks.database -and $checks.accounts -and $checks.media
-  $status=if($ready){'ready'}else{'blocked'}
-  if($json.status -cne $status -or ($ready -and $code -ne 200) -or (-not $ready -and $code -ne 503)){return $unknown}
-  return @{status=$status;release=$json.releaseSha.ToLowerInvariant();checks=$checks}
+  return Read-OriginHealthBody ($body|ConvertFrom-Json) $code
  }catch{
   if($null -eq $response){return @{status='unreachable';release=$null;checks=$null}}
   return $unknown

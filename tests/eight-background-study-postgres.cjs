@@ -199,7 +199,7 @@ async function run(){
       '@/lib/weave-laptop-worker':{eightReadOriginEvidence:async actor=>{assert.equal(actor,operator);return 'Synthetic receipt only'},eightReadSourceRehearsal:async actor=>{assert.equal(actor,operator);return 'Synthetic source receipt only'},eightPassedSourceReceipt:async actor=>{assert.equal(actor,operator);return sourceReceiptAvailable?{passed:true}:null}},
       '@/lib/eight-release-preparation':{readEightReleasePreparation:async sha=>{assert.equal(sha,'b'.repeat(40));releasePackageChecks++;return 'Synthetic package evidence'}},
       '@/lib/eight-source-commit-evidence':{readEightCommitEvidence:async(receipt,sha)=>{assert.equal(receipt.passed,true);assert.equal(sha,'b'.repeat(40));sourceCommitChecks++;return 'Synthetic exact candidate evidence'}},'@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/personal-flame':{},
-      '@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts',{}),
+      '@/lib/eight-dialogue':load('lib/eight-dialogue.ts',{}),'@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts',{}),
       '@/lib/flame-web-search':{flameWebQuery:()=>null},
       '@/lib/flame-procedures':load('lib/flame-procedures.ts',{}),
       '@/lib/eight-study':study,'@/lib/eight-study-policy':policy,
@@ -208,7 +208,7 @@ async function run(){
     const prompt=(approvedExternal)=>({json:async()=>({mode:'assisted-draft',command:'Write a public welcome brief',
       approvedExternal,conversationHistory:[{role:'user',content:'Private earlier workshop detail'}]})})
     const releaseQuestion={json:async()=>({command:'Main checks passed but there is no Windows package. What remains?'})}
-    assert.equal((await draftRoute.POST(prompt(false))).status,400)
+    assert.equal((await draftRoute.POST(prompt(false))).status,503)
     approval=false
     assert.equal((await draftRoute.POST(releaseQuestion)).status,403)
     assert.equal((await draftRoute.POST(prompt(true))).status,403)
@@ -235,10 +235,10 @@ async function run(){
     approval=false;assert.equal((await draftRoute.POST(releasePackage)).status,403);assert.equal(releasePackageChecks,0)
     approval=true;assert.equal((await (await draftRoute.POST(releasePackage)).json()).message,'Synthetic package evidence')
     assert.equal(releasePackageChecks,1);assert.equal(modelCalls,0)
-    const draft=await (await draftRoute.POST(prompt(true))).json()
-    assert.equal(draft.mode,'assisted-draft')
-    assert.equal(draft.message,'A completed welcome draft.')
-    assert.equal(modelCalls,1)
+    const draft=await draftRoute.POST(prompt(true))
+    assert.equal(draft.status,503)
+    assert.match((await draft.json()).error,/broader source generation is not commissioned/)
+    assert.equal(modelCalls,0)
     console.log('Eight background study: genuine PostgreSQL evidence, slot idempotency, stale recovery, source boundaries and separate operator access passed')
   }finally{
     if(oldAllowlist===undefined)delete process.env.WEAVE_WORKSHOP_ADMIN_IDS

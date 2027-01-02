@@ -58,6 +58,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import ts from 'typescript'
 import {windowsReleaseGuidance} from '../lib/flame-procedures'
+import * as eightDialogue from '../lib/eight-dialogue'
 
 test('appointed Eight POST replies as Eight without tools or model traffic',async()=>{
   const source=readFileSync(new URL('../app/api/eight/dev/route.ts',import.meta.url),'utf8')
@@ -77,6 +78,7 @@ test('appointed Eight POST replies as Eight without tools or model traffic',asyn
     '@/lib/eight':{recordToScroll:async()=>{recorded++}},
     '@/lib/personal-flame':{flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification:()=> 'Ask about one part at a time.'},
     '@/lib/eight-workshop-directory':{eightWorkshopGuide:nil},
+    '@/lib/eight-dialogue':eightDialogue,
     '@/lib/eight-study-policy':{eightStudyIntent:nil},
     '@/lib/flame-web-search':{flameWebQuery:nil},
     '@/lib/flame-procedures':{windowsReleaseGuidance},

@@ -5,6 +5,7 @@ import {
  ArrowRight,BookOpen,CheckCircle2,Code2,FileCode2,Folder,GitBranch,
  GitMerge,GitPullRequest,RefreshCw,Save,ShieldCheck,TerminalSquare
 } from 'lucide-react'
+import NativeRecipeReviewDesk from '@/components/admin/native-recipe-review-desk'
 import {useAuth} from '@/lib/auth-provider'
 import WeaveFormationComposer from '@/components/admin/weave-formation-composer'
 import type {WeaveFormationDraft} from '@/lib/weave-workshop-formation'
@@ -410,10 +411,11 @@ export default function CodeWorkshopPage(){
       <button onClick={()=>void openFile(file)} disabled={busy||modified} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-sky-300/25 px-3 py-2 text-xs font-bold text-sky-100 disabled:opacity-40"><RefreshCw size={14}/>Read source</button>
       <div className="mt-4 space-y-2 rounded-xl border border-amber-300/25 p-3" data-eight-code-workshop="proposal">
        <h3 className="text-sm font-bold text-amber-200">Eight · Principal development Flame</h3>
-       <p className="text-xs text-slate-300">Eight leads platform coding. Read a source file, enter the instruction and approve provider access. From main, authorize CREATE DRAFT below to begin a new isolated task; existing drafts can be continued directly. Eight prepares the exact source proposal for review, not an automatic merge or deployment.</p>
+       <p className="text-xs text-slate-300">Eight supports native source inspection and release evidence. Weave-owned broader code generation is not commissioned. Find and read permitted files, prepare a manual draft and use the protected review and release process below.</p>
+       <NativeRecipeReviewDesk key={user?.id||'none'} token={token||''}/>
        <div className="space-y-3 rounded-xl border border-amber-200/15 bg-[#061524] p-3" data-eight-workshop-conversation="live">
         <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-bold text-amber-100">Speak with Eight</h4><button type="button" disabled={busy} onClick={()=>void newEightConversation()} className="text-xs text-slate-400 underline">New conversation</button></div>
-        <p className="text-xs leading-5 text-slate-400">Describe the outcome in ordinary language. Eight reads the selected source, discusses what you mean and forms a coding instruction when the work is understood. Your recent workshop conversation is saved to your Administrations account and restored across devices. Only the latest eight turns are shared with the configured model when you authorize it.</p>
+        <p className="text-xs leading-5 text-slate-400">Previous workshop conversation records remain available to your Administrations account. New model-assisted source conversations are held until Weave’s own intelligence is commissioned. Source discovery below remains native.</p>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
          <span>{dialogueRevision===null?'Saved conversation not loaded':'Conversation restored · '+dialogue.length+' recent messages'}</span>
          <button type="button" disabled={busy} onClick={()=>void reloadConversation().catch(e=>setError(e.message))} className="underline">Refresh conversation</button>
@@ -468,7 +470,7 @@ export default function CodeWorkshopPage(){
 
        <button type="button" onClick={()=>void askEightToCode()} disabled={busy||batchPending||!writeConfigured||!sourceReady||modified||!eightConsent||eightInstruction.trim().length<12||(branch==='main'&&confirmation!=='CREATE DRAFT')} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{branch==='main'?'Start Eight coding task':'Ask Eight to code'}</button>
        </details>
-       <label className="flex items-start gap-2 text-xs text-slate-300"><input type="checkbox" checked={eightConsent} disabled={busy} onChange={e=>{setEightConsent(e.target.checked);setUnderstood(null)}}/>Allow Eight's configured model provider to process the selected source, instruction and recent workshop conversation. Do not include confidential data or credentials.</label>
+       <p className="text-xs text-slate-300">Native code review and manual source editing remain available. No outside model processes your source or conversation.</p>
        {eightSummary&&<p className="whitespace-pre-wrap text-xs text-amber-100">{eightSummary}</p>}
       </div>
       <textarea value={source} onChange={e=>setSource(e.target.value)} disabled={branch==='main'||busy||batchPending||!sourceReady}

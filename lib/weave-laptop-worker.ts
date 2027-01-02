@@ -117,29 +117,43 @@ export function cleanLaptopSnapshot(value:unknown){
    result[key]=Math.round(source[key]*10)/10
  }
  if(result.residentWorker===true&&(result.setupAllowed!==false||result.administrator!==false||result.originProbeAllowed!==true||result.sourceRehearsalAllowed===true))delete result.residentWorker
+ // Resident route observations are coarse telemetry only; they never grant
+ // permission or imply verified internet service. Ignore them on other workers.
+ if(result.residentWorker===true){
+  if(typeof source.networkRoutesChecked==='boolean')result.networkRoutesChecked=source.networkRoutesChecked
+  if(source.networkRoutesChecked===true){
+   for(const key of ['ipv4DefaultRoutePresent','ipv6DefaultRoutePresent','defaultRouteTableChanged'])if(typeof source[key]==='boolean')result[key]=source[key]
+  }
+  if(typeof source.powerRecoverySafe==='boolean')result.powerRecoverySafe=source.powerRecoverySafe
+ }
  if(typeof source.sourceRevision==='string'&&/^[a-f0-9]{40}$/.test(source.sourceRevision))result.sourceRevision=source.sourceRevision
  if(typeof source.sourcePlanSha==='string'&&/^[a-f0-9]{64}$/.test(source.sourcePlanSha))result.sourcePlanSha=source.sourcePlanSha
  return result
 }
 const shaPattern=/^[a-f0-9]{40}$/
-const checks=['database','accounts','media'] as const
+const checks=['database','accounts','media','fileFolders'] as const
 type Observation={status:string;release:string|null;checks:Record<typeof checks[number],boolean>|null}
-function cleanObservation(value:unknown):Observation {
+function cleanObservation(value:unknown,canonical=false):Observation {
  const v=value as Record<string,unknown>
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='checks,release,status')throw new LaptopError('Invalid origin observation',400)
- if(v.status==='unreachable'||v.status==='unverified'){
+ if(v.status==='unreachable'||v.status==='unverified'||canonical&&v.status==='tunnel_1033'){
   if(v.release!==null||v.checks!==null)throw new LaptopError('Unknown origin evidence cannot assert readiness',400)
   return {status:v.status,release:null,checks:null}
  }
  const c=v.checks as Record<string,unknown>
- if((v.status!=='ready'&&v.status!=='blocked')||typeof v.release!=='string'||!shaPattern.test(v.release)||!c||typeof c!=='object'||Object.keys(c).sort().join(',')!=='accounts,database,media'||!checks.every(k=>typeof c[k]==='boolean'))throw new LaptopError('Invalid origin observation',400)
+ if((v.status!=='ready'&&v.status!=='blocked')||typeof v.release!=='string'||!shaPattern.test(v.release)||!c||typeof c!=='object'||Array.isArray(c))throw new LaptopError('Invalid origin observation',400)
+ // Old resident clients and stored receipts contained exactly three boolean
+ // checks. Retain read compatibility, but never certify missing File Folders.
+ if(Object.keys(c).sort().join(',')==='accounts,database,media'&&['database','accounts','media'].every(k=>typeof c[k]==='boolean'))
+  return {status:'unverified',release:null,checks:null}
+ if(Object.keys(c).sort().join(',')!=='accounts,database,fileFolders,media'||!checks.every(k=>typeof c[k]==='boolean'))throw new LaptopError('Invalid origin observation',400)
  if((v.status==='ready')!==checks.every(k=>c[k]===true))throw new LaptopError('Inconsistent origin readiness',400)
- return {status:v.status,release:v.release,checks:{database:c.database as boolean,accounts:c.accounts as boolean,media:c.media as boolean}}
+ return {status:v.status,release:v.release,checks:{database:c.database as boolean,accounts:c.accounts as boolean,media:c.media as boolean,fileFolders:c.fileFolders as boolean}}
 }
 function cleanOrigin(value:unknown){
  const v=value as Record<string,unknown>
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='canonical,loopback')throw new LaptopError('Invalid origin receipt',400)
- return {loopback:cleanObservation(v.loopback),canonical:cleanObservation(v.canonical)}
+ return {loopback:cleanObservation(v.loopback),canonical:cleanObservation(v.canonical,true)}
 }
 function appointedOrigin(){const d=process.env.WEAVE_ORIGIN_LAPTOP_DEVICE_ID?.toLowerCase()||'';return uuid.test(d)?d:null}
 function expectedRelease(){const sha=process.env.WEAVE_RELEASE_SHA?.toLowerCase()||'';return (process.platform==='win32'||process.env.WEAVE_HOST_PROVIDER==='windows')&&shaPattern.test(sha)?sha:null}
@@ -188,7 +202,7 @@ export async function laptopState(actor:string|null=null){
    ${sourceAvailable?',CASE WHEN requested_by=$1::uuid THEN source_revision ELSE NULL END AS source_revision,CASE WHEN requested_by=$1::uuid THEN source_plan_sha ELSE NULL END AS source_plan_sha,CASE WHEN requested_by=$1::uuid THEN source_receipt ELSE NULL END AS source_receipt':''}
    FROM weave_laptop_jobs ${sourceAvailable?"WHERE operation<>'rehearse_source' OR requested_by=$1::uuid":''} ORDER BY (status IN ('queued','running')) DESC,created_at DESC LIMIT 60`,sourceAvailable?[actor]:[])
   const own=devices.rows.some(d=>d.id===appointedOrigin()&&d.created_by===actor)
-  return {sourceRehearsalAvailable:sourceAvailable,originInspectionAvailable:await originSchema(db),originDeviceId:own?appointedOrigin():null,activeWindowsRelease:own?expectedRelease():null,devices:devices.rows.map(({created_by,...device})=>({...device,snapshot:created_by===actor?device.snapshot:Object.fromEntries(Object.entries(device.snapshot||{}).filter(([key])=>!key.startsWith('source'))),owned:created_by===actor,online:!device.revoked_at&&
+  return {sourceRehearsalAvailable:sourceAvailable,originInspectionAvailable:await originSchema(db),originDeviceId:own?appointedOrigin():null,activeWindowsRelease:own?expectedRelease():null,devices:devices.rows.map(({created_by,...device})=>({...device,snapshot:created_by===actor?device.snapshot:Object.fromEntries(Object.entries(device.snapshot||{}).filter(([key])=>!key.startsWith('source')&&!['networkRoutesChecked','ipv4DefaultRoutePresent','ipv6DefaultRoutePresent','defaultRouteTableChanged','powerRecoverySafe'].includes(key))),owned:created_by===actor,online:!device.revoked_at&&
    new Date(device.expires_at).getTime()>Date.now()&&Boolean(device.last_seen_at&&Date.now()-new Date(device.last_seen_at).getTime()<90000)})),jobs:jobs.rows}
  })
 }
@@ -344,6 +358,13 @@ export async function laptopExchange(token:string,body:Record<string,unknown>){
  })
 }
 
+function residentNetworkEvidence(snapshot:Record<string,unknown>|null):string{
+ if(snapshot?.residentWorker!==true)return ''
+ const boolean=(key:string)=>snapshot[key]===true?'present':snapshot[key]===false?'absent':'unverified'
+ const routes=snapshot.networkRoutesChecked===true?'Default route table: IPv4 '+boolean('ipv4DefaultRoutePresent')+', IPv6 '+boolean('ipv6DefaultRoutePresent')+'. '+(snapshot.defaultRouteTableChanged===true?'A table change was observed within the past five minutes. ': '')+'This does not prove working internet or identify the carrier.':'Default route table not verified.'
+ const power=snapshot.powerRecoverySafe===true?'AC and battery guard permits consideration of a locally approved recovery.':snapshot.powerRecoverySafe===false?'AC/battery guard blocks recovery.':'Power recovery guard not verified.'
+ return '\nResident observation: '+routes+' '+power+' This read-only report does not confirm a repair.'
+}
 export async function eightReadOriginEvidence(actor:string){
  const expected=expectedRelease(),device=appointedOrigin()
  if(!expected||!device)return 'The appointed Windows origin or active release is not configured. I cannot verify this computer.'
@@ -357,13 +378,20 @@ export async function eightReadOriginEvidence(actor:string){
  const row=r.rows[0]
  if(!row)return 'No active appointed origin belongs to this administrator.'
  if(!fresh(row.last_seen_at,90000))return 'No fresh worker heartbeat. I cannot verify the computer.'
- if(row.status==='queued'||row.status==='running')return 'Authorized origin inspection is '+row.status+'; no new readiness receipt.'
+ const network=residentNetworkEvidence(row.snapshot)
+ if(row.status==='queued'||row.status==='running')return 'Authorized origin inspection is '+row.status+'; no new readiness receipt.'+network
  if(row.snapshot?.originProbeAllowed!==true)return 'Local worker has not enabled -OriginProbe.'
- if(row.status!=='succeeded'||!row.origin_evidence||row.expected_release!==expected||!fresh(row.finished_at,120000))return 'No fresh inspection receipt matches the active release. Authorize CHECK WEAVE ORIGIN in the laptop workshop.'
+ if(row.status!=='succeeded'||!row.origin_evidence||row.expected_release!==expected||!fresh(row.finished_at,120000))return 'No fresh inspection receipt matches the active release. Authorize CHECK WEAVE ORIGIN in the laptop workshop.'+network
  const e=cleanOrigin(row.origin_evidence)
  const describe=(label:string,x:Observation)=>label+': '+x.status+(x.release?' · '+x.release:'')+(x.checks?' · '+checks.map(k=>k+' '+(x.checks![k]?'ready':'blocked')).join(', '):'')
- const verdict=e.loopback.status==='ready'&&e.canonical.status==='ready'&&e.loopback.release===expected&&e.canonical.release===expected?'Both paths report matching readiness for the pinned release.':'One or both paths differ, are blocked or unverified; do not release.'
- return 'Receipt '+new Date(row.finished_at).toISOString()+'; expected '+expected+'\n'+describe('Laptop loopback',e.loopback)+'\n'+describe('Canonical HTTPS',e.canonical)+'\n'+verdict+' Read-only evidence, not backup, schema or deployment approval.'
+ const verdict=e.loopback.status==='ready'&&e.canonical.status==='ready'&&e.loopback.release===expected&&e.canonical.release===expected?'Both paths report matching readiness for the pinned release.':
+ e.loopback.status==='blocked'?'The laptop responds but one or more local dependencies are blocked. Inspect the original owning workshop before release.':
+ e.loopback.status!=='ready'?'Local application readiness is unverified. Check the existing startup task and local listener; a public tunnel error alone cannot explain local failure.':
+ e.loopback.release!==expected?'Local readiness reports a release different from the pinned expected SHA. Verify the approved release; do not release.':
+ e.canonical.status==='tunnel_1033'?'Local readiness passed; public HTTPS reports Cloudflare Tunnel error 1033. Verify the existing connector and per-family edge reachability locally. Do not restart a healthy application or infer the cause.':
+ e.canonical.release&&e.canonical.release!==e.loopback.release?'Local and public releases differ. Check routing and pinned release; do not release.':
+ 'One or both paths differ, are blocked or unverified; do not release.'
+ return 'Receipt '+new Date(row.finished_at).toISOString()+'; expected '+expected+'\n'+describe('Laptop loopback',e.loopback)+'\n'+describe('Canonical HTTPS',e.canonical)+'\n'+verdict+' Read-only evidence, not backup, schema or deployment approval.'+network
 }
 
 async function eightSourceRehearsalRecord(actor:string){

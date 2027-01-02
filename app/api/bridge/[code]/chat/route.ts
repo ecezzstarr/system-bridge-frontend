@@ -7,7 +7,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { code } = await params
     const { sessionId, visitorFingerprint, messages, prospectId } = await request.json()
 
-    if (!Array.isArray(messages) || messages.length === 0) {
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length>60 || messages.some(m=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>4000)||messages.at(-1)?.role!=='user'||!messages.at(-1).content.trim()) {
       return NextResponse.json({ error: 'messages required' }, { status: 400 })
     }
 

@@ -1,4 +1,6 @@
 import type {PersonalFlameMessage} from './personal-flame'
+import {contextualBudgetReply} from './flame-contextual-calculation'
+import {contextualStatedArithmeticReply} from './flame-contextual-reasoning'
 
 /**
  * Weave-owned, bounded conversational knowledge. These are authored examples
@@ -78,7 +80,13 @@ const actionRequest=/^(?:open|claim|approve|verify|withdraw|deposit|send|transfe
 const recall=/^(?:what were we (?:talking|discussing) about|where did we stop|remind me what we discussed|what did i (?:say|tell you)|remember what i said)[.!?]*$/i
 
 function topicFor(input:string):Topic|undefined{
- const q=normalize(input)
+ const original=normalize(input)
+ // An explicit correction is a topic discriminator, not evidence of a debt.
+ const notMoney=/\b(?:not (?:about )?(?:money|a loan|finances?|cash|financial)|(?:money|cash|finance|loan) (?:isn.t|is not) (?:the issue|the problem|what i mean))\b/.test(original)
+ const objectLoan=/\b(?:borrow(?:ed|ing)?|lent|loaned)\b.{0,65}\b(?:book|tool|item|object|bike|clothes|jacket|charger|pen|laptop|equipment)\b/.test(original)
+ if(objectLoan&&(!/\b(?:money|cash|debt|interest|rent|fees|budget)\b/.test(original)||notMoney))
+  return {id:'borrowed property',signals:[],reply:'It sounds like this is about an item, not a financial loan. What was borrowed and what agreement did you make about returning it?',deeper:'Separate what was agreed, whether the item is still needed, and when a return would work. You can ask for a clear next step without assuming anyone’s intention.',next:'Choose a respectful way to ask about returning the item and agreeing on a convenient time.'}
+ const q=notMoney?original.replace(/\b(?:money|cash|finances?|financial|loan|borrow(?:ed|ing)?)\b/g,''):original
  // Genuine personal difficulty takes precedence over a second topic.
  if(/\b(?:overwhelmed|stressed(?: out)?|burnt out|burned out|exhausted|long day)\b/.test(q))return TOPICS.find(t=>t.id==='overwhelmed')
  if(/\b(?:grief|grieving|passed away|lost someone|funeral|mourning)\b/.test(q))return TOPICS.find(t=>t.id==='loss')
@@ -93,10 +101,10 @@ function recentNativeTopic(history:readonly PersonalFlameMessage[]):Topic|undefi
  // Recent private native turns only. Never use model-assisted or work turns,
  // nor invent memory from what a user did not actually say. A close or
  // explicit topic change clears this context rather than resurfacing it.
- const turns=history.filter(turn=>turn.conversationOnly===true).slice(-12)
+ const turns=history.slice(-12)
  for(let i=turns.length-1;i>=0;i--){
   const turn=turns[i]
-  if(turn.mode!=='native')return undefined
+  if(turn.mode!=='native'||turn.conversationOnly!==true)return undefined
   if(turn.role!=='user')continue
   if(/^(?:bye|goodbye|that.s all|stop here|new topic|change the subject|let.s talk about something else)\b/i.test(turn.content))return undefined
   const topic=topicFor(turn.content)
@@ -175,9 +183,9 @@ function budgetFollowup(input:string,history:readonly PersonalFlameMessage[]):Bu
  const currency=currencyOf(update[1],update[3]);if(currency===null)return null
  // Only immediately adjacent, explicitly personal native turns. Stop at a topic
  // boundary, model turn or unfamiliar earlier statement; never inspect work data.
- const turns=history.filter(t=>t.conversationOnly===true).slice(-8)
+ const turns=history.slice(-8)
  for(let i=turns.length-1;i>=0;i--){
-  const turn=turns[i];if(turn.mode!=='native')return null
+  const turn=turns[i];if(turn.mode!=='native'||turn.conversationOnly!==true)return null
   if(turn.role!=='user')continue
   const fact=budgetFact(turn.content)
   if(fact){if(currency&&fact.currency&&currency!==fact.currency)return null;return {...fact,available:centsOf(update[2]),currency:fact.currency||currency}}
@@ -190,7 +198,15 @@ const operationLanguage=/\b(?:my (?:weave |flame )?(?:wallet|account|balance|pay
 /** Selective stateless native answers for an ordinary turn in a work surface.
  * Return null for uncertain operational intent. No history, tool, provider,
  * session or financial record is read here. */
+/** Explicit topic switches/corrections are current-turn only. Never use an
+ * older movement as authority for an ambiguous reference or action. */
+export function freshNativeTopic(message:string):string|null{
+ const text=message.trim()
+ const explicit=text.match(/^(?:(?:new topic|separate question|unrelated(?: question)?|another question|instead)\s*[:;,—–-]\s*|actually,?\s+(?:i meant|i mean|my question is)\s+)([\s\S]+)$/i)
+ return explicit?.[1]?.trim()||null
+}
 export function knownEverydayReply(message:string):string|null{
+ message=freshNativeTopic(message)??message
  const q=normalizeQuestion(message)
  const safety=personalSafetyReply(message);if(safety!==null)return safety
  if(actionRequest.test(q)||operationLanguage.test(q)||/^\s*["“‘]/.test(message))return null
@@ -209,6 +225,8 @@ export function personalSafetyReply(message:string):string|null{
  return null
 }
 export function personalConversationReply(message:string,history:readonly PersonalFlameMessage[]):string{
+ const fresh=freshNativeTopic(message)
+ if(fresh){message=fresh;history=[]}
  const q=normalize(message)
  const safety=personalSafetyReply(message)
  if(safety!==null)return safety
@@ -218,6 +236,8 @@ export function personalConversationReply(message:string,history:readonly Person
   return 'I cannot access or disclose another person’s private conversation or account records. We can discuss what you choose to share about your own experience.'
  if(actionRequest.test(q)||/\b(?:go ahead and|please|now) (?:withdraw|deposit|transfer|approve|publish|send|merge|deploy|claim|release)\b/i.test(q))return 'We can discuss or plan that here, but personal conversation does not operate your account or submit work. Use Weave tools for an authorized action. Nothing has been submitted.'
  if(/^(?:new topic|change the subject|let.s talk about something else)[.!?]*$/i.test(q))return 'Of course. What would you like to talk about instead?'
+ const arithmeticContext=contextualStatedArithmeticReply(message,history);if(arithmeticContext!==null)return arithmeticContext
+ const contextualBudget=contextualBudgetReply(message,history);if(contextualBudget!==null)return contextualBudget
  const budget=budgetFollowup(message,history);if(budget)return budgetReply(budget)
  const uncertain=budgetUncertain(message);if(uncertain)return uncertain
  const question=normalizeQuestion(message)

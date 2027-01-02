@@ -9,7 +9,7 @@ export const dynamic='force-dynamic'
 
 /**
  * Read-only operational readiness. Unlike /api/health (process liveness),
- * this verifies the database path and the persistent media mount.
+ * this verifies the database, accounts, File Folder entrances and persistent media mount.
  * Does not disclose DB addresses, secrets, environment variables, or user data.
  */
 let lastCheck:Promise<{checks:{database:boolean;accounts:boolean;media:boolean;fileFolders:boolean};ready:boolean}>|null=null

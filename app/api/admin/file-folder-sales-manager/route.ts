@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     )
   } catch (error: any) {
     console.error('[file-folder-sales-manager] snapshot failed', error)
-    return NextResponse.json({ error: error?.message || 'Sales manager unavailable' }, { status: 500 })
+    return NextResponse.json({ error: 'Sales Manager records unavailable. Administrations must verify the existing schema and access.' }, { status: 503 })
   }
 }
 
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json().catch(() => ({}))
-    const action = String(body.action || 'run')
+    const action = typeof body.action==='string'?body.action:''
 
     if (action === 'run') {
       return NextResponse.json({ success: true, result: await runFileFolderSalesManager() })
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
 
     if (action === 'complete_action' || action === 'dismiss_action') {
       const actionId = String(body.actionId || '')
-      if (!actionId) return NextResponse.json({ error: 'actionId is required' }, { status: 400 })
+      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(actionId)) return NextResponse.json({ error: 'Choose a valid action.' }, { status: 400 })
       const updated = await updateSalesActionStatus(
         actionId,
         action === 'complete_action' ? 'completed' : 'dismissed',
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unknown manager action' }, { status: 400 })
   } catch (error: any) {
     console.error('[file-folder-sales-manager] action failed', error)
-    return NextResponse.json({ error: error?.message || 'Sales manager action failed' }, { status: 500 })
+    return NextResponse.json({ error: 'Sales manager action could not be verified. Inspect the existing review record before retrying.' }, { status: 503 })
   }
 }
 
@@ -77,6 +77,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, config })
   } catch (error: any) {
     console.error('[file-folder-sales-manager] config failed', error)
-    return NextResponse.json({ error: error?.message || 'Unable to update sales manager' }, { status: 500 })
+    return NextResponse.json({ error: 'Sales manager configuration unavailable.' }, { status: 503 })
   }
 }

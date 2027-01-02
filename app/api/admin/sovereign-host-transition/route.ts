@@ -62,7 +62,7 @@ async function suitableCandidate(nodeId:string,expectedSha?:string){
   [nodeId])
  const node=rows.rows[0]
  const sha=process.env.WEAVE_RELEASE_SHA||''
- if(!node||node.provider!=='weave-owned'||!node.ready||
+ if(!node||node.provider!=='weave-owned'||!node.ready||node.checks?.file_folder_entrance!==true||
   Date.now()-new Date(node.received_at).getTime()>15*60*1000)
   throw Error('An independently ready Weave-owned candidate must report within fifteen minutes')
  if(node.database_fingerprint!==fingerprint)
@@ -88,8 +88,8 @@ async function verifyPublicDestination(plan:{node_id:string;target_ipv4:string;r
  if(!response.ok||evidence?.status!=='ready'||evidence?.releaseSha!==plan.release_sha||
   evidence?.host?.provider!=='weave-owned'||evidence?.host?.nodeId!==plan.node_id||
   evidence?.checks?.database!==true||evidence?.checks?.accounts!==true||
-  evidence?.checks?.media!==true)
-  throw Error('Public destination did not pass approved host identity, database, media and exact release verification')
+  evidence?.checks?.media!==true||evidence?.checks?.fileFolders!==true)
+  throw Error('Public destination did not pass approved host identity, database, accounts, media, File Folder entrance and exact release verification')
 }
 
 async function getPlans(){

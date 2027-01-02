@@ -118,7 +118,7 @@ export default function HopeThreads({token,onCaption}:{token:string;onCaption:(t
     <input type="file" className={field} accept="image/png,image/jpeg,image/webp" onChange={e=>{reset();setFile(e.target.files?.[0])}}/>
    </label>}
    {file&&<label className="block"><input type="checkbox" checked={permission} onChange={e=>{setPermission(e.target.checked);setConsent(false)}}/> The adult has agreed to image editing and sharing this portrait.</label>}
-   {tools&&!tools.dot&&<p>DOT processing is not configured. You can still prepare a text reply.</p>}
+   {tools&&!tools.dot&&<p>Weave-owned portrait generation is not commissioned. You can still prepare a native text reply.</p>}
    {enabled&&confirmed&&!asset&&<>
     <label className="block"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send these details{file?' and the portrait':''} to Weave DOT for one private image · {tools?.costs.image} Flame units.</label>
     <button type="button" className={button} disabled={!consent||Boolean(file&&!permission)} onClick={()=>run(false)}>Create {file?'portrait':'work scene'} with Echo</button>

@@ -67,7 +67,11 @@ const teach={},presence={}
 vm.runInNewContext(compile('lib/flame-teaching.ts'),{exports:teach})
 vm.runInNewContext(compile('lib/flame-presence.ts'),{exports:presence})
 const personalConversation={}
-vm.runInNewContext(compile('lib/flame-personal-conversation.ts'),{exports:personalConversation})
+const contextualCalculation={}
+vm.runInNewContext(compile('lib/flame-contextual-calculation.ts'),{exports:contextualCalculation})
+const contextualReasoning={}
+vm.runInNewContext(compile('lib/flame-contextual-reasoning.ts'),{exports:contextualReasoning,require:name=>{if(name==='./flame-contextual-calculation')return contextualCalculation;throw Error('Unexpected import '+name)}})
+vm.runInNewContext(compile('lib/flame-personal-conversation.ts'),{exports:personalConversation,require:name=>{if(name==='./flame-contextual-calculation')return contextualCalculation;if(name==='./flame-contextual-reasoning')return contextualReasoning;throw Error('Unexpected import '+name)}})
 vm.runInNewContext(compile('lib/personal-flame.ts'),{exports:personal,require:name=>name==='./flame-teaching'?teach:name==='./flame-personal-conversation'?personalConversation:presence})
 const regionalTeam={}
 vm.runInNewContext(compile('lib/echo-regional-team.ts'),{exports:regionalTeam})
@@ -181,20 +185,63 @@ vm.runInNewContext(compile('app/api/personal-flame/route.ts'),{
  turns.unshift({userId:'fixture-member',instruction:'work-only plan',response:'work material',mode:'model',conversation_only:false})
  env.OPENAI_API_KEY='fixture-only'
  const first=await personalPost('I had a long day at school.',{allowExternal:true})
- assert.equal(first.body.mode,'model')
- const next=await personalPost('My exam is what I keep thinking about.',{allowExternal:true})
- assert.equal(next.body.mode,'model')
- assert.match(JSON.stringify(modelInputs[1]),/long day at school/)
- assert.doesNotMatch(JSON.stringify(modelInputs),/work-only plan|What’s on your mind/)
- assert.equal(paid.filter(kind=>kind==='model_reply').length,2)
+ assert.equal(first.status,503)
+ const next=await personalPost('My exam is what I keep thinking about.')
+ assert.equal(next.body.mode,'native')
+ assert.equal(modelInputs.length,0)
+ assert.equal(paid.filter(kind=>kind==='model_reply').length,0)
  assert.equal((await personalGet()).body.messages.filter(m=>m.content==='work-only plan').length,0)
- assert.equal((await personalGet()).body.conversationModelReady,true)
+ assert.equal((await personalGet()).body.conversationModelReady,false)
+ for(const [message,expected] of [
+  ['I spent 82.25 dollars at the supermarket, then got 13.10 back.',/\$69.15 net spending/],
+  ['I also bought another item for 10.25.',/\$79.40 net spending/],
+  ['Actually, the refund was 12 dollars, not 13.10.',/\$80.50 net spending/],
+  ['Convert 7.50 dollars to euros today.',/cannot establish a live exchange rate/],
+  ['Use 0.98 euros per dollar.',/€7.35/],
+  ['Transfer the amount now.',/Nothing has been submitted/],
+ ]){
+  const response=await personalPost(message)
+  assert.equal(response.status,200);assert.equal(response.body.mode,'native');assert.equal(response.body.movement,null)
+  assert.match(response.body.messages.at(-1).content,expected)
+ }
+ assert.equal(paid.length,0);assert.equal(modelInputs.length,0)
+ const beforeGuided=paid.length
+ const planning='guide plan: learn chemistry | January 18 | 20 minutes daily | read one lecture'
+ const corrected='guide revise: learn chemistry | January 20 | 30 minutes daily | read one lecture'
+ assert.match((await personalPost('guide plan')).body.messages.at(-1).content,/target date/)
+ assert.equal(paid.length,beforeGuided)
+ assert.equal((await personalPost(planning,{previewOnly:true})).body.movement,null)
+ assert.equal(paid.length,beforeGuided)
+ const planned=await personalPost(planning)
+ assert.match(planned.body.messages.at(-1).content,/Guided personal plan[\s\S]*January 18/)
+ assert.equal(planned.body.movement,null)
+ assert.equal(paid.length,beforeGuided+1)
+ const revised=await personalPost(corrected)
+ assert.match(revised.body.messages.at(-1).content,/January 20/)
+ assert.doesNotMatch(revised.body.messages.at(-1).content,/January 18/)
+ assert.equal(paid.length,beforeGuided+2)
+ for(const step of ['send payment','deploy app','medication','password']){
+  assert.doesNotMatch((await personalPost('guide plan: learn chemistry | January 18 | 20 minutes daily | '+step)).body.messages.at(-1).content,/Guided personal plan · your stated details/)
+  assert.equal(paid.length,beforeGuided+2)
+ }
+ assert.doesNotMatch((await personalPost('continue')).body.messages.at(-1).content,/Guided personal plan · your stated details/)
+ assert.equal(paid.length,beforeGuided+2)
+ assert.match((await personalPost(corrected)).body.messages.at(-1).content,/no immediately preceding/)
+ assert.equal(paid.length,beforeGuided+2)
+ assert.equal((await personalPost(planning,{allowExternal:true})).status,503)
+ role=null
+ assert.equal((await personalPost(planning)).status,401)
  role='agent'
  assert.equal((await personalGet()).body.messages.length,0)
- assert.equal((await personalPost('Show my outlets',{allowExternal:true})).body.movement,null)
- assert.match(JSON.stringify(modelInputs.at(-1)),/Show my outlets/)
+ const crossOwner=await personalPost(corrected,{userId:'fixture-member'})
+ assert.match(crossOwner.body.messages.at(-1).content,/no immediately preceding/)
+ assert.doesNotMatch(crossOwner.body.messages.at(-1).content,/January 18|January 20/)
+ assert.equal(paid.length,beforeGuided+2)
+
+ assert.equal((await personalPost('Show my outlets',{allowExternal:true})).status,503)
+ assert.equal(modelInputs.length,0)
  assert.equal((await personalPost('reflect: I went back to school')).body.mode,'native')
  assert.equal(paid.at(-1),'native_reply')
- console.log('Personal conversation tested without a job: consent, two-turn context, billing, account isolation and no work execution')
+ console.log('Personal conversation tested without a job: native context, retired provider rejection, billing, account isolation and no work execution')
  console.log('Basic Flame questions exercised through the actual signed-in POST handler for all workspaces')
 })().catch(error=>{console.error(error);process.exitCode=1})

@@ -18,7 +18,14 @@ on:
       - 'tests/stability-food-entry-browser.cjs'
       - 'tests/loop-three-opening-browser.cjs'
       - 'tests/eight-continuity-browser.cjs'
+      - 'tests/eight-network-continuity-browser.cjs'
+      - 'tests/hosting-readiness-browser.cjs'
+      - 'tests/native-source-recipe-browser.cjs'
+      - 'tests/flame-model-boards-mobile.cjs'
+      - 'tests/flame-personal-mobile.cjs'
       - 'tests/eight-operations-browser.cjs'
+      - 'tests/eight-release-handoff-browser.cjs'
+      - 'tests/native-file-folder-sales-browser.cjs'
       - 'lib/operating-machine.ts'
       - 'tests/mobile-notification-browser.cjs'
       - 'tests/shared-shell-readability-browser.cjs'
@@ -79,7 +86,12 @@ jobs:
           node tests/spatial-operating-browser.cjs
           node tests/loop-three-opening-browser.cjs
           node tests/eight-continuity-browser.cjs
+          node tests/eight-network-continuity-browser.cjs
+          node tests/hosting-readiness-browser.cjs
+          node tests/native-source-recipe-browser.cjs
           node tests/eight-operations-browser.cjs
+          node tests/eight-release-handoff-browser.cjs
+          node tests/native-file-folder-sales-browser.cjs
           node tests/weave-expression-browser.cjs
           node tests/a-time-workspace-recovery-browser.cjs
           node tests/stability-food-entry-browser.cjs

@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server'
+import {nativeRecipeReview} from '@/lib/eight-native-recipe-review'
 import {requireWorkshopAuthorization} from '@/lib/workshop-auth'
 import {mergeApprovedWorkPull} from '@/lib/weave-github-release'
 import {
@@ -6,7 +7,7 @@ import {
  createWorkshopBranch,commitWorkshopFile,createWorkshopReview,workshopDraftBranches,
  proposeEightWorkshopEdit,assertEightWorkshopPull,discussEightWorkshop,
  readEightWorkshopConversation,clearEightWorkshopConversation,discoverEightWorkshopSource,
- proposeEightWorkshopBatch,commitEightWorkshopBatch,
+ proposeEightWorkshopBatch,commitEightWorkshopBatch,previewEightNativeVisualDraft,
 } from '@/lib/weave-code-workshop'
 
 export const runtime='nodejs'
@@ -58,6 +59,19 @@ export async function POST(request:NextRequest){
  const body=await request.json().catch(()=>null)
  if(!body||typeof body!=='object'||Array.isArray(body))
   return NextResponse.json({error:'Valid source submission required'},{status:400,headers:noStore})
+ if(body.action==='eight_native_visual_draft'){
+  if(Object.keys(body).length!==2||typeof body.message!=='string'||body.message.length>160)
+   return NextResponse.json({error:'Only an exact bounded visual draft request is accepted'},{status:400,headers:noStore})
+  try{return NextResponse.json({success:true,result:await previewEightNativeVisualDraft(String(auth.session.user.id),body.message)},{headers:noStore})}
+  catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Native visual draft unavailable'},{status:409,headers:noStore})}
+ }
+ if(body.action==='eight_native_recipe_review'){
+  if(Object.keys(body).length!==2||typeof body.message!=='string'||body.message.length>160)
+   return NextResponse.json({error:'Only a bounded native review request is accepted'},{status:400,headers:noStore})
+  return NextResponse.json({success:true,result:nativeRecipeReview(body.message)},{headers:noStore})
+ }
+ if(['eight_discuss','eight_propose','eight_batch_propose'].includes(body.action))
+  return NextResponse.json({error:'Weave-owned source generation is not commissioned. Source discovery, manual drafts and protected review remain available.'},{status:503,headers:noStore})
  try{
   const actorId=String(auth.session.user.id)
   let result:unknown

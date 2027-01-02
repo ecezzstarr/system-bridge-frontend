@@ -101,9 +101,12 @@ jobs:
           python3 flame-model/test_personal_study_candidate.py
           node tests/flame-river-board.cjs
           node tests/eight-code-workshop-regression.cjs
+          node tests/native-source-recipe-review.cjs
+          node tests/native-visual-draft-recipe.cjs
           node tests/eight-source-rehearsal.cjs
           node tests/eight-source-commit-evidence.cjs
           node tests/eight-release-preparation.cjs
+          node tests/eight-release-handoff.cjs
           node tests/eight-source-behavior-fixture.cjs
           node tests/eight-job-publishing.cjs
           node tests/flame-environment-regression.cjs
@@ -113,6 +116,10 @@ jobs:
           node --import tsx --test tests/flame-usage-refresh.test.ts
           node tests/flame-web-search-regression.cjs
           node tests/flame-creative-production-regression.cjs
+          node tests/native-intelligence-boundary.cjs
+          node --import tsx --test tests/native-conversational-grounding.test.ts
+          node --import tsx tests/flame-contextual-calculation.test.mjs
+          node --import tsx tests/flame-contextual-reasoning.test.mjs
           node tests/flame-capabilities-regression.cjs
           node tests/flame-enterprise-plan-regression.cjs
 
@@ -127,6 +134,8 @@ jobs:
         run: |
           node tests/eight-background-study-postgres.cjs
           node tests/eight-operations-postgres.cjs
+          node tests/native-file-folder-sales-postgres.cjs
+          node tests/eight-dialogue-intent.cjs
 
       - name: Company laptop pairing and installation controls
         env:
@@ -139,6 +148,8 @@ jobs:
           node tests/laptop-training-transport.cjs
           node tests/weave-phone-runtime-approval.cjs
           pwsh -NoProfile -File tests/laptop-worker-parser.ps1
+          pwsh -NoProfile -File tests/windows-network-continuity.ps1
+          node --test tests/weave-recovery-status.cjs
 
       - name: File Folder world runtime regression
         run: |

@@ -60,7 +60,7 @@ const pages='https://weave-of-presence-public.pages.dev/'
 const mainHome=host+'/'
 const preview=host+'/file-folder-preview'
 const health=host+'/api/health/ready'
-const ready={status:'ready',releaseSha:'a'.repeat(40),checks:{database:true,accounts:true,media:true}}
+const ready={status:'ready',releaseSha:'a'.repeat(40),checks:{database:true,accounts:true,media:true,fileFolders:true}}
 const html=()=>new Response('<p>Public Weave</p>',{headers:{'content-type':'text/html; charset=utf-8'}})
 const edge=(location)=>new Response(null,{status:307,headers:{location,'x-weave-continuity':'public-information-only'}})
 function byTarget(entries, seen=[]) {
@@ -123,7 +123,7 @@ test('both exact redirects plus a reachable destination are required to verify p
 test('reported 503 checks are preserved without accepting payload secrets or confusing a broken app with a tunnel outage',async()=>{
  const status=()=>Response.json({
   status:'blocked',releaseSha:ready.releaseSha,
-  checks:{database:false,accounts:false,media:true},secret:'unreported',
+  checks:{database:false,accounts:false,media:true,fileFolders:true},secret:'unreported',
  },{status:503})
  const entries={ [health]:status,[mainHome]:html,[preview]:html,[pages]:html }
  const report=await hostingContinuityEvidence(byTarget(entries))
@@ -141,6 +141,34 @@ test('reported 503 checks are preserved without accepting payload secrets or con
  }))
  assert.equal(big.live.state,'unexpected')
  assert.equal(big.live.sha,null)
+})
+
+test('File Folder readiness is a separate fourth gate, not a responding preview',async()=>{
+ const entries={ [health]:()=>Response.json(ready),[mainHome]:html,[preview]:html,[pages]:html }
+ assert.equal((await hostingContinuityEvidence(byTarget(entries))).live.checks.fileFolders,true)
+ const falseCheck=await hostingContinuityEvidence(byTarget({...entries,[health]:()=>Response.json({...ready,status:'blocked',checks:{...ready.checks,fileFolders:false}},{status:503})}))
+ assert.equal(falseCheck.live.state,'blocked')
+ assert.equal(falseCheck.live.checks.fileFolders,false)
+ assert.equal(falseCheck.mode,'partial')
+ for(const status of [200,503]){
+  const missing=await hostingContinuityEvidence(byTarget({...entries,[health]:()=>Response.json({...ready,checks:{database:true,accounts:true,media:true}},{status})}))
+  assert.equal(missing.live.state,'unexpected')
+  assert.equal(missing.live.checks.fileFolders,null)
+  assert.equal(missing.mode,'partial')
+ }
+ for(const [body,status] of [
+  [{...ready,checks:{...ready.checks,fileFolders:false}},200],
+  [{...ready,status:'blocked',checks:{...ready.checks,fileFolders:false}},200],
+  [{...ready,status:'blocked'},503],
+  [{...ready,checks:{...ready.checks,fileFolders:false}},503],
+ ]) {
+  const inconsistent=await hostingContinuityEvidence(byTarget({...entries,[health]:()=>Response.json(body,{status})}))
+  assert.equal(inconsistent.live.state,'unexpected')
+  assert.equal(inconsistent.live.checks.fileFolders,null)
+  assert.equal(inconsistent.mode,'partial')
+ }
+ const ui=readFileSync(new URL('../app/(app)/admin/hosting-continuity/page.tsx',import.meta.url),'utf8')
+ assert.match(ui,/\['fileFolders', 'File Folder entrances'\]/)
 })
 
 test('redirects to login or failed probes do not invent healthy services',async()=>{

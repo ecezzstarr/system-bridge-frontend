@@ -1,69 +1,20 @@
 import {eightReadOriginEvidence,eightReadSourceRehearsal,eightPassedSourceReceipt} from '@/lib/weave-laptop-worker'
 import {readEightCommitEvidence} from '@/lib/eight-source-commit-evidence'
-import {readEightReleasePreparation} from '@/lib/eight-release-preparation'
+import {readEightReleasePreparation,readEightReleaseHandoff} from '@/lib/eight-release-preparation'
 import {windowsReleaseGuidance} from '@/lib/flame-procedures'
 import {eightStudyIntent} from '@/lib/eight-study-policy'
 import {readEightStudyReply} from '@/lib/eight-study'
 import {eightWorkshopGuide} from '@/lib/eight-workshop-directory'
+import {eightCanonicalRead,eightReadFollowup,eightReadIntent,exactReleaseHandoffIntent} from '@/lib/eight-dialogue'
 import {flameWebQuery,flameWebSearchReply} from '@/lib/flame-web-search'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-api'
 import { sql } from '@/lib/db'
-import { VertexAI } from '@google-cloud/vertexai'
 import { recordToScroll } from '@/lib/eight'
-import { EIGHT_SYSTEM_PROMPT } from '@/lib/eight-constants'
 import { safePublicWebRead } from '@/lib/eight-web'
 import {flameOrdinaryReply,personalFlameNativeReply,nativeFlameClarification,type PersonalFlameMessage} from '@/lib/personal-flame'
 import { requireWorkshopAuthorization } from '@/lib/workshop-auth'
 import { readContinuityEvidence, readContinuitySource, publicResearchTopic, discoverResearch } from '@/lib/flame-institutional-intelligence'
-
-const vertexAI = new VertexAI({
-  project: process.env.GOOGLE_CLOUD_PROJECT || 'ssbr-495208',
-  location: 'us-central1',
-})
-
-const GOOGLE_AI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro']
-
-const TOOLS = [
-  {
-    functionDeclarations: [
-      {name:'read_continuity_evidence',description:'Read current release worker heartbeat, active release and recent release outcomes. Use before diagnosing company continuity; this is not a full health check.',parameters:{type:'OBJECT',properties:{}}},
-      {name:'read_canonical_source',description:'Read a permitted source file or list a permitted directory from canonical GitHub main. Returns source SHA and truncation status.',parameters:{type:'OBJECT',properties:{path:{type:'STRING'},directory:{type:'BOOLEAN'}},required:['path']}},
-      {name:'discover_public_research',description:'Discover scholarly sources for the exact public topic explicitly entered by the Administrator as research: topic. No model-generated query is accepted.',parameters:{type:'OBJECT',properties:{}}},
-      {
-        name: 'get_schema',
-        description: 'Get the full live PostgreSQL schema (all tables and their columns/types) for the SSBNOW database. Use this before writing or explaining any SQL.',
-        parameters: { type: 'OBJECT', properties: {} },
-      },
-      {
-        name: 'read_file',
-        description: 'Read the contents of a source file in the project, e.g. "lib/db.ts", "app/api/wallet/route.ts", "components/app-sidebar.tsx". Use this to see real code before answering questions about it.',
-        parameters: {
-          type: 'OBJECT',
-          properties: { filename: { type: 'STRING', description: 'Relative path from the project root' } },
-          required: ['filename'],
-        },
-      },
-      {
-        name: 'list_files',
-        description: 'List files and folders inside a project directory, e.g. "app/api", "components", "lib".',
-        parameters: {
-          type: 'OBJECT',
-          properties: { directory: { type: 'STRING', description: 'Relative directory path. Defaults to project root.' } },
-        },
-      },
-      {
-        name: 'read_public_web',
-        description: 'Read a public HTTP(S) web page for current information. Private networks, localhost, credential URLs, binary downloads, and unsafe redirects are blocked.',
-        parameters: {
-          type: 'OBJECT',
-          properties: { url: { type: 'STRING', description: 'Fully qualified public HTTP(S) URL' } },
-          required: ['url'],
-        },
-      },
-    ],
-  },
-]
 
 async function toolGetSchema() {
   try {
@@ -81,117 +32,6 @@ async function toolGetSchema() {
     }
     return {schema,tableCount:Object.keys(schema).length,truncated:rows.length>1500}
   }catch{return {error:'Database metadata unavailable'}}
-}
-
-async function executeTool(name: string, args: any, institutional: {actorId:string;topic:string|null}|null) {
-  if (!institutional) return {error:'Appointed Code Workshop operator required'}
-  if (['read_continuity_evidence','read_canonical_source','discover_public_research'].includes(name)) {
-    try {
-      if(name==='read_continuity_evidence') return await readContinuityEvidence()
-      if(name==='read_canonical_source') return await readContinuitySource(institutional.actorId,String(args?.path||''),args?.directory===true)
-      if(!institutional.topic) return {error:'Enter research: followed by an explicitly public topic to authorize bibliographic discovery.'}
-      return await discoverResearch(institutional.topic)
-    } catch { return {error:'Institutional evidence unavailable; verify credentials, network and requested source in the appropriate workshop.'} }
-  }
-  switch (name) {
-    case 'get_schema':
-      return toolGetSchema()
-    case 'read_file':
-      return readContinuitySource(institutional.actorId,String(args?.filename||''))
-    case 'list_files':
-      return readContinuitySource(institutional.actorId,String(args?.directory||'app'),true)
-    case 'read_public_web':
-      try { return await safePublicWebRead(args?.url) }
-      catch (error) { return { error: error instanceof Error ? error.message : 'Web read failed' } }
-    default:
-      return { error: `Unknown tool: ${name}` }
-  }
-}
-
-async function runToolLoop(
-  messages: Array<{ role: string; content: string }>,
-  systemPrompt: string,
-  institutional: {actorId:string;topic:string|null}|null
-): Promise<string> {
-  const baseContents = messages.map(msg => ({
-    role: msg.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: msg.content }],
-  }))
-
-  let lastError = ''
-  let toolCallsRemaining=12
-
-  for (const modelName of GOOGLE_AI_MODELS) {
-    try {
-      const model = vertexAI.getGenerativeModel({
-        model: modelName,
-        systemInstruction: { role: 'system', parts: [{ text: systemPrompt }] },
-        tools: TOOLS as any,
-      })
-
-      let workingContents: any[] = [...baseContents]
-      const MAX_ITERATIONS = 10
-
-      for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-        const result = await model.generateContent({
-          contents: workingContents,
-          generationConfig: { maxOutputTokens: 4000, temperature: 0.7 },
-        })
-
-        const candidate = result.response.candidates?.[0]
-        const parts = candidate?.content?.parts || []
-        const functionCallParts = parts.filter((p: any) => p.functionCall)
-
-        if (functionCallParts.length === 0) {
-          const text = parts.map((p: any) => p.text || '').join('')
-          if (text) return text
-          lastError = `Empty response from ${modelName} (finishReason: ${candidate?.finishReason || 'unknown'})`
-          break
-        }
-
-        workingContents.push({ role: 'model', parts })
-
-        const responseParts: any[] = []
-        for (const part of functionCallParts) {
-          const { name, args } = (part as any).functionCall
-          console.log(`[EIGHT tool call ${iteration + 1}/${MAX_ITERATIONS}] ${modelName} -> ${name}`)
-          const toolResult = toolCallsRemaining-- > 0
-            ? await executeTool(name, args, institutional).catch(()=>({error:'Tool operation unavailable'}))
-            : {error:'Tool budget reached. Summarize verified findings and remaining work.'}
-          responseParts.push({ functionResponse: { name, response: { result: toolResult } } })
-        }
-
-        workingContents.push({ role: 'function', parts: responseParts })
-      }
-    } catch (err: any) {
-      console.error(`Vertex AI Error [${modelName}]:`, err.message)
-      lastError = err.message
-      continue
-    }
-  }
-
-  throw new Error(`Vertex AI request failed. models tried: ${GOOGLE_AI_MODELS.join(', ')}. error: ${lastError}`)
-}
-
-/** An explicit, one-turn draft. No transcript, workshop context or tools
- * are forwarded to the model. Code Workshop retains its own toolful path. */
-async function draftWithModel(command:string):Promise<string>{
- for(const modelName of GOOGLE_AI_MODELS){
-  try{
-   const model=vertexAI.getGenerativeModel({
-    model:modelName,
-    systemInstruction:{role:'system',parts:[{text:
-      'You are Eight, assisting a Weave administrator. Complete the requested draft, comparison, plan, explanation, or code sketch. State assumptions and separate facts from suggestions. You have no tools, browser, repository, private records, or ability to execute this draft. Do not claim you acted or verified live facts. Keep prose usable and code clearly fenced.'}]},
-   },{timeout:22000})
-   const result=await model.generateContent({
-    contents:[{role:'user',parts:[{text:command}]}],
-    generationConfig:{maxOutputTokens:4000,temperature:0.4},
-   })
-   const text=result.response.candidates?.[0]?.content?.parts?.map(part=>part.text||'').join('').trim()
-   if(text)return text
-  }catch{/* Try the configured fallback. Never issue a live action. */}
- }
- throw Error('Draft provider unavailable')
 }
 
 async function saveMessage(userId: string, role: 'user' | 'eight', content: string, codeBlocks?: any) {
@@ -277,6 +117,9 @@ async function nativeEight(command:string,actorId:string,history:PersonalFlameMe
   const releasePackage=q.match(/^(?:please )?(?:check|show|inspect) (?:the )?release (?:package|candidate|readiness)(?: ([a-f0-9]{40}))?[.!?]*$/i)
   if(releasePackage)return await readEightReleasePreparation(releasePackage[1]?.toLowerCase())
   if(eightStudyIntent(q))return await readEightStudyReply()
+  if(/^(?:check|show|inspect) (?:the )?database schema[.!?]*$/i.test(q))return 'Database catalog evidence (not private records):\n'+JSON.stringify(await toolGetSchema(),null,2).slice(0,18000)
+  const webRead=q.match(/^read public web:\s*(https?:\/\/\S{1,2000})$/i)
+  if(webRead){const result=await safePublicWebRead(webRead[1]);return 'Public source evidence (verify independently):\n'+JSON.stringify(result,null,2).slice(0,18000)}
   const webQuery=flameWebQuery(q)
   if(webQuery!==null){try{return await flameWebSearchReply(actorId,webQuery)}catch(error){return error instanceof Error?error.message:'Web search unavailable.'}}
   const topic=publicResearchTopic(q)
@@ -295,7 +138,7 @@ async function nativeEight(command:string,actorId:string,history:PersonalFlameMe
    return 'Canonical GitHub evidence (not necessarily the deployed release):\n'+JSON.stringify(r,null,2).slice(0,18000)
   }
   if(/^(?:help|what can you do|who are you)[.!?]*$/i.test(q))
-   return 'I am Eight, the Administrations expression of Weave Flame. Without a model I can inspect release evidence, read permitted canonical source, list directories and discover public research. Try check production status, read source lib/company-flame.ts, list directory lib, web search: a public topic, or research: a public topic. Source edits and deployment retain independent workshop authorization. Prefix a request with advanced: only if you intentionally want external model assistance for broader analysis or code synthesis.'
+   return 'I am Eight, A Time’s native Weave Flame. I can inspect release evidence, read permitted canonical source, list directories and discover public research. Try check company operations, check production status, read source lib/company-flame.ts, list directory lib, web search: a public topic, or research: a public topic. Broader source generation is not commissioned; use the authorized Code Workshop to review manual source edits.'
   return windowsReleaseGuidance(q)??flameOrdinaryReply(q,'Eight')??personalFlameNativeReply(q,history,'admin')??nativeFlameClarification(q,'admin')
  }catch{return 'The native operation could not verify the requested evidence. Inspect the original workshop before acting; no change was confirmed.'}
 }
@@ -307,33 +150,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403,headers:privateResponse })
     }
 
-    const { command, conversationHistory, mode, approvedExternal } = await request.json()
+    const { command, conversationHistory, mode, approvedExternal, priorReadIntent } = await request.json()
     const userId = authUser.id
 
     if (typeof command !== 'string' || !command.trim() || command.length > 16000) {
       return NextResponse.json({ error: 'Command required' }, { status: 400 })
     }
 
-    const assisted=mode==='assisted-draft'
-    if(assisted&&approvedExternal!==true)
-      return NextResponse.json({error:'Approve sharing this message with the external model first.'},{status:400,headers:privateResponse})
+    const assisted=mode==='assisted-draft'||/^advanced\s*:/i.test(command)||approvedExternal===true
     const guide=assisted?null:eightWorkshopGuide(command)
     if(guide)return NextResponse.json({...guide,mode:'native'},{headers:privateResponse})
 
     // Development and research conversations must not initiate financial movements.
     const workshop = await requireWorkshopAuthorization(request)
     if (!workshop.authorized || String(workshop.session.user.id) !== String(userId)) return NextResponse.json({error:'Appointed Code Workshop operator required'},{status:403})
-    if(!assisted&&/^(?:(?:please\s+)?(?:check|show|review|report|inspect) (?:the |our )?(?:(?:company|weave|a time) (?:operations|operating brief|revenue|income|sales pipeline)|operating brief|revenue pipeline)|how (?:is the company doing|can weave earn (?:more )?(?:income|revenue))|what should we (?:work on(?: today| next| now)?|do to increase revenue)|where should we work today)[.!?]*$/i.test(command.trim())){
-      const {readEightOperationsReply}=await import('@/lib/eight-operations-report')
-      return NextResponse.json({mode:'native',...await readEightOperationsReply()},{headers:privateResponse})
+    if(assisted)return NextResponse.json({error:'Weave’s own broader source generation is not commissioned yet. Use native Eight commands or the manual Code Workshop. No outside model was called.'},{status:503,headers:privateResponse})
+    const handoff=exactReleaseHandoffIntent(command)
+    if(handoff){
+      if(!handoff.sha)return NextResponse.json({error:'Prepare one exact release handoff using: prepare release handoff <full 40-character main SHA>. Do not combine with approval or deployment.'},{status:400,headers:privateResponse})
+      return NextResponse.json({mode:'native',...await readEightReleaseHandoff(handoff.sha)},{headers:privateResponse})
     }
-    if(!assisted&&/^(?:please\s+)?(?:check|show|report) flame (?:provider income|usage|revenue)[.!?]*$/i.test(command.trim())){
+    // A follow-up can only select an existing authorized read-only query.
+    // Do not infer approvals or replay an action from conversational context.
+    const nativeCommand=assisted?command:(eightReadFollowup(command,priorReadIntent)??eightCanonicalRead(command)??command)
+    const readIntent=assisted?null:eightReadIntent(nativeCommand)
+    if(!assisted&&/^(?:(?:please\s+)?(?:check|show|review|report|inspect) (?:the |our )?(?:(?:company|weave|a time) (?:operations|operating brief|revenue|income|sales pipeline)|operating brief|revenue pipeline)|how (?:is the company doing|can weave earn (?:more )?(?:income|revenue))|what should we (?:work on(?: today| next| now)?|do to increase revenue)|where should we work today)[.!?]*$/i.test(nativeCommand.trim())){
+      const {readEightOperationsReply}=await import('@/lib/eight-operations-report')
+      return NextResponse.json({mode:'native',readIntent:'operations',...await readEightOperationsReply()},{headers:privateResponse})
+    }
+    if(!assisted&&/^(?:please\s+)?(?:check|show|report) flame (?:provider income|usage|revenue)[.!?]*$/i.test(nativeCommand.trim())){
       const {getPool}=await import('@/lib/db'),{readFlameProviderRevenue,readFlameProviderActivities}=await import('@/lib/flame-provider-report')
       const [income,usage]=await Promise.all([readFlameProviderRevenue(getPool()).catch(()=>null),readFlameProviderActivities(getPool()).catch(()=>null)])
       const cents=(value:string)=>{const n=BigInt(value);return '$'+(n/BigInt(100)).toString()+'.'+String(n%BigInt(100)).padStart(2,'0')}
       const lines=[income?'Verified gross internal Flame settlement: '+cents(income.usd_cents)+' USD / '+income.amount_trx+' TRX across '+income.reconciled_purchases+' packs in the last 14 days. '+income.unmatched_purchases+' unmatched purchase records require reconciliation. '+income.month+' (UTC+01:00): '+cents(income.month_usd_cents)+' USD / '+income.month_trx+' TRX.':'Settlement evidence unavailable; it is not zero income.',
         usage?'Metered activities: '+(usage.length?usage.map(a=>a.activity.replaceAll('_',' ')+': '+a.units_used+' units used, '+a.units_released+' returned, '+a.units_reserved+' reserved').join('; '):'none recorded')+'.':'Usage evidence unavailable.','This is recorded internal settlement, not profit or external cash. No records changed. Open Flame Provider for the full report.']
-      return NextResponse.json({mode:'native',message:lines.join('\n')},{headers:privateResponse})
+      return NextResponse.json({mode:'native',readIntent:'provider',message:lines.join('\n')},{headers:privateResponse})
     }
     if(!assisted&&/^(?:please\s+)?(?:check|show|report|inspect) (?:the )?(?:weave )?security guard[.!?]*$/i.test(command.trim())){
       const {readSecurityGuard}=await import('@/lib/security-guard-server')
@@ -346,7 +197,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({mode:'native',message:'Choose the work lane and enter the job details. I will show the exact terms before you confirm posting.',jobPublishing:kind},{headers:privateResponse})
     }
     await ensureEightHistory()
-    const institutional = {actorId:String(userId),topic:publicResearchTopic(command)}
 
     const messages: Array<{ role: string; content: string }> = []
     if (!assisted && conversationHistory && Array.isArray(conversationHistory)) {
@@ -385,8 +235,7 @@ export async function POST(request: NextRequest) {
     }
 
     const nativeHistory:PersonalFlameMessage[]=messages.slice(0,-1).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content,mode:'native'}))
-    const useExternal=/^advanced:\s*\S/i.test(command)
-    const text = assisted ? await draftWithModel(command) : useExternal ? await runToolLoop([{role:'user',content:command}], EIGHT_SYSTEM_PROMPT, institutional) : await nativeEight(command,String(userId),nativeHistory)
+    const text = await nativeEight(nativeCommand,String(userId),nativeHistory)
 
     const codeBlocks: Array<{
       id: string
@@ -442,7 +291,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       message: cleanedText,
-      mode:assisted?'assisted-draft':useExternal?'model':'native',
+      mode:'native',
+      readIntent,
       codeBlocks,
       cost: 0,
       paid: true,

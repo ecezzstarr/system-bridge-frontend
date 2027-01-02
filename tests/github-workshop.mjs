@@ -47,37 +47,19 @@ test('Windows audit reads table privileges and requires each permission without 
  assert.doesNotMatch(read('migrations/2026-12-18-github-workshop-audit.sql'),/GRANT CREATE|GRANT ALL/i)
 })
 
-test('Eight native drafting uses only the fixed loopback model and never follows redirects',async()=>{
+test('Uncommissioned arbitrary local models cannot be activated by stale settings',async()=>{
  const {localEightCodeModel,draftWithLocalEight}=moduleFrom('lib/eight-local-code-provider.ts',{
   process:{env:{WEAVE_EIGHT_LOCAL_CODE_MODEL:'offline-code:fixture'}},
  })
+ assert.equal(localEightCodeModel(),null)
  let attempts=0
- assert.equal(localEightCodeModel(),'offline-code:fixture')
- const result=await draftWithLocalEight(localEightCodeModel(),'untrusted data only','synthetic source',async (url,options)=>{
-  attempts++
-  assert.equal(url,'http://127.0.0.1:11434/v1/chat/completions')
-  assert.equal(options.redirect,'error')
-  assert.equal(JSON.parse(options.body).model,'offline-code:fixture')
-  return Response.json({choices:[{message:{content:JSON.stringify({success:true,message:'Review this proposal',data:{instruction:'Synthetic test'}})}}]})
- })
- assert.equal(result.success,true)
- assert.equal(attempts,1)
- assert.equal((await draftWithLocalEight('fixture','prompt','source',async()=>Response.redirect('https://example.com'))).success,false)
+ const result=await draftWithLocalEight('offline-code:fixture','untrusted data only','synthetic source',async()=>{attempts++;throw Error('Must not contact a model')})
+ assert.equal(result.success,false)
+ assert.match(result.message,/not commissioned/)
+ assert.equal(attempts,0)
 })
 
-test('local model refuses concurrent and oversized requests without contacting the server',async()=>{
- const {draftWithLocalEight}=moduleFrom('lib/eight-local-code-provider.ts')
- let settle
- const hold=()=>new Promise(resolve=>{settle=resolve})
- const pending=draftWithLocalEight('fixture','prompt','source',hold)
- const unexpected=()=>assert.fail('The model should not have been contacted')
- assert.match((await draftWithLocalEight('fixture','prompt','next',unexpected)).message,/another local proposal/)
- assert.match((await draftWithLocalEight('fixture','prompt','x'.repeat(100000),unexpected)).message,/smaller file/)
- settle(Response.json({choices:[{message:{content:'{"success":true,"message":"done"}'}}]}))
- assert.equal((await pending).success,true)
-})
-
-test('Windows launcher separates draft and promotion credentials and local model configuration',()=>{
+test('Windows launcher separates draft and promotion credentials and ignores old arbitrary local model',()=>{
  const require=createRequire(import.meta.url)
  const {configuration}=require('../selfhost/windows-candidate.cjs')
  const sha='a'.repeat(40)
@@ -88,6 +70,6 @@ test('Windows launcher separates draft and promotion credentials and local model
  const env=configuration(input,sha,new URL('../selfhost',import.meta.url).pathname)
  assert.equal(env.WEAVE_GITHUB_CODE_TOKEN,input.githubCodeToken)
  assert.equal(env.WEAVE_GITHUB_PROMOTION_TOKEN,input.githubPromotionToken)
- assert.equal(env.WEAVE_EIGHT_LOCAL_CODE_MODEL,input.eightLocalCodeModel)
+ assert.equal(env.WEAVE_EIGHT_LOCAL_CODE_MODEL,undefined)
  assert.throws(()=>configuration({...input,eightLocalCodeModel:' http://invalid'},sha,new URL('../selfhost',import.meta.url).pathname))
 })

@@ -149,7 +149,7 @@ export async function reconcileWindowsLiveApproval(input: LiveReconciliationInpu
   await assertWindowsPublicRelease(active)
   const [job] = await sql`UPDATE weave_release_jobs SET
     status='healthy',resolved_sha=${active},finished_at=now(),
-    verification='Exact previously approved SHA is running and publicly ready (database, accounts and media). Reconciled after the fact; the pre-cutover handoff and backup/staging were not verified by this record.',
+    verification='Exact previously approved SHA is running and publicly ready (database, accounts, media and File Folder entrances). Reconciled after the fact; the pre-cutover handoff and backup/staging were not verified by this record.',
     details=jsonb_set(jsonb_set(details,'{reconciledLive}', 'true'::jsonb,true),'{verifiedBy}',to_jsonb(${input.operator}::text),true)
     WHERE id=${input.jobId}::uuid AND server_key=${WINDOWS_SERVER} AND action='deploy_latest'
       AND status='queued' AND target_sha=${active} AND previous_sha=${pending.previous_sha}
@@ -173,7 +173,7 @@ export async function assertWindowsPublicRelease(sha: string, fetcher: typeof fe
   }
   const body = await response.json()
   if (typeof body?.releaseSha !== 'string' || body.releaseSha.toLowerCase() !== sha || body?.status !== 'ready'
-    || !['database','accounts','media'].every(key => body?.checks?.[key] === true)) {
+    || !['database','accounts','media','fileFolders'].every(key => body?.checks?.[key] === true)) {
     throw new Error('The exact approved Windows release is not ready over public HTTPS.')
   }
 }
@@ -195,7 +195,7 @@ export async function verifyWindowsCutover(input: DecisionInput) {
   await assertWindowsPublicRelease(active)
   const [job] = await sql`UPDATE weave_release_jobs SET
     status='healthy',resolved_sha=${active},finished_at=COALESCE(finished_at,now()),
-    verification='The laptop reports the approved SHA; public HTTPS verified the same SHA and ready database, accounts, and media.',
+    verification='The laptop reports the approved SHA; public HTTPS verified the same SHA and ready database, accounts, media and File Folder entrances.',
     details=CASE WHEN status='running' THEN jsonb_set(details,'{verifiedBy}',to_jsonb(${input.operator}::text),true) ELSE details END
     WHERE id=${input.jobId}::uuid AND server_key=${WINDOWS_SERVER} AND target_sha=${active}
       AND status IN ('running','healthy') AND details->>'kind'=${KIND}

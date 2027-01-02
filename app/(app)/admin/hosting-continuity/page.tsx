@@ -29,11 +29,11 @@ const appStates = {
   unexpected: 'Unexpected readiness response',
 } as const
 
-const checks = [['database', 'Database'], ['accounts', 'Accounts'], ['media', 'Media']] as const
+const checks = [['database', 'Database'], ['accounts', 'Accounts'], ['media', 'Media'], ['fileFolders', 'File Folder entrances']] as const
 const steps = [
   'Check the homepage and File Folder preview from a clean browser on mobile data. Use the bookmarked independent page if the main site does not redirect.',
   'At the laptop, check power and internet, then sign into Windows. The existing recovery tasks start the database, app, and Cloudflare connector.',
-  'Run the live checks again. Close the incident only after the database, accounts, and media pass, and the public sign-in page opens from another connection.',
+  'Run the live checks again. Close the incident only after the database, accounts, media, and File Folder entrance checks pass, and the public sign-in page opens from another connection.',
   'If those checks fail, keep the public fallback available and hand the timestamped report to the laptop operator. Use Release Workshop only for a verified app release or rollback.',
 ]
 

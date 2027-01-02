@@ -58,7 +58,7 @@ const other='8f000000-0000-4000-8000-000000000003'
    '@/lib/eight':{recordToScroll:async()=>{conversationWrites++}},'@/lib/eight-operations-report':lib,
    '@/lib/eight-constants':{},'@/lib/eight-web':{},'@/lib/weave-laptop-worker':{},'@/lib/eight-release-preparation':{},'@/lib/eight-source-commit-evidence':{},
    '@/lib/eight-study':{},'@/lib/eight-study-policy':{eightStudyIntent:()=>false},'@/lib/flame-web-search':{flameWebQuery:()=>null},'@/lib/flame-procedures':{windowsReleaseGuidance:()=>null},
-   '@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts'), '@/lib/flame-institutional-intelligence':{publicResearchTopic:()=>null},
+   '@/lib/eight-dialogue':load('lib/eight-dialogue.ts',{}),'@/lib/eight-workshop-directory':load('lib/eight-workshop-directory.ts'), '@/lib/flame-institutional-intelligence':{publicResearchTopic:()=>null},
    '@/lib/personal-flame':{flameOrdinaryReply:()=>null,personalFlameNativeReply:()=>null,nativeFlameClarification:()=> 'Native clarification fixture'},
  })
  const post=(command='Check company operations',extra={})=>route.POST(new Request('https://fixture.invalid/api/eight/dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command,...extra})}))
@@ -141,7 +141,7 @@ const other='8f000000-0000-4000-8000-000000000003'
   operator=other
   assert.equal((await post()).status,403)
   operator=actorId
-  assert.equal((await post('Check company operations',{mode:'assisted-draft'})).status,400)
+  assert.equal((await post('Check company operations',{mode:'assisted-draft'})).status,503)
   assert.equal(reads,0,'Denied or unapproved assisted requests must not read data')
 
   const evidence=await lib.readEightOperations()
@@ -158,13 +158,17 @@ const other='8f000000-0000-4000-8000-000000000003'
   assert.equal(evidence.continuity.find(r=>r.id==='stability-proof').waiting,1)
   const resp=await post()
   assert.equal(resp.status,200);assert.match(resp.headers.get('cache-control'),/no-store/)
-  const {message,mode,operationsLinks}=await resp.json()
+  const {message,mode,operationsLinks,readIntent}=await resp.json()
+  assert.equal(readIntent,'operations')
   assert.equal(mode,'native');assert.deepEqual(operationsLinks,['/admin/control-center#bridge','/admin/file-folder-health'])
-  for(const pattern of [/Operating brief/,/2 waiting \(1 older than 24 hours\)/,/2 distinct confirmed File Numbers/,/1 with matched active, claimed Client records/,/channels may overlap/i,/\$3\.00 USD \/ 20 TRX-equivalent/,/1 unmatched purchase records/,/5 units used and 3 returned/,/1 distinct contactable leads/,/Next work · prioritized review/,/\/admin\/control-center#bridge/,/not external cash receipts, profit/])assert.match(message,pattern)
+  for(const pattern of [/Operating brief/,/2 waiting \(1 older than 24 hours\)/,/2 distinct confirmed File Numbers/,/1 with matched active, claimed Client records/,/channels may overlap/i,/\$3\.00 USD \/ 20 TRX-equivalent/,/1 unmatched purchase records/,/5 units used and 3 returned/,/1 distinct contactable leads/,/Next work · prioritized review/,/\/admin\/control-center#bridge/,/not external cash receipts, profit/,/Independent Gmail campaigns and external inboxes have not been inspected/])assert.match(message,pattern)
   assert.doesNotMatch(message,/PRIVATE-|8f000000|private@example|blocked@example/)
-  for(const command of ['What should we work on next?','How can Weave earn more income?','Check company revenue.','Show operating brief','Where should we work today?']){
+  for(const command of ['What should we work on next?','How can Weave earn more income?','Check company revenue.','Show operating brief','Where should we work today?','Eight, could you check our company revenue please?','What needs our attention now?']){
     const result=await post(command);assert.equal(result.status,200);assert.match((await result.json()).message,/Operating brief/)
   }
+  const beforeRefresh=reads
+  const refreshed=await post('Check it again',{priorReadIntent:'operations'})
+  assert.equal(refreshed.status,200);assert.equal((await refreshed.json()).readIntent,'operations');assert.ok(reads>beforeRefresh)
   const before=reads
   assert.equal((await post('Check company operations and approve all withdrawals')).status,200)
   assert.equal(reads,before,'A compound financial command does not become an operating brief')

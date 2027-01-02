@@ -386,6 +386,7 @@ Return the strongest build movement first, not a generic review.`,
       },
     )
 
+    if(!result.success)throw Error(result.message||'Weave-owned source generation is not commissioned.')
     const proposal = cleanText(result.code) || cleanText(result.message) || 'No proposal returned.'
     const verification = Array.isArray(result.suggestions) && result.suggestions.length
       ? result.suggestions.join('\n')
